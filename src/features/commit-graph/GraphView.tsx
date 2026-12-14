@@ -1,6 +1,7 @@
 import { Cloud, GitBranch, Pencil, Tag } from "lucide-react";
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   memo,
   useCallback,
@@ -15,6 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { beginDrag } from "../../utils/drag";
+import { activateRef, refMenuItems } from "../branches/refMenu";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
 import {
@@ -131,11 +133,25 @@ const LABEL_ICON = {
 } as const;
 
 /** One branch or tag label: lane colour on the left, kind icon, name. */
-function LabelChip({ label, color }: { label: Label; color: string }) {
+function LabelChip({
+  label,
+  color,
+  onDoubleClick,
+  onContextMenu,
+}: {
+  label: Label;
+  color: string;
+  onDoubleClick?: () => void;
+  onContextMenu?: (event: MouseEvent) => void;
+}) {
   const Icon = LABEL_ICON[label.kind];
   return (
     <span
-      className={`flex min-w-0 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] text-fg ${label.current ? "font-semibold" : ""}`}
+      role="listitem"
+      title={label.kind === "head" ? undefined : label.key}
+      onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
+      className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] text-fg ${label.current ? "font-semibold" : ""}`}
       style={{ borderLeftColor: color }}
     >
       <Icon size={11} className="shrink-0 text-muted" />
@@ -148,16 +164,47 @@ function LabelChip({ label, color }: { label: Label; color: string }) {
   );
 }
 
+/** What can be done with a label: double click checks out, right click opens its menu. */
+interface LabelActions {
+  onActivate: (fullName: string) => void;
+  onMenu: (x: number, y: number, fullName: string) => void;
+}
+
+/** How long the list stays after the pointer leaves, so it can reach the list. */
+const LIST_CLOSE_DELAY_MS = 200;
+
 /**
  * The labels of a commit: the first one and "+N". Hovering shows all of them
- * in a list under the first, drawn over the graph so the column does not cut it.
+ * in a list under the first, drawn over the graph so the column does not cut
+ * it. The list stays while the pointer is on it; its labels can be double
+ * clicked (checkout) or right clicked (menu).
  */
-function Labels({ labels, color }: { labels: Label[]; color: string }) {
+function Labels({
+  labels,
+  color,
+  actions,
+}: {
+  labels: Label[];
+  color: string;
+  actions: LabelActions;
+}) {
   const [open, setOpen] = useState<{
     left: number;
     top: number;
     fontSize: string;
   } | null>(null);
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keep = () => {
+    if (closing.current !== null) clearTimeout(closing.current);
+    closing.current = null;
+  };
+  const closeSoon = () => {
+    keep();
+    closing.current = setTimeout(() => {
+      setOpen(null);
+    }, LIST_CLOSE_DELAY_MS);
+  };
+  useEffect(() => keep, []);
   // The list stays where it opened; scrolling the graph closes it.
   useEffect(() => {
     if (!open) return;
@@ -165,19 +212,35 @@ function Labels({ labels, color }: { labels: Label[]; color: string }) {
       setOpen(null);
     };
     window.addEventListener("wheel", close, { capture: true, passive: true });
-    window.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("wheel", close, { capture: true });
-      window.removeEventListener("scroll", close, true);
     };
   }, [open]);
   const first = labels[0];
   if (!first) return null;
   const rest = labels.length - 1;
+  const chip = (label: Label, onDone?: () => void) => (
+    <LabelChip
+      key={label.key}
+      label={label}
+      color={color}
+      onDoubleClick={() => {
+        onDone?.();
+        actions.onActivate(label.key);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onDone?.();
+        actions.onMenu(event.clientX, event.clientY, label.key);
+      }}
+    />
+  );
   return (
     <span
       className="flex min-w-0 items-center gap-1"
       onMouseEnter={(event) => {
+        keep();
         if (rest === 0) return;
         const box = event.currentTarget.getBoundingClientRect();
         setOpen({
@@ -186,28 +249,30 @@ function Labels({ labels, color }: { labels: Label[]; color: string }) {
           fontSize: getComputedStyle(event.currentTarget).fontSize,
         });
       }}
-      onMouseLeave={() => {
-        setOpen(null);
-      }}
+      onMouseLeave={closeSoon}
     >
-      <LabelChip label={first} color={color} />
+      {chip(first)}
       {rest > 0 ? (
         <span className="shrink-0 text-[0.92em] text-muted">+{rest}</span>
       ) : null}
       {open
         ? createPortal(
             <div
-              role="tooltip"
-              className="pointer-events-none fixed z-50 flex max-w-80 flex-col gap-0.5 rounded-md border border-subtle bg-surface p-1 shadow-xl"
+              role="list"
+              className="fixed z-50 flex max-w-80 flex-col gap-0.5 rounded-md border border-subtle bg-surface p-1 shadow-xl"
               style={{
                 left: open.left - 4,
                 top: open.top - 4,
                 fontSize: open.fontSize,
               }}
+              onMouseEnter={keep}
+              onMouseLeave={closeSoon}
             >
-              {labels.map((label) => (
-                <LabelChip key={label.key} label={label} color={color} />
-              ))}
+              {labels.map((label) =>
+                chip(label, () => {
+                  setOpen(null);
+                }),
+              )}
             </div>,
             document.body,
           )
@@ -244,6 +309,7 @@ interface RowProps {
   formatDate: (seconds: number) => string;
   onSelect: (index: number, row: GraphRow) => void;
   onMenu: (x: number, y: number, row: GraphRow) => void;
+  labelActions: LabelActions;
 }
 
 /**
@@ -332,7 +398,7 @@ const Row = memo(function Row(props: RowProps) {
         style={{ width: columns.refs }}
       >
         {labels ? (
-          <Labels labels={labels} color={color} />
+          <Labels labels={labels} color={color} actions={props.labelActions} />
         ) : props.hint ? (
           <LineHint label={props.hint} />
         ) : null}
@@ -859,6 +925,28 @@ export function GraphView({
     [setMenu],
   );
 
+  // Branch and tag labels act like the refs panel: double click, context menu.
+  const [refMenu, setRefMenu] = useState<{
+    x: number;
+    y: number;
+    info: RefInfo;
+  } | null>(null);
+  const refInfos = info?.refs;
+  const labelActions = useMemo<LabelActions>(() => {
+    const find = (fullName: string) =>
+      refInfos?.find((ref) => ref.fullName === fullName);
+    return {
+      onActivate: (fullName) => {
+        const ref = find(fullName);
+        if (ref) activateRef(tab.path, ref);
+      },
+      onMenu: (x, y, fullName) => {
+        const ref = find(fullName);
+        if (ref) setRefMenu({ x, y, info: ref });
+      },
+    };
+  }, [refInfos, tab.path]);
+
   const formatter = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.language, {
@@ -962,6 +1050,7 @@ export function GraphView({
         formatDate={formatDate}
         onSelect={onSelect}
         onMenu={onMenu}
+        labelActions={labelActions}
       />,
     );
   }
@@ -1006,6 +1095,16 @@ export function GraphView({
           onReset={onResetColumn}
         />
       </div>
+      {refMenu ? (
+        <ContextMenu
+          x={refMenu.x}
+          y={refMenu.y}
+          items={refMenuItems(tab.path, refMenu.info)}
+          onClose={() => {
+            setRefMenu(null);
+          }}
+        />
+      ) : null}
       {menu ? (
         <ContextMenu
           x={menu.x}

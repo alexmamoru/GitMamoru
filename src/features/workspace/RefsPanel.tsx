@@ -11,12 +11,11 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { branchActions } from "../../app/branchActions";
+import { activateRef, refMenuItems } from "../branches/refMenu";
 import { syncActions } from "../../app/syncActions";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
-import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -139,7 +138,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     | { x: number; y: number; remote: string }
     | null
   >(null);
-  const openDialog = useBranchDialogs((state) => state.open);
   const openSync = useSyncDialogs((state) => state.open);
 
   const remoteMenu = (remote: string): MenuItem[] => [
@@ -170,119 +168,9 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   ];
 
   const activate = (info: RefInfo) => {
-    if (info.kind === "local" && !info.isHead)
-      void branchActions.checkout(tab.path, info.name);
-    else if (info.kind === "remote" && info.remote)
-      void branchActions.checkoutRemote(tab.path, info.name, info.remote);
+    activateRef(tab.path, info);
   };
-
-  const menuItems = (info: RefInfo): MenuItem[] => {
-    const createHere = {
-      label: t("branches.menu.createHere"),
-      onSelect: () => {
-        openDialog(tab.path, {
-          kind: "create",
-          start: info.fullName,
-          startLabel: info.name,
-        });
-      },
-    };
-    if (info.kind === "local") {
-      return [
-        {
-          label: t("branches.menu.checkout"),
-          onSelect: info.isHead
-            ? undefined
-            : () => {
-                activate(info);
-              },
-        },
-        createHere,
-        {
-          label: t("sync.menu.push"),
-          separatorBefore: true,
-          onSelect: () => void syncActions.push(tab.path, info.name),
-        },
-        {
-          label: t("sync.menu.pull"),
-          onSelect:
-            info.isHead && info.upstream
-              ? () => void syncActions.pull(tab.path)
-              : undefined,
-        },
-        {
-          label: t("branches.menu.rename"),
-          separatorBefore: true,
-          onSelect: () => {
-            openDialog(tab.path, { kind: "rename", name: info.name });
-          },
-        },
-        {
-          label: t("branches.menu.delete"),
-          onSelect: info.isHead
-            ? undefined
-            : () => {
-                openDialog(tab.path, {
-                  kind: "delete",
-                  name: info.name,
-                  force: false,
-                });
-              },
-        },
-        {
-          label: t("branches.menu.setUpstream"),
-          separatorBefore: true,
-          onSelect: () => {
-            openDialog(tab.path, {
-              kind: "upstream",
-              branch: info.name,
-              current: info.upstream,
-            });
-          },
-        },
-        {
-          label: t("branches.menu.unsetUpstream"),
-          onSelect: info.upstream
-            ? () => void branchActions.unsetUpstream(tab.path, info.name)
-            : undefined,
-        },
-      ];
-    }
-    if (info.kind === "remote") {
-      return [
-        {
-          label: t("branches.menu.checkoutRemote"),
-          onSelect: () => {
-            activate(info);
-          },
-        },
-        createHere,
-        {
-          label: t("sync.menu.deleteRemote"),
-          separatorBefore: true,
-          onSelect: info.remote
-            ? () => {
-                const remote = info.remote ?? "";
-                openSync(tab.path, {
-                  kind: "deleteRemoteBranch",
-                  remote,
-                  branch: info.name.slice(remote.length + 1),
-                });
-              }
-            : undefined,
-        },
-      ];
-    }
-    return [
-      {
-        label: t("branches.menu.checkoutTag"),
-        onSelect: () => {
-          openDialog(tab.path, { kind: "detach", oid: info.oid });
-        },
-      },
-      createHere,
-    ];
-  };
+  const menuItems = (info: RefInfo): MenuItem[] => refMenuItems(tab.path, info);
 
   const itemProps = (ref: RefInfo) => ({
     selected: chosen === ref.fullName && selectedCommit === ref.oid,
