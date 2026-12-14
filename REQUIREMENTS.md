@@ -477,6 +477,13 @@ Decision 2026-12-14 (REF-10).
 - CONF-9. `[A]` The application recognises an in-progress merge, rebase, cherry-pick or
   revert when a repository is opened (including one started outside the application) and
   offers continue or abort. Aborting is a confirmed action.
+- CONF-10. Proactive conflict detection (decision 2026-12-14, Q12, from the reference):
+  while working on a branch, the application warns when its commits would conflict
+  with its merge target (the upstream's default branch, or a target the user picks),
+  and lists the conflicting files. The check runs in the background after fetch and
+  after commits, without touching the working tree or the index
+  (`git merge-tree --write-tree`, Git 2.38+; on older Git the check is unavailable and
+  says so). It can be turned off globally and per repository.
 
 ---
 
@@ -726,7 +733,7 @@ Mandatory.
   - Not taken from the reference: "keep submodules up to date" (submodules are detected
     only, §5 scope note); "show all commits", "initial commits in graph" and "lazy load
     commits" (the graph always loads rows on demand, PERF-2); "proactive conflict
-    detection with the target branch" (to be decided with the owner, Q12).
+    detection with the target branch" became CONF-10.
 - SET-6. Diff preferences.
 - SET-7. Graph preferences.
 - SET-8. Keyboard shortcuts; configurable where practical.
@@ -952,7 +959,7 @@ stash, tags.
 
 Deliverable: a client supporting advanced Git workflows.
 
-Covers: MERGE-1..4, CONF-1..9, COMMIT-3, COMMIT-5..9, COMMIT-11, COMMIT-13, STASH-1..5,
+Covers: MERGE-1..4, CONF-1..10, COMMIT-3, COMMIT-5..9, COMMIT-11, COMMIT-13, STASH-1..5,
 TAG-1..5, UNDO-1..4.
 
 ### Phase 6: Advanced Repository Tools
@@ -1151,7 +1158,8 @@ elsewhere in this file.
 Answered:
 
 - Q1. Name: GitMamoru (OV-14). Application identifier `io.github.alexmamoru.GitMamoru`
-  (2026-12-14). Still open: the icon.
+  (2026-12-14). Icon: a Git branch inside a shield, source `assets/icon.svg`
+  (2026-12-14).
 - Q2. English and Russian, plus languages added by file (I18N).
 - Q3. No telemetry (OV-15).
 - Q4. Open source, GPL-3.0-or-later (OV-14).
@@ -1162,12 +1170,10 @@ Answered:
 - Q10. All REF-10 features are in scope (2026-12-14): Undo/Redo and patches in Phase 5,
   terminal and file editing in Phase 6.
 - Q11. Hosting and CI: GitHub, account `alexmamoru`, GitHub Actions (2026-12-14).
+- Q12. Proactive conflict detection is in scope, Phase 5 (CONF-10, 2026-12-14).
 
 Open:
 
-- Q12. Should "proactive conflict detection with the target branch" from the reference
-  (a warning while working on a branch that will conflict with its merge target) be
-  added, and in which phase?
 - Q5. Which self-hosted GitLab instance and which test accounts can be used in Phase 7,
   and what is the oldest GitLab version that must be supported? Deferred by the owner:
   ask again at the start of Phase 7.

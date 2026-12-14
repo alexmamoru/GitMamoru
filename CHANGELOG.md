@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- New application icon: a Git branch inside a shield.
 - Application identifier is now `io.github.alexmamoru.GitMamoru`; data saved under the
   provisional `org.gitmamoru.GitMamoru` is moved on the first start.
 

@@ -18,6 +18,16 @@ Then:
 pnpm install
 ```
 
+## Application icon
+
+The source is `assets/icon.svg`. After changing it, regenerate the PNG files used by the
+Linux bundles and copy `32x32.png`, `128x128.png`, `128x128@2x.png` and `icon.png` into
+`src-tauri/icons/`:
+
+```sh
+pnpm tauri icon assets/icon.svg -o /tmp/gitmamoru-icons
+```
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on GitHub Actions for every push and pull request, on

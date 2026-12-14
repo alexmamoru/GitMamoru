@@ -31,6 +31,7 @@ Legend as in Phase 3.
       no password prompts, one failure message until a fetch succeeds) and remember
       tabs. Tests.
 - [ ] Merge and rebase, conflict resolution (MERGE-1..4, CONF-1..9, SET-5f).
+- [ ] Proactive conflict detection with the merge target (CONF-10).
 - [ ] Cherry-pick, revert, reset, reword (COMMIT-3, COMMIT-5..9, COMMIT-11).
 - [ ] Stash and tags (STASH-1..5, TAG-1..5).
 - [ ] Undo / Redo (UNDO-1..4) and patches (COMMIT-13).
