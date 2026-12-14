@@ -1,5 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { PhaseBadge } from "./PhaseBadge";
 
@@ -32,6 +39,38 @@ function buttons(container: HTMLElement | null): HTMLButtonElement[] {
       ":scope > div > button:not(:disabled)",
     ) ?? []),
   ];
+}
+
+/**
+ * Places a submenu right of its item, or left of it when the window ends
+ * first; moved up when it would leave the bottom of the window.
+ */
+function Submenu({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ left: boolean; up: number }>({
+    left: false,
+    up: 0,
+  });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    setPlace({
+      left: box.right > window.innerWidth - 4,
+      up: Math.max(0, box.bottom - (window.innerHeight - 4)),
+    });
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`absolute top-0 z-10 -mt-1 ${place.left ? "right-full mr-0.5" : "left-full ml-0.5"}`}
+      style={{
+        transform: place.up ? `translateY(-${String(place.up)}px)` : undefined,
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function MenuList({
@@ -84,7 +123,7 @@ function MenuList({
     <div
       ref={ref}
       role="menu"
-      className="min-w-56 rounded-md border border-subtle bg-raised py-1 shadow-xl"
+      className="w-max min-w-56 max-w-[28rem] rounded-md border border-subtle bg-raised py-1 shadow-xl"
       onKeyDown={onKeyDown}
     >
       {items.map((item, index) => {
@@ -117,7 +156,9 @@ function MenuList({
                 item.onSelect?.();
               }}
             >
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1 truncate whitespace-nowrap">
+                {item.label}
+              </span>
               {item.phase !== undefined ? (
                 <PhaseBadge phase={item.phase} />
               ) : null}
@@ -126,7 +167,7 @@ function MenuList({
               ) : null}
             </button>
             {item.children && open?.index === index ? (
-              <div className="absolute left-full top-0 z-10 -mt-1 ml-0.5">
+              <Submenu>
                 <MenuList
                   items={item.children}
                   onClose={onClose}
@@ -136,7 +177,7 @@ function MenuList({
                     buttons(ref.current)[index]?.focus();
                   }}
                 />
-              </div>
+              </Submenu>
             ) : null}
           </div>
         );
