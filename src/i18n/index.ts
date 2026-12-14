@@ -4,10 +4,11 @@ import { initReactI18next } from "react-i18next";
 import type { UserLocaleFile } from "../types/generated/UserLocaleFile";
 import en from "./locales/en.json";
 import ru from "./locales/ru.json";
+import uk from "./locales/uk.json";
 import { parseUserLocale } from "./userLocale";
 
 /** Languages shipped with the application. English is the fallback (I18N-3). */
-const BUNDLED = ["en", "ru"] as const;
+const BUNDLED = ["en", "ru", "uk"] as const;
 
 export interface Language {
   code: string;
@@ -25,7 +26,11 @@ function languageName(code: string): string {
 }
 
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, ru: { translation: ru } },
+  resources: {
+    en: { translation: en },
+    ru: { translation: ru },
+    uk: { translation: uk },
+  },
   lng: "en",
   fallbackLng: "en",
   // React escapes rendered strings. Translations are never rendered as HTML (I18N-5).

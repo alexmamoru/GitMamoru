@@ -10,7 +10,7 @@ other Git operations come next. See [ROADMAP.md](ROADMAP.md).
 - Linux only: Ubuntu 22.04+, Debian 12+, Linux Mint 21+.
 - Uses the `git` executable installed on the system (2.34 or newer).
 - No AI features, no telemetry.
-- Interface in English and Russian; [more languages can be added](docs/translations.md).
+- Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
 
 ## Documentation
 

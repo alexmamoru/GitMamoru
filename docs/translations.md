@@ -1,6 +1,6 @@
 # Interface translations
 
-GitMamoru ships with English and Russian. Other languages can be added without
+GitMamoru ships with English, Russian and Ukrainian. Other languages can be added without
 rebuilding the application.
 
 ## Adding a language

@@ -1,0 +1,636 @@
+{
+  "common": {
+    "dismiss": "Закрити",
+    "phase": "Фаза {{phase}}",
+    "unavailable": "Поки недоступно. Заплановано на фазу розробки {{phase}}.",
+    "loading": "Завантаження…",
+    "cancel": "Скасувати",
+    "save": "Зберегти",
+    "retry": "Повторити",
+    "yes": "Так"
+  },
+  "tabs": {
+    "home": "Репозиторії",
+    "list": "Відкриті репозиторії",
+    "add": "Відкрити ще один репозиторій",
+    "close": "Закрити {{name}}",
+    "settings": "Налаштування"
+  },
+  "dashboard": {
+    "title": "Репозиторії",
+    "search": "Пошук репозиторіїв",
+    "open": "Відкрити репозиторій",
+    "clone": "Клонувати репозиторій",
+    "init": "Новий репозиторій",
+    "noMatches": "Немає репозиторіїв, що відповідають запиту.",
+    "changes_one": "{{count}} зміна",
+    "changes_few": "{{count}} зміни",
+    "changes_many": "{{count}} змін",
+    "changes_other": "{{count}} зміни",
+    "clean": "Немає змін",
+    "remove": "Прибрати {{name}} зі списку (файли залишаться на диску)",
+    "removeFailed": "Не вдалося прибрати репозиторій зі списку.",
+    "empty": {
+      "title": "Репозиторіїв поки немає",
+      "description": "Відкрийте репозиторій на цьому комп'ютері, клонуйте або створіть новий."
+    }
+  },
+  "toolbar": {
+    "pull": "Pull",
+    "push": "Push",
+    "branch": "Гілка",
+    "stash": "Stash",
+    "pop": "Pop"
+  },
+  "workspace": {
+    "refs": "Гілки та віддалені репозиторії",
+    "resizeLeft": "Змінити ширину лівої панелі",
+    "resizeRight": "Змінити ширину правої панелі",
+    "sections": {
+      "local": "Локальні",
+      "remote": "Віддалені",
+      "worktrees": "Worktrees",
+      "mergeRequests": "Merge requests",
+      "issues": "Issues",
+      "tags": "Теги"
+    },
+    "graph": {
+      "title": "Граф комітів",
+      "description": "Граф комітів."
+    },
+    "noRemotes": "Віддалені репозиторії не налаштовані.",
+    "unavailable": "Не вдається показати {{name}}",
+    "refreshFailed": "Останнє оновлення не вдалося; показані дані можуть бути застарілими.",
+    "watch": {
+      "partial": "У цьому репозиторії забагато тек, щоб стежити за всіма. Після змін поза GitMamoru натисніть F5.",
+      "off": "Зміни, зроблені поза GitMamoru, не відстежуються автоматично. Натисніть F5 для оновлення."
+    }
+  },
+  "workingTree": {
+    "title": "Змінено файлів у {{branch}}: {{count}}",
+    "bare": "У bare-репозиторію немає робочого каталогу.",
+    "clean": "У робочому каталозі немає змін.",
+    "groups": {
+      "conflicted": "Конфлікти",
+      "unstaged": "Неіндексовані зміни",
+      "untracked": "Невідстежувані",
+      "staged": "В індексі"
+    },
+    "truncated": "Показано {{shown}} з {{total}} змінених файлів.",
+    "titleDetached": "Змінено файлів: {{count}}",
+    "titleNone": "Незакомічені зміни"
+  },
+  "repository": {
+    "title": "Репозиторій",
+    "path": "Шлях",
+    "head": "HEAD",
+    "commit": "Коміт",
+    "upstream": "Upstream",
+    "upstreamGone": "{{name}} (видалена у віддаленому репозиторії)",
+    "gone": "upstream видалено",
+    "aheadBehind": "{{name}}: попереду на {{ahead}}, позаду на {{behind}}",
+    "lastCommit": "Останній коміт",
+    "linkedWorktree": "Пов'язаний worktree репозиторію",
+    "bare": "Bare-репозиторій",
+    "shallow": "Неповний клон (shallow)",
+    "shallowHint": "Історію завантажено не повністю.",
+    "submodules": "Submodules",
+    "lfs": "Git LFS",
+    "detectedOnly": "Використовуються в цьому репозиторії. GitMamoru їх показує, але не керує ними.",
+    "remotes": "Віддалені репозиторії",
+    "pushUrl": "push: {{url}}",
+    "remotesEdit": "Додавання та зміна віддалених репозиторіїв",
+    "identity": "Автор комітів у цьому репозиторії",
+    "config": {
+      "title": "Конфігурація Git",
+      "show": "Показати чинну конфігурацію",
+      "note": "Лише читання. Паролі та токени приховано. Наведіть на рядок, щоб побачити файл, з якого взято значення.",
+      "scope": "Рівень",
+      "key": "Ключ",
+      "value": "Значення"
+    }
+  },
+  "identity": {
+    "name": "Ім'я",
+    "email": "Email",
+    "inherited": "Зараз «{{value}}» з конфігурації рівня {{scope}}.",
+    "saved": "Дані автора збережено.",
+    "hint": {
+      "local": "Значення діють лише для цього репозиторію. Залиште поле порожнім, щоб використовувати глобальне значення.",
+      "global": "Записується в глобальну конфігурацію Git (~/.gitconfig). Діє в усіх репозиторіях без власного значення."
+    }
+  },
+  "head": {
+    "detached": "від'єднано на {{oid}}",
+    "unborn": "{{name}} (комітів поки немає)"
+  },
+  "operation": {
+    "merge": "Триває злиття (merge)",
+    "rebase": "Триває rebase",
+    "rebaseStep": "Триває rebase (крок {{step}} з {{total}})",
+    "applyMailbox": "Триває застосування патчів (git am)",
+    "cherryPick": "Триває cherry-pick",
+    "revert": "Триває revert",
+    "bisect": "Триває bisect",
+    "hint": "Продовження та скасування з GitMamoru з'являться у фазі 5; поки що використовуйте термінал."
+  },
+  "git": {
+    "unavailable": "Git недоступний. Див. Налаштування → Git.",
+    "openSettings": "Налаштування Git",
+    "problem": {
+      "missing": "Git не знайдено. Встановіть його (sudo apt install git) або вкажіть виконуваний файл у налаштуваннях.",
+      "unsupported": "Ця версія Git застаріла. Потрібен Git 2.34 або новіший."
+    }
+  },
+  "dialogs": {
+    "open": {
+      "title": "Відкрити репозиторій"
+    },
+    "browse": "Огляд…",
+    "browseFailed": "Не вдалося відкрити вибір теки.",
+    "directoryRequired": "Вкажіть абсолютний шлях, що починається з /.",
+    "clone": {
+      "title": "Клонувати репозиторій",
+      "url": "URL репозиторію",
+      "urlHint": "HTTPS або SSH. Для входу використовуються ваші SSH-ключі та credential helper Git.",
+      "urlRequired": "Вкажіть URL репозиторію.",
+      "parent": "Клонувати в теку",
+      "name": "Ім'я нової теки",
+      "nameInvalid": "Вкажіть ім'я теки без скісних рисок.",
+      "branch": "Гілка",
+      "branchPlaceholder": "Гілка за замовчуванням у віддаленому репозиторії",
+      "submit": "Клонувати"
+    },
+    "init": {
+      "title": "Новий репозиторій",
+      "directory": "Тека",
+      "directoryHint": "Буде створена, якщо її немає. Файли, що вже в ній лежать, збережуться.",
+      "branch": "Початкова гілка",
+      "branchPlaceholder": "За замовчуванням Git (init.defaultBranch)",
+      "submit": "Створити"
+    }
+  },
+  "repositories": {
+    "openFailed": "Не вдалося відкрити {{path}}.",
+    "restoreFailed": "Не вдалося знову відкрити репозиторії минулої сесії: {{names}}",
+    "restoreError": "Не вдалося відновити вкладки минулої сесії."
+  },
+  "tasks": {
+    "clone": "Клонування {{name}}",
+    "cancel": "Скасувати",
+    "cancelling": "Скасування…",
+    "cloneDone": "Клоновано в {{path}}.",
+    "cloneFailed": "Не вдалося клонувати в {{path}}.",
+    "cloneCancelled": "Клонування в {{path}} скасовано.",
+    "fetch": "Fetch {{name}}",
+    "pull": "Pull {{name}}",
+    "push": "Push {{name}}"
+  },
+  "settings": {
+    "title": "Налаштування",
+    "sections": {
+      "appearance": "Зовнішній вигляд",
+      "git": "Git",
+      "shortcuts": "Гарячі клавіші",
+      "planned": "Заплановані налаштування",
+      "graph": "Граф комітів",
+      "diff": "Diff",
+      "sync": "Pull і push"
+    },
+    "theme": {
+      "label": "Тема",
+      "light": "Світла",
+      "dark": "Темна"
+    },
+    "language": {
+      "label": "Мова інтерфейсу",
+      "hint": "Щоб додати мову, покладіть файл перекладу з назвою за кодом мови (наприклад, de.json) у {{directory}} і перезапустіть застосунок."
+    },
+    "git": {
+      "executable": "Виконуваний файл Git",
+      "current": "Використовується: {{path}} (версія {{version}})",
+      "lfs": "Git LFS {{version}}",
+      "noLfs": "Git LFS не встановлено",
+      "customPath": "Використовувати інший виконуваний файл",
+      "customHint": "Абсолютний шлях. Перед використанням він перевіряється.",
+      "apply": "Використовувати",
+      "usePath": "Використовувати git з PATH",
+      "identity": "Глобальні дані автора",
+      "defaultDirectory": "Тека репозиторіїв за замовчуванням",
+      "defaultDirectoryLabel": "Тека",
+      "defaultDirectoryHint": "З неї починаються діалоги відкриття, клонування та створення репозиторію."
+    },
+    "shortcuts": {
+      "note": "Змінювати гарячі клавіші поки не можна.",
+      "command": "Команда",
+      "shortcut": "Комбінація"
+    },
+    "planned": {
+      "intro": "Ці налаштування з'являться разом із функціями, до яких вони належать.",
+      "items": {
+        "customShortcuts": "Власні гарячі клавіші",
+        "notifications": "Сповіщення",
+        "gitlab": "Акаунти та сервери GitLab",
+        "updates": "Оновлення застосунку"
+      }
+    },
+    "graph": {
+      "columns": "Колонки",
+      "avatars": "Зображення комітів",
+      "avatarStyles": {
+        "identicon": "Візерунок",
+        "initials": "Ініціали"
+      },
+      "avatarsHint": "Створюються на цьому комп'ютері з імені або email автора; нічого не завантажується.",
+      "style": "Стиль графа",
+      "styles": {
+        "full": "Повний",
+        "compact": "Компактний"
+      },
+      "styleHints": {
+        "full": "Зображення авторів, кольорові рядки та заокруглені лінії.",
+        "compact": "Вузькі доріжки та прості точки; більше комітів на екрані."
+      },
+      "columnWidthHint": "Ширину колонок змінюйте перетягуванням межі між ними в будь-якому місці по висоті; подвійне клацання по межі повертає ширину за замовчуванням.",
+      "zoom": "Масштаб",
+      "zoomHint": "Ctrl і + або − змінюють масштаб, Ctrl+0 скидає."
+    },
+    "diff": {
+      "layout": "Вигляд",
+      "display": "Відображення",
+      "wordDiff": "Підсвічувати змінені слова",
+      "syntax": "Підсвічування синтаксису",
+      "ignoreWhitespace": "Ігнорувати зміни в пробілах"
+    },
+    "sync": {
+      "pullMode": "Кнопка Pull на панелі",
+      "pullHints": {
+        "merge": "Зсуває гілку вперед, якщо можна, інакше створює merge-коміт.",
+        "fastForwardOnly": "Відмовляє, якщо змінилися і ваша гілка, і remote.",
+        "rebase": "Переносить ваші локальні коміти поверх віддалених.",
+        "fetchAll": "Завантажує нові коміти з усіх remotes, не змінюючи ваші гілки."
+      },
+      "fetch": "Fetch",
+      "prune": "Видаляти remote-tracking гілки, видалені на remote (--prune)",
+      "defaultBranchTitle": "Гілка за замовчуванням",
+      "defaultBranch": "Ім'я гілки для нових репозиторіїв",
+      "defaultBranchHint": "Підставляється під час створення репозиторію. Порожньо — налаштування Git."
+    }
+  },
+  "commands": {
+    "palette": {
+      "title": "Палітра команд",
+      "placeholder": "Введіть команду…",
+      "empty": "Відповідних команд немає."
+    },
+    "items": {
+      "openPalette": "Відкрити палітру команд",
+      "openRepository": "Відкрити репозиторій…",
+      "cloneRepository": "Клонувати репозиторій…",
+      "initRepository": "Новий репозиторій…",
+      "refresh": "Оновити репозиторій",
+      "showDashboard": "Показати репозиторії",
+      "openSettings": "Відкрити налаштування",
+      "closeTab": "Закрити поточну вкладку",
+      "nextTab": "Наступна вкладка",
+      "previousTab": "Попередня вкладка",
+      "toggleLeftPanel": "Показати або сховати ліву панель",
+      "toggleRightPanel": "Показати або сховати праву панель",
+      "toggleTheme": "Перемкнути темну та світлу тему",
+      "searchCommits": "Пошук комітів",
+      "nextMatch": "Наступний відповідний коміт",
+      "previousMatch": "Попередній відповідний коміт",
+      "toggleOverview": "Перемкнути граф і відомості про репозиторій",
+      "zoomIn": "Збільшити граф",
+      "zoomOut": "Зменшити граф",
+      "zoomReset": "Скинути масштаб графа"
+    }
+  },
+  "status": {
+    "connecting": "Підключення до бекенду…",
+    "version": "{{name}} {{version}}",
+    "backendUnavailable": "Бекенд недоступний"
+  },
+  "fatal": {
+    "title": "GitMamoru не вдалося запустити",
+    "hint": "Ваші репозиторії не зачеплено. Усуньте описану вище проблему та запустіть застосунок знову."
+  },
+  "notifications": {
+    "saveFailed": "Не вдалося зберегти налаштування.",
+    "localesFailed": "Не вдалося завантажити додаткові переклади.",
+    "localesSkipped": "Проігноровано файли перекладів: {{files}}"
+  },
+  "errors": {
+    "internal": "Сталася внутрішня помилка.",
+    "invalid_input": "Некоректний запит.",
+    "io": "Помилка файлової операції.",
+    "database": "Не вдалося прочитати або записати базу даних застосунку.",
+    "git_not_found": "Git не знайдено.",
+    "git_unsupported": "Ця версія Git застаріла.",
+    "not_found": "Тека не існує.",
+    "not_a_repository": "Тека не є репозиторієм Git.",
+    "unsafe_repository": "Git відмовляється працювати з репозиторієм іншого користувача (safe.directory).",
+    "inside_git_dir": "Тека знаходиться всередині каталогу .git. Виберіть саму теку репозиторію.",
+    "already_exists": "Тека вже існує і не порожня або вже є репозиторієм.",
+    "git_failed": "Команда Git завершилася з помилкою.",
+    "cancelled": "Операцію скасовано.",
+    "auth_failed": "Помилка автентифікації. Перевірте SSH-ключ або credential helper Git.",
+    "network": "Не вдалося зв'язатися з віддаленим репозиторієм.",
+    "identity_missing": "Не вказано ім'я та email для комітів.",
+    "local_changes": "Незакомічені зміни було б перезаписано. Спочатку закомітьте їх (stash з'явиться у фазі 5).",
+    "not_merged": "У гілці є незлиті коміти.",
+    "rejected": "На remote є коміти, яких тут ще немає.",
+    "conflict": "Операція зупинилася на конфліктах."
+  },
+  "graph": {
+    "title": "Граф комітів",
+    "loadFailed": "Не вдалося завантажити історію.",
+    "empty": "Немає комітів для показу.",
+    "workingTree": "Незакомічені зміни",
+    "workingTreeCounts": "{{staged}} в індексі · {{unstaged}} змінено · {{untracked}} невідстежуваних",
+    "columns": {
+      "refs": "Гілка / тег",
+      "graph": "Граф",
+      "message": "Повідомлення коміту",
+      "author": "Автор",
+      "date": "Дата",
+      "sha": "SHA"
+    },
+    "filter": {
+      "branch": "Показати гілку",
+      "allBranches": "Усі гілки",
+      "groups": {
+        "local": "Локальні",
+        "remote": "Віддалені",
+        "tag": "Теги"
+      },
+      "text": "Пошук у повідомленнях",
+      "author": "Автор",
+      "since": "З дати",
+      "until": "По дату",
+      "onlyMatching": "Лише збіги",
+      "matches_one": "{{count}} збіг",
+      "matches_few": "{{count}} збіги",
+      "matches_many": "{{count}} збігів",
+      "matches_other": "{{count}} збігу",
+      "previous": "Попередній збіг",
+      "next": "Наступний збіг",
+      "clear": "Скинути фільтри",
+      "noMoreMatches": "Більше збігів немає."
+    },
+    "menu": {
+      "copySha": "Копіювати SHA коміту",
+      "copyMessage": "Копіювати повідомлення",
+      "checkout": "Перемкнутися на цей коміт",
+      "createBranch": "Створити гілку тут",
+      "cherryPick": "Cherry-pick",
+      "revert": "Revert",
+      "reset": "Reset поточної гілки на цей коміт",
+      "createTag": "Створити тег тут"
+    },
+    "resizeColumn": "Перетягніть, щоб змінити ширину колонки; подвійне клацання — ширина за замовчуванням"
+  },
+  "details": {
+    "commit": "Коміт",
+    "parents_one": "батько",
+    "parents_few": "батьки",
+    "parents_many": "батьків",
+    "parents_other": "батька",
+    "author": "Автор",
+    "committer": "Комітер",
+    "files_one": "{{count}} змінений файл",
+    "files_few": "{{count}} змінені файли",
+    "files_many": "{{count}} змінених файлів",
+    "files_other": "{{count}} зміненого файлу",
+    "filesMerge_one": "{{count}} файл змінено відносно першого батька",
+    "filesMerge_few": "{{count}} файли змінено відносно першого батька",
+    "filesMerge_many": "{{count}} файлів змінено відносно першого батька",
+    "filesMerge_other": "{{count}} файлу змінено відносно першого батька",
+    "copied": "SHA коміту скопійовано.",
+    "notInGraph": "Цього коміту немає в графі з поточним фільтром."
+  },
+  "refs": {
+    "filter": "Фільтр гілок і тегів",
+    "none": "Немає",
+    "gone": "видалена",
+    "upstream": "Відстежує {{name}}",
+    "notInGraph": "{{name}} немає в графі з поточним фільтром."
+  },
+  "staging": {
+    "stage": "Додати в індекс",
+    "unstage": "Прибрати з індексу",
+    "stageAll": "Усе в індекс",
+    "unstageAll": "Усе з індексу",
+    "discard": "Скасувати зміни",
+    "discardAll": "Скасувати всі неіндексовані зміни",
+    "discardTitle_one": "Скасувати зміни в {{count}} файлі?",
+    "discardTitle_few": "Скасувати зміни в {{count}} файлах?",
+    "discardTitle_many": "Скасувати зміни в {{count}} файлах?",
+    "discardTitle_other": "Скасувати зміни в {{count}} файлу?",
+    "discardDeletes_one": "{{count}} невідстежуваний файл буде видалено.",
+    "discardDeletes_few": "{{count}} невідстежувані файли буде видалено.",
+    "discardDeletes_many": "{{count}} невідстежуваних файлів буде видалено.",
+    "discardDeletes_other": "{{count}} невідстежуваного файлу буде видалено.",
+    "discardText": "Неіндексовані зміни буде втрачено без можливості відновлення. Зміни в індексі збережуться.",
+    "discardConfirm": "Скасувати зміни",
+    "failed": {
+      "stage": "Не вдалося додати в індекс.",
+      "unstage": "Не вдалося прибрати з індексу.",
+      "discard": "Не вдалося скасувати зміни."
+    },
+    "stageFolder": "Додати теку в індекс",
+    "unstageFolder": "Прибрати теку з індексу",
+    "discardFolder": "Скасувати зміни в теці"
+  },
+  "commit": {
+    "amend": "Виправити останній коміт (amend)",
+    "summary": "Заголовок коміту",
+    "description": "Опис",
+    "button_one": "Закомітити {{count}} файл",
+    "button_few": "Закомітити {{count}} файли",
+    "button_many": "Закомітити {{count}} файлів",
+    "button_other": "Закомітити {{count}} файлу",
+    "amendButton": "Виправити останній коміт",
+    "nothingStaged": "Додайте зміни в індекс",
+    "working": "Коміт…",
+    "created": "Створено коміт {{oid}}.",
+    "amended": "Коміт виправлено, тепер {{oid}}.",
+    "setIdentity": "Вкажіть ім'я та email у Налаштуваннях → Git"
+  },
+  "diff": {
+    "close": "Закрити diff (Esc)",
+    "source": {
+      "unstaged": "Не в індексі",
+      "staged": "В індексі",
+      "commit": "Коміт {{oid}}"
+    },
+    "mode": "права {{from}} → {{to}}",
+    "unified": "Однією колонкою",
+    "split": "Дві колонки",
+    "wholeFile": "Увесь файл",
+    "changesOnly": "Лише зміни",
+    "ignoreWhitespace": "Без пробілів",
+    "whitespaceHint": "Сховати зміни лише в пробілах. Поки увімкнено, індексувати частини файлу не можна.",
+    "previousChange": "Попередня зміна",
+    "nextChange": "Наступна зміна",
+    "previousFile": "Попередній файл",
+    "nextFile": "Наступний файл",
+    "stageFile": "Файл в індекс",
+    "unstageFile": "Файл з індексу",
+    "stageHunk": "Hunk в індекс",
+    "unstageHunk": "Hunk з індексу",
+    "stageLines_one": "В індекс: {{count}} рядок",
+    "stageLines_few": "В індекс: {{count}} рядки",
+    "stageLines_many": "В індекс: {{count}} рядків",
+    "stageLines_other": "В індекс: {{count}} рядка",
+    "unstageLines_one": "З індексу: {{count}} рядок",
+    "unstageLines_few": "З індексу: {{count}} рядки",
+    "unstageLines_many": "З індексу: {{count}} рядків",
+    "unstageLines_other": "З індексу: {{count}} рядка",
+    "hidden_one": "⋯ {{count}} незмінений рядок",
+    "hidden_few": "⋯ {{count}} незмінені рядки",
+    "hidden_many": "⋯ {{count}} незмінених рядків",
+    "hidden_other": "⋯ {{count}} незміненого рядка",
+    "selectLine": "Вибрати рядок для індексації (Shift — діапазон)",
+    "applyFailed": "Не вдалося проіндексувати вибрані рядки.",
+    "tooLarge": "Diff великий ({{size}} КіБ) і не показується автоматично.",
+    "showAnyway": "Усе одно показати",
+    "binary": "Двійковий файл, його вміст не можна показати як текст.",
+    "noChanges": "Змін немає.",
+    "before": "До",
+    "after": "Після",
+    "noImage": "Відсутнє"
+  },
+  "branches": {
+    "name": "Ім'я гілки",
+    "create": {
+      "title": "Створити гілку",
+      "submit": "Створити",
+      "from": "Починається з {{start}}.",
+      "fromHead": "Починається з поточного коміту (HEAD).",
+      "checkout": "Перемкнутися на нову гілку"
+    },
+    "rename": {
+      "title": "Перейменувати {{name}}",
+      "submit": "Перейменувати",
+      "hint": "Перейменовується лише локальна гілка; гілка у віддаленому репозиторії зберігає ім'я."
+    },
+    "delete": {
+      "title": "Видалити гілку {{name}}?",
+      "text": "Локальну гілку буде видалено. Її коміти залишаться, якщо вони є в іншій гілці.",
+      "confirm": "Видалити",
+      "forceTitle": "У {{name}} є незлиті коміти",
+      "forceText": "Деяких її комітів немає в жодній іншій гілці. Якщо все одно видалити, їх буде важко знайти — деякий час вони доступні лише через reflog.",
+      "forceConfirm": "Усе одно видалити"
+    },
+    "upstream": {
+      "title": "Upstream гілки {{name}}",
+      "label": "Віддалена гілка",
+      "choose": "Виберіть віддалену гілку",
+      "submit": "Встановити",
+      "none": "Віддалених гілок немає. Спочатку виконайте fetch."
+    },
+    "detach": {
+      "title": "Перемкнутися на коміт {{oid}}?",
+      "text": "Ви опинитеся поза гілкою (detached HEAD). Нові коміти там не належатимуть жодній гілці, доки ви її не створите.",
+      "confirm": "Перемкнутися"
+    },
+    "menu": {
+      "checkout": "Перемкнутися",
+      "checkoutRemote": "Перемкнутися як на локальну гілку",
+      "checkoutTag": "Перемкнутися (detached HEAD)",
+      "createHere": "Створити гілку тут…",
+      "rename": "Перейменувати…",
+      "delete": "Видалити…",
+      "setUpstream": "Встановити upstream…",
+      "unsetUpstream": "Прибрати upstream"
+    },
+    "created": "Гілку {{name}} створено.",
+    "deleted": "Гілку {{name}} видалено.",
+    "switched": "Перемкнуто на {{name}}.",
+    "switchedTracking": "Перемкнуто на {{name}}, відстежує {{upstream}}.",
+    "failed": {
+      "checkout": "Не вдалося перемкнути гілку.",
+      "upstream": "Не вдалося змінити upstream."
+    }
+  },
+  "sync": {
+    "busy": "Fetch, pull або push цього репозиторію вже виконується.",
+    "noUpstream": "У поточної гілки немає upstream. Спочатку відправте її (push) або задайте upstream.",
+    "detached": "HEAD від'єднано: перемкніться на гілку, щоб відправити зміни.",
+    "noRemotes": "У репозиторію немає remote. Додайте його в лівій панелі.",
+    "pushed": "{{branch}} відправлено в {{target}}.",
+    "done": {
+      "fetch": "Fetch {{name}} виконано.",
+      "pull": "Pull {{name}} виконано.",
+      "push": "Push {{name}} виконано."
+    },
+    "cancelled": "Операцію скасовано.",
+    "failed": {
+      "fetch": "Fetch {{name}} не вдався.",
+      "pull": "Pull {{name}} не вдався.",
+      "push": "Push {{name}} не вдався."
+    },
+    "pullMenu": "Варіанти fetch і pull",
+    "fetchAll": "Fetch усіх remotes",
+    "pullModes": {
+      "merge": "Pull (fast-forward, якщо можливо)",
+      "fastForwardOnly": "Pull (лише fast-forward)",
+      "rebase": "Pull (rebase)"
+    },
+    "pushDialog": {
+      "title": "Push {{branch}}",
+      "text": "У гілки ще немає upstream. Виберіть, куди її відправити.",
+      "remote": "Remote",
+      "branch": "Гілка на remote",
+      "track": "Зробити upstream локальної гілки"
+    },
+    "rejected": {
+      "title": "Push у {{target}} відхилено",
+      "text": "У віддаленій гілці є коміти, яких у вас немає. Спочатку заберіть їх (pull), потім повторіть push.",
+      "forceText": "Force push перезапише віддалену гілку, і ці коміти зникнуть. Його буде відхилено, якщо remote знову змінився після вашого останнього fetch (--force-with-lease).",
+      "force": "Force push",
+      "pull": "Pull"
+    },
+    "remote": {
+      "addTitle": "Додати remote",
+      "editTitle": "Змінити remote {{name}}",
+      "name": "Ім'я",
+      "url": "URL",
+      "pushUrl": "URL для push (необов'язково)",
+      "pushUrlHint": "Лише якщо push іде не туди, звідки fetch. Порожньо — використовується URL вище.",
+      "add": "Додати",
+      "added": "Remote {{name}} додано.",
+      "removeTitle": "Видалити remote {{name}}?",
+      "remove": "Видалити",
+      "removeText": "Remote і його remote-tracking гілки буде видалено з цього репозиторію. На сервері нічого не зміниться, локальні гілки залишаться."
+    },
+    "deleteRemote": {
+      "title": "Видалити {{name}} на remote?",
+      "confirm": "Видалити на remote",
+      "text": "Гілку буде видалено на {{remote}} для всіх. Локальні гілки залишаться."
+    },
+    "menu": {
+      "fetch": "Fetch",
+      "edit": "Змінити…",
+      "remove": "Видалити…",
+      "add": "Додати remote…",
+      "push": "Push",
+      "pull": "Pull",
+      "deleteRemote": "Видалити на remote…"
+    },
+    "pullDefaultHint": "Виберіть дію pull/fetch за замовчуванням для кнопки на панелі"
+  },
+  "askpass": {
+    "title": "Git просить відповідь",
+    "submit": "OK",
+    "hint": "Передається лише Git, GitMamoru нічого не зберігає. Щоб не вводити повторно, використовуйте SSH-агент або Git credential helper."
+  },
+  "files": {
+    "view": {
+      "label": "Вигляд списку файлів",
+      "path": "Шляхи",
+      "tree": "Дерево"
+    }
+  }
+}

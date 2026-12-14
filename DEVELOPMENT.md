@@ -98,7 +98,7 @@ shell of command handlers, and `src/` is the React frontend.
   `crates/core/src/error.rs`. Add an `ErrorCode` when a new kind of failure needs its own
   behaviour in the UI, and add its message to every bundled locale.
 - **Strings.** No user-visible text in components; add keys to
-  `src/i18n/locales/en.json` and `ru.json`. A test checks that both have the same keys
+  `src/i18n/locales/en.json`, `ru.json` and `uk.json`. A test checks that they have the same keys
   and placeholders. Users can add languages with files; see `docs/translations.md`.
 - **Unfinished features** are hidden or shown disabled with a `PhaseBadge` naming the
   phase that delivers them. Remove the badge when the feature lands.

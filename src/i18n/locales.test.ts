@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import en from "./locales/en.json";
 import ru from "./locales/ru.json";
+import uk from "./locales/uk.json";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -23,11 +24,14 @@ const baseKeys = (strings: Map<string, string>) => [...new Set([...strings.keys(
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
 
-describe("bundled locales", () => {
+describe.each([
+  ["ru", ru],
+  ["uk", uk],
+] as const)("bundled locale %s", (code, locale) => {
   const base = flatten(en);
-  const translated = flatten(ru);
+  const translated = flatten(locale);
 
-  it("ru has the keys of en, up to plural forms", () => {
+  it(`${code} has the keys of en, up to plural forms`, () => {
     expect(baseKeys(translated)).toEqual(baseKeys(base));
   });
 
@@ -39,7 +43,7 @@ describe("bundled locales", () => {
     }
   });
 
-  it("ru keeps the interpolation placeholders of en", () => {
+  it(`${code} keeps the interpolation placeholders of en`, () => {
     for (const [key, text] of base) {
       const counterpart = translated.get(key) ?? translated.get(key.replace(PLURAL_SUFFIX, "_other")) ?? "";
       expect(placeholders(counterpart), key).toEqual(placeholders(text));

@@ -72,7 +72,7 @@ src/
   features/<feature>/         components + store slice + ipc calls of one feature
   stores/                     cross-feature stores (settings, tabs, tasks)
   services/ipc.ts             typed command wrappers, error normalisation
-  i18n/                       setup, locales/en.json, locales/ru.json
+  i18n/                       setup, locales/en.json, locales/ru.json, locales/uk.json
   types/generated/            TypeScript generated from Rust (never edited by hand)
   styles/                     theme tokens, Tailwind entry
 ```

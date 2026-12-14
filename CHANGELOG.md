@@ -57,6 +57,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   remove the upstream.
 - Fetch, pull (merge, fast-forward only or rebase) and push, with progress and cancel.
   A rejected push offers to pull, or to force push safely (`--force-with-lease`).
+- Ukrainian interface language.
 - Changed files (working tree and commit details) can be shown as a folder tree (default)
   or as full paths. Folders in the tree can be staged, unstaged or discarded at once.
 - The arrow next to Pull chooses what the button does: fetch all, or pull

@@ -692,7 +692,8 @@ Mandatory.
 
 Decision 2026-12-14.
 
-- I18N-1. The interface ships in English and Russian.
+- I18N-1. The interface ships in English, Russian and Ukrainian (Ukrainian added at the
+  owner's request on 2026-12-14).
 - I18N-2. A user can add another language by supplying a translation file, without
   rebuilding the application. The file format and its location are documented.
 - I18N-3. No user-visible string is hard-coded in components; all go through the
