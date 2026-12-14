@@ -20,6 +20,7 @@ pub mod repository;
 pub mod runner;
 pub mod session;
 pub mod staging;
+pub mod stash;
 pub mod status;
 pub mod sync;
 pub mod watch;

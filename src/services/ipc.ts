@@ -7,6 +7,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
+import type { StashEntry } from "../types/generated/StashEntry";
+import type { StashRequest } from "../types/generated/StashRequest";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { CommitDetails } from "../types/generated/CommitDetails";
@@ -198,6 +200,14 @@ export const ipc = {
   /** Throws away unstaged changes; ask the user first. */
   discardPaths: (path: string, files: string[]) =>
     run("discard_paths", { path, files }),
+  stashList: (path: string) => call<StashEntry[]>("stash_list", { path }),
+  stashPush: (path: string, request: StashRequest) =>
+    run("stash_push", { path, request }),
+  stashApply: (path: string, oid: string, index: boolean) =>
+    run("stash_apply", { path, oid, index }),
+  stashPop: (path: string, oid: string, index: boolean) =>
+    run("stash_pop", { path, oid, index }),
+  stashDrop: (path: string, oid: string) => run("stash_drop", { path, oid }),
   ignoreAdd: (path: string, rule: IgnoreRule) =>
     call<string>("ignore_add", { path, rule }),
   fileDelete: (path: string, file: string) =>

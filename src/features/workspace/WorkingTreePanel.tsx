@@ -6,6 +6,7 @@ import { staging } from "../../app/stagingActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
+import { useStashDialogs } from "../../stores/stashDialogs";
 import { IconButton } from "../../components/ui/IconButton";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import type { Changes } from "../../types/generated/Changes";
@@ -194,6 +195,7 @@ export function WorkingTreePanel({
     entry: StatusEntry;
   } | null>(null);
   const [deleting, setDeleting] = useState<StatusEntry | null>(null);
+  const openStash = useStashDialogs((state) => state.open);
   /** Files chosen with Ctrl or Shift click; one list at a time. */
   const [selection, setSelection] = useState<{
     group: Group;
@@ -348,7 +350,13 @@ export function WorkingTreePanel({
       );
     }
     items.push(
-      { label: t("files.multi.stash", { count }), phase: 5 },
+      {
+        label: t("files.multi.stash", { count }),
+        onSelect: () => {
+          done();
+          openStash(path, { kind: "create", paths });
+        },
+      },
       {
         label: t("files.multi.patch", { count }),
         phase: 5,
@@ -416,7 +424,12 @@ export function WorkingTreePanel({
     if (entry.untracked)
       items.push({ label: t("files.menu.ignore"), children: ignore });
     items.push(
-      { label: t("files.menu.stashFile"), phase: 5 },
+      {
+        label: t("files.menu.stashFile"),
+        onSelect: () => {
+          openStash(path, { kind: "create", paths: [entry.path] });
+        },
+      },
       {
         label: t("files.menu.open"),
         separatorBefore: true,

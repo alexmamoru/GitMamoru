@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Stash: Stash and Pop in the toolbar, a Stashes section with apply, pop and delete,
+  stashing one file or a selection with a message; a stash's changes are shown in the
+  right panel.
 - Hovering the branch label of a commit with several branches or tags ("+N") lists them
   all under it; the list stays while the pointer is on it. Labels on the graph work like
   the refs panel: double click checks out, right click opens the branch or tag menu.

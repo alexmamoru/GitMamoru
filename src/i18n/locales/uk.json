@@ -58,7 +58,8 @@
       "worktrees": "Worktrees",
       "mergeRequests": "Merge requests",
       "issues": "Issues",
-      "tags": "Теги"
+      "tags": "Теги",
+      "stashes": "Stash"
     },
     "graph": {
       "title": "Граф комітів",
@@ -713,6 +714,46 @@
       "patch_few": "Створити патч зі змін у {{count}} файлах",
       "patch_many": "Створити патч зі змін у {{count}} файлах",
       "patch_other": "Створити патч зі змін у {{count}} файлу"
+    }
+  },
+  "stash": {
+    "created": "Зміни збережено в stash.",
+    "applied": "Stash «{{name}}» застосовано.",
+    "popped": "Stash «{{name}}» застосовано й видалено.",
+    "dropped": "Stash «{{name}}» видалено.",
+    "none": "Stash порожній.",
+    "applyConflict": "Stash застосовано з конфліктами. Розв'яжіть їх і додайте файли в індекс.",
+    "popConflict": "Stash застосовано з конфліктами і, як у Git, збережено. Розв'яжіть конфлікти, потім видаліть stash.",
+    "toolbarHint": "Зберегти всі зміни в stash, включно з невідстежуваними файлами",
+    "popHint": "Застосувати й видалити останній stash: {{name}}",
+    "onBranch": "На гілці {{branch}}",
+    "failed": {
+      "create": "Не вдалося зберегти зміни в stash.",
+      "apply": "Не вдалося застосувати stash.",
+      "pop": "Не вдалося виконати pop stash.",
+      "drop": "Не вдалося видалити stash."
+    },
+    "menu": {
+      "apply": "Застосувати stash",
+      "pop": "Застосувати й видалити (pop)",
+      "drop": "Видалити stash…"
+    },
+    "drop": {
+      "title": "Видалити stash «{{name}}»?",
+      "text": "Зміни, збережені в цьому stash, буде втрачено.",
+      "confirm": "Видалити stash"
+    },
+    "dialog": {
+      "title": "Зберегти зміни в stash",
+      "titleFiles_one": "Stash {{count}} файлу",
+      "titleFiles_few": "Stash {{count}} файлів",
+      "titleFiles_many": "Stash {{count}} файлів",
+      "titleFiles_other": "Stash {{count}} файлу",
+      "message": "Повідомлення",
+      "messagePlaceholder": "Необов'язково; без нього Git пише «WIP on <гілка>»",
+      "untracked": "Включно з невідстежуваними файлами",
+      "allChanges": "Усі локальні зміни збережуться в stash і зникнуть з робочого каталогу.",
+      "submit": "У stash"
     }
   }
 }

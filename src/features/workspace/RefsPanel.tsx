@@ -7,6 +7,7 @@ import {
   Plus,
   Search,
   Tag,
+  Archive,
 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +27,9 @@ import {
   useTabs,
 } from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
+import type { StashEntry } from "../../types/generated/StashEntry";
+import { stashActions, stashName } from "../../app/stashActions";
+import { useStashDialogs } from "../../stores/stashDialogs";
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
@@ -127,6 +131,14 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const toggleSection = useTabs((state) => state.toggleSection);
   const refs = useGraph((state) => state.graphs[tab.path]?.info?.refs);
   const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
+  const stashes = useRepoState((state) => state.repos[tab.path]?.stashes);
+  const selectCommit = useGraph((state) => state.select);
+  const openStash = useStashDialogs((state) => state.open);
+  const [stashMenu, setStashMenu] = useState<{
+    x: number;
+    y: number;
+    entry: StashEntry;
+  } | null>(null);
   const [filter, setFilter] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const selectedCommit = useGraph(
@@ -279,6 +291,74 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     );
   };
 
+  const stashList = () => {
+    const needle = filter.trim().toLocaleLowerCase();
+    const items = (stashes ?? []).filter(
+      (s) => !needle || s.message.toLocaleLowerCase().includes(needle),
+    );
+    if (!stashes)
+      return (
+        <p className="px-7 pb-2 text-xs text-muted">{t("common.loading")}</p>
+      );
+    if (items.length === 0)
+      return <p className="px-7 pb-2 text-xs text-muted">{t("refs.none")}</p>;
+    return (
+      <ul className="pb-1">
+        {items.map((entry) => (
+          <li key={entry.oid}>
+            <button
+              type="button"
+              aria-pressed={selectedCommit === entry.oid}
+              className={`flex h-6 w-full items-center gap-1.5 pl-7 pr-2 text-left text-xs text-fg ${selectedCommit === entry.oid ? "bg-selection" : "hover:bg-raised"}`}
+              title={[
+                entry.message,
+                entry.branch
+                  ? t("stash.onBranch", { branch: entry.branch })
+                  : null,
+                new Date(entry.time * 1000).toLocaleString(),
+              ]
+                .filter(Boolean)
+                .join("\n")}
+              onClick={() => {
+                // Shows the stash's changes in the right panel (STASH-4).
+                selectCommit(tab.path, entry.oid, null);
+              }}
+              onDoubleClick={() => void stashActions.apply(tab.path, entry)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setStashMenu({ x: event.clientX, y: event.clientY, entry });
+              }}
+            >
+              <Archive size={12} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate">
+                {stashName(entry)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const stashMenuItems = (entry: StashEntry): MenuItem[] => [
+    {
+      label: t("stash.menu.apply"),
+      onSelect: () => void stashActions.apply(tab.path, entry),
+    },
+    {
+      label: t("stash.menu.pop"),
+      onSelect: () => void stashActions.pop(tab.path, entry),
+    },
+    {
+      label: t("stash.menu.drop"),
+      danger: true,
+      separatorBefore: true,
+      onSelect: () => {
+        openStash(tab.path, { kind: "drop", entry });
+      },
+    },
+  ];
+
   const content = (section: SectionId): ReactNode => {
     const phase = LATER[section];
     if (phase !== undefined)
@@ -288,6 +368,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
         </p>
       );
     if (section === "remote") return remoteContent();
+    if (section === "stashes") return stashList();
     return list(section === "local" ? "local" : "tag");
   };
 
@@ -296,6 +377,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     if (section === "local") return of("local").length;
     if (section === "remote") return of("remote").length;
     if (section === "tags") return of("tag").length;
+    if (section === "stashes") return stashes?.length ?? null;
     return null;
   };
 
@@ -345,6 +427,16 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           );
         })}
       </div>
+      {stashMenu ? (
+        <ContextMenu
+          x={stashMenu.x}
+          y={stashMenu.y}
+          items={stashMenuItems(stashMenu.entry)}
+          onClose={() => {
+            setStashMenu(null);
+          }}
+        />
+      ) : null}
       {menu ? (
         <ContextMenu
           x={menu.x}

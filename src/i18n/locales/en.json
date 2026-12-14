@@ -56,7 +56,8 @@
       "worktrees": "Worktrees",
       "mergeRequests": "Merge requests",
       "issues": "Issues",
-      "tags": "Tags"
+      "tags": "Tags",
+      "stashes": "Stashes"
     },
     "graph": {
       "title": "Commit graph",
@@ -677,6 +678,44 @@
       "stash_other": "Stash {{count}} files",
       "patch_one": "Create patch from changes in {{count}} file",
       "patch_other": "Create patch from changes in {{count}} files"
+    }
+  },
+  "stash": {
+    "created": "Changes stashed.",
+    "applied": "Stash \"{{name}}\" applied.",
+    "popped": "Stash \"{{name}}\" applied and removed.",
+    "dropped": "Stash \"{{name}}\" deleted.",
+    "none": "There is no stash.",
+    "applyConflict": "The stash was applied with conflicts. Resolve them, then stage the files.",
+    "popConflict": "The stash was applied with conflicts and is kept, as Git does. Resolve the conflicts, then delete the stash.",
+    "toolbarHint": "Stash all changes, untracked files included",
+    "popHint": "Apply and remove the newest stash: {{name}}",
+    "onBranch": "On {{branch}}",
+    "failed": {
+      "create": "Could not stash the changes.",
+      "apply": "Could not apply the stash.",
+      "pop": "Could not pop the stash.",
+      "drop": "Could not delete the stash."
+    },
+    "menu": {
+      "apply": "Apply stash",
+      "pop": "Pop stash",
+      "drop": "Delete stash…"
+    },
+    "drop": {
+      "title": "Delete stash \"{{name}}\"?",
+      "text": "The changes saved in this stash will be lost.",
+      "confirm": "Delete stash"
+    },
+    "dialog": {
+      "title": "Stash changes",
+      "titleFiles_one": "Stash {{count}} file",
+      "titleFiles_other": "Stash {{count}} files",
+      "message": "Message",
+      "messagePlaceholder": "Optional; Git writes \"WIP on <branch>\" without one",
+      "untracked": "Include untracked files",
+      "allChanges": "All local changes are saved in the stash and removed from the working tree.",
+      "submit": "Stash"
     }
   }
 }

@@ -22,7 +22,7 @@ pub fn validate_path(path: &str) -> Result<(), GitError> {
     if inside { Ok(()) } else { Err(GitError::InvalidInput("invalid file path")) }
 }
 
-fn pathspec_input(paths: &[String]) -> Result<Vec<u8>, GitError> {
+pub(crate) fn pathspec_input(paths: &[String]) -> Result<Vec<u8>, GitError> {
     if paths.is_empty() {
         return Err(GitError::InvalidInput("no files given"));
     }

@@ -33,7 +33,13 @@ Legend as in Phase 3.
 - [ ] Merge and rebase, conflict resolution (MERGE-1..4, CONF-1..9, SET-5f).
 - [ ] Proactive conflict detection with the merge target (CONF-10).
 - [ ] Cherry-pick, revert, reset, reword (COMMIT-3, COMMIT-5..9, COMMIT-11).
-- [ ] Stash and tags (STASH-1..5, TAG-1..5).
+- [~] Stash (STASH-1..5): toolbar Stash (all changes, untracked included) and Pop
+      (newest); a Stashes section in the left panel (click shows the stash's changes,
+      double click applies, menu: apply, pop, delete with confirmation); stash one file
+      or a selection with a message. Stashes are addressed by commit id, so the list
+      moving does not hit the wrong one; a conflicting pop keeps the stash and says so.
+      Tests on real Git.
+- [ ] Tags (TAG-1..5).
 - [ ] Undo / Redo (UNDO-1..4) and patches (COMMIT-13).
 
 ## Phase 4

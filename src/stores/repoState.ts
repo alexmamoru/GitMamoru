@@ -3,12 +3,15 @@ import { create } from "zustand";
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { Remote } from "../types/generated/Remote";
+import type { StashEntry } from "../types/generated/StashEntry";
 import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
 
 /** What an open repository tab shows, kept per repository path. */
 export interface RepoView {
   snapshot: RepositorySnapshot | null;
   remotes: Remote[] | null;
+  /** Stashes, newest first. */
+  stashes: StashEntry[] | null;
   /** Last refresh failed; the previous snapshot, if any, is still shown. */
   error: AppError | null;
   refreshing: boolean;
@@ -19,6 +22,7 @@ export interface RepoView {
 const EMPTY: RepoView = {
   snapshot: null,
   remotes: null,
+  stashes: null,
   error: null,
   refreshing: false,
   watch: "pending",
@@ -68,13 +72,15 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
         while (again) {
           marker.again = false;
           try {
-            const [snapshot, remotes] = await Promise.all([
+            const [snapshot, remotes, stashes] = await Promise.all([
               ipc.repoSnapshot(path),
               ipc.repoRemotes(path),
+              // A bare repository has no stashes; do not fail the refresh for them.
+              ipc.stashList(path).catch(() => []),
             ]);
             // The tab may have been closed meanwhile.
             if (get().repos[path])
-              patch(path, { snapshot, remotes, error: null });
+              patch(path, { snapshot, remotes, stashes, error: null });
           } catch (error) {
             if (get().repos[path]) patch(path, { error: toAppError(error) });
           }

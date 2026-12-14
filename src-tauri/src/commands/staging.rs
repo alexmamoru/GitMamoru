@@ -10,7 +10,7 @@ use super::{absolute_path, blocking};
 use crate::state::AppState;
 
 /// Runs a write operation on a repository under its exclusive lock.
-async fn write<T: Send + 'static>(
+pub(super) async fn write<T: Send + 'static>(
     state: &State<'_, AppState>,
     path: String,
     work: impl FnOnce(&Git, &PathBuf) -> Result<T, AppError> + Send + 'static,

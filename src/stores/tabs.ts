@@ -13,6 +13,7 @@ export const SECTIONS = [
   "local",
   "remote",
   "tags",
+  "stashes",
   "worktrees",
   "mergeRequests",
   "issues",

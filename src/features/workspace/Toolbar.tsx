@@ -24,7 +24,6 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { type RepoTab, useTabs } from "../../stores/tabs";
@@ -34,33 +33,9 @@ import { headLabel, shortOid } from "../../utils/git";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { WORKING_TREE, useGraph } from "../../stores/graph";
 import { syncActions, syncRunning } from "../../app/syncActions";
+import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
-
-/** A Git action that is not implemented yet: visible, disabled, labelled with its phase. */
-function PlannedAction({
-  label,
-  phase,
-  icon,
-}: {
-  label: string;
-  phase: number;
-  icon: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      disabled
-      className="flex h-9 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded px-2 text-muted opacity-60"
-    >
-      <span className="flex items-center gap-1 text-[11px]">
-        {label}
-        <PhaseBadge phase={phase} />
-      </span>
-      {icon}
-    </button>
-  );
-}
 
 /** A toolbar action with its label above the icon. */
 function Action({
@@ -389,15 +364,25 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
             });
           }}
         />
-        <PlannedAction
+        <Action
           label={t("toolbar.stash")}
-          phase={5}
+          title={t("stash.toolbarHint")}
           icon={<PackagePlus size={15} />}
+          disabled={
+            !view?.snapshot?.changes || view.snapshot.changes.total === 0
+          }
+          onClick={() => void stashActions.stashAll(tab.path)}
         />
-        <PlannedAction
+        <Action
           label={t("toolbar.pop")}
-          phase={5}
+          title={
+            view?.stashes?.[0]
+              ? t("stash.popHint", { name: stashName(view.stashes[0]) })
+              : t("stash.none")
+          }
           icon={<PackageMinus size={15} />}
+          disabled={!view?.stashes?.length}
+          onClick={() => void stashActions.popLatest(tab.path)}
         />
       </div>
       <IconButton

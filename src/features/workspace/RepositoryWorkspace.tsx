@@ -20,6 +20,7 @@ import type { RepoTab } from "../../stores/tabs";
 import { RefsPanel } from "./RefsPanel";
 import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
+import { StashDialogs } from "../stash/StashDialogs";
 import { WorkingTreePanel } from "./WorkingTreePanel";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
@@ -180,6 +181,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       </div>
       <BranchDialogs path={tab.path} />
       <SyncDialogs path={tab.path} />
+      <StashDialogs path={tab.path} />
     </div>
   );
 }
