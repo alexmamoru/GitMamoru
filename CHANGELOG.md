@@ -40,7 +40,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Graph filters: by branch, and by author, message and date with highlighting,
   next/previous match (F3) and a matching-only list. Ctrl+F searches commit messages.
 - Graph settings: full style (author pictures, coloured rows, rounded lines) or compact
-  style, picture type, visible columns, graph column width (drag the header edge).
+  style, picture type, visible columns. All graph columns can be resized by dragging the
+  boundary between them.
 - Graph zoom with Ctrl+= / Ctrl+− / Ctrl+0.
 - A narrow graph column keeps every commit visible against its right edge, with a
   shadow where the graph is cut.

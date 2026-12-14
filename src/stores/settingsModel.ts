@@ -12,8 +12,10 @@ export interface Settings {
   /** Where open, clone and new-repository dialogs start. */
   defaultDirectory: string | null;
   graphStyle: GraphStyle;
-  /** Width of the graph column in pixels; `null` sizes it automatically. */
+  /** Width of the graph column at 100 % zoom; `null` sizes it automatically. */
   graphColumnWidth: number | null;
+  /** Widths of the other fixed graph columns at 100 % zoom. */
+  graphColumns: GraphColumnWidths;
   graphShowAuthor: boolean;
   graphShowDate: boolean;
   graphShowSha: boolean;
@@ -37,9 +39,27 @@ export type AvatarStyle = "identicon" | "initials";
 export type GraphStyle = "full" | "compact";
 
 /** Row height of the commit graph in pixels. */
-export const GRAPH_ROW_HEIGHT: Record<GraphStyle, number> = { full: 30, compact: 26 };
+export const GRAPH_ROW_HEIGHT: Record<GraphStyle, number> = {
+  full: 30,
+  compact: 26,
+};
 
 export const GRAPH_COLUMN_LIMITS = { min: 60, max: 1200 } as const;
+
+export interface GraphColumnWidths {
+  refs: number;
+  author: number;
+  date: number;
+  sha: number;
+}
+
+export const DEFAULT_GRAPH_COLUMNS: GraphColumnWidths = {
+  refs: 190,
+  author: 150,
+  date: 140,
+  sha: 80,
+};
+export const TEXT_COLUMN_LIMITS = { min: 40, max: 800 } as const;
 
 export const PANEL_LIMITS = {
   left: { min: 180, max: 480 },
@@ -56,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultDirectory: null,
   graphStyle: "full",
   graphColumnWidth: null,
+  graphColumns: DEFAULT_GRAPH_COLUMNS,
   graphShowAuthor: true,
   graphShowDate: true,
   graphShowSha: true,
@@ -63,7 +84,10 @@ export const DEFAULT_SETTINGS: Settings = {
   graphZoom: 1,
 };
 
-export function clamp(value: number, { min, max }: { min: number; max: number }): number {
+export function clamp(
+  value: number,
+  { min, max }: { min: number; max: number },
+): number {
   return Math.round(Math.min(max, Math.max(min, value)));
 }
 
@@ -76,21 +100,50 @@ const width =
     typeof v === "number" && Number.isFinite(v) ? clamp(v, limits) : undefined;
 
 /** Storage key and decoder for each setting. A value that fails to decode is ignored. */
-const SCHEMA: { [K in keyof Settings]: { key: string; decode: Decoder<Settings[K]> } } = {
-  theme: { key: "theme", decode: (v) => (v === "dark" || v === "light" ? v : undefined) },
-  language: { key: "language", decode: (v) => (typeof v === "string" && v.length <= 35 ? v : undefined) },
+const SCHEMA: {
+  [K in keyof Settings]: { key: string; decode: Decoder<Settings[K]> };
+} = {
+  theme: {
+    key: "theme",
+    decode: (v) => (v === "dark" || v === "light" ? v : undefined),
+  },
+  language: {
+    key: "language",
+    decode: (v) => (typeof v === "string" && v.length <= 35 ? v : undefined),
+  },
   leftWidth: { key: "layout.left_width", decode: width(PANEL_LIMITS.left) },
   rightWidth: { key: "layout.right_width", decode: width(PANEL_LIMITS.right) },
   leftVisible: { key: "layout.left_visible", decode: bool },
   rightVisible: { key: "layout.right_visible", decode: bool },
   defaultDirectory: {
     key: "repositories.default_directory",
-    decode: (v) => (v === null || (typeof v === "string" && v.startsWith("/")) ? v : undefined),
+    decode: (v) =>
+      v === null || (typeof v === "string" && v.startsWith("/"))
+        ? v
+        : undefined,
   },
-  graphStyle: { key: "graph.style", decode: (v) => (v === "full" || v === "compact" ? v : undefined) },
+  graphStyle: {
+    key: "graph.style",
+    decode: (v) => (v === "full" || v === "compact" ? v : undefined),
+  },
   graphColumnWidth: {
     key: "graph.column_width",
     decode: (v) => (v === null ? null : width(GRAPH_COLUMN_LIMITS)(v)),
+  },
+  graphColumns: {
+    key: "graph.columns",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      const record = v as Record<string, unknown>;
+      const one = (key: keyof GraphColumnWidths) =>
+        width(TEXT_COLUMN_LIMITS)(record[key]) ?? DEFAULT_GRAPH_COLUMNS[key];
+      return {
+        refs: one("refs"),
+        author: one("author"),
+        date: one("date"),
+        sha: one("sha"),
+      };
+    },
   },
   graphShowAuthor: { key: "graph.show_author", decode: bool },
   graphShowDate: { key: "graph.show_date", decode: bool },
@@ -103,7 +156,10 @@ const SCHEMA: { [K in keyof Settings]: { key: string; decode: Decoder<Settings[K
     key: "graph.zoom",
     decode: (v) =>
       typeof v === "number" && Number.isFinite(v)
-        ? Math.min(GRAPH_ZOOM.max, Math.max(GRAPH_ZOOM.min, Math.round(v * 10) / 10))
+        ? Math.min(
+            GRAPH_ZOOM.max,
+            Math.max(GRAPH_ZOOM.min, Math.round(v * 10) / 10),
+          )
         : undefined,
   },
 };
@@ -113,8 +169,10 @@ export function storageKey(name: keyof Settings): string {
 }
 
 /** Builds settings from stored `key -> JSON text`, falling back to defaults per key. */
-export function decodeSettings(stored: Record<string, string | undefined>): Settings {
-  const read = <T,>(key: string, decode: Decoder<T>, fallback: T): T => {
+export function decodeSettings(
+  stored: Record<string, string | undefined>,
+): Settings {
+  const read = <T>(key: string, decode: Decoder<T>, fallback: T): T => {
     const raw = stored[key];
     if (raw === undefined) return fallback;
     try {
@@ -127,7 +185,11 @@ export function decodeSettings(stored: Record<string, string | undefined>): Sett
   const settings = Object.fromEntries(
     (Object.keys(SCHEMA) as (keyof Settings)[]).map((name) => [
       name,
-      read<Settings[typeof name]>(SCHEMA[name].key, SCHEMA[name].decode, DEFAULT_SETTINGS[name]),
+      read<Settings[typeof name]>(
+        SCHEMA[name].key,
+        SCHEMA[name].decode,
+        DEFAULT_SETTINGS[name],
+      ),
     ]),
   ) as unknown as Settings;
   return settings;

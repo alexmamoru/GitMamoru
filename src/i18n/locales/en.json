@@ -245,7 +245,7 @@
         "full": "Author pictures, coloured rows and rounded lines.",
         "compact": "Narrow lanes and plain dots; more commits on screen."
       },
-      "columnWidthHint": "Drag the right edge of the Graph column header to change its width; double-click it to size it automatically again.",
+      "columnWidthHint": "Drag the boundary between two columns, anywhere along it, to change their width; double-click it to restore the default.",
       "zoom": "Zoom",
       "zoomHint": "Ctrl and + or − change it, Ctrl+0 resets it."
     }
@@ -354,7 +354,7 @@
       "reset": "Reset current branch to this commit",
       "createTag": "Create tag here"
     },
-    "resizeColumn": "Drag to resize the graph column; double-click for automatic width"
+    "resizeColumn": "Drag to resize the column; double-click for its default width"
   },
   "details": {
     "commit": "Commit",

@@ -56,8 +56,10 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
 - [x] Context menu with copy actions; Git actions shown disabled with their phase.
 - [x] Graph preferences (SET-7): style "full" (default: author pictures generated
       offline, row bands in lane colour, rounded lane changes, dots for merges) or "compact" (the first, denser look); pictures as
-      pattern or initials; author/date/SHA columns; graph column width by dragging the
-      header edge (double-click: automatic). In the window.
+      pattern or initials; author/date/SHA columns. Every column except the message
+      can be resized by dragging the boundary between columns anywhere along its height
+      (double-click: default width; the graph column's default is automatic); widths
+      follow the zoom. In the window.
 - [x] Zoom of the graph area (GRAPH-5): Ctrl+= / Ctrl+− / Ctrl+0, also on the numeric
       keypad, and in the settings; saved. In the window.
 - [x] Scrolling: the webview keeps at most 40 pages of rows and adds a page without

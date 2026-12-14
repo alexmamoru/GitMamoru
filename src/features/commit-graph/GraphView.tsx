@@ -18,8 +18,10 @@ import { WORKING_TREE, graphRow, useGraph } from "../../stores/graph";
 import { reportError } from "../../stores/notifications";
 import { useSettings } from "../../stores/settings";
 import {
+  DEFAULT_GRAPH_COLUMNS,
   GRAPH_COLUMN_LIMITS,
   GRAPH_ROW_HEIGHT,
+  TEXT_COLUMN_LIMITS,
 } from "../../stores/settingsModel";
 import type { RepoTab } from "../../stores/tabs";
 import type { Changes } from "../../types/generated/Changes";
@@ -314,74 +316,84 @@ const Row = memo(function Row(props: RowProps) {
   );
 });
 
-interface ResizeProps {
-  onPreview: (width: number) => void;
-  onCommit: (width: number) => void;
-  onReset: () => void;
+/** Columns whose width can be dragged; the message column takes the rest. */
+type ColumnKey = "refs" | "graph" | "author" | "date" | "sha";
+
+interface Boundary {
+  key: ColumnKey;
+  /** Position in pixels from the left of the graph area. */
+  x: number;
+  /** +1: the column left of the boundary grows when dragged right; −1: the one right of it shrinks. */
+  direction: 1 | -1;
+  width: number;
 }
 
 /**
- * Drag handle on the right edge of the Graph column header. Pointer moves are
- * followed on the window, so the drag continues over other elements.
+ * Invisible strips over the boundaries between columns, through the header
+ * and all rows. Dragging one resizes the column next to it; a double click
+ * restores its default width.
  */
-function GraphColumnHandle({
-  left,
-  width,
+function ColumnBoundaries({
+  boundaries,
   onPreview,
   onCommit,
   onReset,
-}: ResizeProps & { left: number; width: number }) {
+}: {
+  boundaries: Boundary[];
+  onPreview: (key: ColumnKey, width: number) => void;
+  onCommit: (key: ColumnKey, width: number) => void;
+  onReset: (key: ColumnKey) => void;
+}) {
   const { t } = useTranslation();
-  const clamp = (value: number) =>
-    Math.round(
-      Math.min(
-        GRAPH_COLUMN_LIMITS.max,
-        Math.max(GRAPH_COLUMN_LIMITS.min, value),
-      ),
-    );
-
-  const start = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const startX = event.clientX;
-    let current = width;
-    const move = (e: globalThis.PointerEvent) => {
-      current = clamp(width + e.clientX - startX);
-      onPreview(current);
+  const start =
+    (boundary: Boundary) => (event: PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      const startX = event.clientX;
+      let current = boundary.width;
+      const move = (e: globalThis.PointerEvent) => {
+        current = Math.max(
+          1,
+          Math.round(
+            boundary.width + (e.clientX - startX) * boundary.direction,
+          ),
+        );
+        onPreview(boundary.key, current);
+      };
+      const end = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        onCommit(boundary.key, current);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
     };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      if (current !== width) onCommit(current);
-      else onPreview(width);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-  };
-
   return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={t("graph.resizeColumn")}
-      title={t("graph.resizeColumn")}
-      className="absolute inset-y-0 z-20 w-2 cursor-col-resize hover:bg-accent/40"
-      style={{ left: left - 4 }}
-      onPointerDown={start}
-      onDoubleClick={onReset}
-    />
+    <>
+      {boundaries.map((boundary) => (
+        <div
+          key={boundary.key}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("graph.resizeColumn")}
+          title={t("graph.resizeColumn")}
+          className="group/handle absolute inset-y-0 z-30 flex w-[7px] cursor-col-resize justify-center"
+          style={{ left: boundary.x - 3 }}
+          onPointerDown={start(boundary)}
+          onDoubleClick={() => {
+            onReset(boundary.key);
+          }}
+        >
+          <span className="h-full w-px bg-transparent group-hover/handle:bg-accent/70" />
+        </div>
+      ))}
+    </>
   );
 }
 
-function Header({
-  columns,
-  resize,
-}: {
-  columns: Columns;
-  resize: ResizeProps;
-}) {
+function Header({ columns }: { columns: Columns }) {
   const { t } = useTranslation();
   const cell = "shrink-0 truncate pr-3";
   return (
@@ -415,11 +427,6 @@ function Header({
           SHA
         </div>
       ) : null}
-      <GraphColumnHandle
-        left={columns.refs + columns.graph}
-        width={columns.graph}
-        {...resize}
-      />
     </div>
   );
 }
@@ -447,6 +454,7 @@ export function GraphView({
   const {
     graphStyle,
     graphColumnWidth,
+    graphColumns,
     graphZoom: zoom,
     graphShowAuthor,
     graphShowDate,
@@ -467,7 +475,11 @@ export function GraphView({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(600);
   const [areaWidth, setAreaWidth] = useState(1000);
-  const [previewWidth, setPreviewWidth] = useState<number | null>(null);
+  /** Width of the column being dragged, in pixels at the current zoom. */
+  const [preview, setPreview] = useState<{
+    key: ColumnKey;
+    width: number;
+  } | null>(null);
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
@@ -513,11 +525,13 @@ export function GraphView({
   // a width chosen by dragging the header edge wins.
   const gutter = graphStyle === "full" ? scaled(FULL_GUTTER) : 0;
   const needed = graphWidth(view?.width ?? 1, laneWidth) + gutter;
+  const sized = (key: Exclude<ColumnKey, "graph">) =>
+    preview?.key === key ? preview.width : scaled(graphColumns[key]);
   const widths = {
-    refs: scaled(BASE.refs),
-    author: scaled(BASE.author),
-    date: scaled(BASE.date),
-    sha: scaled(BASE.sha),
+    refs: sized("refs"),
+    author: sized("author"),
+    date: sized("date"),
+    sha: sized("sha"),
     font: Math.round(BASE.font * zoom * 10) / 10,
   };
   const fixedColumns =
@@ -529,7 +543,12 @@ export function GraphView({
     GRAPH_COLUMN_LIMITS.min,
     areaWidth - fixedColumns - MESSAGE_MIN,
   );
-  const chosen = previewWidth ?? graphColumnWidth;
+  const chosen =
+    preview?.key === "graph"
+      ? preview.width
+      : graphColumnWidth === null
+        ? null
+        : scaled(graphColumnWidth);
   const graphColumn =
     chosen !== null
       ? // A width chosen by hand only has to leave a little room for messages.
@@ -573,17 +592,54 @@ export function GraphView({
       graphShowSha,
     ],
   );
-  // The header is not memoised, so plain functions are enough here.
-  const resize: ResizeProps = {
-    onPreview: setPreviewWidth,
-    onCommit: (width: number) => {
-      setPreviewWidth(null);
-      update({ graphColumnWidth: width });
+  // Boundaries left of the message resize the column on their left, those
+  // right of it the column on their right; the message takes what is left.
+  const boundaries: Boundary[] = [
+    { key: "refs", x: columns.refs, direction: 1, width: columns.refs },
+    {
+      key: "graph",
+      x: columns.refs + columns.graph,
+      direction: 1,
+      width: columns.graph,
     },
-    onReset: () => {
-      setPreviewWidth(null);
-      update({ graphColumnWidth: null });
-    },
+  ];
+  let right = areaWidth;
+  for (const key of ["sha", "date", "author"] as const) {
+    const shown =
+      key === "sha"
+        ? graphShowSha
+        : key === "date"
+          ? graphShowDate
+          : graphShowAuthor;
+    if (!shown) continue;
+    right -= columns[key];
+    boundaries.push({ key, x: right, direction: -1, width: columns[key] });
+  }
+  const limitsOf = (key: ColumnKey) =>
+    key === "graph" ? GRAPH_COLUMN_LIMITS : TEXT_COLUMN_LIMITS;
+  /** A dragged width in pixels at the current zoom, back to the stored 100 % value. */
+  const toStored = (key: ColumnKey, width: number) => {
+    const { min, max } = limitsOf(key);
+    return Math.round(Math.min(max, Math.max(min, width / zoom)));
+  };
+  const onPreviewColumn = (key: ColumnKey, width: number) => {
+    setPreview({ key, width: scaled(toStored(key, width)) });
+  };
+  const onCommitColumn = (key: ColumnKey, width: number) => {
+    setPreview(null);
+    if (key === "graph") update({ graphColumnWidth: toStored(key, width) });
+    else
+      update({
+        graphColumns: { ...graphColumns, [key]: toStored(key, width) },
+      });
+  };
+  const onResetColumn = (key: ColumnKey) => {
+    setPreview(null);
+    if (key === "graph") update({ graphColumnWidth: null });
+    else
+      update({
+        graphColumns: { ...graphColumns, [key]: DEFAULT_GRAPH_COLUMNS[key] },
+      });
   };
   const selectedIndex = view?.selected?.index ?? null;
   const info = view?.info;
@@ -775,34 +831,42 @@ export function GraphView({
   return (
     <div className="flex h-full flex-col">
       <GraphFilters key={tab.path} path={tab.path} view={view} />
-      <Header columns={columns} resize={resize} />
-      <div
-        ref={scrollRef}
-        role="grid"
-        aria-label={t("graph.title")}
-        aria-rowcount={view.done ? view.loaded : -1}
-        tabIndex={0}
-        className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
-        onScroll={onScroll}
-        onKeyDown={onKeyDown}
-      >
-        <div className="relative" style={{ height: total * rowHeight }}>
-          {rows}
-          <canvas
-            ref={canvasRef}
-            aria-hidden
-            className="pointer-events-none absolute z-10"
-            style={{
-              top: first * rowHeight,
-              left: columns.refs,
-              width: columns.graph,
-              height: (last - first) * rowHeight,
-            }}
-          />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <Header columns={columns} />
+        <div
+          ref={scrollRef}
+          role="grid"
+          aria-label={t("graph.title")}
+          aria-rowcount={view.done ? view.loaded : -1}
+          tabIndex={0}
+          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
+          onScroll={onScroll}
+          onKeyDown={onKeyDown}
+        >
+          <div className="relative" style={{ height: total * rowHeight }}>
+            {rows}
+            <canvas
+              ref={canvasRef}
+              aria-hidden
+              className="pointer-events-none absolute z-10"
+              style={{
+                top: first * rowHeight,
+                left: columns.refs,
+                width: columns.graph,
+                height: (last - first) * rowHeight,
+              }}
+            />
+          </div>
+          {view.done && view.loaded === 0 ? (
+            <p className="p-6 text-center text-muted">{t("graph.empty")}</p>
+          ) : null}
         </div>
-        {view.done && view.loaded === 0 ? (
-          <p className="p-6 text-center text-muted">{t("graph.empty")}</p>
-        ) : null}
+        <ColumnBoundaries
+          boundaries={boundaries}
+          onPreview={onPreviewColumn}
+          onCommit={onCommitColumn}
+          onReset={onResetColumn}
+        />
       </div>
       {menu ? (
         <ContextMenu
