@@ -453,7 +453,11 @@
     },
     "stageFolder": "Додати теку в індекс",
     "unstageFolder": "Прибрати теку з індексу",
-    "discardFolder": "Скасувати зміни в теці"
+    "discardFolder": "Скасувати зміни в теці",
+    "stageFileButton": "В індекс",
+    "unstageFileButton": "З індексу",
+    "stageFolderButton": "Теку в індекс",
+    "unstageFolderButton": "Теку з індексу"
   },
   "commit": {
     "amend": "Виправити останній коміт (amend)",

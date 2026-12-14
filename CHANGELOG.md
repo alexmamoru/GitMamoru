@@ -24,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   errors with an icon (stay until dismissed), green success, orange warnings, neutral
   information.
 - The window opens maximised.
+- Hovering a changed file or folder shows a "Stage file" / "Unstage file" button (green
+  for staging); discarding is only in the context menu, away from a quick click.
 - File context menu in the changes panel: stage or unstage, discard, ignore (file,
   extension or folder, added to `.gitignore`), open, show in folder, copy path or name, delete;
   stash, patch and edit are shown with their phase. Context menus support submenus.

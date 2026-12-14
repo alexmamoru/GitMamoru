@@ -453,7 +453,11 @@
     },
     "stageFolder": "Добавить папку в индекс",
     "unstageFolder": "Убрать папку из индекса",
-    "discardFolder": "Отменить изменения в папке"
+    "discardFolder": "Отменить изменения в папке",
+    "stageFileButton": "В индекс",
+    "unstageFileButton": "Из индекса",
+    "stageFolderButton": "Папку в индекс",
+    "unstageFolderButton": "Папку из индекса"
   },
   "commit": {
     "amend": "Исправить последний коммит (amend)",

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -220,48 +220,39 @@ export function WorkingTreePanel({
       });
   };
 
+  /**
+   * The button shown on a hovered row: "Stage file" / "Unstage file" (or
+   * folder). Discarding is only in the context menu, away from a quick click.
+   */
   const stageButton = (label: string, remove: boolean, onClick: () => void) => (
-    <IconButton
-      label={label}
-      className="size-5"
+    <button
+      type="button"
+      className={`h-5 shrink-0 rounded border px-1.5 text-[11px] font-medium leading-none ${
+        remove
+          ? "border-subtle text-fg hover:bg-surface"
+          : "border-success text-success hover:bg-success/15"
+      }`}
       onClick={(event) => {
         event.stopPropagation();
         onClick();
       }}
     >
-      {remove ? <Minus size={13} /> : <Plus size={13} />}
-    </IconButton>
-  );
-  const discardButton = (label: string, files: StatusEntry[]) => (
-    <IconButton
-      label={label}
-      className="size-5 hover:text-danger"
-      onClick={(event) => {
-        event.stopPropagation();
-        setDiscarding({ files });
-      }}
-    >
-      <Trash2 size={12} />
-    </IconButton>
+      {label}
+    </button>
   );
 
   const actionsFor = (group: Group, entry: StatusEntry): ReactNode => {
     if (group === "conflicted") return <PhaseBadge phase={5} />;
     if (group === "staged")
       return stageButton(
-        t("staging.unstage"),
+        t("staging.unstageFileButton"),
         true,
         () => void staging.unstage(path, [entry.path]),
       );
-    return (
-      <>
-        {discardButton(t("staging.discard"), [entry])}
-        {stageButton(
-          t("staging.stage"),
-          false,
-          () => void staging.stage(path, [entry.path]),
-        )}
-      </>
+    return stageButton(
+      t("staging.stageFileButton"),
+      false,
+      () => void staging.stage(path, [entry.path]),
     );
   };
 
@@ -271,21 +262,17 @@ export function WorkingTreePanel({
     if (group === "staged") {
       return (files: StatusEntry[]) =>
         stageButton(
-          t("staging.unstageFolder"),
+          t("staging.unstageFolderButton"),
           true,
           () => void staging.unstage(path, paths(files)),
         );
     }
-    return (files: StatusEntry[]) => (
-      <>
-        {discardButton(t("staging.discardFolder"), files)}
-        {stageButton(
-          t("staging.stageFolder"),
-          false,
-          () => void staging.stage(path, paths(files)),
-        )}
-      </>
-    );
+    return (files: StatusEntry[]) =>
+      stageButton(
+        t("staging.stageFolderButton"),
+        false,
+        () => void staging.stage(path, paths(files)),
+      );
   };
 
   /** The file menu, as in the reference. */

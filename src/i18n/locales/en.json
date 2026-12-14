@@ -439,7 +439,11 @@
     },
     "stageFolder": "Stage folder",
     "unstageFolder": "Unstage folder",
-    "discardFolder": "Discard folder changes"
+    "discardFolder": "Discard folder changes",
+    "stageFileButton": "Stage file",
+    "unstageFileButton": "Unstage file",
+    "stageFolderButton": "Stage folder",
+    "unstageFolderButton": "Unstage folder"
   },
   "commit": {
     "amend": "Amend the last commit",
