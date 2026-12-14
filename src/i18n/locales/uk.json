@@ -632,13 +632,15 @@
       "pull": "Pull",
       "deleteRemote": "Видалити на remote…"
     },
-    "pullDefaultHint": "Виберіть дію pull/fetch за замовчуванням для кнопки на панелі",
+    "pullDefaultHint": "Виберіть дію pull/fetch за замовчуванням для кнопки на панелі. Клацання по назві виконує її один раз.",
     "upToDate": "{{branch}} вже збігається з {{upstream}}.",
     "pulled": "{{branch}} оновлено з {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetch {{remote}} виконано.",
     "fetchedAll": "Fetch усіх remotes {{name}} виконано.",
     "pullFailed": "Pull {{upstream}} у {{branch}} не вдався.",
-    "autoFetchFailed": "Фоновий fetch {{name}} не вдався. Він повториться наступного разу; повідомлення не з'явиться знову, доки fetch не пройде успішно."
+    "autoFetchFailed": "Фоновий fetch {{name}} не вдався. Він повториться наступного разу; повідомлення не з'явиться знову, доки fetch не пройде успішно.",
+    "setDefault": "Зробити за замовчуванням",
+    "runOnce": "Виконати один раз, не змінюючи дію за замовчуванням"
   },
   "askpass": {
     "title": "Git просить відповідь",

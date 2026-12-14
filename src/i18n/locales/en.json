@@ -610,13 +610,15 @@
       "pull": "Pull",
       "deleteRemote": "Delete on remote…"
     },
-    "pullDefaultHint": "Select the default pull/fetch operation run by the toolbar button",
+    "pullDefaultHint": "Select the default pull/fetch operation of the toolbar button. Click a name to run it once.",
     "upToDate": "{{branch}} is already up to date with {{upstream}}.",
     "pulled": "{{branch}} updated from {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetched {{remote}}.",
     "fetchedAll": "Fetched all remotes of {{name}}.",
     "pullFailed": "Pull of {{upstream}} into {{branch}} failed.",
-    "autoFetchFailed": "Background fetch of {{name}} failed. It is retried at the next interval; this message is not repeated until a fetch succeeds."
+    "autoFetchFailed": "Background fetch of {{name}} failed. It is retried at the next interval; this message is not repeated until a fetch succeeds.",
+    "setDefault": "Set as default",
+    "runOnce": "Run once, without changing the default"
   },
   "askpass": {
     "title": "Git needs your answer",

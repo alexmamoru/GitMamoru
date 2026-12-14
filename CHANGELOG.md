@@ -93,8 +93,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   down to it, and its branch label is joined to it by a line.
 - Changed files (working tree and commit details) can be shown as a folder tree (default)
   or as full paths. Folders in the tree can be staged, unstaged or discarded at once.
-- The arrow next to Pull chooses what the button does: fetch all, or pull
-  (fast-forward if possible, fast-forward only, rebase). The default is fast-forward if possible.
+- The arrow next to Pull opens the pull/fetch menu: the radio button sets what the
+  toolbar button does (fetch all, or pull fast-forward if possible, fast-forward only,
+  rebase) and keeps the menu open; clicking a name runs that operation once. The default
+  is fast-forward if possible.
 - Remotes: add, edit, rename and remove; delete a branch on the remote.
 - Password, passphrase and host-key questions from Git and SSH are asked in a dialog;
   nothing typed there is stored.

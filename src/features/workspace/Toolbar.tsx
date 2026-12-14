@@ -126,11 +126,15 @@ function PullChoiceMenu({
   anchor,
   current,
   onChoose,
+  onRun,
   onClose,
 }: {
   anchor: DOMRect;
   current: PullButton;
+  /** Makes the choice the button's default; the menu stays open. */
   onChoose: (choice: PullButton) => void;
+  /** Runs the operation once, without changing the default. */
+  onRun: (choice: PullButton) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -138,7 +142,7 @@ function PullChoiceMenu({
 
   useEffect(() => {
     ref.current
-      ?.querySelector<HTMLButtonElement>("[aria-checked=true]")
+      ?.querySelector<HTMLButtonElement>("[data-choice=true]")
       ?.focus();
     const close = (event: Event) => {
       if (event.target instanceof Node && ref.current?.contains(event.target))
@@ -184,33 +188,49 @@ function PullChoiceMenu({
       </p>
       {PULL_CHOICES.map((choice) => {
         const selected = choice === current;
+        const label = pullChoiceLabel(t, choice);
         return (
-          <button
+          <div
             key={choice}
-            type="button"
-            role="menuitemradio"
-            aria-checked={selected}
-            className={`flex h-8 w-full items-center gap-3 px-3 text-left focus:outline-none ${
-              selected
-                ? "bg-success/25 text-fg"
-                : "hover:bg-surface focus:bg-surface"
-            }`}
-            onClick={() => {
-              onChoose(choice);
-              onClose();
-            }}
+            className={`flex h-8 items-center ${selected ? "bg-success/25" : "hover:bg-surface"}`}
           >
-            <span
-              className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border ${
-                selected ? "border-fg" : "border-muted"
-              }`}
+            {/* The radio sets the default and keeps the menu open. */}
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={selected}
+              aria-label={`${t("sync.setDefault")}: ${label}`}
+              title={t("sync.setDefault")}
+              className="flex h-full w-9 shrink-0 items-center justify-center rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent"
+              onClick={() => {
+                onChoose(choice);
+              }}
             >
-              {selected ? (
-                <span className="size-1.5 rounded-full bg-fg" />
-              ) : null}
-            </span>
-            {pullChoiceLabel(t, choice)}
-          </button>
+              <span
+                className={`flex size-3.5 items-center justify-center rounded-full border ${
+                  selected ? "border-fg" : "border-muted hover:border-fg"
+                }`}
+              >
+                {selected ? (
+                  <span className="size-1.5 rounded-full bg-fg" />
+                ) : null}
+              </span>
+            </button>
+            {/* The title runs the operation once, without changing the default. */}
+            <button
+              type="button"
+              role="menuitem"
+              data-choice={selected}
+              title={t("sync.runOnce")}
+              className="flex h-full min-w-0 flex-1 items-center pr-3 text-left text-fg hover:underline focus:outline-none focus-visible:underline"
+              onClick={() => {
+                onClose();
+                onRun(choice);
+              }}
+            >
+              <span className="truncate">{label}</span>
+            </button>
+          </div>
         );
       })}
     </div>
@@ -268,6 +288,7 @@ function PullAction({
           anchor={anchor}
           current={pullButton}
           onClose={close}
+          onRun={(choice) => void runPullButton(path, choice)}
           onChoose={(choice) => {
             update(
               choice === "fetchAll"

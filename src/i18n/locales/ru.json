@@ -632,13 +632,15 @@
       "pull": "Pull",
       "deleteRemote": "Удалить на remote…"
     },
-    "pullDefaultHint": "Выберите действие pull/fetch по умолчанию для кнопки на панели",
+    "pullDefaultHint": "Выберите действие pull/fetch по умолчанию для кнопки на панели. Щелчок по названию выполняет его один раз.",
     "upToDate": "{{branch}} уже совпадает с {{upstream}}.",
     "pulled": "{{branch}} обновлена из {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetch {{remote}} выполнен.",
     "fetchedAll": "Fetch всех remotes {{name}} выполнен.",
     "pullFailed": "Pull {{upstream}} в {{branch}} не удался.",
-    "autoFetchFailed": "Фоновый fetch {{name}} не удался. Он повторится в следующий раз; сообщение не появится снова, пока fetch не пройдёт успешно."
+    "autoFetchFailed": "Фоновый fetch {{name}} не удался. Он повторится в следующий раз; сообщение не появится снова, пока fetch не пройдёт успешно.",
+    "setDefault": "Сделать по умолчанию",
+    "runOnce": "Выполнить один раз, не меняя действие по умолчанию"
   },
   "askpass": {
     "title": "Git просит ответ",
