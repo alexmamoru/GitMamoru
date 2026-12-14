@@ -9,6 +9,8 @@ export interface Settings {
   rightWidth: number;
   leftVisible: boolean;
   rightVisible: boolean;
+  /** Where open, clone and new-repository dialogs start. */
+  defaultDirectory: string | null;
 }
 
 export const PANEL_LIMITS = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rightWidth: 340,
   leftVisible: true,
   rightVisible: true,
+  defaultDirectory: null,
 };
 
 export function clamp(value: number, { min, max }: { min: number; max: number }): number {
@@ -45,6 +48,10 @@ const SCHEMA: { [K in keyof Settings]: { key: string; decode: Decoder<Settings[K
   rightWidth: { key: "layout.right_width", decode: width(PANEL_LIMITS.right) },
   leftVisible: { key: "layout.left_visible", decode: bool },
   rightVisible: { key: "layout.right_visible", decode: bool },
+  defaultDirectory: {
+    key: "repositories.default_directory",
+    decode: (v) => (v === null || (typeof v === "string" && v.startsWith("/")) ? v : undefined),
+  },
 };
 
 export function storageKey(name: keyof Settings): string {

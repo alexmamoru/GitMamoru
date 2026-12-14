@@ -1,20 +1,43 @@
 /**
- * The only module that talks to the Rust backend (ARCH-P4). Every command is
- * wrapped here with its argument and result types, and every failure is
- * normalised to an `AppError`.
+ * The only module that talks to the Rust backend (ARCH-P4). Every command and
+ * event is wrapped here with its types, and every failure is normalised to an
+ * `AppError`.
  */
 import { invoke } from "@tauri-apps/api/core";
+import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
+import type { ConfigEntry } from "../types/generated/ConfigEntry";
 import type { ErrorCode } from "../types/generated/ErrorCode";
+import type { GitInfo } from "../types/generated/GitInfo";
+import type { Identity } from "../types/generated/Identity";
+import type { OpenTab } from "../types/generated/OpenTab";
+import type { OpenedRepository } from "../types/generated/OpenedRepository";
+import type { Remote } from "../types/generated/Remote";
+import type { RepoChanged } from "../types/generated/RepoChanged";
+import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
+import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
+import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
 import type { UserLocales } from "../types/generated/UserLocales";
+import type { WatchStatus } from "../types/generated/WatchStatus";
 
 const ERROR_CODES: Record<ErrorCode, true> = {
   internal: true,
   invalid_input: true,
   io: true,
   database: true,
+  git_not_found: true,
+  git_unsupported: true,
+  not_found: true,
+  not_a_repository: true,
+  unsafe_repository: true,
+  inside_git_dir: true,
+  already_exists: true,
+  git_failed: true,
+  cancelled: true,
+  auth_failed: true,
+  network: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -44,13 +67,58 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
   }
 }
 
+async function run(command: string, args?: Record<string, unknown>): Promise<void> {
+  await call<null>(command, args);
+}
+
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
   /** All stored settings as `key -> JSON text`. */
   settingsLoad: () => call<Record<string, string>>("settings_load"),
   /** Stores `value`, which must be JSON text, under `key`. */
-  settingsSet: async (key: string, value: string): Promise<void> => {
-    await call<null>("settings_set", { key, value });
-  },
+  settingsSet: (key: string, value: string) => run("settings_set", { key, value }),
   localesLoadUser: () => call<UserLocales>("locales_load_user"),
+
+  gitInfo: () => call<GitInfo>("git_info"),
+  /** `null` uses `git` from PATH. */
+  gitConfigure: (executable: string | null) => call<GitInfo>("git_configure", { executable }),
+  /** Identity in a repository, or the global one for `null`. */
+  identityGet: (path: string | null) => call<Identity>("identity_get", { path }),
+  identitySet: (path: string | null, name: string, email: string) => run("identity_set", { path, name, email }),
+
+  reposList: () => call<RepositoryRecord[]>("repos_list"),
+  reposForget: (id: number) => run("repos_forget", { id }),
+  repoOpen: (path: string) => call<OpenedRepository>("repo_open", { path }),
+  /** `entryLimit` 0 returns status counts only. */
+  repoSnapshot: (path: string, entryLimit: number | null = null) =>
+    call<RepositorySnapshot>("repo_snapshot", { path, entryLimit }),
+  repoRemotes: (path: string) => call<Remote[]>("repo_remotes", { path }),
+  repoConfig: (path: string) => call<ConfigEntry[]>("repo_config", { path }),
+  repoInit: (directory: string, initialBranch: string | null) =>
+    call<OpenedRepository>("repo_init", { directory, initialBranch }),
+  /** Starts a clone task and returns its id. */
+  repoClone: (url: string, directory: string, branch: string | null) =>
+    call<number>("repo_clone", { url, directory, branch }),
+  taskCancel: (id: number) => call<boolean>("task_cancel", { id }),
+  tasksRunning: () => call<TaskSnapshot[]>("tasks_running"),
+
+  tabsSave: (ids: number[], active: number | null) => run("tabs_save", { ids, active }),
+  tabsLoad: () => call<OpenTab[]>("tabs_load"),
+  watchStart: (path: string) => call<WatchStatus>("watch_start", { path }),
+  watchStop: (path: string) => run("watch_stop", { path }),
+
+  /** Native folder picker; `null` when cancelled. */
+  pickDirectory: (title: string, directory: string | null) =>
+    call<string | null>("pick_directory", { title, directory }),
+};
+
+export const events = {
+  onTaskUpdated: (handler: (task: TaskSnapshot) => void): Promise<UnlistenFn> =>
+    listen<TaskSnapshot>("task-updated", (event) => {
+      handler(event.payload);
+    }),
+  onRepoChanged: (handler: (change: RepoChanged) => void): Promise<UnlistenFn> =>
+    listen<RepoChanged>("repo-changed", (event) => {
+      handler(event.payload);
+    }),
 };

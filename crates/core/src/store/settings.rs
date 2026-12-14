@@ -12,13 +12,9 @@ const MAX_VALUE_LEN: usize = 64 * 1024;
 fn validate(key: &str, value: &str) -> Result<(), StoreError> {
     let key_ok = !key.is_empty()
         && key.len() <= MAX_KEY_LEN
-        && key
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_'));
+        && key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_'));
     if !key_ok {
-        return Err(StoreError::InvalidSetting(
-            "key must be 1-64 characters of a-z, 0-9, '.' or '_'",
-        ));
+        return Err(StoreError::InvalidSetting("key must be 1-64 characters of a-z, 0-9, '.' or '_'"));
     }
     if value.len() > MAX_VALUE_LEN {
         return Err(StoreError::InvalidSetting("value is too large"));
@@ -81,10 +77,7 @@ mod tests {
             ("theme", "{\"a\":"),
         ] {
             assert!(
-                matches!(
-                    store.set_setting(key, value),
-                    Err(StoreError::InvalidSetting(_))
-                ),
+                matches!(store.set_setting(key, value), Err(StoreError::InvalidSetting(_))),
                 "accepted {key:?} = {value:?}"
             );
         }
@@ -95,9 +88,6 @@ mod tests {
     fn rejects_oversized_values() {
         let store = Store::open_in_memory().unwrap();
         let big = format!("\"{}\"", "x".repeat(MAX_VALUE_LEN));
-        assert!(matches!(
-            store.set_setting("big", &big),
-            Err(StoreError::InvalidSetting(_))
-        ));
+        assert!(matches!(store.set_setting("big", &big), Err(StoreError::InvalidSetting(_))));
     }
 }

@@ -1,28 +1,58 @@
-import { FileDiff, GitGraph } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { closeTab } from "../../app/repositoryActions";
+import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { SplitHandle } from "../../components/ui/SplitHandle";
+import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
 import type { RepoTab } from "../../stores/tabs";
 import { RefsPanel } from "./RefsPanel";
+import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
+import { WorkingTreePanel } from "./WorkingTreePanel";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
 export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
   const { leftWidth, rightWidth, leftVisible, rightVisible, preview, update } = useSettings();
+  const view = useRepoState((state) => state.repos[tab.path]);
+  const refresh = useRepoState((state) => state.refresh);
+  const snapshot = view?.snapshot ?? null;
+
+  if (!snapshot) {
+    if (view?.error) {
+      return (
+        <EmptyState
+          icon={<AlertTriangle size={36} strokeWidth={1.25} />}
+          title={t("workspace.unavailable", { name: tab.name })}
+          description={`${t(`errors.${view.error.code}`)} ${view.error.detail ?? ""}`}
+        >
+          <Button className="border border-subtle" onClick={() => void refresh(tab.path)}>
+            {t("common.retry")}
+          </Button>
+          <Button className="border border-subtle" onClick={() => { closeTab(tab.id); }}>
+            {t("commands.items.closeTab")}
+          </Button>
+        </EmptyState>
+      );
+    }
+    return <EmptyState title={t("common.loading")} />;
+  }
 
   return (
     <div className="flex h-full flex-col">
-      {tab.fixture ? (
-        <p role="note" className="shrink-0 bg-danger px-3 py-1 text-center text-xs font-medium text-accent-contrast">
-          {t("workspace.fixtureBanner")}
+      <Toolbar tab={tab} />
+      {view?.error ? (
+        <p role="alert" className="shrink-0 border-b border-danger px-3 py-1 text-xs text-danger">
+          {t("workspace.refreshFailed")} {t(`errors.${view.error.code}`)}
         </p>
       ) : null}
-      <Toolbar tab={tab} />
+      {view?.watch === "partial" || view?.watch === "off" ? (
+        <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">{t(`workspace.watch.${view.watch}`)}</p>
+      ) : null}
       <div className="flex min-h-0 flex-1">
         {leftVisible ? (
           <>
@@ -35,19 +65,17 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               width={leftWidth}
               limits={PANEL_LIMITS.left}
               defaultWidth={DEFAULT_SETTINGS.leftWidth}
-              onPreview={(width) => preview({ leftWidth: width })}
-              onCommit={(width) => update({ leftWidth: width })}
+              onPreview={(width) => {
+                preview({ leftWidth: width });
+              }}
+              onCommit={(width) => {
+                update({ leftWidth: width });
+              }}
             />
           </>
         ) : null}
         <main className="min-w-0 flex-1 bg-canvas">
-          <EmptyState
-            icon={<GitGraph size={40} strokeWidth={1.25} />}
-            title={t("workspace.graph.title")}
-            description={t("workspace.graph.description")}
-          >
-            <PhaseBadge phase={3} />
-          </EmptyState>
+          <RepositoryOverview snapshot={snapshot} />
         </main>
         {rightVisible ? (
           <>
@@ -57,17 +85,15 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               width={rightWidth}
               limits={PANEL_LIMITS.right}
               defaultWidth={DEFAULT_SETTINGS.rightWidth}
-              onPreview={(width) => preview({ rightWidth: width })}
-              onCommit={(width) => update({ rightWidth: width })}
+              onPreview={(width) => {
+                preview({ rightWidth: width });
+              }}
+              onCommit={(width) => {
+                update({ rightWidth: width });
+              }}
             />
             <aside className="shrink-0 bg-surface" style={{ width: rightWidth }}>
-              <EmptyState
-                icon={<FileDiff size={32} strokeWidth={1.25} />}
-                title={t("workspace.details.title")}
-                description={t("workspace.details.description")}
-              >
-                <PhaseBadge phase={4} />
-              </EmptyState>
+              <WorkingTreePanel changes={snapshot.changes} />
             </aside>
           </>
         ) : null}

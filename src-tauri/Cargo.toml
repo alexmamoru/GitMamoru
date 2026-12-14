@@ -25,3 +25,5 @@ gitmamoru-core = { path = "../crates/core" }
 tauri = { version = "2.13", features = [] }
 serde.workspace = true
 serde_json.workspace = true
+tauri-plugin-dialog = "2"
+parking_lot = "0.12"

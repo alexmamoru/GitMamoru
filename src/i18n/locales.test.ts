@@ -5,6 +5,8 @@ import ru from "./locales/ru.json";
 
 type Tree = { [key: string]: string | Tree };
 
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
 function flatten(tree: Tree, prefix = ""): Map<string, string> {
   const out = new Map<string, string>();
   for (const [key, value] of Object.entries(tree)) {
@@ -15,19 +17,32 @@ function flatten(tree: Tree, prefix = ""): Map<string, string> {
   return out;
 }
 
-const placeholders = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
+/** Keys without plural suffixes: languages have different plural forms. */
+const baseKeys = (strings: Map<string, string>) => [...new Set([...strings.keys()].map((k) => k.replace(PLURAL_SUFFIX, "")))].sort();
+
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
 
 describe("bundled locales", () => {
   const base = flatten(en);
   const translated = flatten(ru);
 
-  it("ru has exactly the keys of en", () => {
-    expect([...translated.keys()].sort()).toEqual([...base.keys()].sort());
+  it("ru has the keys of en, up to plural forms", () => {
+    expect(baseKeys(translated)).toEqual(baseKeys(base));
+  });
+
+  it("plural keys always have an 'other' form", () => {
+    for (const strings of [base, translated]) {
+      for (const key of strings.keys()) {
+        if (PLURAL_SUFFIX.test(key)) expect(strings.has(key.replace(PLURAL_SUFFIX, "_other")), key).toBe(true);
+      }
+    }
   });
 
   it("ru keeps the interpolation placeholders of en", () => {
     for (const [key, text] of base) {
-      expect(placeholders(translated.get(key) ?? ""), key).toEqual(placeholders(text));
+      const counterpart = translated.get(key) ?? translated.get(key.replace(PLURAL_SUFFIX, "_other")) ?? "";
+      expect(placeholders(counterpart), key).toEqual(placeholders(text));
     }
   });
 

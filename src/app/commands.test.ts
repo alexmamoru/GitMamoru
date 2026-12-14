@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../services/ipc", () => ({ ipc: { settingsSet: vi.fn(() => Promise.resolve()) } }));
+vi.mock(import("../services/ipc"), async (original) => ({
+  ...(await original()),
+  ipc: { ...(await original()).ipc, settingsSet: vi.fn(() => Promise.resolve()) },
+}));
 
 import en from "../i18n/locales/en.json";
 import { allCommands, filterCommands } from "./commands";

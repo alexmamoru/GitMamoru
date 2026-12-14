@@ -1,0 +1,123 @@
+//! Layer A: the local Git core. Everything here works without a network and
+//! without any provider. Only `runner` starts the `git` executable.
+
+pub mod clone;
+pub mod config;
+pub mod detect;
+pub mod init;
+pub mod progress;
+pub mod remotes;
+pub mod repository;
+pub mod runner;
+pub mod status;
+pub mod watch;
+
+use std::io;
+use std::path::PathBuf;
+
+pub use runner::{Access, CancelToken, Git, GitOutput, RunOptions};
+
+#[derive(Debug, thiserror::Error)]
+pub enum GitError {
+    #[error("git executable not found: {}", .0.display())]
+    NotFound(PathBuf),
+    #[error("git {version} is older than the required {required}")]
+    Unsupported { version: String, required: String },
+    #[error("git could not be started: {0}")]
+    Spawn(#[source] io::Error),
+    /// Git ran and reported failure. `command` is the subcommand only; the
+    /// arguments are left out because they can contain credentials.
+    #[error("git {command} failed with exit code {code:?}")]
+    Failed { command: String, code: Option<i32>, stderr: String },
+    #[error("cancelled")]
+    Cancelled,
+    #[error("path does not exist: {}", .0.display())]
+    PathNotFound(PathBuf),
+    #[error("not a directory: {}", .0.display())]
+    NotADirectory(PathBuf),
+    #[error("the path is inside the .git directory of a repository")]
+    InsideGitDir,
+    #[error("already a Git repository: {}", .0.display())]
+    AlreadyRepository(PathBuf),
+    #[error("destination exists and is not empty: {}", .0.display())]
+    DestinationNotEmpty(PathBuf),
+    #[error("invalid input: {0}")]
+    InvalidInput(&'static str),
+    #[error("unexpected output from git: {0}")]
+    Unexpected(&'static str),
+    #[error(transparent)]
+    Io(#[from] io::Error),
+}
+
+/// Why a Git command failed, derived from its English stderr (the runner
+/// forces the C locale, so the messages are stable).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureKind {
+    NotARepository,
+    UnsafeRepository,
+    Authentication,
+    Network,
+    Other,
+}
+
+pub fn classify_failure(stderr: &str) -> FailureKind {
+    let text = stderr.to_ascii_lowercase();
+    let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
+    if has(&["detected dubious ownership"]) {
+        FailureKind::UnsafeRepository
+    } else if has(&["not a git repository"]) {
+        FailureKind::NotARepository
+    } else if has(&[
+        "authentication failed",
+        "could not read username",
+        "could not read password",
+        "terminal prompts disabled",
+        "permission denied (publickey",
+        "host key verification failed",
+        "invalid username or password",
+        "access denied",
+        "returned error: 401",
+        "returned error: 403",
+    ]) {
+        FailureKind::Authentication
+    } else if has(&[
+        "could not resolve host",
+        "failed to connect",
+        "connection timed out",
+        "connection refused",
+        "network is unreachable",
+        "could not read from remote repository",
+        "unable to access",
+    ]) {
+        FailureKind::Network
+    } else {
+        FailureKind::Other
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_common_failures() {
+        let cases = [
+            ("fatal: not a git repository (or any of the parent directories): .git", FailureKind::NotARepository),
+            ("fatal: detected dubious ownership in repository at '/x'", FailureKind::UnsafeRepository),
+            ("fatal: could not read Username for 'https://h': terminal prompts disabled", FailureKind::Authentication),
+            (
+                "git@h: Permission denied (publickey).\nfatal: Could not read from remote repository.",
+                FailureKind::Authentication,
+            ),
+            (
+                "fatal: unable to access 'https://h/': The requested URL returned error: 403",
+                FailureKind::Authentication,
+            ),
+            ("fatal: unable to access 'https://h/': Could not resolve host: h", FailureKind::Network),
+            ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
+        ];
+        for (stderr, kind) in cases {
+            assert_eq!(classify_failure(stderr), kind, "{stderr}");
+        }
+    }
+}

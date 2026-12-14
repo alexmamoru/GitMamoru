@@ -3,11 +3,11 @@
 A desktop Git client for Linux with a real commit graph, staging, diff, merge and rebase
 tools, and GitLab integration. Built with Tauri 2, Rust, React and TypeScript.
 
-**Status: early development (Phase 1 of 10).** The application shell works (tabs,
-panels, settings, command palette); it cannot open repositories yet. See [ROADMAP.md](ROADMAP.md).
+**Status: early development (Phase 2 of 10).** GitMamoru opens, clones and creates
+repositories and shows their state; the commit graph and Git operations come next. See [ROADMAP.md](ROADMAP.md).
 
 - Linux only: Ubuntu 22.04+, Debian 12+, Linux Mint 21+.
-- Uses the `git` executable installed on the system.
+- Uses the `git` executable installed on the system (2.34 or newer).
 - No AI features, no telemetry.
 - Interface in English and Russian; [more languages can be added](docs/translations.md).
 
@@ -20,6 +20,8 @@ panels, settings, command palette); it cannot open repositories yet. See [ROADMA
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Setup, commands, conventions |
 | [ROADMAP.md](ROADMAP.md) | Phases, acceptance criteria, status |
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes |
+| [docs/git.md](docs/git.md) | How GitMamoru runs Git; authentication and safety |
+| [docs/translations.md](docs/translations.md) | Adding interface languages |
 
 ## Licence
 

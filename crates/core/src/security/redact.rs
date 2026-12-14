@@ -1,0 +1,120 @@
+//! Removes credentials from text before it is shown to the user or logged
+//! (GL-SEC-4, GL-SEC-5). Remote URLs and Git error output can contain
+//! passwords and access tokens, e.g. `https://user:token@host/repo.git`.
+
+use std::borrow::Cow;
+
+pub const MASK: &str = "***";
+
+fn is_scheme_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')
+}
+
+fn ends_authority(c: char) -> bool {
+    matches!(c, '/' | '?' | '#' | '\'' | '"' | '<' | '>' | '`') || c.is_whitespace()
+}
+
+/// Masks the credentials of every `scheme://userinfo@host` URL in `text`.
+///
+/// A password is always masked. A user name without a password is masked for
+/// HTTP(S), where access tokens are commonly passed as the user name; for other
+/// schemes such as `ssh://git@host` it is an ordinary account name and kept.
+pub fn redact(text: &str) -> Cow<'_, str> {
+    if !text.contains("://") {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut changed = false;
+
+    while let Some(pos) = rest.find("://") {
+        let scheme_start =
+            rest[..pos].char_indices().rev().find(|(_, c)| !is_scheme_char(*c)).map_or(0, |(i, c)| i + c.len_utf8());
+        let scheme = rest[scheme_start..pos].to_ascii_lowercase();
+        let after = &rest[pos + 3..];
+        let end = after.find(ends_authority).unwrap_or(after.len());
+        let authority = &after[..end];
+
+        out.push_str(&rest[..pos + 3]);
+        match authority.rfind('@') {
+            Some(at) => {
+                let userinfo = &authority[..at];
+                let masked = match userinfo.split_once(':') {
+                    Some((user, _)) => Cow::Owned(format!("{user}:{MASK}")),
+                    None if scheme == "http" || scheme == "https" => Cow::Borrowed(MASK),
+                    None => Cow::Borrowed(userinfo),
+                };
+                changed |= masked != userinfo;
+                out.push_str(&masked);
+                out.push_str(&authority[at..]);
+            }
+            None => out.push_str(authority),
+        }
+        rest = &after[end..];
+    }
+    out.push_str(rest);
+
+    if changed { Cow::Owned(out) } else { Cow::Borrowed(text) }
+}
+
+/// Redacts a Git configuration value. Keys that commonly hold secrets are
+/// masked completely; other values have URL credentials masked.
+pub fn redact_config_value<'a>(key: &str, value: &'a str) -> Cow<'a, str> {
+    let key = key.to_ascii_lowercase();
+    let secret_key = key.ends_with("extraheader")
+        || ["password", "token", "secret", "passphrase"].iter().any(|word| key.contains(word));
+    if secret_key { Cow::Borrowed(MASK) } else { redact(value) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masks_passwords_in_any_scheme() {
+        assert_eq!(
+            redact("git clone https://ext-token-master:RjtqABC@code.example.fr/a/b.git"),
+            "git clone https://ext-token-master:***@code.example.fr/a/b.git"
+        );
+        assert_eq!(redact("ssh://git:pw@host:22/x"), "ssh://git:***@host:22/x");
+    }
+
+    #[test]
+    fn masks_token_only_userinfo_for_http_but_keeps_ssh_user() {
+        assert_eq!(redact("https://glpat-xyz@gitlab.com/g/p.git"), "https://***@gitlab.com/g/p.git");
+        assert_eq!(redact("ssh://git@gitlab.com/g/p.git"), "ssh://git@gitlab.com/g/p.git");
+    }
+
+    #[test]
+    fn leaves_text_without_credentials_untouched() {
+        for text in [
+            "plain text",
+            "https://gitlab.com/g/p.git",
+            "git@github.com:org/repo.git",
+            "https://host/path/user@example",
+            "",
+        ] {
+            assert!(matches!(redact(text), Cow::Borrowed(_)), "{text}");
+        }
+    }
+
+    #[test]
+    fn handles_several_urls_quotes_and_unicode() {
+        let text = "fatal: unable to access 'https://u:p@h/x/': é http://a:b@c and https://d:e@f";
+        assert_eq!(redact(text), "fatal: unable to access 'https://u:***@h/x/': é http://a:***@c and https://d:***@f");
+        assert_eq!(redact("ünïcode→https://u:p@h"), "ünïcode→https://u:***@h");
+    }
+
+    #[test]
+    fn uses_the_last_at_sign_of_the_authority() {
+        assert_eq!(redact("https://user@corp:p@ss@host/r"), "https://user@corp:***@host/r");
+    }
+
+    #[test]
+    fn config_values() {
+        assert_eq!(redact_config_value("http.https://h/.extraHeader", "AUTHORIZATION: bearer x"), MASK);
+        assert_eq!(redact_config_value("gitlab.token", "abc"), MASK);
+        assert_eq!(redact_config_value("remote.o.url", "https://u:p@h/r"), "https://u:***@h/r");
+        assert_eq!(redact_config_value("user.name", "Ann"), "Ann");
+    }
+}

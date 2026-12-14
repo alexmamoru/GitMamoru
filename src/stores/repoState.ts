@@ -1,0 +1,78 @@
+import { create } from "zustand";
+
+import { ipc, toAppError } from "../services/ipc";
+import type { AppError } from "../types/generated/AppError";
+import type { Remote } from "../types/generated/Remote";
+import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
+
+/** What an open repository tab shows, kept per repository path. */
+export interface RepoView {
+  snapshot: RepositorySnapshot | null;
+  remotes: Remote[] | null;
+  /** Last refresh failed; the previous snapshot, if any, is still shown. */
+  error: AppError | null;
+  refreshing: boolean;
+  /** Changes on disk are noticed automatically ("full"), partly, or not at all. */
+  watch: "pending" | "full" | "partial" | "off";
+}
+
+const EMPTY: RepoView = { snapshot: null, remotes: null, error: null, refreshing: false, watch: "pending" };
+
+interface RepoStateStore {
+  repos: Record<string, RepoView | undefined>;
+  /** Stores a snapshot obtained elsewhere, e.g. when the repository was opened. */
+  put: (path: string, snapshot: RepositorySnapshot) => void;
+  setWatch: (path: string, watch: RepoView["watch"]) => void;
+  /** Re-reads status and remotes. Calls made while one runs are merged into one more run. */
+  refresh: (path: string) => Promise<void>;
+  drop: (path: string) => void;
+}
+
+const inFlight = new Map<string, { again: boolean }>();
+
+export const useRepoState = create<RepoStateStore>((set, get) => {
+  const patch = (path: string, change: Partial<RepoView>) => {
+    set((state) => ({ repos: { ...state.repos, [path]: { ...(state.repos[path] ?? EMPTY), ...change } } }));
+  };
+
+  return {
+    repos: {},
+    put: (path, snapshot) => {
+      patch(path, { snapshot, error: null });
+    },
+    setWatch: (path, watch) => {
+      if (get().repos[path]) patch(path, { watch });
+    },
+    refresh: async (path) => {
+      const running = inFlight.get(path);
+      if (running) {
+        running.again = true;
+        return;
+      }
+      const marker = { again: false };
+      inFlight.set(path, marker);
+      patch(path, { refreshing: true });
+      try {
+        let again = true;
+        while (again) {
+          marker.again = false;
+          try {
+            const [snapshot, remotes] = await Promise.all([ipc.repoSnapshot(path), ipc.repoRemotes(path)]);
+            // The tab may have been closed meanwhile.
+            if (get().repos[path]) patch(path, { snapshot, remotes, error: null });
+          } catch (error) {
+            if (get().repos[path]) patch(path, { error: toAppError(error) });
+          }
+          // Set by calls that arrived while this run was in progress.
+          again = inFlight.get(path)?.again ?? false;
+        }
+      } finally {
+        inFlight.delete(path);
+        if (get().repos[path]) patch(path, { refreshing: false });
+      }
+    },
+    drop: (path) => {
+      set((state) => ({ repos: Object.fromEntries(Object.entries(state.repos).filter(([key]) => key !== path)) }));
+    },
+  };
+});

@@ -3,6 +3,9 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::git::repository::RepositorySnapshot;
+use crate::store::repositories::RepositoryRecord;
+
 pub const APP_NAME: &str = "GitMamoru";
 
 /// File name of the application database inside the application data directory.
@@ -16,4 +19,33 @@ pub struct AppInfo {
     pub version: String,
     /// Version of the application database schema currently applied.
     pub schema_version: u32,
+}
+
+/// Settings key of the configured Git executable (JSON string, or null for `PATH`).
+pub const GIT_EXECUTABLE_SETTING: &str = "git.executable";
+
+/// Event sent when a task starts, progresses or ends. Payload: `TaskSnapshot`.
+pub const EVENT_TASK_UPDATED: &str = "task-updated";
+/// Event sent when a watched repository changed on disk. Payload: `RepoChanged`.
+pub const EVENT_REPO_CHANGED: &str = "repo-changed";
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct OpenedRepository {
+    pub record: RepositoryRecord,
+    pub snapshot: RepositorySnapshot,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct RepoChanged {
+    /// Root path of the repository, as in `RepositoryInfo.root`.
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct WatchStatus {
+    /// Some directories are not watched; changes there need a manual refresh.
+    pub partial: bool,
 }

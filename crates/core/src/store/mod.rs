@@ -1,6 +1,7 @@
 //! SQLite storage for application metadata: known repositories, groups, open
 //! tabs and settings. Git stays the source of truth for repository data.
 
+pub mod repositories;
 mod settings;
 
 use std::path::Path;
@@ -59,10 +60,7 @@ fn migrate(conn: &mut Connection, migrations: &[&str]) -> Result<(), StoreError>
     let supported = migrations.len() as u32;
     if current > supported {
         // A newer application wrote this file. Leave it untouched.
-        return Err(StoreError::NewerSchema {
-            found: current,
-            supported,
-        });
+        return Err(StoreError::NewerSchema { found: current, supported });
     }
     for (index, sql) in migrations.iter().enumerate().skip(current as usize) {
         let tx = conn.transaction()?;
@@ -78,30 +76,15 @@ mod tests {
     use super::*;
 
     fn table_names(store: &Store) -> Vec<String> {
-        let mut stmt = store
-            .conn
-            .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
-            .unwrap();
-        stmt.query_map([], |row| row.get(0))
-            .unwrap()
-            .map(Result::unwrap)
-            .collect()
+        let mut stmt = store.conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").unwrap();
+        stmt.query_map([], |row| row.get(0)).unwrap().map(Result::unwrap).collect()
     }
 
     #[test]
     fn fresh_database_gets_the_full_schema() {
         let store = Store::open_in_memory().unwrap();
         assert_eq!(store.schema_version().unwrap(), MIGRATIONS.len() as u32);
-        assert_eq!(
-            table_names(&store),
-            [
-                "open_tabs",
-                "repo_groups",
-                "repo_settings",
-                "repositories",
-                "settings"
-            ]
-        );
+        assert_eq!(table_names(&store), ["open_tabs", "repo_groups", "repo_settings", "repositories", "settings"]);
     }
 
     #[test]
@@ -110,21 +93,11 @@ mod tests {
         let path = dir.path().join("app.db");
         {
             let store = Store::open(&path).unwrap();
-            store
-                .conn
-                .execute(
-                    "INSERT INTO settings (key, value) VALUES ('theme', '\"dark\"')",
-                    [],
-                )
-                .unwrap();
+            store.conn.execute("INSERT INTO settings (key, value) VALUES ('theme', '\"dark\"')", []).unwrap();
         }
         let store = Store::open(&path).unwrap();
-        let value: String = store
-            .conn
-            .query_row("SELECT value FROM settings WHERE key = 'theme'", [], |r| {
-                r.get(0)
-            })
-            .unwrap();
+        let value: String =
+            store.conn.query_row("SELECT value FROM settings WHERE key = 'theme'", [], |r| r.get(0)).unwrap();
         assert_eq!(value, "\"dark\"");
     }
 
@@ -136,10 +109,7 @@ mod tests {
             let conn = Connection::open(&path).unwrap();
             conn.pragma_update(None, "user_version", 99).unwrap();
         }
-        assert!(matches!(
-            Store::open(&path),
-            Err(StoreError::NewerSchema { found: 99, .. })
-        ));
+        assert!(matches!(Store::open(&path), Err(StoreError::NewerSchema { found: 99, .. })));
         let conn = Connection::open(&path).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 99);
     }
@@ -147,10 +117,7 @@ mod tests {
     #[test]
     fn a_failing_migration_leaves_the_previous_version_in_place() {
         let mut conn = Connection::open_in_memory().unwrap();
-        let result = migrate(
-            &mut conn,
-            &["CREATE TABLE a (id INTEGER);", "CREATE TABLE b (; "],
-        );
+        let result = migrate(&mut conn, &["CREATE TABLE a (id INTEGER);", "CREATE TABLE b (; "]);
         assert!(result.is_err());
         assert_eq!(user_version(&conn).unwrap(), 1);
     }
@@ -168,25 +135,16 @@ mod tests {
                  DELETE FROM repo_groups WHERE id = 1;",
             )
             .unwrap();
-        let group: Option<i64> = store
-            .conn
-            .query_row("SELECT group_id FROM repositories WHERE id = 1", [], |r| {
-                r.get(0)
-            })
-            .unwrap();
+        let group: Option<i64> =
+            store.conn.query_row("SELECT group_id FROM repositories WHERE id = 1", [], |r| r.get(0)).unwrap();
         assert_eq!(group, None);
 
-        store
-            .conn
-            .execute("DELETE FROM repositories WHERE id = 1", [])
-            .unwrap();
+        store.conn.execute("DELETE FROM repositories WHERE id = 1", []).unwrap();
         let left: i64 = store
             .conn
-            .query_row(
-                "SELECT (SELECT count(*) FROM open_tabs) + (SELECT count(*) FROM repo_settings)",
-                [],
-                |r| r.get(0),
-            )
+            .query_row("SELECT (SELECT count(*) FROM open_tabs) + (SELECT count(*) FROM repo_settings)", [], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(left, 0);
     }

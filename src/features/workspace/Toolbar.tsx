@@ -1,12 +1,26 @@
-import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Command, GitBranchPlus, PackageMinus, PackagePlus, PanelLeft, PanelRight } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronRight,
+  Command,
+  GitBranchPlus,
+  PackageMinus,
+  PackagePlus,
+  PanelLeft,
+  PanelRight,
+  RefreshCw,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import type { RepoTab } from "../../stores/tabs";
 import { useUi } from "../../stores/ui";
+import type { RepositorySnapshot } from "../../types/generated/RepositorySnapshot";
+import { headLabel } from "../../utils/git";
 
 /** A Git action that is not implemented yet: visible, disabled, labelled with its phase. */
 function PlannedAction({ label, phase, icon }: { label: string; phase: number; icon: ReactNode }) {
@@ -25,24 +39,50 @@ function PlannedAction({ label, phase, icon }: { label: string; phase: number; i
   );
 }
 
+function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
+  const { t } = useTranslation();
+  const upstream = snapshot.upstream;
+  return (
+    <>
+      <span className="truncate" title={snapshot.head.kind === "branch" ? snapshot.head.oid : undefined}>
+        {headLabel(snapshot.head, t)}
+      </span>
+      {upstream ? (
+        <span
+          className="shrink-0 text-xs text-muted"
+          title={upstream.gone ? t("repository.upstreamGone", { name: upstream.name }) : upstream.name}
+        >
+          {upstream.gone ? t("repository.gone") : `↑${String(upstream.ahead)} ↓${String(upstream.behind)}`}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 export function Toolbar({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
   const { leftVisible, rightVisible, update } = useSettings();
   const setPaletteOpen = useUi((state) => state.setPaletteOpen);
+  const view = useRepoState((state) => state.repos[tab.path]);
+  const refresh = useRepoState((state) => state.refresh);
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2">
       <IconButton
         label={t("commands.items.toggleLeftPanel")}
         pressed={leftVisible}
-        onClick={() => update({ leftVisible: !leftVisible })}
+        onClick={() => {
+          update({ leftVisible: !leftVisible });
+        }}
       >
         <PanelLeft size={15} />
       </IconButton>
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate font-semibold">{tab.name}</span>
+        <span className="truncate font-semibold" title={tab.path}>
+          {tab.name}
+        </span>
         <ChevronRight size={14} className="shrink-0 text-muted" />
-        <span className="truncate text-muted">{tab.branch ?? t("dashboard.noBranch")}</span>
+        {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
       </div>
       <div className="mx-auto flex items-center gap-1">
         <PlannedAction label={t("toolbar.pull")} phase={4} icon={<ArrowDownToLine size={15} />} />
@@ -51,13 +91,27 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         <PlannedAction label={t("toolbar.stash")} phase={5} icon={<PackagePlus size={15} />} />
         <PlannedAction label={t("toolbar.pop")} phase={5} icon={<PackageMinus size={15} />} />
       </div>
-      <IconButton label={`${t("commands.items.openPalette")} (Ctrl+P)`} onClick={() => setPaletteOpen(true)}>
+      <IconButton
+        label={`${t("commands.items.refresh")} (F5)`}
+        disabled={view?.refreshing}
+        onClick={() => void refresh(tab.path)}
+      >
+        <RefreshCw size={15} className={view?.refreshing ? "animate-spin" : undefined} />
+      </IconButton>
+      <IconButton
+        label={`${t("commands.items.openPalette")} (Ctrl+P)`}
+        onClick={() => {
+          setPaletteOpen(true);
+        }}
+      >
         <Command size={15} />
       </IconButton>
       <IconButton
         label={t("commands.items.toggleRightPanel")}
         pressed={rightVisible}
-        onClick={() => update({ rightVisible: !rightVisible })}
+        onClick={() => {
+          update({ rightVisible: !rightVisible });
+        }}
       >
         <PanelRight size={15} />
       </IconButton>

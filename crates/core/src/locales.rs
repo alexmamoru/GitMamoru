@@ -39,10 +39,8 @@ pub struct UserLocales {
 fn is_language_tag(stem: &str) -> bool {
     let mut parts = stem.split('-');
     let primary = parts.next().unwrap_or_default();
-    let primary_ok =
-        (2..=3).contains(&primary.len()) && primary.bytes().all(|b| b.is_ascii_lowercase());
-    primary_ok
-        && parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric()))
+    let primary_ok = (2..=3).contains(&primary.len()) && primary.bytes().all(|b| b.is_ascii_lowercase());
+    primary_ok && parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric()))
 }
 
 /// Reads every translation file in `dir`. A missing directory is not an error.
@@ -53,32 +51,19 @@ pub fn load_user_locales(dir: &Path) -> io::Result<UserLocales> {
         Err(err) => return Err(err),
     };
 
-    let mut result = UserLocales {
-        directory: dir.to_string_lossy().into_owned(),
-        ..UserLocales::default()
-    };
+    let mut result = UserLocales { directory: dir.to_string_lossy().into_owned(), ..UserLocales::default() };
     for entry in entries.into_iter().flatten() {
         let path = entry?.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        let file_name = path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
-        let code = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .filter(|s| is_language_tag(s));
+        let file_name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let code = path.file_stem().and_then(|s| s.to_str()).filter(|s| is_language_tag(s));
         // `metadata` follows symlinks, so a link to a huge or special file is caught here.
         let small_file = fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_FILE_SIZE);
         match (code, small_file.then(|| fs::read_to_string(&path))) {
             (Some(code), Some(Ok(content))) => {
-                result.files.push(UserLocaleFile {
-                    code: code.to_owned(),
-                    content,
-                });
+                result.files.push(UserLocaleFile { code: code.to_owned(), content });
             }
             _ => result.skipped.push(file_name),
         }
@@ -97,17 +82,7 @@ mod tests {
         for ok in ["de", "pt-BR", "zh-Hant", "fil", "sr-Latn-RS"] {
             assert!(is_language_tag(ok), "{ok}");
         }
-        for bad in [
-            "",
-            "d",
-            "DE",
-            "english",
-            "de_DE",
-            "de-",
-            "../de",
-            "de-x",
-            "de.backup",
-        ] {
+        for bad in ["", "d", "DE", "english", "de_DE", "de-", "../de", "de-x", "de.backup"] {
             assert!(!is_language_tag(bad), "{bad}");
         }
     }
@@ -136,9 +111,6 @@ mod tests {
         let codes: Vec<_> = loaded.files.iter().map(|f| f.code.as_str()).collect();
         assert_eq!(codes, ["de", "uk"]);
         assert_eq!(loaded.files[1].content, r#"{"a":"b"}"#);
-        assert_eq!(
-            loaded.skipped,
-            ["Not A Tag.json", "es.json", "fr.json", "it.json"]
-        );
+        assert_eq!(loaded.skipped, ["Not A Tag.json", "es.json", "fr.json", "it.json"]);
     }
 }

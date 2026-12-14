@@ -15,13 +15,3 @@ export function PhaseBadge({ phase }: { phase: number }) {
     </span>
   );
 }
-
-/** Marks development-only sample data so it is never mistaken for real data. */
-export function DevBadge() {
-  const { t } = useTranslation();
-  return (
-    <span className="shrink-0 rounded bg-danger px-1 text-[10px] font-semibold uppercase leading-4 tracking-wide text-accent-contrast">
-      {t("common.devFixture")}
-    </span>
-  );
-}

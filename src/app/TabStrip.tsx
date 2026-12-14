@@ -2,12 +2,12 @@ import { GitBranch, House, Plus, Settings, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../components/ui/IconButton";
-import { DevBadge } from "../components/ui/PhaseBadge";
 import { type RepoTab, useTabs } from "../stores/tabs";
+import { closeTab } from "./repositoryActions";
 
 function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
   const { t } = useTranslation();
-  const { activate, close } = useTabs();
+  const activate = useTabs((state) => state.activate);
   return (
     <div
       role="tab"
@@ -15,19 +15,24 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
       tabIndex={active ? 0 : -1}
       title={tab.path}
       className={`group flex h-full max-w-72 shrink-0 cursor-default items-center gap-1.5 border-r border-subtle pl-3 pr-1 ${active ? "bg-canvas text-fg" : "text-muted hover:bg-raised hover:text-fg"}`}
-      onClick={() => activate(tab.id)}
-      onAuxClick={(event) => event.button === 1 && close(tab.id)}
-      onKeyDown={(event) => (event.key === "Enter" || event.key === " ") && activate(tab.id)}
+      onClick={() => {
+        activate(tab.id);
+      }}
+      onAuxClick={(event) => {
+        if (event.button === 1) closeTab(tab.id);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") activate(tab.id);
+      }}
     >
       <GitBranch size={13} className="shrink-0" />
       <span className="truncate">{tab.name}</span>
-      {tab.fixture ? <DevBadge /> : null}
       <IconButton
         label={t("tabs.close", { name: tab.name })}
         className={`size-5 ${active ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
         onClick={(event) => {
           event.stopPropagation();
-          close(tab.id);
+          closeTab(tab.id);
         }}
       >
         <X size={12} />

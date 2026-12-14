@@ -3,19 +3,17 @@ import { useTranslation } from "react-i18next";
 
 import { allCommands } from "../../app/commands";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { GitSettings } from "./GitSettings";
 import { availableLanguages } from "../../i18n";
 import { useSettings } from "../../stores/settings";
 import type { Theme } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
 
-const SECTIONS = ["appearance", "shortcuts", "planned"] as const;
+const SECTIONS = ["appearance", "git", "shortcuts", "planned"] as const;
 type SettingsSection = (typeof SECTIONS)[number];
 
 /** Settings that depend on features of later phases, with the phase that adds them. */
 const PLANNED: { key: string; phase: number }[] = [
-  { key: "repositoryDirectory", phase: 2 },
-  { key: "gitExecutable", phase: 2 },
-  { key: "gitIdentity", phase: 2 },
   { key: "graph", phase: 3 },
   { key: "defaultBranch", phase: 4 },
   { key: "diff", phase: 4 },
@@ -133,6 +131,7 @@ function Planned() {
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
   appearance: Appearance,
+  git: GitSettings,
   shortcuts: Shortcuts,
   planned: Planned,
 };

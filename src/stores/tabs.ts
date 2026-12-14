@@ -1,12 +1,12 @@
 import { create } from "zustand";
 
-/** A repository shown on the dashboard and openable as a tab. */
-export interface RepositoryEntry {
+/** What a tab needs to know about its repository. */
+export interface TabRepository {
+  /** Id of the repository in the application database. */
+  repoId: number;
+  /** Canonical root path; identifies the repository. */
   path: string;
   name: string;
-  branch: string | null;
-  /** Development-only sample entry, never a real repository (see `src/dev`). */
-  fixture: boolean;
 }
 
 export const SECTIONS = ["local", "remote", "worktrees", "mergeRequests", "issues"] as const;
@@ -17,7 +17,7 @@ export interface TabUi {
   collapsed: Partial<Record<SectionId, boolean>>;
 }
 
-export interface RepoTab extends RepositoryEntry {
+export interface RepoTab extends TabRepository {
   id: string;
   ui: TabUi;
 }
@@ -28,7 +28,8 @@ interface TabsState {
   tabs: RepoTab[];
   view: View;
   /** Opens a tab for the repository, or activates the tab that already shows it. */
-  open: (repository: RepositoryEntry) => void;
+  open: (repository: TabRepository, activate?: boolean) => void;
+  /** Removes a tab. Use `closeTab` from `app/repositoryActions` to also stop watching. */
   close: (tabId: string) => void;
   activate: (tabId: string) => void;
   /** Moves to the next (`1`) or previous (`-1`) tab, wrapping around. */
@@ -43,16 +44,19 @@ let nextTabId = 1;
 export const useTabs = create<TabsState>((set, get) => ({
   tabs: [],
   view: { kind: "home" },
-  open: (repository) => {
+  open: (repository, activate = true) => {
     const existing = get().tabs.find((tab) => tab.path === repository.path);
     if (existing) {
-      set({ view: { kind: "repo", tabId: existing.id } });
+      if (activate) set({ view: { kind: "repo", tabId: existing.id } });
       return;
     }
-    const tab: RepoTab = { ...repository, id: `tab-${nextTabId++}`, ui: { collapsed: {} } };
-    set((state) => ({ tabs: [...state.tabs, tab], view: { kind: "repo", tabId: tab.id } }));
+    const tab: RepoTab = { ...repository, id: `tab-${String(nextTabId++)}`, ui: { collapsed: {} } };
+    set((state) => ({
+      tabs: [...state.tabs, tab],
+      view: activate ? { kind: "repo", tabId: tab.id } : state.view,
+    }));
   },
-  close: (tabId) =>
+  close: (tabId) => {
     set((state) => {
       const index = state.tabs.findIndex((tab) => tab.id === tabId);
       if (index === -1) return state;
@@ -62,7 +66,8 @@ export const useTabs = create<TabsState>((set, get) => ({
       // Focus moves to the tab that takes the closed tab's place, else the one before it.
       const neighbour = tabs[index] ?? tabs[index - 1];
       return { tabs, view: neighbour ? { kind: "repo", tabId: neighbour.id } : { kind: "home" } };
-    }),
+    });
+  },
   activate: (tabId) => {
     if (get().tabs.some((tab) => tab.id === tabId)) set({ view: { kind: "repo", tabId } });
   },
@@ -74,16 +79,21 @@ export const useTabs = create<TabsState>((set, get) => ({
     const next = tabs[(start + direction + tabs.length) % tabs.length];
     if (next) set({ view: { kind: "repo", tabId: next.id } });
   },
-  showHome: () => set({ view: { kind: "home" } }),
-  showSettings: () => set({ view: { kind: "settings" } }),
-  toggleSection: (tabId, section) =>
+  showHome: () => {
+    set({ view: { kind: "home" } });
+  },
+  showSettings: () => {
+    set({ view: { kind: "settings" } });
+  },
+  toggleSection: (tabId, section) => {
     set((state) => ({
       tabs: state.tabs.map((tab) =>
         tab.id === tabId
           ? { ...tab, ui: { ...tab.ui, collapsed: { ...tab.ui.collapsed, [section]: !tab.ui.collapsed[section] } } }
           : tab,
       ),
-    })),
+    }));
+  },
 }));
 
 export function activeTab(state: Pick<TabsState, "tabs" | "view">): RepoTab | undefined {

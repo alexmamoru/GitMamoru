@@ -16,6 +16,7 @@ describe("decodeSettings", () => {
         "layout.right_width": "400",
         "layout.left_visible": "false",
         "layout.right_visible": "true",
+        "repositories.default_directory": '"/home/me/src"',
       }),
     ).toEqual({
       theme: "light",
@@ -24,6 +25,7 @@ describe("decodeSettings", () => {
       rightWidth: 400,
       leftVisible: false,
       rightVisible: true,
+      defaultDirectory: "/home/me/src",
     });
   });
 
@@ -34,6 +36,7 @@ describe("decodeSettings", () => {
       "layout.left_width": '"wide"',
       "layout.left_visible": '"yes"',
       "layout.right_width": "not json",
+      "repositories.default_directory": '"relative/dir"',
     });
     expect(settings).toEqual(DEFAULT_SETTINGS);
   });

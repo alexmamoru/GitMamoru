@@ -6,5 +6,8 @@
 
 pub mod app;
 pub mod error;
+pub mod git;
 pub mod locales;
+pub mod security;
 pub mod store;
+pub mod tasks;

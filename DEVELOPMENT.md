@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Rust (stable, 1.92 or newer) with `clippy` and `rustfmt`: <https://rustup.rs>
+- Rust (stable, 1.94 or newer) with `clippy` and `rustfmt`: <https://rustup.rs>
 - Node.js 22 and pnpm 10
 - Git 2.34 or newer
 - System packages for Tauri 2 (Debian, Ubuntu, Linux Mint):
@@ -38,21 +38,30 @@ packages above.
 ## Testing the interface by hand
 
 Run the application in a nested X display so test input never reaches the desktop, and
-with its own data directories so the real settings are not touched:
+with its own `HOME` and data directories so neither your settings nor your global Git
+configuration (`~/.gitconfig`) are touched:
 
 ```sh
+cargo build -p gitmamoru
 pnpm dev &                                   # frontend dev server on :1420
 Xephyr :99 -screen 1440x900 -no-host-grab &
-DISPLAY=:99 GDK_BACKEND=x11 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
-  XDG_DATA_HOME=/tmp/gm/data XDG_CONFIG_HOME=/tmp/gm/config XDG_CACHE_HOME=/tmp/gm/cache \
+S=/tmp/gm-sandbox; mkdir -p $S/home $S/data $S/config $S/cache
+DISPLAY=:99 GDK_BACKEND=x11 WEBKIT_DISABLE_COMPOSITING_MODE=1 HOME=$S/home \
+  XDG_DATA_HOME=$S/data XDG_CONFIG_HOME=$S/config XDG_CACHE_HOME=$S/cache \
   ./target/debug/gitmamoru
 ```
 
-`DISPLAY=:99 xdotool ...` then drives that instance only.
+`DISPLAY=:99 xdotool ...` then drives that instance only. Create test repositories
+inside the sandbox; never point a test at a real working copy unless the test only
+reads it (cloning from it is fine).
 
-Development fixtures (`src/dev/fixtures.ts`) give the shell something to show before
-repositories can be opened. They exist only in development builds, are labelled
-"Dev fixture" everywhere they appear, and are removed in Phase 2.
+## Automated tests and Git
+
+Core integration tests (`crates/core/tests/`) run real `git` in temporary directories.
+`tests/common/mod.rs` gives every test its own `HOME`, `XDG_CONFIG_HOME`,
+`GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM=1`, so tests neither read nor write the
+developer's Git configuration (TEST-1). Use `Sandbox::git()` for the code under test and
+`Sandbox::sh()` to build fixtures.
 
 ## Layout
 

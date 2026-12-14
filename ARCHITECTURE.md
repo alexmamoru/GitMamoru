@@ -1,6 +1,6 @@
 # GitMamoru Architecture
 
-Status: approved 2026-12-14; updated as phases land. Requirement IDs refer to `REQUIREMENTS.md`.
+Status: approved 2026-12-14; updated as phases land (last: Phase 2). Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## 1. Overview
 
@@ -117,6 +117,7 @@ No router library: the application has one window and the visible view is a stor
 | `git::runner` | Spawns `git` with an argument vector and a controlled environment; separate stdout/stderr; exit code; cancellation; progress parsing (EXEC-1..13) |
 | `git::*` | One module per operation family. Each builds arguments, calls the runner, parses machine output into typed models |
 | `git::graph` | Lane allocation over a commit stream; pure, no I/O (GRAPH-7..11) |
+| `git::watch` | Watches the Git directory and the non-ignored working-tree directories (inotify), debounced (DEC-5) |
 | `tasks` | Task registry, per-repository read/write lock, cancellation tokens, progress events |
 | `store` | SQLite connection, migrations, typed queries |
 | `security` | Secret storage, redaction of secrets from logs and errors |
@@ -135,6 +136,35 @@ No router library: the application has one window and the visible view is a stor
   `ts-rs` when the core tests run. CI fails if the generated files differ from the
   committed ones (ARCH-P10).
 
+### Running Git (implemented in Phase 2)
+
+`git::runner::Git` is the only code that starts `git`:
+
+- Argument vectors only; a user value that could look like an option is rejected or
+  placed after `--`.
+- Git is started through `setsid` (util-linux) when available. It then has no
+  controlling terminal, so SSH can never block waiting for a passphrase typed into the
+  terminal that launched the application, and it leads its own process group, so
+  cancellation reaches the helpers Git started (remote helpers, `index-pack`).
+- Environment: inherited `GIT_DIR`-style variables are removed; `GIT_TERMINAL_PROMPT=0`,
+  `LC_ALL=C` (messages are parsed and classified), `GIT_EDITOR=false`; read-only
+  commands also get `GIT_OPTIONAL_LOCKS=0`.
+- Cancellation sends SIGTERM to the group, which lets Git remove what it created (a
+  partial clone), and SIGKILL after 5 seconds.
+- stderr is split into progress updates (streamed to the caller) and messages (kept,
+  at most 64 KiB, for the error report).
+- Failures are classified from the English stderr into `not_a_repository`,
+  `unsafe_repository`, `auth_failed`, `network` or `git_failed`. Details are redacted
+  (`security::redact`) before they leave the core.
+
+Locking: `tasks::RepoLocks` holds one read/write lock per repository path. Reads share
+it; writes (init, clone destination, identity) are exclusive.
+
+Watching: `git::watch` registers inotify watches on the Git directory, `refs/`, and every
+working-tree directory that `.gitignore` does not exclude, up to 20 000 directories.
+Bursts of events become one `repo-changed` event (300 ms quiet, 2 s at most). When the
+limit is reached the UI says that changes may need F5.
+
 ### Error handling
 
 ```rust
@@ -145,29 +175,29 @@ pub struct AppError {
 }
 ```
 
-Planned codes: `internal`, `invalid_input`, `io`, `database`, `git_not_found`,
-`not_a_repository`, `git_failed`, `repo_busy`, `cancelled`, `auth_required`,
-`network`, `permission_denied`, `rate_limited`, `unsupported`, `secret_store_unavailable`.
+Codes in use: `internal`, `invalid_input`, `io`, `database`, `git_not_found`,
+`git_unsupported`, `not_found`, `not_a_repository`, `unsafe_repository`,
+`inside_git_dir`, `already_exists`, `git_failed`, `cancelled`, `auth_failed`, `network`.
 Codes are added when first used, not in advance.
 
 Each core module has its own error enum; conversion to `AppError` happens in one place.
 The frontend has one handler that turns an `AppError` into a toast or an inline error
 state. A command never reports success before Git or the API has confirmed it (SEC-16).
 
-### Repository data model (first cut, completed in Phase 2)
+### Repository data model
 
-```rust
-pub struct RepositoryInfo {
-    pub path: PathBuf, pub git_dir: PathBuf,
-    pub head: Head,                       // Branch{name, upstream, ahead, behind} | Detached{oid} | Unborn{name}
-    pub is_bare: bool, pub is_shallow: bool,
-    pub has_submodules: bool, pub uses_lfs: bool,
-    pub operation: Option<InProgress>,    // Merge | Rebase{step,total} | CherryPick | Revert | Bisect
-}
-pub struct StatusEntry { pub path, pub orig_path, pub index: Change, pub worktree: Change, pub conflict: Option<ConflictKind> }
-pub struct Commit { pub oid, pub parents: Vec<Oid>, pub author: Signature, pub committer: Signature, pub subject, pub body }
-pub struct GraphRow { pub oid, pub lane: u16, pub edges: Vec<Edge>, pub refs: Vec<RefLabel> }
-```
+Implemented in `git::repository` and `git::status`; the TypeScript types in
+`src/types/generated/` are the reference. In short:
+
+- `RepositoryInfo`: canonical `root` (the identity of a repository in the application),
+  Git and common directories, bare / shallow / linked-worktree flags, submodules and LFS
+  detection, and the `Operation` in progress (merge, rebase with step, `am`,
+  cherry-pick, revert, bisect) read from Git's marker files.
+- `RepositorySnapshot`: `info`, `head` (`branch` / `detached` / `unborn`), `upstream`
+  (ahead, behind, gone), `changes` from `git status --porcelain=v2 -z` (entries capped at
+  5 000, counts always complete) and `lastCommit`.
+- Planned for Phase 3: `Commit { oid, parents, author, committer, subject, body }` and
+  `GraphRow { oid, lane, edges, refs }`.
 
 ## 5. Provider abstraction
 
@@ -328,8 +358,13 @@ syntax highlighter (decided in Phase 4).
 Backend, now: `tauri`, `tauri-build`, `serde`, `serde_json`, `thiserror`, `rusqlite`
 (bundled SQLite), `ts-rs`, `tempfile` (tests).
 
-Backend, when first needed: `tokio` process/sync and `notify` (Phase 2),
-`tauri-plugin-dialog` (Phase 2), `tracing` (Phase 2), `keyring` and `reqwest` with
+Backend, added in Phase 2: `notify` (inotify), `ignore` (`.gitignore`-aware directory
+walk for the watcher), `nix` (signals for cancellation), `parking_lot` (repository
+locks), `tauri-plugin-dialog` (folder picker, called from Rust only; it raised the
+minimum Rust version to 1.94). `tokio` was not needed: blocking work runs on Tauri's
+blocking thread pool. Runtime tool: `setsid` from util-linux (optional).
+
+Backend, when first needed: `tracing` (logging), `keyring` and `reqwest` with
 rustls (Phase 7), `tauri-plugin-updater` (Phase 9).
 
 Not used: `git2`/`gitoxide` (the brief requires the native executable, and two Git

@@ -7,7 +7,12 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::git::{FailureKind, GitError, classify_failure};
+use crate::security::redact::redact;
 use crate::store::StoreError;
+
+/// Git output attached to an error is cut to this many bytes.
+const MAX_DETAIL: usize = 4096;
 
 /// Stable, machine-readable error category. The frontend selects behaviour and
 /// the translated message by this code. Codes are added when first used.
@@ -19,6 +24,17 @@ pub enum ErrorCode {
     InvalidInput,
     Io,
     Database,
+    GitNotFound,
+    GitUnsupported,
+    NotFound,
+    NotARepository,
+    UnsafeRepository,
+    InsideGitDir,
+    AlreadyExists,
+    GitFailed,
+    Cancelled,
+    AuthFailed,
+    Network,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -34,11 +50,7 @@ pub struct AppError {
 
 impl AppError {
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-            detail: None,
-        }
+        Self { code, message: message.into(), detail: None }
     }
 
     pub fn internal(message: impl Into<String>) -> Self {
@@ -54,17 +66,60 @@ impl AppError {
 impl From<StoreError> for AppError {
     fn from(err: StoreError) -> Self {
         let (code, message) = match &err {
-            StoreError::NewerSchema { .. } => (
-                ErrorCode::Database,
-                "The application database was created by a newer version of GitMamoru.",
-            ),
+            StoreError::NewerSchema { .. } => {
+                (ErrorCode::Database, "The application database was created by a newer version of GitMamoru.")
+            }
             StoreError::InvalidSetting(_) => (ErrorCode::InvalidInput, "The setting is not valid."),
-            StoreError::Sqlite(_) => (
-                ErrorCode::Database,
-                "The application database could not be read or written.",
-            ),
+            StoreError::Sqlite(_) => (ErrorCode::Database, "The application database could not be read or written."),
         };
         AppError::new(code, message).with_detail(err.to_string())
+    }
+}
+
+fn truncate(text: &str) -> &str {
+    if text.len() <= MAX_DETAIL {
+        return text;
+    }
+    let mut end = MAX_DETAIL;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+impl From<GitError> for AppError {
+    fn from(err: GitError) -> Self {
+        use ErrorCode as C;
+        let (code, message) = match &err {
+            GitError::NotFound(_) => (C::GitNotFound, "The Git executable was not found."),
+            GitError::Unsupported { .. } => (C::GitUnsupported, "This version of Git is too old."),
+            GitError::Spawn(_) => (C::GitFailed, "Git could not be started."),
+            GitError::Cancelled => (C::Cancelled, "The operation was cancelled."),
+            GitError::PathNotFound(_) => (C::NotFound, "The folder does not exist."),
+            GitError::NotADirectory(_) => (C::InvalidInput, "The path is not a folder."),
+            GitError::InsideGitDir => (C::InsideGitDir, "The folder is inside the .git directory of a repository."),
+            GitError::AlreadyRepository(_) => (C::AlreadyExists, "The folder is already a Git repository."),
+            GitError::DestinationNotEmpty(_) => (C::AlreadyExists, "The destination folder is not empty."),
+            GitError::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
+            GitError::Unexpected(_) => (C::Internal, "Git returned output that could not be read."),
+            GitError::Io(_) => (C::Io, "A file operation failed."),
+            GitError::Failed { stderr, .. } => match classify_failure(stderr) {
+                FailureKind::NotARepository => (C::NotARepository, "The folder is not a Git repository."),
+                FailureKind::UnsafeRepository => {
+                    (C::UnsafeRepository, "Git refuses to use a repository owned by another user.")
+                }
+                FailureKind::Authentication => (C::AuthFailed, "Authentication failed."),
+                FailureKind::Network => (C::Network, "The remote could not be reached."),
+                FailureKind::Other => (C::GitFailed, "The Git command failed."),
+            },
+        };
+        let detail = match &err {
+            GitError::Failed { command, stderr, .. } if !stderr.trim().is_empty() => {
+                format!("git {command}: {}", truncate(stderr.trim()))
+            }
+            other => other.to_string(),
+        };
+        AppError::new(code, message).with_detail(redact(&detail).into_owned())
     }
 }
 
@@ -82,19 +137,33 @@ mod tests {
     fn serialises_with_snake_case_code() {
         let err = AppError::new(ErrorCode::InvalidInput, "bad").with_detail("why");
         let json = serde_json::to_value(&err).unwrap();
-        assert_eq!(
-            json,
-            serde_json::json!({ "code": "invalid_input", "message": "bad", "detail": "why" })
-        );
+        assert_eq!(json, serde_json::json!({ "code": "invalid_input", "message": "bad", "detail": "why" }));
+    }
+
+    #[test]
+    fn git_failures_are_classified_and_redacted() {
+        let err: AppError = GitError::Failed {
+            command: "clone".into(),
+            code: Some(128),
+            stderr: "fatal: unable to access 'https://u:secret@h/r/': Could not resolve host: h\n".into(),
+        }
+        .into();
+        assert_eq!(err.code, ErrorCode::Network);
+        let detail = err.detail.unwrap();
+        assert!(detail.starts_with("git clone: "));
+        assert!(!detail.contains("secret"), "{detail}");
+    }
+
+    #[test]
+    fn long_git_output_is_truncated_on_a_char_boundary() {
+        let err: AppError =
+            GitError::Failed { command: "x".into(), code: Some(1), stderr: "é".repeat(MAX_DETAIL) }.into();
+        assert!(err.detail.unwrap().len() <= MAX_DETAIL + 16);
     }
 
     #[test]
     fn store_errors_map_to_database_code_and_keep_detail() {
-        let err: AppError = StoreError::NewerSchema {
-            found: 9,
-            supported: 1,
-        }
-        .into();
+        let err: AppError = StoreError::NewerSchema { found: 9, supported: 1 }.into();
         assert_eq!(err.code, ErrorCode::Database);
         assert!(err.detail.unwrap().contains('9'));
     }

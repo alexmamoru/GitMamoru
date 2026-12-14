@@ -7,7 +7,7 @@ tracks status and the acceptance criteria of the current phase.
 | --- | --- | --- |
 | 0 | Architecture and UI design | Done, approved 2026-12-14 |
 | 1 | UI shell | Done, approved 2026-12-14 |
-| 2 | Real Git foundation | Not started |
+| 2 | Real Git foundation | Implemented, awaiting review |
 | 3 | Real commit graph | Not started |
 | 4 | Daily Git workflow | Not started |
 | 5 | Advanced Git operations | Not started |
@@ -16,6 +16,86 @@ tracks status and the acceptance criteria of the current phase.
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 2
+
+Deliverable: an application that opens and inspects real Git repositories.
+Branch: `phase-2-git-foundation`.
+
+Legend: `[x]` done and verified as described, `[~]` written but not verified, `[ ]` open.
+"In the window" means the debug build on a nested X display (Xephyr), with its own
+`HOME` and data directories, on sandbox repositories built for the test.
+
+### Acceptance criteria
+
+- [x] Git runner (EXEC-1..13): argument vectors, controlled environment, separate
+      stdout/stderr, exit codes, progress, cancellation of the whole process group,
+      no terminal prompts. Verified by tests (including that a cancelled command and its
+      child process stop within seconds, and that the environment is the expected one).
+- [x] Git detection and version check (minimum 2.34); a configured executable can be
+      chosen and is validated before use; a missing Git shows a banner and disables Git
+      actions. Verified by tests and in the window (missing Git, wrong path).
+- [x] Open repository (REPO-1, REPO-4): folder picker; opening a subfolder opens the
+      repository root; choosing the `.git` folder opens its repository; deeper paths in
+      `.git`, plain folders, missing paths and files are refused with a clear message.
+      Verified by tests and in the window.
+- [x] Detection (REPO-5..9): bare, detached HEAD, unborn branch, shallow clone, linked
+      worktree, submodules, LFS. Verified by tests on real repositories; bare and
+      upstream display also in the window.
+- [x] Operation in progress (CONF-9, detection): merge, rebase with step, `am`,
+      cherry-pick, revert, bisect. Merge and rebase verified by tests; the merge banner
+      and the conflict list in the window.
+- [x] Working tree status: staged, unstaged, untracked, renamed, conflicted; paths with
+      spaces, newlines and non-ASCII; 5 000-entry cap with complete counts. Parser and
+      real-repository tests; display in the window.
+- [x] Clone (REPO-2): dialog with URL, folder, name derived from the URL, branch;
+      validation before start; progress in the status bar; cancel removes the partial
+      folder; the clone opens in a tab when done. Verified by tests and in the window
+      (local clone, and cancel during a 1.6 GB clone).
+- [x] Initialise (REPO-3): refuses existing repositories and bad branch names; keeps
+      existing files. Verified by tests.
+- [x] Remotes listed with credentials masked (REMOTE-1 list). Verified by tests and in
+      the window (`https://deploy:***@…`).
+- [x] Configuration (REPO-11..13, partly): effective configuration with scope and
+      origin, secrets masked, read-only; author identity editable per repository and
+      globally (SET-4). Verified by tests (global writes go to the sandbox file) and in
+      the window.
+- [x] Dashboard (DASH-1, DASH-4..7): repositories from the database, most recent first,
+      with branch, change count, operation and last commit; search; remove from list.
+      Verified in the window.
+- [x] Tabs restored after a restart; a session is never overwritten while Git is
+      unavailable. Store tests, `persistTabs` tests, and a restart in the window.
+- [x] Background infrastructure (SEC-9, SEC-10): task manager with progress and
+      cancellation, per-repository read/write locks. Verified by tests.
+- [x] File watcher (DEC-5): refresh after changes outside the application, ignored
+      directories skipped, new directories picked up. Verified by tests and in the window
+      (`git add` in a terminal updated the panel).
+- [x] Settings (SET-2..4): Git executable, global identity, default repository folder.
+      Verified in the window.
+- [x] Development fixtures removed.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (95),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (66), `pnpm build`.
+- [~] Not exercised in the window: `git init` through the dialog (covered by tests),
+      the default-folder setting with Browse, clone over HTTPS/SSH from a real server
+      (authentication and network errors are covered by classification tests only).
+- [ ] Review by the product owner.
+
+### Known limitations
+
+- Authentication prompts are not shown yet. A clone that needs a password and has no
+  credential helper or SSH agent fails with "Authentication failed" (prompts: Phase 4,
+  REMOTE-8).
+- Configuration editing is limited to the author identity; other keys are read-only.
+  Adding and editing remotes is Phase 4.
+- File paths that are not valid UTF-8 are displayed with replacement characters.
+  Repository roots must be valid UTF-8.
+- LFS detection looks at the top-level `.gitattributes` and `lfs/` in the Git
+  directory; `.gitattributes` files in subfolders are not read.
+- Opening a repository runs `git status`, which honours repository settings such as
+  `core.fsmonitor` that execute programs. Git's own `safe.directory` check protects
+  against repositories owned by other users and is not bypassed (SEC-19).
+- The dashboard reads the status of every listed repository when it is shown, four at
+  a time; with very many repositories this takes a while (each row fills in on its own).
 
 ## Phase 1
 

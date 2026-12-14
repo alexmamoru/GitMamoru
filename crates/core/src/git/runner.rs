@@ -1,0 +1,295 @@
+//! The only place that starts the `git` executable (EXEC-1..13).
+//!
+//! Commands are argument vectors, never shell strings. Each run gets a
+//! controlled environment, separate stdout and stderr, exit-code checking,
+//! optional progress reporting and optional cancellation.
+
+use std::ffi::{OsStr, OsString};
+use std::io::{self, Read};
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use nix::sys::signal::{Signal, kill, killpg};
+use nix::unistd::Pid;
+
+use super::GitError;
+use super::progress::{Progress, collect_stderr};
+
+/// Variables that would point Git at another repository than the one asked
+/// for, e.g. when the application is started from inside a Git hook.
+const CLEARED_VARS: &[&str] = &[
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+    "LANGUAGE",
+];
+
+/// How long a cancelled command gets to clean up before it is killed.
+const TERMINATE_GRACE: Duration = Duration::from_secs(5);
+const POLL_INTERVAL: Duration = Duration::from_millis(25);
+
+/// Shared flag that asks a running command to stop.
+#[derive(Debug, Clone, Default)]
+pub struct CancelToken(Arc<AtomicBool>);
+
+impl CancelToken {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+/// Whether a command only reads the repository. Reads run with
+/// `GIT_OPTIONAL_LOCKS=0`, so they never take the index lock and cannot get
+/// in the way of the user's own Git commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    Write,
+}
+
+pub struct RunOptions<'a> {
+    pub access: Access,
+    /// Exit codes that count as success.
+    pub ok_codes: &'a [i32],
+    /// `-c key=value` pairs placed before the subcommand.
+    pub config: &'a [(&'a str, &'a str)],
+    pub cancel: Option<&'a CancelToken>,
+    pub on_progress: Option<&'a mut dyn FnMut(Progress)>,
+}
+
+impl<'a> RunOptions<'a> {
+    pub fn read() -> Self {
+        Self { access: Access::Read, ok_codes: &[0], config: &[], cancel: None, on_progress: None }
+    }
+
+    pub fn write() -> Self {
+        Self { access: Access::Write, ..Self::read() }
+    }
+
+    pub fn ok_codes(mut self, codes: &'a [i32]) -> Self {
+        self.ok_codes = codes;
+        self
+    }
+
+    pub fn config(mut self, config: &'a [(&'a str, &'a str)]) -> Self {
+        self.config = config;
+        self
+    }
+
+    pub fn cancel(mut self, token: &'a CancelToken) -> Self {
+        self.cancel = Some(token);
+        self
+    }
+
+    pub fn progress(mut self, on_progress: &'a mut dyn FnMut(Progress)) -> Self {
+        self.on_progress = Some(on_progress);
+        self
+    }
+}
+
+#[derive(Debug)]
+pub struct GitOutput {
+    pub stdout: Vec<u8>,
+    /// Messages Git printed on stderr, without progress updates.
+    pub stderr: String,
+    pub code: i32,
+}
+
+impl GitOutput {
+    pub fn stdout_str(&self) -> Result<&str, GitError> {
+        std::str::from_utf8(&self.stdout).map_err(|_| GitError::Unexpected("output is not valid UTF-8"))
+    }
+}
+
+/// A configured Git executable.
+#[derive(Debug, Clone)]
+pub struct Git {
+    executable: PathBuf,
+    /// `setsid` from util-linux. Starting Git through it detaches Git from any
+    /// controlling terminal (so SSH can never block on a terminal prompt) and
+    /// makes it the leader of a process group that can be signalled as a whole.
+    setsid: Option<PathBuf>,
+    env: Vec<(OsString, OsString)>,
+}
+
+impl Git {
+    pub fn new(executable: impl Into<PathBuf>) -> Self {
+        Self { executable: executable.into(), setsid: find_in_path("setsid"), env: Vec::new() }
+    }
+
+    /// Adds an environment variable to every command. Used by tests to
+    /// isolate Git from the developer's configuration.
+    pub fn with_env(mut self, key: impl Into<OsString>, value: impl Into<OsString>) -> Self {
+        self.env.push((key.into(), value.into()));
+        self
+    }
+
+    pub fn executable(&self) -> &Path {
+        &self.executable
+    }
+
+    /// Runs a read-only command and fails on a non-zero exit code.
+    pub fn run<I, S>(&self, cwd: &Path, args: I) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        self.run_with(cwd, args, RunOptions::read())
+    }
+
+    pub fn run_with<I, S>(&self, cwd: &Path, args: I, mut options: RunOptions<'_>) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let args: Vec<OsString> = args.into_iter().map(|arg| arg.as_ref().to_os_string()).collect();
+        let subcommand = args.first().map(|a| a.to_string_lossy().into_owned()).unwrap_or_default();
+        if !cwd.is_dir() {
+            return Err(GitError::PathNotFound(cwd.to_path_buf()));
+        }
+
+        let mut command = match &self.setsid {
+            Some(setsid) => {
+                let mut command = Command::new(setsid);
+                command.arg(&self.executable);
+                command
+            }
+            None => Command::new(&self.executable),
+        };
+        for (key, value) in options.config {
+            command.arg("-c").arg(format!("{key}={value}"));
+        }
+        command.args(&args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        self.apply_env(&mut command, options.access);
+
+        let mut child = command.spawn().map_err(|err| match err.kind() {
+            io::ErrorKind::NotFound => GitError::NotFound(self.executable.clone()),
+            _ => GitError::Spawn(err),
+        })?;
+        let finished = self.supervise(&mut child, &mut options)?;
+
+        if finished.cancelled {
+            return Err(GitError::Cancelled);
+        }
+        match finished.status.code() {
+            Some(code) if options.ok_codes.contains(&code) => {
+                Ok(GitOutput { stdout: finished.stdout, stderr: finished.stderr, code })
+            }
+            code => Err(GitError::Failed { command: subcommand, code, stderr: finished.stderr }),
+        }
+    }
+
+    fn apply_env(&self, command: &mut Command, access: Access) {
+        for var in CLEARED_VARS {
+            command.env_remove(var);
+        }
+        command
+            // Never wait for input on a terminal; credential failures are reported instead.
+            .env("GIT_TERMINAL_PROMPT", "0")
+            // Parsed output and classified error messages must not be translated.
+            .env("LC_ALL", "C")
+            .env("GIT_PAGER", "cat")
+            .env("PAGER", "cat")
+            // A command that unexpectedly wants an editor fails instead of hanging.
+            .env("GIT_EDITOR", "false");
+        if access == Access::Read {
+            command.env("GIT_OPTIONAL_LOCKS", "0");
+        }
+        for (key, value) in &self.env {
+            command.env(key, value);
+        }
+    }
+
+    fn supervise(&self, child: &mut Child, options: &mut RunOptions<'_>) -> Result<Finished, GitError> {
+        let mut stdout = child.stdout.take().ok_or(GitError::Unexpected("stdout is not captured"))?;
+        let stderr = child.stderr.take().ok_or(GitError::Unexpected("stderr is not captured"))?;
+        let stdout_reader = thread::spawn(move || {
+            let mut buf = Vec::new();
+            stdout.read_to_end(&mut buf).map(|_| buf)
+        });
+        let (tx, rx) = mpsc::channel();
+        let sender = options.on_progress.is_some().then_some(tx);
+        let stderr_reader = thread::spawn(move || collect_stderr(stderr, sender));
+
+        let mut terminating: Option<Instant> = None;
+        let mut killed = false;
+        let status = loop {
+            match rx.recv_timeout(POLL_INTERVAL) {
+                Ok(update) => {
+                    if let Some(callback) = options.on_progress.as_mut() {
+                        callback(update);
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => thread::sleep(POLL_INTERVAL),
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
+            if let Some(status) = child.try_wait().map_err(GitError::Spawn)? {
+                break status;
+            }
+            let cancelled = options.cancel.is_some_and(CancelToken::is_cancelled);
+            match terminating {
+                None if cancelled => {
+                    // SIGTERM lets Git remove what it created, e.g. a partial clone.
+                    self.signal(child, Signal::SIGTERM);
+                    terminating = Some(Instant::now());
+                }
+                Some(since) if !killed && since.elapsed() > TERMINATE_GRACE => {
+                    self.signal(child, Signal::SIGKILL);
+                    killed = true;
+                }
+                _ => {}
+            }
+        };
+        if let Some(callback) = options.on_progress.as_mut() {
+            rx.try_iter().for_each(callback);
+        }
+
+        let stdout = stdout_reader.join().map_err(|_| GitError::Unexpected("stdout reader failed"))??;
+        let stderr = stderr_reader.join().map_err(|_| GitError::Unexpected("stderr reader failed"))??;
+        Ok(Finished { status, stdout, stderr, cancelled: terminating.is_some() })
+    }
+
+    fn signal(&self, child: &Child, signal: Signal) {
+        let Ok(raw) = i32::try_from(child.id()) else {
+            return;
+        };
+        let pid = Pid::from_raw(raw);
+        // The process may have exited in the meantime; nothing to do then.
+        let _ = if self.setsid.is_some() { killpg(pid, signal) } else { kill(pid, signal) };
+    }
+}
+
+struct Finished {
+    status: ExitStatus,
+    stdout: Vec<u8>,
+    stderr: String,
+    cancelled: bool,
+}
+
+/// Looks up an executable by name in `PATH`.
+pub fn find_in_path(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).map(|dir| dir.join(name)).find(|candidate| is_executable(candidate))
+}
+
+pub fn is_executable(path: &Path) -> bool {
+    path.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}

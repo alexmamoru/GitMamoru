@@ -3,7 +3,11 @@
     "dismiss": "Dismiss",
     "phase": "Phase {{phase}}",
     "unavailable": "Not available yet. Planned for development phase {{phase}}.",
-    "devFixture": "Dev fixture"
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Retry",
+    "yes": "Yes"
   },
   "tabs": {
     "home": "Repositories",
@@ -18,11 +22,15 @@
     "open": "Open repository",
     "clone": "Clone repository",
     "init": "New repository",
-    "noBranch": "no branch",
     "noMatches": "No repository matches the search.",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "clean": "No changes",
+    "remove": "Remove {{name}} from the list (files stay on disk)",
+    "removeFailed": "The repository could not be removed from the list.",
     "empty": {
       "title": "No repositories yet",
-      "description": "Repositories you open, clone or create will be listed here."
+      "description": "Open a repository on this computer, clone one, or create a new one."
     }
   },
   "toolbar": {
@@ -33,7 +41,6 @@
     "pop": "Pop"
   },
   "workspace": {
-    "fixtureBanner": "Development fixture. This is sample data, not a real repository.",
     "refs": "Branches and remotes",
     "resizeLeft": "Resize the left panel",
     "resizeRight": "Resize the right panel",
@@ -46,17 +53,138 @@
     },
     "graph": {
       "title": "Commit graph",
-      "description": "The commit history of the repository will be shown here."
+      "description": "The commit graph will be shown here."
     },
-    "details": {
-      "title": "Details",
-      "description": "Commit details, changed files and the commit form will be shown here."
+    "noRemotes": "No remotes configured.",
+    "remoteBranchesLater": "Remote branches are listed from phase 3.",
+    "unavailable": "{{name}} cannot be shown",
+    "refreshFailed": "The last refresh failed; the information shown may be out of date.",
+    "watch": {
+      "partial": "Some folders of this repository are too many to watch. Press F5 after changes made outside GitMamoru.",
+      "off": "Changes made outside GitMamoru are not detected automatically. Press F5 to refresh."
     }
+  },
+  "workingTree": {
+    "title": "Working tree",
+    "staging": "Staging",
+    "bare": "A bare repository has no working tree.",
+    "clean": "No changes in the working tree.",
+    "groups": {
+      "conflicted": "Conflicts",
+      "staged": "Staged",
+      "unstaged": "Changes",
+      "untracked": "Untracked"
+    },
+    "truncated": "Showing {{shown}} of {{total}} changed files."
+  },
+  "repository": {
+    "title": "Repository",
+    "path": "Path",
+    "head": "HEAD",
+    "commit": "Commit",
+    "upstream": "Upstream",
+    "upstreamGone": "{{name}} (deleted on the remote)",
+    "gone": "upstream gone",
+    "aheadBehind": "{{name}}: {{ahead}} ahead, {{behind}} behind",
+    "lastCommit": "Last commit",
+    "linkedWorktree": "Linked worktree of",
+    "bare": "Bare repository",
+    "shallow": "Shallow clone",
+    "shallowHint": "History is incomplete.",
+    "submodules": "Submodules",
+    "lfs": "Git LFS",
+    "detectedOnly": "Used by this repository. GitMamoru shows them but does not manage them.",
+    "remotes": "Remotes",
+    "pushUrl": "push: {{url}}",
+    "remotesEdit": "Adding and editing remotes",
+    "identity": "Author identity for this repository",
+    "config": {
+      "title": "Git configuration",
+      "show": "Show the effective configuration",
+      "note": "Read-only. Passwords and tokens are hidden. Hover a row to see the file it comes from.",
+      "scope": "Scope",
+      "key": "Key",
+      "value": "Value"
+    }
+  },
+  "identity": {
+    "name": "Name",
+    "email": "Email",
+    "inherited": "Currently \"{{value}}\" from the {{scope}} configuration.",
+    "saved": "Identity saved.",
+    "hint": {
+      "local": "Values set here apply to this repository only. Leave a field empty to use the global value.",
+      "global": "Written to your global Git configuration (~/.gitconfig). Used by every repository without its own value."
+    }
+  },
+  "head": {
+    "detached": "detached at {{oid}}",
+    "unborn": "{{name}} (no commits yet)"
+  },
+  "operation": {
+    "merge": "Merge in progress",
+    "rebase": "Rebase in progress",
+    "rebaseStep": "Rebase in progress (step {{step}} of {{total}})",
+    "applyMailbox": "Applying patches (git am) in progress",
+    "cherryPick": "Cherry-pick in progress",
+    "revert": "Revert in progress",
+    "bisect": "Bisect in progress",
+    "hint": "Continuing or aborting it from GitMamoru arrives in phase 5; until then use a terminal."
+  },
+  "git": {
+    "unavailable": "Git is not available. See Settings → Git.",
+    "openSettings": "Git settings",
+    "problem": {
+      "missing": "Git was not found. Install it (sudo apt install git) or choose the executable in the settings.",
+      "unsupported": "This Git is too old. GitMamoru needs Git 2.34 or newer."
+    }
+  },
+  "dialogs": {
+    "open": {
+      "title": "Open repository"
+    },
+    "browse": "Browse…",
+    "browseFailed": "The folder picker could not be opened.",
+    "directoryRequired": "Enter an absolute path, starting with /.",
+    "clone": {
+      "title": "Clone repository",
+      "url": "Repository URL",
+      "urlHint": "HTTPS or SSH. Your SSH keys and Git credential helper are used for authentication.",
+      "urlRequired": "Enter the URL of the repository.",
+      "parent": "Clone into folder",
+      "name": "New folder name",
+      "nameInvalid": "Enter a folder name without slashes.",
+      "branch": "Branch",
+      "branchPlaceholder": "Default branch of the remote",
+      "submit": "Clone"
+    },
+    "init": {
+      "title": "New repository",
+      "directory": "Folder",
+      "directoryHint": "Created if it does not exist. Files already in it are kept.",
+      "branch": "Initial branch",
+      "branchPlaceholder": "Git's default (init.defaultBranch)",
+      "submit": "Create"
+    }
+  },
+  "repositories": {
+    "openFailed": "{{path}} could not be opened.",
+    "restoreFailed": "These repositories from the last session could not be reopened: {{names}}",
+    "restoreError": "The tabs of the last session could not be restored."
+  },
+  "tasks": {
+    "clone": "Cloning {{name}}",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling…",
+    "cloneDone": "Cloned into {{path}}.",
+    "cloneFailed": "Cloning into {{path}} failed.",
+    "cloneCancelled": "Cloning into {{path}} was cancelled."
   },
   "settings": {
     "title": "Settings",
     "sections": {
       "appearance": "Appearance",
+      "git": "Git",
       "shortcuts": "Keyboard shortcuts",
       "planned": "Planned settings"
     },
@@ -69,6 +197,20 @@
       "label": "Interface language",
       "hint": "To add a language, put a translation file named after its language code (for example de.json) into {{directory}} and restart the application."
     },
+    "git": {
+      "executable": "Git executable",
+      "current": "In use: {{path}} (version {{version}})",
+      "lfs": "Git LFS {{version}}",
+      "noLfs": "Git LFS not installed",
+      "customPath": "Use another executable",
+      "customHint": "Absolute path. It is checked before it is used.",
+      "apply": "Use this",
+      "usePath": "Use git from PATH",
+      "identity": "Global author identity",
+      "defaultDirectory": "Default repository folder",
+      "defaultDirectoryLabel": "Folder",
+      "defaultDirectoryHint": "Where the open, clone and new repository dialogs start."
+    },
     "shortcuts": {
       "note": "Shortcuts cannot be changed yet.",
       "command": "Command",
@@ -77,9 +219,6 @@
     "planned": {
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
-        "repositoryDirectory": "Default repository directory",
-        "gitExecutable": "Git executable",
-        "gitIdentity": "Git user name and email",
         "graph": "Commit graph preferences",
         "defaultBranch": "Default branch behaviour",
         "diff": "Diff preferences",
@@ -98,6 +237,10 @@
     },
     "items": {
       "openPalette": "Open command palette",
+      "openRepository": "Open repository…",
+      "cloneRepository": "Clone repository…",
+      "initRepository": "New repository…",
+      "refresh": "Refresh repository",
       "showDashboard": "Show repositories",
       "openSettings": "Open settings",
       "closeTab": "Close current tab",
@@ -105,8 +248,7 @@
       "previousTab": "Previous tab",
       "toggleLeftPanel": "Toggle left panel",
       "toggleRightPanel": "Toggle right panel",
-      "toggleTheme": "Switch between dark and light theme",
-      "loadFixtures": "Load development fixtures"
+      "toggleTheme": "Switch between dark and light theme"
     }
   },
   "status": {
@@ -127,6 +269,17 @@
     "internal": "An internal error occurred.",
     "invalid_input": "The request was not valid.",
     "io": "A file operation failed.",
-    "database": "The application database could not be read or written."
+    "database": "The application database could not be read or written.",
+    "git_not_found": "Git was not found.",
+    "git_unsupported": "This version of Git is too old.",
+    "not_found": "The folder does not exist.",
+    "not_a_repository": "The folder is not a Git repository.",
+    "unsafe_repository": "Git refuses this repository because it belongs to another user (safe.directory).",
+    "inside_git_dir": "The folder is inside a .git directory. Choose the repository folder itself.",
+    "already_exists": "The folder already exists and is not empty, or is already a repository.",
+    "git_failed": "The Git command failed.",
+    "cancelled": "The operation was cancelled.",
+    "auth_failed": "Authentication failed. Check your SSH key or Git credential helper.",
+    "network": "The remote could not be reached."
   }
 }

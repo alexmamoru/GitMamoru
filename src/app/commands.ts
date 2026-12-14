@@ -3,18 +3,17 @@
  * global keyboard shortcuts and the shortcut table in the settings.
  * A feature adds its commands here when it is implemented.
  */
-import { useRepositories } from "../stores/repositories";
+import { gitReady, useGit } from "../stores/git";
 import { useSettings } from "../stores/settings";
 import { activeTab, useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
+import { closeTab, pickAndOpenRepository, refreshActiveRepository } from "./repositoryActions";
 
 export interface Command {
   id: string;
   /** Translation key of the command's name. */
   titleKey: string;
   shortcut?: string;
-  /** Development-only command, labelled as such in the palette. */
-  dev?: boolean;
   /** Whether the command can run right now. Defaults to always. */
   enabled?: () => boolean;
   run: () => void;
@@ -22,25 +21,62 @@ export interface Command {
 
 const tabs = () => useTabs.getState();
 const settings = () => useSettings.getState();
+const hasGit = () => gitReady(useGit.getState());
 
 const COMMANDS: Command[] = [
   {
     id: "palette.open",
     titleKey: "commands.items.openPalette",
     shortcut: "Ctrl+P",
-    run: () => useUi.getState().setPaletteOpen(true),
+    run: () => {
+      useUi.getState().setPaletteOpen(true);
+    },
+  },
+  {
+    id: "repo.open",
+    titleKey: "commands.items.openRepository",
+    shortcut: "Ctrl+O",
+    enabled: hasGit,
+    run: () => void pickAndOpenRepository(),
+  },
+  {
+    id: "repo.clone",
+    titleKey: "commands.items.cloneRepository",
+    enabled: hasGit,
+    run: () => {
+      useUi.getState().openDialog("clone");
+    },
+  },
+  {
+    id: "repo.init",
+    titleKey: "commands.items.initRepository",
+    enabled: hasGit,
+    run: () => {
+      useUi.getState().openDialog("init");
+    },
+  },
+  {
+    id: "repo.refresh",
+    titleKey: "commands.items.refresh",
+    shortcut: "F5",
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: refreshActiveRepository,
   },
   {
     id: "view.dashboard",
     titleKey: "commands.items.showDashboard",
     shortcut: "Ctrl+Shift+H",
-    run: () => tabs().showHome(),
+    run: () => {
+      tabs().showHome();
+    },
   },
   {
     id: "view.settings",
     titleKey: "commands.items.openSettings",
     shortcut: "Ctrl+,",
-    run: () => tabs().showSettings(),
+    run: () => {
+      tabs().showSettings();
+    },
   },
   {
     id: "tab.close",
@@ -49,7 +85,7 @@ const COMMANDS: Command[] = [
     enabled: () => activeTab(tabs()) !== undefined,
     run: () => {
       const tab = activeTab(tabs());
-      if (tab) tabs().close(tab.id);
+      if (tab) closeTab(tab.id);
     },
   },
   {
@@ -57,50 +93,43 @@ const COMMANDS: Command[] = [
     titleKey: "commands.items.nextTab",
     shortcut: "Ctrl+Tab",
     enabled: () => tabs().tabs.length > 0,
-    run: () => tabs().cycle(1),
+    run: () => {
+      tabs().cycle(1);
+    },
   },
   {
     id: "tab.previous",
     titleKey: "commands.items.previousTab",
     shortcut: "Ctrl+Shift+Tab",
     enabled: () => tabs().tabs.length > 0,
-    run: () => tabs().cycle(-1),
+    run: () => {
+      tabs().cycle(-1);
+    },
   },
   {
     id: "panel.left.toggle",
     titleKey: "commands.items.toggleLeftPanel",
     shortcut: "Ctrl+B",
-    run: () => settings().update({ leftVisible: !settings().leftVisible }),
+    run: () => {
+      settings().update({ leftVisible: !settings().leftVisible });
+    },
   },
   {
     id: "panel.right.toggle",
     titleKey: "commands.items.toggleRightPanel",
     shortcut: "Ctrl+Alt+B",
-    run: () => settings().update({ rightVisible: !settings().rightVisible }),
+    run: () => {
+      settings().update({ rightVisible: !settings().rightVisible });
+    },
   },
   {
     id: "theme.toggle",
     titleKey: "commands.items.toggleTheme",
-    run: () => settings().update({ theme: settings().theme === "dark" ? "light" : "dark" }),
+    run: () => {
+      settings().update({ theme: settings().theme === "dark" ? "light" : "dark" });
+    },
   },
 ];
-
-if (import.meta.env.DEV) {
-  COMMANDS.push({
-    id: "dev.fixtures.load",
-    titleKey: "commands.items.loadFixtures",
-    dev: true,
-    run: () => void loadDevFixtures(),
-  });
-}
-
-/** Puts the development fixtures on the dashboard. Does nothing in release builds. */
-export async function loadDevFixtures() {
-  if (!import.meta.env.DEV) return;
-  const { FIXTURE_REPOSITORIES } = await import("../dev/fixtures");
-  useRepositories.getState().setEntries(FIXTURE_REPOSITORIES);
-  tabs().showHome();
-}
 
 export function allCommands(): readonly Command[] {
   return COMMANDS;

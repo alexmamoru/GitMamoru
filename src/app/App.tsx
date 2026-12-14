@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
+import { CloneDialog } from "../features/repositories/CloneDialog";
 import { Dashboard } from "../features/repositories/Dashboard";
+import { InitDialog } from "../features/repositories/InitDialog";
 import { SettingsView } from "../features/settings/SettingsView";
 import { RepositoryWorkspace } from "../features/workspace/RepositoryWorkspace";
 import { toAppError } from "../services/ipc";
@@ -33,6 +35,8 @@ function Shell() {
       </div>
       <StatusBar />
       <CommandPalette />
+      <CloneDialog />
+      <InitDialog />
       <Toasts />
     </div>
   );

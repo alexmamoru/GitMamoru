@@ -18,10 +18,30 @@ interface NotificationsState {
 
 let nextId = 1;
 
-export const useNotifications = create<NotificationsState>((set) => ({
+/** Information disappears on its own; errors stay until dismissed so none is missed. */
+const INFO_LIFETIME_MS = 6000;
+/** Oldest information notices are dropped beyond this count. */
+const MAX_INFO = 3;
+
+export const useNotifications = create<NotificationsState>((set, get) => ({
   items: [],
-  push: (item) => set((state) => ({ items: [...state.items, { ...item, id: nextId++ }] })),
-  dismiss: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
+  push: (item) => {
+    const id = nextId++;
+    set((state) => {
+      const items = [...state.items, { ...item, id }];
+      const info = items.filter((n) => n.kind === "info");
+      const dropped = new Set(info.slice(0, Math.max(0, info.length - MAX_INFO)).map((n) => n.id));
+      return { items: items.filter((n) => !dropped.has(n.id)) };
+    });
+    if (item.kind === "info") {
+      setTimeout(() => {
+        get().dismiss(id);
+      }, INFO_LIFETIME_MS);
+    }
+  },
+  dismiss: (id) => {
+    set((state) => ({ items: state.items.filter((item) => item.id !== id) }));
+  },
 }));
 
 export function notifyInfo(text: string, detail: string | null = null) {

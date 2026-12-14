@@ -1,7 +1,6 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DevBadge } from "../components/ui/PhaseBadge";
 import { useUi } from "../stores/ui";
 import { allCommands, filterCommands, isEnabled } from "./commands";
 
@@ -86,7 +85,6 @@ export function CommandPalette() {
             onClick={() => run(index)}
           >
             <span className="truncate">{title}</span>
-            {command.dev ? <DevBadge /> : null}
             {command.shortcut ? <kbd className="ml-auto font-mono text-xs text-muted">{command.shortcut}</kbd> : null}
           </li>
         ))}

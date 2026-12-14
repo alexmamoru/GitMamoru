@@ -8,8 +8,9 @@ const LOCALES_DIR: &str = "locales";
 
 #[tauri::command]
 pub async fn locales_load_user(app: AppHandle) -> Result<UserLocales, AppError> {
-    let config_dir = app.path().app_config_dir().map_err(|err| {
-        AppError::internal("The configuration directory is unknown.").with_detail(err.to_string())
-    })?;
+    let config_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|err| AppError::internal("The configuration directory is unknown.").with_detail(err.to_string()))?;
     Ok(load_user_locales(&config_dir.join(LOCALES_DIR))?)
 }

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { type RepositoryEntry, activeTab, useTabs } from "./tabs";
+import { type TabRepository, activeTab, useTabs } from "./tabs";
 
-const repo = (name: string): RepositoryEntry => ({ path: `/r/${name}`, name, branch: "main", fixture: true });
+let nextId = 1;
+const repo = (name: string): TabRepository => ({ repoId: nextId++, path: `/r/${name}`, name });
 const state = () => useTabs.getState();
 const activeName = () => activeTab(state())?.name;
 
@@ -12,6 +13,13 @@ describe("tabs store", () => {
   it("opens a tab and activates it", () => {
     state().open(repo("a"));
     expect(state().tabs).toHaveLength(1);
+    expect(activeName()).toBe("a");
+  });
+
+  it("can open in the background", () => {
+    state().open(repo("a"));
+    state().open(repo("b"), false);
+    expect(state().tabs).toHaveLength(2);
     expect(activeName()).toBe("a");
   });
 
