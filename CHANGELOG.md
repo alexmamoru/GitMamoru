@@ -59,6 +59,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   A rejected push offers to pull, or to force push safely (`--force-with-lease`).
 - Ukrainian interface language.
 - Pull and fetch messages name the branch and upstream, and say when nothing changed.
+- Escape anywhere in the window closes the diff and shows the graph again (open dialogs and
+  menus are closed first).
 - File lists can be used with the keyboard: Up and Down open the next file, Home and End,
   Enter, and Left and Right close and open folders.
 - The graph shows the checked-out commit: a dashed line runs from the uncommitted changes

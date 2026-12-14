@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { useDiff } from "../stores/diff";
+import { activeTab, useTabs } from "../stores/tabs";
 import { allCommands, isEnabled } from "./commands";
 import { matchesShortcut } from "./shortcuts";
 
@@ -7,11 +9,18 @@ import { matchesShortcut } from "./shortcuts";
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeDiff(event);
+        return;
+      }
       // Plain keys belong to text fields, except function keys such as F5.
-      if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code)) return;
+      if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code))
+        return;
       // Ctrl+F belongs to the application even inside text fields; other Ctrl keys too.
       const command = allCommands().find((c) =>
-        [c.shortcut, ...(c.alternatives ?? [])].some((s) => s !== undefined && matchesShortcut(event, s)),
+        [c.shortcut, ...(c.alternatives ?? [])].some(
+          (s) => s !== undefined && matchesShortcut(event, s),
+        ),
       );
       if (!command) return;
       // The shortcut belongs to the application even when the command cannot
@@ -22,4 +31,24 @@ export function useGlobalShortcuts() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+}
+
+/**
+ * Escape anywhere closes the diff of the current repository and brings the
+ * graph back, unless a dialog or menu is open: Escape closes that first.
+ */
+function closeDiff(event: KeyboardEvent) {
+  if (event.defaultPrevented) return;
+  if (
+    document.querySelector(
+      'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
+    )
+  )
+    return;
+  const tab = activeTab(useTabs.getState());
+  if (!tab) return;
+  const diff = useDiff.getState();
+  if (!diff.targets[tab.path]) return;
+  event.preventDefault();
+  diff.close(tab.path);
 }
