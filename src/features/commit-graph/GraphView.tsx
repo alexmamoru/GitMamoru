@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
@@ -129,30 +130,88 @@ const LABEL_ICON = {
   head: GitBranch,
 } as const;
 
+/** One branch or tag label: lane colour on the left, kind icon, name. */
+function LabelChip({ label, color }: { label: Label; color: string }) {
+  const Icon = LABEL_ICON[label.kind];
+  return (
+    <span
+      className={`flex min-w-0 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] text-fg ${label.current ? "font-semibold" : ""}`}
+      style={{ borderLeftColor: color }}
+    >
+      <Icon size={11} className="shrink-0 text-muted" />
+      <span className="truncate">
+        {label.current && label.kind === "local"
+          ? `✓ ${label.text}`
+          : label.text}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The labels of a commit: the first one and "+N". Hovering shows all of them
+ * in a list under the first, drawn over the graph so the column does not cut it.
+ */
 function Labels({ labels, color }: { labels: Label[]; color: string }) {
+  const [open, setOpen] = useState<{
+    left: number;
+    top: number;
+    fontSize: string;
+  } | null>(null);
+  // The list stays where it opened; scrolling the graph closes it.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => {
+      setOpen(null);
+    };
+    window.addEventListener("wheel", close, { capture: true, passive: true });
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("wheel", close, { capture: true });
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
   const first = labels[0];
   if (!first) return null;
-  const Icon = LABEL_ICON[first.kind];
   const rest = labels.length - 1;
   return (
     <span
       className="flex min-w-0 items-center gap-1"
-      title={labels.map((l) => l.text).join("\n")}
+      onMouseEnter={(event) => {
+        if (rest === 0) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        setOpen({
+          left: box.left,
+          top: box.top,
+          fontSize: getComputedStyle(event.currentTarget).fontSize,
+        });
+      }}
+      onMouseLeave={() => {
+        setOpen(null);
+      }}
     >
-      <span
-        className={`flex min-w-0 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] ${first.current ? "font-semibold text-fg" : "text-fg"}`}
-        style={{ borderLeftColor: color }}
-      >
-        <Icon size={11} className="shrink-0 text-muted" />
-        <span className="truncate">
-          {first.current && first.kind === "local"
-            ? `✓ ${first.text}`
-            : first.text}
-        </span>
-      </span>
+      <LabelChip label={first} color={color} />
       {rest > 0 ? (
         <span className="shrink-0 text-[0.92em] text-muted">+{rest}</span>
       ) : null}
+      {open
+        ? createPortal(
+            <div
+              role="tooltip"
+              className="pointer-events-none fixed z-50 flex max-w-80 flex-col gap-0.5 rounded-md border border-subtle bg-surface p-1 shadow-xl"
+              style={{
+                left: open.left - 4,
+                top: open.top - 4,
+                fontSize: open.fontSize,
+              }}
+            >
+              {labels.map((label) => (
+                <LabelChip key={label.key} label={label} color={color} />
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
     </span>
   );
 }

@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Hovering the branch label of a commit with several branches or tags ("+N") lists them
+  all under it.
 - Repository tabs can be reordered by dragging (the tab follows the pointer), or with
   Ctrl+Shift+PageUp / PageDown; the order is kept for the next start. Every tab shows its
   close button; closing asks first, with "don't ask again" (also in the settings).
