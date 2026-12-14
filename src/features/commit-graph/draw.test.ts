@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../../types/generated/GraphRow";
-import { type DrawOptions, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor, laneX, nodeX } from "./draw";
+import { type DrawOptions, LANE_COLORS, dashedEdge, drawGraph, graphWidth, laneColor, laneWidthFor, laneX, nodeX } from "./draw";
 
 /** Records the calls a canvas receives. */
 function recorder() {
@@ -53,6 +53,8 @@ const options: DrawOptions = {
   pixelRatio: 1,
   width: 200,
   gutter: 20,
+  headIndex: null,
+  wipColor: null,
 };
 
 describe("graph geometry", () => {
@@ -141,5 +143,20 @@ describe("graph geometry", () => {
     expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
     expect(calls.filter((c) => c.startsWith("fillRect") || c.startsWith("fillText") || c.startsWith("arcTo"))).toEqual([]);
     expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
+  });
+});
+
+describe("dashedEdge", () => {
+  const link = { ...options, headIndex: 3, wipColor: 0 };
+  const through = { from: 0, to: 0, color: 0, kind: "through" } as const;
+  const commit = row({});
+  it("dashes the line from uncommitted changes down to HEAD only", () => {
+    expect(dashedEdge(0, row({ kind: "workingTree" }), { ...through, kind: "out" }, link)).toBe(true);
+    expect(dashedEdge(2, commit, through, link)).toBe(true);
+    expect(dashedEdge(2, commit, { ...through, color: 1 }, link)).toBe(false);
+    expect(dashedEdge(3, commit, { ...through, kind: "in" }, link)).toBe(true);
+    expect(dashedEdge(3, commit, { ...through, kind: "out" }, link)).toBe(false);
+    expect(dashedEdge(5, commit, through, link)).toBe(false);
+    expect(dashedEdge(2, commit, through, { ...link, headIndex: null })).toBe(false);
   });
 });

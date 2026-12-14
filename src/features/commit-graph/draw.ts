@@ -13,6 +13,7 @@
  * right edge, commits of the hidden lanes are drawn against that edge, and a
  * shadow marks it.
  */
+import type { Edge } from "../../types/generated/Edge";
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { AvatarStyle, GraphStyle } from "../../stores/settingsModel";
 import { identiconImage, initials } from "./avatar";
@@ -89,6 +90,48 @@ export interface DrawOptions {
    * colour (full style). Commits are kept left of it.
    */
   gutter: number;
+  /** Row of the checked-out commit, or null when it is not loaded. */
+  headIndex: number | null;
+  /**
+   * Line colour from the uncommitted-changes row down to the checked-out
+   * commit; that line is dashed. Null without that row.
+   */
+  wipColor: number | null;
+}
+
+/** Whether an edge belongs to the dashed line from uncommitted changes to HEAD. */
+export function dashedEdge(
+  index: number,
+  row: GraphRow,
+  edge: Edge,
+  options: DrawOptions,
+): boolean {
+  if (row.kind === "workingTree") return true;
+  const { wipColor, headIndex } = options;
+  if (wipColor === null || headIndex === null || edge.color !== wipColor)
+    return false;
+  return index < headIndex || (index === headIndex && edge.kind === "in");
+}
+
+/** A line from the left edge to the checked-out commit, joining it to its label. */
+function drawHeadConnector(
+  ctx: CanvasRenderingContext2D,
+  rows: readonly (GraphRow | undefined)[],
+  firstIndex: number,
+  options: DrawOptions,
+  nodeLeft: (row: GraphRow) => number,
+) {
+  if (options.headIndex === null) return;
+  const k = options.headIndex - firstIndex;
+  const row = rows[k];
+  if (!row || row.kind !== "commit") return;
+  const y = k * options.rowHeight + options.rowHeight / 2;
+  ctx.strokeStyle = laneColor(options.colors, row.color);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(nodeLeft(row), y);
+  ctx.stroke();
 }
 
 /** Gutter of the full style at 100 % zoom, marker included. */
@@ -278,8 +321,10 @@ function drawCompact(
     const top = k * h;
     const mid = top + h / 2;
     const bottom = top + h;
-    ctx.setLineDash(row.kind === "workingTree" ? [3, 3] : []);
     for (const edge of row.edges) {
+      ctx.setLineDash(
+        dashedEdge(firstIndex + k, row, edge, options) ? [3, 3] : [],
+      );
       ctx.strokeStyle = laneColor(colors, edge.color);
       ctx.beginPath();
       if (edge.kind === "through")
@@ -293,6 +338,9 @@ function drawCompact(
   ctx.setLineDash([]);
 
   const radius = Math.max(3, Math.round(h * 0.2));
+  drawHeadConnector(ctx, rows, firstIndex, options, (row) =>
+    nodeX(row.lane, w, options.width, radius),
+  );
   withShadow(ctx, rows, options, () => {
     rows.forEach((row, k) => {
       if (!row) return;
@@ -378,8 +426,10 @@ function drawFull(
     const top = k * h;
     const mid = top + h / 2;
     const bottom = top + h;
-    ctx.setLineDash(row.kind === "workingTree" ? [3, 3] : []);
     for (const e of row.edges) {
+      ctx.setLineDash(
+        dashedEdge(firstIndex + k, row, e, options) ? [3, 3] : [],
+      );
       ctx.strokeStyle = laneColor(colors, e.color);
       ctx.beginPath();
       if (e.kind === "through")
@@ -391,6 +441,7 @@ function drawFull(
     }
   });
   ctx.setLineDash([]);
+  drawHeadConnector(ctx, rows, firstIndex, options, (row) => node(row.lane));
 
   // The shade over the right of the column: bands and lines fade into it.
   if (options.gutter > 0) {

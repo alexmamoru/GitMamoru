@@ -15,7 +15,13 @@ import { useTranslation } from "react-i18next";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
-import { WORKING_TREE, graphRow, useGraph } from "../../stores/graph";
+import {
+  type GraphView as GraphViewState,
+  PAGE_SIZE,
+  WORKING_TREE,
+  graphRow,
+  useGraph,
+} from "../../stores/graph";
 import { reportError } from "../../stores/notifications";
 import { useSettings } from "../../stores/settings";
 import {
@@ -169,6 +175,8 @@ interface RowProps {
   top: number;
   height: number;
   selected: boolean;
+  /** The checked-out commit: its label is joined to the graph by a line. */
+  head: boolean;
   labels: Label[] | undefined;
   colors: readonly string[];
   columns: Columns;
@@ -176,6 +184,28 @@ interface RowProps {
   formatDate: (seconds: number) => string;
   onSelect: (index: number, row: GraphRow) => void;
   onMenu: (x: number, y: number, row: GraphRow) => void;
+}
+
+/**
+ * Row of the checked-out commit among the loaded pages, and the colour of the
+ * line joining it to the uncommitted-changes row (always row 0).
+ */
+function headLink(
+  pages: GraphViewState["pages"] | undefined,
+  headOid: string | null,
+): { headIndex: number | null; wipColor: number | null } {
+  if (!pages || !headOid) return { headIndex: null, wipColor: null };
+  const top = pages.get(0)?.[0];
+  const wipColor =
+    top?.kind === "workingTree"
+      ? (top.edges.find((e) => e.kind === "out")?.color ?? null)
+      : null;
+  for (const page of [...pages.keys()].sort((a, b) => a - b)) {
+    const rows = pages.get(page) ?? [];
+    const at = rows.findIndex((r) => r.kind === "commit" && r.oid === headOid);
+    if (at !== -1) return { headIndex: page * PAGE_SIZE + at, wipColor };
+  }
+  return { headIndex: null, wipColor };
 }
 
 const Row = memo(function Row(props: RowProps) {
@@ -246,6 +276,13 @@ const Row = memo(function Row(props: RowProps) {
         ) : props.hint ? (
           <LineHint label={props.hint} />
         ) : null}
+        {props.head ? (
+          <span
+            aria-hidden
+            className="-mr-2 ml-1 h-0.5 min-w-2 flex-1"
+            style={{ background: color }}
+          />
+        ) : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
       <div
@@ -275,8 +312,15 @@ const Row = memo(function Row(props: RowProps) {
                 )
                   .filter(([key]) => changes[key] > 0)
                   .map(([key, mark, color]) => (
-                    <span key={key} className={`mr-2 inline-flex items-center gap-1 ${color}`}>
-                      {key === "unstaged" ? <Pencil size={12} aria-hidden /> : mark}
+                    <span
+                      key={key}
+                      className={`mr-2 inline-flex items-center gap-1 ${color}`}
+                    >
+                      {key === "unstaged" ? (
+                        <Pencil size={12} aria-hidden />
+                      ) : (
+                        mark
+                      )}
                       {changes[key]}
                     </span>
                   ))}
@@ -646,6 +690,14 @@ export function GraphView({
   const selectedIndex = view?.selected?.index ?? null;
   const info = view?.info;
   const labels = useMemo(() => labelsByCommit(info), [info]);
+  // The checked-out commit among the loaded rows, and the colour of the line
+  // joining it to the uncommitted-changes row.
+  const headOid = info && info.head.kind !== "unborn" ? info.head.oid : null;
+  const pages = view?.pages;
+  const { headIndex, wipColor } = useMemo(
+    () => headLink(pages, headOid),
+    [pages, headOid],
+  );
   const refsByName = useMemo(
     () =>
       new Map(
@@ -694,6 +746,8 @@ export function GraphView({
       pixelRatio: ratio,
       width: columns.graph,
       gutter,
+      headIndex,
+      wipColor,
     });
   }, [
     view,
@@ -708,6 +762,8 @@ export function GraphView({
     graphAvatars,
     graphStyle,
     gutter,
+    headIndex,
+    wipColor,
   ]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
@@ -811,13 +867,11 @@ export function GraphView({
     {
       label: t("graph.menu.createBranch"),
       onSelect: () => {
-        useBranchDialogs
-          .getState()
-          .open(tab.path, {
-            kind: "create",
-            start: row.oid,
-            startLabel: shortOid(row.oid),
-          });
+        useBranchDialogs.getState().open(tab.path, {
+          kind: "create",
+          start: row.oid,
+          startLabel: shortOid(row.oid),
+        });
       },
     },
     { label: t("graph.menu.cherryPick"), phase: 5, separatorBefore: true },
@@ -837,6 +891,7 @@ export function GraphView({
         top={index * rowHeight}
         height={rowHeight}
         selected={index === selectedIndex}
+        head={index === headIndex}
         labels={row ? labels.get(row.oid) : undefined}
         hint={row?.lineRef ? refsByName.get(row.lineRef) : undefined}
         colors={colors}
