@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../../types/generated/GraphRow";
-import { LANE_COLORS, drawGraph, graphWidth, laneColor, laneX } from "./draw";
+import { type DrawOptions, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor, laneX } from "./draw";
 
 /** Records the calls a canvas receives. */
 function recorder() {
@@ -25,8 +25,8 @@ const row = (change: Partial<GraphRow>): GraphRow => ({
   kind: "commit",
   oid: "a",
   parents: ["b"],
-  authorName: "",
-  authorEmail: "",
+  authorName: "Ann Lee",
+  authorEmail: "ann@example.org",
   authorTime: 0,
   committerName: "",
   committerTime: 0,
@@ -38,43 +38,69 @@ const row = (change: Partial<GraphRow>): GraphRow => ({
   ...change,
 });
 
-const options = { rowHeight: 20, colors: LANE_COLORS.dark, background: "#000", ring: "#fff", selectedIndex: null };
+const options: DrawOptions = {
+  style: "full",
+  rowHeight: 20,
+  laneWidth: 16,
+  colors: LANE_COLORS.dark,
+  background: "#000",
+  ring: "#fff",
+  selectedIndex: null,
+  avatars: "initials",
+  labeled: [],
+  pixelRatio: 1,
+  width: 200,
+};
 
 describe("graph geometry", () => {
   it("places lanes at fixed steps", () => {
-    expect(laneX(1) - laneX(0)).toBe(14);
-    expect(graphWidth(3)).toBeGreaterThan(3 * 14);
+    expect(laneX(1, 16) - laneX(0, 16)).toBe(16);
+    expect(graphWidth(3, 16)).toBeGreaterThan(3 * 16);
+    expect(laneWidthFor(30, "full")).toBeGreaterThanOrEqual(22);
+    expect(laneWidthFor(30, "compact")).toBe(14);
     expect(laneColor(["a", "b"], 3)).toBe("b");
   });
 
-  it("draws straight lines within a lane and curves between lanes", () => {
+  it("draws straight lines within a lane and rounded corners between lanes", () => {
     const { ctx, calls } = recorder();
-    drawGraph(
-      ctx,
-      [
-        row({
-          edges: [
-            { from: 0, to: 0, color: 0, kind: "out" },
-            { from: 0, to: 1, color: 1, kind: "out" },
-          ],
-        }),
-      ],
-      0,
-      options,
-    );
-    expect(calls.filter((c) => c.startsWith("lineTo"))).toHaveLength(1);
-    expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
-    // Edges start at the node centre (y = 10) and end at the row bottom (y = 20).
-    expect(calls).toContain(`moveTo(${String(Math.round(laneX(0)))},10)`);
-    expect(calls).toContain(`lineTo(${String(Math.round(laneX(0)))},20)`);
+    const edges = [
+      { from: 0, to: 0, color: 0, kind: "out" as const },
+      { from: 0, to: 1, color: 1, kind: "out" as const },
+    ];
+    drawGraph(ctx, [row({ edges })], 0, options);
+    expect(calls.filter((c) => c.startsWith("arcTo"))).toHaveLength(1);
+    // The merge line leaves the node horizontally (y = 10) before turning down.
+    const x0 = Math.round(laneX(0, 16));
+    const x1 = Math.round(laneX(1, 16));
+    expect(calls).toContain(`moveTo(${String(x0)},10)`);
+    expect(calls).toContain(`lineTo(${String(x1)},20)`);
   });
 
-  it("dims unmatched commits, skips missing rows and rings the selection", () => {
+  it("shows initials, dims unmatched rows, skips missing rows and rings the selection", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [undefined, row({ matched: false })], 10, { ...options, selectedIndex: 11 });
+    expect(calls).toContain('fillText("AL",8,31)'.replace("8", String(Math.round(laneX(0, 16)))));
     expect(calls).toContain("globalAlpha=0.3");
-    expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(2);
-    // The second row is the first drawn: its node is at y = 30.
-    expect(calls.find((c) => c.startsWith("arc("))).toMatch(/^arc\(\d+,30,/);
+    // Avatar clip, avatar ring and selection ring, all on the second row (y = 30).
+    const arcs = calls.filter((c) => c.startsWith("arc("));
+    expect(arcs).toHaveLength(3);
+    for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
+  });
+
+  it("draws merge commits as dots and connects labels to their node", () => {
+    const { ctx, calls } = recorder();
+    drawGraph(ctx, [row({ parents: ["b", "c"] })], 0, { ...options, labeled: [true] });
+    expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
+    expect(calls).not.toContain(expect.stringMatching(/^fillText/));
+    expect(calls).toContain("moveTo(0,10)");
+  });
+
+  it("compact style: S-curves, plain dots, no bands or label lines", () => {
+    const { ctx, calls } = recorder();
+    const edges = [{ from: 0, to: 1, color: 1, kind: "out" as const }];
+    drawGraph(ctx, [row({ edges })], 0, { ...options, style: "compact", labeled: [true] });
+    expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
+    expect(calls.filter((c) => c.startsWith("fillRect") || c.startsWith("fillText") || c.startsWith("arcTo"))).toEqual([]);
+    expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
   });
 });

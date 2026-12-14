@@ -1,7 +1,7 @@
 import { Cloud, GitBranch, Tag } from "lucide-react";
 import {
   type KeyboardEvent,
-  type MouseEvent,
+  type PointerEvent,
   memo,
   useCallback,
   useEffect,
@@ -14,32 +14,44 @@ import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { toAppError } from "../../services/ipc";
-import { type GraphView as GraphState, WORKING_TREE, useGraph } from "../../stores/graph";
+import { WORKING_TREE, graphRow, useGraph } from "../../stores/graph";
 import { reportError } from "../../stores/notifications";
 import { useSettings } from "../../stores/settings";
-import { GRAPH_ROW_HEIGHT } from "../../stores/settingsModel";
+import { GRAPH_COLUMN_LIMITS, GRAPH_ROW_HEIGHT } from "../../stores/settingsModel";
 import type { RepoTab } from "../../stores/tabs";
 import type { Changes } from "../../types/generated/Changes";
+import type { GraphInfo } from "../../types/generated/GraphInfo";
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { shortOid } from "../../utils/git";
-import { LANE_COLORS, drawGraph, graphWidth, laneColor } from "./draw";
+import { LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor } from "./draw";
 import { GraphFilters } from "./GraphFilters";
 
 const OVERSCAN = 12;
-const REFS_WIDTH = 190;
-const AUTHOR_WIDTH = 150;
-const DATE_WIDTH = 140;
-const SHA_WIDTH = 80;
-const MAX_GRAPH_WIDTH = 320;
+/** Column widths at 100 % zoom. */
+const BASE = { refs: 190, author: 150, date: 140, sha: 80, font: 13, header: 11 } as const;
+/** Share of the graph area the graph column takes at most when sized automatically. */
+const AUTO_GRAPH_SHARE = 0.4;
+/** Automatic width never goes below this, about six lanes in the full style. */
+const AUTO_GRAPH_MIN = 150;
+/** Width always left for commit messages. */
+const MESSAGE_MIN = 220;
 /** Placeholder rows shown below the loaded ones while history is still being read. */
 const TAIL = 60;
 
 interface Columns {
+  /** Widths in pixels, already scaled by the zoom. */
+  refs: number;
+  author: number;
+  date: number;
+  sha: number;
   graph: number;
-  author: boolean;
-  date: boolean;
-  sha: boolean;
+  font: number;
+  /** Rows continue the lane-coloured band behind the text (full style). */
+  band: boolean;
+  showAuthor: boolean;
+  showDate: boolean;
+  showSha: boolean;
 }
 
 /** A label to show next to a commit. */
@@ -50,12 +62,11 @@ interface Label {
   current: boolean;
 }
 
-function labelsByCommit(state: GraphState): Map<string, Label[]> {
+function labelsByCommit(info: GraphInfo | null | undefined): Map<string, Label[]> {
   const map = new Map<string, Label[]>();
   const add = (oid: string, label: Label) => {
     map.set(oid, [...(map.get(oid) ?? []), label]);
   };
-  const info = state.info;
   if (!info) return map;
   if (info.head.kind === "detached") add(info.head.oid, { key: "HEAD", text: "HEAD", kind: "head", current: true });
   const order = { local: 0, remote: 1, tag: 2 } as const;
@@ -77,13 +88,13 @@ function Labels({ labels, color }: { labels: Label[]; color: string }) {
   return (
     <span className="flex min-w-0 items-center gap-1" title={labels.map((l) => l.text).join("\n")}>
       <span
-        className={`flex min-w-0 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-xs leading-5 ${first.current ? "font-semibold text-fg" : "text-fg"}`}
+        className={`flex min-w-0 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] ${first.current ? "font-semibold text-fg" : "text-fg"}`}
         style={{ borderLeftColor: color }}
       >
         <Icon size={11} className="shrink-0 text-muted" />
         <span className="truncate">{first.current && first.kind === "local" ? `✓ ${first.text}` : first.text}</span>
       </span>
-      {rest > 0 ? <span className="shrink-0 text-xs text-muted">+{rest}</span> : null}
+      {rest > 0 ? <span className="shrink-0 text-[0.92em] text-muted">+{rest}</span> : null}
     </span>
   );
 }
@@ -100,37 +111,50 @@ interface RowProps {
   changes: Changes | null;
   formatDate: (seconds: number) => string;
   onSelect: (index: number, row: GraphRow) => void;
-  onMenu: (event: MouseEvent, row: GraphRow) => void;
+  onMenu: (x: number, y: number, row: GraphRow) => void;
 }
 
 const Row = memo(function Row(props: RowProps) {
   const { t } = useTranslation();
   const { row, index, top, height, selected, labels, colors, columns, changes } = props;
-  const style = { top, height };
+  const style = { top, height, fontSize: columns.font };
   if (!row) {
     return (
       <div className="absolute inset-x-0 flex items-center" style={style} aria-hidden>
-        <span className="h-2 w-1/3 rounded bg-raised" style={{ marginLeft: REFS_WIDTH + columns.graph }} />
+        <span className="h-2 w-1/3 rounded bg-raised" style={{ marginLeft: columns.refs + columns.graph }} />
       </div>
     );
   }
   const dim = row.matched === false;
   const wip = row.kind === "workingTree";
+  const color = laneColor(colors, row.color);
+  // The band of the commit's lane continues behind the text columns.
+  const band = selected ? `${color}55` : dim || !columns.band ? "transparent" : `${color}1c`;
   return (
     <div
       role="row"
       aria-selected={selected}
-      className={`absolute inset-x-0 flex cursor-default items-center text-[13px] ${selected ? "bg-accent/20" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
-      style={style}
+      className={`absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-accent/20" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
+      style={
+        columns.band || selected
+          ? {
+              ...style,
+              background: columns.band
+                ? `linear-gradient(to right, transparent ${String(columns.refs + columns.graph)}px, ${band} ${String(columns.refs + columns.graph)}px)`
+                : undefined,
+            }
+          : style
+      }
       onClick={() => {
         props.onSelect(index, row);
       }}
       onContextMenu={(event) => {
-        props.onMenu(event, row);
+        event.preventDefault();
+        props.onMenu(event.clientX, event.clientY, row);
       }}
     >
-      <div className="flex shrink-0 items-center overflow-hidden px-2" style={{ width: REFS_WIDTH }}>
-        {labels ? <Labels labels={labels} color={laneColor(colors, row.color)} /> : null}
+      <div className="flex shrink-0 items-center overflow-hidden px-2" style={{ width: columns.refs }}>
+        {labels ? <Labels labels={labels} color={color} /> : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
       <div className="min-w-0 flex-1 truncate pr-3">
@@ -170,18 +194,18 @@ const Row = memo(function Row(props: RowProps) {
           <span className={row.parents.length > 1 ? "text-muted" : "text-fg"}>{row.subject}</span>
         )}
       </div>
-      {columns.author ? (
-        <div className="shrink-0 truncate pr-3 text-muted" style={{ width: AUTHOR_WIDTH }}>
+      {columns.showAuthor ? (
+        <div className="shrink-0 truncate pr-3 text-muted" style={{ width: columns.author }}>
           {row.authorName}
         </div>
       ) : null}
-      {columns.date ? (
-        <div className="shrink-0 truncate pr-3 text-muted" style={{ width: DATE_WIDTH }}>
+      {columns.showDate ? (
+        <div className="shrink-0 truncate pr-3 text-muted" style={{ width: columns.date }}>
           {wip ? "" : props.formatDate(row.committerTime)}
         </div>
       ) : null}
-      {columns.sha ? (
-        <div className="shrink-0 pr-3 font-mono text-xs text-muted" style={{ width: SHA_WIDTH }}>
+      {columns.showSha ? (
+        <div className="shrink-0 pr-3 font-mono text-[0.9em] text-muted" style={{ width: columns.sha }}>
           {wip ? "" : shortOid(row.oid)}
         </div>
       ) : null}
@@ -189,33 +213,86 @@ const Row = memo(function Row(props: RowProps) {
   );
 });
 
-function Header({ columns }: { columns: Columns }) {
+interface ResizeProps {
+  onPreview: (width: number) => void;
+  onCommit: (width: number) => void;
+  onReset: () => void;
+}
+
+/**
+ * Drag handle on the right edge of the Graph column header. Pointer moves are
+ * followed on the window, so the drag continues over other elements.
+ */
+function GraphColumnHandle({ left, width, onPreview, onCommit, onReset }: ResizeProps & { left: number; width: number }) {
+  const { t } = useTranslation();
+  const clamp = (value: number) => Math.round(Math.min(GRAPH_COLUMN_LIMITS.max, Math.max(GRAPH_COLUMN_LIMITS.min, value)));
+
+  const start = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    let current = width;
+    const move = (e: globalThis.PointerEvent) => {
+      current = clamp(width + e.clientX - startX);
+      onPreview(current);
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      if (current !== width) onCommit(current);
+      else onPreview(width);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t("graph.resizeColumn")}
+      title={t("graph.resizeColumn")}
+      className="absolute inset-y-0 z-20 w-2 cursor-col-resize hover:bg-accent/40"
+      style={{ left: left - 4 }}
+      onPointerDown={start}
+      onDoubleClick={onReset}
+    />
+  );
+}
+
+function Header({ columns, resize }: { columns: Columns; resize: ResizeProps }) {
   const { t } = useTranslation();
   const cell = "shrink-0 truncate pr-3";
   return (
-    <div className="flex h-7 shrink-0 items-center border-b border-subtle bg-surface text-[11px] font-semibold uppercase tracking-wide text-muted">
-      <div className={`${cell} px-2`} style={{ width: REFS_WIDTH }}>
+    <div
+      className="relative flex h-7 shrink-0 select-none items-center border-b border-subtle bg-surface font-semibold uppercase tracking-wide text-muted"
+      style={{ fontSize: Math.round(columns.font * 0.85) }}
+    >
+      <div className={`${cell} px-2`} style={{ width: columns.refs }}>
         {t("graph.columns.refs")}
       </div>
       <div className={cell} style={{ width: columns.graph }}>
         {t("graph.columns.graph")}
       </div>
       <div className="min-w-0 flex-1 truncate pr-3">{t("graph.columns.message")}</div>
-      {columns.author ? (
-        <div className={cell} style={{ width: AUTHOR_WIDTH }}>
+      {columns.showAuthor ? (
+        <div className={cell} style={{ width: columns.author }}>
           {t("graph.columns.author")}
         </div>
       ) : null}
-      {columns.date ? (
-        <div className={cell} style={{ width: DATE_WIDTH }}>
+      {columns.showDate ? (
+        <div className={cell} style={{ width: columns.date }}>
           {t("graph.columns.date")}
         </div>
       ) : null}
-      {columns.sha ? (
-        <div className={cell} style={{ width: SHA_WIDTH }}>
+      {columns.showSha ? (
+        <div className={cell} style={{ width: columns.sha }}>
           SHA
         </div>
       ) : null}
+      <GraphColumnHandle left={columns.refs + columns.graph} width={columns.graph} {...resize} />
     </div>
   );
 }
@@ -234,21 +311,52 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
   const view = useGraph((state) => state.graphs[tab.path]);
   const ensure = useGraph((state) => state.ensure);
   const select = useGraph((state) => state.select);
-  const { graphDensity, graphShowAuthor, graphShowDate, graphShowSha, theme } = useSettings();
-  const rowHeight = GRAPH_ROW_HEIGHT[graphDensity];
+  const {
+    graphStyle,
+    graphColumnWidth,
+    graphZoom: zoom,
+    graphShowAuthor,
+    graphShowDate,
+    graphShowSha,
+    graphAvatars,
+    theme,
+    update,
+  } = useSettings();
+  const scaled = (value: number) => Math.round(value * zoom);
+  const rowHeight = scaled(GRAPH_ROW_HEIGHT[graphStyle]);
+  const laneWidth = Math.round(laneWidthFor(GRAPH_ROW_HEIGHT[graphStyle], graphStyle) * zoom);
   const colors = LANE_COLORS[theme];
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(600);
+  const [areaWidth, setAreaWidth] = useState(1000);
+  const [previewWidth, setPreviewWidth] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; row: GraphRow } | null>(null);
+  const frame = useRef<number | null>(null);
+
+  // One render per animation frame while scrolling, not one per scroll event.
+  const onScroll = useCallback(() => {
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      if (scrollRef.current) setScrollTop(scrollRef.current.scrollTop);
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
     const observer = new ResizeObserver(() => {
       setViewport(element.clientHeight);
+      setAreaWidth(element.clientWidth);
     });
     observer.observe(element);
     return () => {
@@ -259,14 +367,61 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
   const total = view ? (view.done ? view.loaded : view.loaded + TAIL) : 0;
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
   const last = Math.min(total, Math.ceil((scrollTop + viewport) / rowHeight) + OVERSCAN);
-  const columns: Columns = {
-    graph: Math.min(MAX_GRAPH_WIDTH, graphWidth(view?.width ?? 1)),
-    author: graphShowAuthor,
-    date: graphShowDate,
-    sha: graphShowSha,
+  // The graph column fits its lanes, but leaves room for the other columns;
+  // a width chosen by dragging the header edge wins.
+  const needed = graphWidth(view?.width ?? 1, laneWidth);
+  const widths = {
+    refs: scaled(BASE.refs),
+    author: scaled(BASE.author),
+    date: scaled(BASE.date),
+    sha: scaled(BASE.sha),
+    font: Math.round(BASE.font * zoom * 10) / 10,
+  };
+  const fixedColumns =
+    widths.refs +
+    (graphShowAuthor ? widths.author : 0) +
+    (graphShowDate ? widths.date : 0) +
+    (graphShowSha ? widths.sha : 0);
+  const roomLeft = Math.max(GRAPH_COLUMN_LIMITS.min, areaWidth - fixedColumns - MESSAGE_MIN);
+  const chosen = previewWidth ?? graphColumnWidth;
+  const graphColumn =
+    chosen !== null
+      ? // A width chosen by hand only has to leave a little room for messages.
+        Math.max(GRAPH_COLUMN_LIMITS.min, Math.min(chosen, areaWidth - fixedColumns - 80))
+      : Math.min(needed, Math.max(AUTO_GRAPH_MIN, Math.min(Math.round(areaWidth * AUTO_GRAPH_SHARE), roomLeft)));
+  const band = graphStyle === "full";
+  // Stable between scroll events, so memoised rows do not re-render.
+  const { refs, author, date, sha, font } = widths;
+  const columns: Columns = useMemo(
+    () => ({
+      refs,
+      author,
+      date,
+      sha,
+      font,
+      graph: graphColumn,
+      band,
+      showAuthor: graphShowAuthor,
+      showDate: graphShowDate,
+      showSha: graphShowSha,
+    }),
+    [refs, author, date, sha, font, graphColumn, band, graphShowAuthor, graphShowDate, graphShowSha],
+  );
+  // The header is not memoised, so plain functions are enough here.
+  const resize: ResizeProps = {
+    onPreview: setPreviewWidth,
+    onCommit: (width: number) => {
+      setPreviewWidth(null);
+      update({ graphColumnWidth: width });
+    },
+    onReset: () => {
+      setPreviewWidth(null);
+      update({ graphColumnWidth: null });
+    },
   };
   const selectedIndex = view?.selected?.index ?? null;
-  const labels = useMemo(() => (view ? labelsByCommit(view) : new Map<string, Label[]>()), [view?.info]); // eslint-disable-line react-hooks/exhaustive-deps
+  const info = view?.info;
+  const labels = useMemo(() => labelsByCommit(info), [info]);
 
   useEffect(() => {
     if (view?.session) ensure(tab.path, first, last);
@@ -284,16 +439,22 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, columns.graph, height);
-    const rows = Array.from({ length: last - first }, (_, k) => view.rows.get(first + k));
+    const rows = Array.from({ length: last - first }, (_, k) => graphRow(view, first + k));
     const style = getComputedStyle(document.documentElement);
     drawGraph(ctx, rows, first, {
+      style: graphStyle,
       rowHeight,
+      laneWidth,
       colors,
       background: style.getPropertyValue("--gm-canvas").trim() || "#000",
       ring: style.getPropertyValue("--gm-text").trim() || "#fff",
       selectedIndex,
+      avatars: graphAvatars,
+      labeled: rows.map((row) => row !== undefined && labels.has(row.oid)),
+      pixelRatio: ratio,
+      width: columns.graph,
     });
-  }, [view, first, last, rowHeight, colors, columns.graph, selectedIndex, theme]);
+  }, [view, first, last, rowHeight, laneWidth, colors, columns.graph, selectedIndex, theme, graphAvatars, graphStyle, labels]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
   useEffect(() => {
@@ -312,11 +473,12 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
     [select, tab.path],
   );
 
-  const onMenu = useCallback((event: MouseEvent, row: GraphRow) => {
-    event.preventDefault();
-    if (row.kind === "workingTree") return;
-    setMenu({ x: event.clientX, y: event.clientY, row });
-  }, []);
+  const onMenu = useCallback(
+    (x: number, y: number, row: GraphRow) => {
+      if (row.kind !== "workingTree") setMenu({ x, y, row });
+    },
+    [setMenu],
+  );
 
   const formatter = useMemo(
     () => new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }),
@@ -349,7 +511,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
     if (target === null) return;
     event.preventDefault();
     const index = Math.min(Math.max(0, target), Math.max(0, view.loaded - 1));
-    const row = view.rows.get(index);
+    const row = graphRow(view, index);
     if (row) onSelect(index, row);
     else ensure(tab.path, index, index + 1);
   };
@@ -367,7 +529,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
 
   const rows = [];
   for (let index = first; index < last; index++) {
-    const row = view.rows.get(index);
+    const row = graphRow(view, index);
     rows.push(
       <Row
         key={index}
@@ -390,7 +552,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
   return (
     <div className="flex h-full flex-col">
       <GraphFilters key={tab.path} path={tab.path} view={view} />
-      <Header columns={columns} />
+      <Header columns={columns} resize={resize} />
       <div
         ref={scrollRef}
         role="grid"
@@ -398,9 +560,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
         aria-rowcount={view.done ? view.loaded : -1}
         tabIndex={0}
         className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
-        onScroll={(event) => {
-          setScrollTop(event.currentTarget.scrollTop);
-        }}
+        onScroll={onScroll}
         onKeyDown={onKeyDown}
       >
         <div className="relative" style={{ height: total * rowHeight }}>
@@ -409,7 +569,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
             ref={canvasRef}
             aria-hidden
             className="pointer-events-none absolute z-10"
-            style={{ top: first * rowHeight, left: REFS_WIDTH, width: columns.graph, height: (last - first) * rowHeight }}
+            style={{ top: first * rowHeight, left: columns.refs, width: columns.graph, height: (last - first) * rowHeight }}
           />
         </div>
         {view.done && view.loaded === 0 ? <p className="p-6 text-center text-muted">{t("graph.empty")}</p> : null}

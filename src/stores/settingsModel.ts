@@ -11,16 +11,35 @@ export interface Settings {
   rightVisible: boolean;
   /** Where open, clone and new-repository dialogs start. */
   defaultDirectory: string | null;
-  graphDensity: GraphDensity;
+  graphStyle: GraphStyle;
+  /** Width of the graph column in pixels; `null` sizes it automatically. */
+  graphColumnWidth: number | null;
   graphShowAuthor: boolean;
   graphShowDate: boolean;
   graphShowSha: boolean;
+  graphAvatars: AvatarStyle;
+  /** Scale of the commit graph area, 1 = 100 %. */
+  graphZoom: number;
 }
 
-export type GraphDensity = "compact" | "comfortable";
+export const GRAPH_ZOOM = { min: 0.6, max: 2, step: 0.1 } as const;
+
+/** The next zoom level in `direction`, or 1 for 0; kept on the 10 % grid. */
+export function nextZoom(current: number, direction: 1 | -1 | 0): number {
+  if (direction === 0) return 1;
+  const value = Math.round((current + direction * GRAPH_ZOOM.step) * 10) / 10;
+  return Math.min(GRAPH_ZOOM.max, Math.max(GRAPH_ZOOM.min, value));
+}
+
+export type AvatarStyle = "identicon" | "initials";
+
+/** "full": author pictures, row bands, rounded lane changes; "compact": the earlier, denser look. */
+export type GraphStyle = "full" | "compact";
 
 /** Row height of the commit graph in pixels. */
-export const GRAPH_ROW_HEIGHT: Record<GraphDensity, number> = { compact: 24, comfortable: 30 };
+export const GRAPH_ROW_HEIGHT: Record<GraphStyle, number> = { full: 30, compact: 26 };
+
+export const GRAPH_COLUMN_LIMITS = { min: 60, max: 1200 } as const;
 
 export const PANEL_LIMITS = {
   left: { min: 180, max: 480 },
@@ -35,10 +54,13 @@ export const DEFAULT_SETTINGS: Settings = {
   leftVisible: true,
   rightVisible: true,
   defaultDirectory: null,
-  graphDensity: "comfortable",
+  graphStyle: "full",
+  graphColumnWidth: null,
   graphShowAuthor: true,
   graphShowDate: true,
   graphShowSha: true,
+  graphAvatars: "identicon",
+  graphZoom: 1,
 };
 
 export function clamp(value: number, { min, max }: { min: number; max: number }): number {
@@ -65,10 +87,25 @@ const SCHEMA: { [K in keyof Settings]: { key: string; decode: Decoder<Settings[K
     key: "repositories.default_directory",
     decode: (v) => (v === null || (typeof v === "string" && v.startsWith("/")) ? v : undefined),
   },
-  graphDensity: { key: "graph.density", decode: (v) => (v === "compact" || v === "comfortable" ? v : undefined) },
+  graphStyle: { key: "graph.style", decode: (v) => (v === "full" || v === "compact" ? v : undefined) },
+  graphColumnWidth: {
+    key: "graph.column_width",
+    decode: (v) => (v === null ? null : width(GRAPH_COLUMN_LIMITS)(v)),
+  },
   graphShowAuthor: { key: "graph.show_author", decode: bool },
   graphShowDate: { key: "graph.show_date", decode: bool },
   graphShowSha: { key: "graph.show_sha", decode: bool },
+  graphAvatars: {
+    key: "graph.avatars",
+    decode: (v) => (v === "identicon" || v === "initials" ? v : undefined),
+  },
+  graphZoom: {
+    key: "graph.zoom",
+    decode: (v) =>
+      typeof v === "number" && Number.isFinite(v)
+        ? Math.min(GRAPH_ZOOM.max, Math.max(GRAPH_ZOOM.min, Math.round(v * 10) / 10))
+        : undefined,
+  },
 };
 
 export function storageKey(name: keyof Settings): string {

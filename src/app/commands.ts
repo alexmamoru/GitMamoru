@@ -8,6 +8,7 @@ import { useGraph } from "../stores/graph";
 import { notifyInfo } from "../stores/notifications";
 import i18n from "../i18n";
 import { useSettings } from "../stores/settings";
+import { nextZoom } from "../stores/settingsModel";
 import { activeTab, useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
 import { closeTab, pickAndOpenRepository, refreshActiveRepository } from "./repositoryActions";
@@ -17,6 +18,8 @@ export interface Command {
   /** Translation key of the command's name. */
   titleKey: string;
   shortcut?: string;
+  /** Further key combinations for the same command, e.g. on the numeric keypad. */
+  alternatives?: string[];
   /** Whether the command can run right now. Defaults to always. */
   enabled?: () => boolean;
   run: () => void;
@@ -34,6 +37,14 @@ function activeGraph() {
 function hasFilter(): boolean {
   const filter = activeGraph()?.view?.query.filter;
   return Boolean(filter && (filter.author ?? filter.text ?? filter.since ?? filter.until));
+}
+
+function graphVisible(): boolean {
+  return activeTab(tabs())?.ui.centre === "graph";
+}
+
+function zoom(direction: 1 | -1 | 0) {
+  settings().update({ graphZoom: nextZoom(settings().graphZoom, direction) });
 }
 
 function revealMatch(forward: boolean) {
@@ -108,6 +119,36 @@ const COMMANDS: Command[] = [
     enabled: hasFilter,
     run: () => {
       revealMatch(false);
+    },
+  },
+  {
+    id: "graph.zoomIn",
+    titleKey: "commands.items.zoomIn",
+    shortcut: "Ctrl+=",
+    alternatives: ["Ctrl+Shift+=", "Ctrl+NumpadAdd"],
+    enabled: graphVisible,
+    run: () => {
+      zoom(1);
+    },
+  },
+  {
+    id: "graph.zoomOut",
+    titleKey: "commands.items.zoomOut",
+    shortcut: "Ctrl+-",
+    alternatives: ["Ctrl+NumpadSubtract"],
+    enabled: graphVisible,
+    run: () => {
+      zoom(-1);
+    },
+  },
+  {
+    id: "graph.zoomReset",
+    titleKey: "commands.items.zoomReset",
+    shortcut: "Ctrl+0",
+    alternatives: ["Ctrl+Numpad0"],
+    enabled: graphVisible,
+    run: () => {
+      zoom(0);
     },
   },
   {

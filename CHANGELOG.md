@@ -39,7 +39,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   shows its commit.
 - Graph filters: by branch, and by author, message and date with highlighting,
   next/previous match (F3) and a matching-only list. Ctrl+F searches commit messages.
-- Graph settings: row height and visible columns.
+- Graph settings: full style (author pictures, coloured rows, rounded lines) or compact
+  style, picture type, visible columns, graph column width (drag the header edge).
+- Graph zoom with Ctrl+= / Ctrl+− / Ctrl+0.
+- Smoother scrolling of long graphs; on the NVIDIA driver the WebKit renderer that
+  causes freezes is turned off automatically.
 
 ### Removed
 

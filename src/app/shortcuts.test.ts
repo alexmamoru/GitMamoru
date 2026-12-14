@@ -32,6 +32,10 @@ describe("matchesShortcut", () => {
     expect(matchesShortcut(press("Digit1", { ctrlKey: true }), "Ctrl+1")).toBe(true);
     expect(matchesShortcut(press("KeyW", { ctrlKey: true }), "Ctrl+Tab")).toBe(false);
     expect(matchesShortcut(press("F5"), "F5")).toBe(true);
+    expect(matchesShortcut(press("Equal", { ctrlKey: true }), "Ctrl+=")).toBe(true);
+    expect(matchesShortcut(press("Minus", { ctrlKey: true }), "Ctrl+-")).toBe(true);
+    expect(matchesShortcut(press("Digit0", { ctrlKey: true }), "Ctrl+0")).toBe(true);
+    expect(matchesShortcut(press("NumpadAdd", { ctrlKey: true }), "Ctrl+NumpadAdd")).toBe(true);
     expect(matchesShortcut(press("F5", { ctrlKey: true }), "F5")).toBe(false);
   });
 });

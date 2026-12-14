@@ -54,13 +54,29 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
       the working tree becomes dirty or clean. Fingerprint test; in the window (a branch
       created in a terminal appeared).
 - [x] Context menu with copy actions; Git actions shown disabled with their phase.
-- [x] Graph preferences (SET-7): row height, author/date/SHA columns.
+- [x] Graph preferences (SET-7): style "full" (default: author pictures generated
+      offline, row bands in lane colour, rounded lane changes, lines from labels to
+      commits, dots for merges) or "compact" (the first, denser look); pictures as
+      pattern or initials; author/date/SHA columns; graph column width by dragging the
+      header edge (double-click: automatic). In the window.
+- [x] Zoom of the graph area (GRAPH-5): Ctrl+= / Ctrl+− / Ctrl+0, also on the numeric
+      keypad, and in the settings; saved. In the window.
+- [x] Scrolling: the webview keeps at most 40 pages of rows and adds a page without
+      copying the others; scroll events render once per frame; rows re-render only when
+      their data changes. On the owner's repositories (one repository, 7 600
+      commits, 39 lanes; another, 408 refs) in the nested display, the window
+      settles about 0.3 s after 1 500 fast wheel steps.
+- [~] Freezes reported by the owner while scrolling could not be reproduced with
+      software rendering, with the old or the new code. The machine has an NVIDIA
+      GTX 1650 with the proprietary driver, where WebKitGTK's DMABUF renderer is known to
+      freeze; GitMamoru now turns that renderer off when it detects the NVIDIA driver
+      (`GITMAMORU_KEEP_DMABUF=1` keeps it). To be confirmed on the owner's display.
 - [x] Performance (PERF-2, PERF-9) on a generated repository of 300 000 commits
       (`scripts/make-large-repo.py`): first rows in about 0.13 s with a commit-graph
       file, 1.2 s without; all rows read in about 2 s; 79 MB in the application process.
       In the window: first rows in about 0.4 s, wheel scrolling and End without delay.
 - [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (134),
-      `pnpm typecheck`, `pnpm lint`, `pnpm test` (71), `pnpm build`.
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (79), `pnpm build`.
 - [~] Not checked on a real repository of Linux-kernel size; the generated one has 8
       branches, so wide graphs (hundreds of parallel lines) are covered by unit tests only.
 - [ ] Review by the product owner.
@@ -79,10 +95,9 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
   `git maintenance`), Git must walk the whole history before the first rows appear:
   about 1.2 s for 300 000 commits. GitMamoru does not write the file itself, because that
   would modify the repository.
-- Graphs wider than about 22 lanes are cut at the right edge of the graph column.
+- Graphs wider than the graph column are cut at its right edge; drag the column wider.
 - The branch filter takes one branch at a time.
-- No zoom; row height can be changed in the settings (GRAPH-5 "where useful").
-- No lines between labels and their nodes, and no avatars.
+- Author pictures are generated patterns or initials, not Gravatar (no network).
 - Diffs of the files listed in the details come with the diff viewer in Phase 4.
 
 ## Phase 2

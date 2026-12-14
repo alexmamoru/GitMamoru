@@ -20,7 +20,7 @@ describe("command list", () => {
   });
 
   it("has unique shortcuts", () => {
-    const shortcuts = commands.flatMap((c) => (c.shortcut ? [c.shortcut] : []));
+    const shortcuts = commands.flatMap((c) => [...(c.shortcut ? [c.shortcut] : []), ...(c.alternatives ?? [])]);
     expect(new Set(shortcuts).size).toBe(shortcuts.length);
   });
 

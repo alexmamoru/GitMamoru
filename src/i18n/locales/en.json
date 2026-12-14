@@ -229,12 +229,25 @@
       }
     },
     "graph": {
-      "density": "Row height",
-      "densities": {
-        "comfortable": "Comfortable",
+      "columns": "Columns",
+      "avatars": "Commit pictures",
+      "avatarStyles": {
+        "identicon": "Pattern",
+        "initials": "Initials"
+      },
+      "avatarsHint": "Made from the author's name or email on this computer; nothing is downloaded.",
+      "style": "Graph style",
+      "styles": {
+        "full": "Full",
         "compact": "Compact"
       },
-      "columns": "Columns"
+      "styleHints": {
+        "full": "Author pictures, coloured rows and rounded lines.",
+        "compact": "Narrow lanes and plain dots; more commits on screen."
+      },
+      "columnWidthHint": "Drag the right edge of the Graph column header to change its width; double-click it to size it automatically again.",
+      "zoom": "Zoom",
+      "zoomHint": "Ctrl and + or − change it, Ctrl+0 resets it."
     }
   },
   "commands": {
@@ -260,7 +273,10 @@
       "searchCommits": "Search commits",
       "nextMatch": "Next matching commit",
       "previousMatch": "Previous matching commit",
-      "toggleOverview": "Switch between graph and repository information"
+      "toggleOverview": "Switch between graph and repository information",
+      "zoomIn": "Zoom in on the graph",
+      "zoomOut": "Zoom out of the graph",
+      "zoomReset": "Reset graph zoom"
     }
   },
   "status": {
@@ -337,7 +353,8 @@
       "revert": "Revert",
       "reset": "Reset current branch to this commit",
       "createTag": "Create tag here"
-    }
+    },
+    "resizeColumn": "Drag to resize the graph column; double-click for automatic width"
   },
   "details": {
     "commit": "Commit",

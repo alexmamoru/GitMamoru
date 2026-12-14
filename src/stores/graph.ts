@@ -9,6 +9,11 @@ import type { GraphRow } from "../types/generated/GraphRow";
 
 /** Rows fetched per request. */
 export const PAGE_SIZE = 300;
+/**
+ * Pages kept in the webview. Pages far from the one just loaded are dropped;
+ * the backend keeps every row, so scrolling back re-fetches them quickly.
+ */
+export const MAX_PAGES = 40;
 
 /** Selection key of the working-tree row; commits are selected by id. */
 export const WORKING_TREE = "working-tree";
@@ -20,13 +25,33 @@ export interface GraphView {
   error: AppError | null;
   info: GraphInfo | null;
   query: GraphQuery;
-  /** Rows by index; filled page by page while scrolling. */
-  rows: ReadonlyMap<number, GraphRow>;
+  /** Loaded pages of rows by page number; see `graphRow`. */
+  pages: ReadonlyMap<number, readonly GraphRow[]>;
   loaded: number;
   done: boolean;
   /** Widest row so far, in lanes. */
   width: number;
   selected: { key: string; index: number | null } | null;
+}
+
+/** Row `index` if its page is loaded. */
+export function graphRow(view: GraphView, index: number): GraphRow | undefined {
+  return view.pages.get(Math.floor(index / PAGE_SIZE))?.[index % PAGE_SIZE];
+}
+
+/** Adds a page and drops the pages farthest from it beyond `MAX_PAGES`. */
+export function withPage(
+  pages: ReadonlyMap<number, readonly GraphRow[]>,
+  page: number,
+  rows: readonly GraphRow[],
+): Map<number, readonly GraphRow[]> {
+  const next = new Map(pages);
+  next.set(page, rows);
+  if (next.size > MAX_PAGES) {
+    const farthest = [...next.keys()].sort((a, b) => Math.abs(b - page) - Math.abs(a - page));
+    for (const key of farthest.slice(0, next.size - MAX_PAGES)) next.delete(key);
+  }
+  return next;
 }
 
 export const EMPTY_FILTER: CommitFilter = { author: null, text: null, since: null, until: null };
@@ -42,7 +67,7 @@ function emptyView(query: GraphQuery): GraphView {
     error: null,
     info: null,
     query,
-    rows: new Map(),
+    pages: new Map(),
     loaded: 0,
     done: false,
     width: 1,
@@ -88,11 +113,12 @@ export const useGraph = create<GraphStore>((set, get) => {
     pending.set(session, inFlight);
     try {
       const result = await ipc.graphRows(session, page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-      patch(path, session, (view) => {
-        const rows = new Map(view.rows);
-        result.rows.forEach((row, i) => rows.set(result.start + i, row));
-        return { rows, loaded: result.loaded, done: result.done, width: Math.max(view.width, result.width) };
-      });
+      patch(path, session, (view) => ({
+        pages: withPage(view.pages, page, result.rows),
+        loaded: result.loaded,
+        done: result.done,
+        width: Math.max(view.width, result.width),
+      }));
     } catch (error) {
       patch(path, session, () => ({ status: "error", error: toAppError(error) }));
     } finally {
@@ -102,10 +128,12 @@ export const useGraph = create<GraphStore>((set, get) => {
 
   /** The row at `index`, fetched if it is not loaded yet. */
   const rowAt = async (path: string, session: number, index: number): Promise<GraphRow | null> => {
-    const cached = get().graphs[path]?.rows.get(index);
+    const view = get().graphs[path];
+    const cached = view ? graphRow(view, index) : undefined;
     if (cached) return cached;
     await fetchPage(path, session, Math.floor(index / PAGE_SIZE));
-    const loaded = get().graphs[path]?.rows.get(index);
+    const after = get().graphs[path];
+    const loaded = after ? graphRow(after, index) : undefined;
     if (loaded) return loaded;
     // The page was already being fetched by someone else; ask for the row alone.
     const page = await ipc.graphRows(session, index, index + 1);
@@ -134,7 +162,7 @@ export const useGraph = create<GraphStore>((set, get) => {
         if (view && selected && selected.key !== WORKING_TREE) {
           const index = await get().locate(path, selected.key);
           patch(path, opened.session, () => ({ selected: index === null ? null : { key: selected.key, index } }));
-        } else if (view && selected?.key === WORKING_TREE && view.rows.get(0)?.kind !== "workingTree") {
+        } else if (view && selected?.key === WORKING_TREE && graphRow(view, 0)?.kind !== "workingTree") {
           patch(path, opened.session, () => ({ selected: null }));
         }
       } catch (error) {
@@ -148,7 +176,7 @@ export const useGraph = create<GraphStore>((set, get) => {
       const first = Math.floor(start / PAGE_SIZE);
       const last = Math.floor((Math.min(end, limit) - 1) / PAGE_SIZE);
       for (let page = first; page <= last; page++) {
-        if (!view.rows.has(page * PAGE_SIZE)) void fetchPage(path, view.session, page);
+        if (!view.pages.has(page)) void fetchPage(path, view.session, page);
       }
     },
     select: (path, key, index) => {

@@ -178,7 +178,10 @@ limit is reached the UI says that changes may need F5.
   GRAPH-8.
 - The UI draws with a canvas covering only the visible rows; text columns are
   virtualised DOM rows on a fixed row height. Lane colours come from a 12-colour palette
-  per theme.
+  per theme. Two drawing styles (full, compact) and a zoom factor scale rows, lanes,
+  fonts and columns. Author pictures are generated locally (identicon or initials).
+- The webview keeps at most 40 pages (12 000 rows) and adds pages without copying the
+  others; the backend keeps all rows, so scrolling back re-fetches cheaply.
 - Filters: the branch filter passes the chosen ref to `git log`; author, message and
   dates run a second `git log --format=%H` once, and rows are marked as matching.
 - Reloading: `refs::fingerprint` hashes all refs and HEAD. It is part of every
@@ -409,7 +412,7 @@ implementations would disagree on edge cases), an ORM, a router, a UI kit.
 | 10 | Type drift between Rust and TypeScript | Generated types plus a CI diff check |
 | 11 | User-supplied translation files (I18N-5) | Plain JSON string tables, rendered as text only, no HTML interpolation |
 | 12 | Repository configuration can execute programs (SEC-19) | Never bypass `safe.directory`; document the residual risk; no automatic operations on a freshly opened repository beyond read-only inspection |
-| 13 | WebKitGTK GPU quirks (blank window with some NVIDIA drivers) | Documented workaround `WEBKIT_DISABLE_DMABUF_RENDERER=1`; checked in Phase 8 |
+| 13 | WebKitGTK GPU quirks (freezes and blank windows with the NVIDIA driver) | `main.rs` sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` when `/proc/driver/nvidia` exists and the user did not choose; the only `unsafe` in the code base. Checked again in Phase 8 |
 | 14 | One core crate rather than one crate per layer | Simpler builds; layer rules enforced by a test. Split later if compile times or boundaries demand it |
 
 ## 11. Phase 0 checklist

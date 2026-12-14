@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SETTINGS, PANEL_LIMITS, clamp, decodeSettings } from "./settingsModel";
+import { DEFAULT_SETTINGS, PANEL_LIMITS, clamp, decodeSettings, nextZoom } from "./settingsModel";
 
 describe("decodeSettings", () => {
   it("returns defaults for an empty store", () => {
@@ -17,10 +17,13 @@ describe("decodeSettings", () => {
         "layout.left_visible": "false",
         "layout.right_visible": "true",
         "repositories.default_directory": '"/home/me/src"',
-        "graph.density": '"compact"',
+        "graph.style": '"compact"',
+        "graph.column_width": "300",
         "graph.show_author": "false",
         "graph.show_date": "true",
         "graph.show_sha": "false",
+        "graph.avatars": '"initials"',
+        "graph.zoom": "1.3",
       }),
     ).toEqual({
       theme: "light",
@@ -30,10 +33,13 @@ describe("decodeSettings", () => {
       leftVisible: false,
       rightVisible: true,
       defaultDirectory: "/home/me/src",
-      graphDensity: "compact",
+      graphStyle: "compact",
+      graphColumnWidth: 300,
       graphShowAuthor: false,
       graphShowDate: true,
       graphShowSha: false,
+      graphAvatars: "initials",
+      graphZoom: 1.3,
     });
   });
 
@@ -61,5 +67,16 @@ describe("clamp", () => {
     expect(clamp(200.6, { min: 100, max: 300 })).toBe(201);
     expect(clamp(-1, { min: 100, max: 300 })).toBe(100);
     expect(clamp(1e9, { min: 100, max: 300 })).toBe(300);
+  });
+});
+
+describe("graph zoom", () => {
+  it("steps by 10 % within limits and resets to 100 %", () => {
+    expect(nextZoom(1, 1)).toBe(1.1);
+    expect(nextZoom(1.1, -1)).toBe(1);
+    expect(nextZoom(2, 1)).toBe(2);
+    expect(nextZoom(0.6, -1)).toBe(0.6);
+    expect(nextZoom(1.7, 0)).toBe(1);
+    expect(decodeSettings({ "graph.zoom": "9" }).graphZoom).toBe(2);
   });
 });

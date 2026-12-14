@@ -63,6 +63,13 @@ Core integration tests (`crates/core/tests/`) run real `git` in temporary direct
 developer's Git configuration (TEST-1). Use `Sandbox::git()` for the code under test and
 `Sandbox::sh()` to build fixtures.
 
+## NVIDIA
+
+With the proprietary NVIDIA driver GitMamoru sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`
+at start, because WebKitGTK's DMABUF renderer freezes there. Start with
+`GITMAMORU_KEEP_DMABUF=1` to keep the default renderer, e.g. to check whether a newer
+driver fixed it.
+
 ## Performance of the commit graph
 
 ```sh

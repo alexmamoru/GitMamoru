@@ -14,7 +14,8 @@ serde_json = "1"
 thiserror = "2"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# Denied everywhere; the one exception is documented where it is allowed.
+unsafe_code = "deny"
 
 [profile.release]
 lto = "thin"
