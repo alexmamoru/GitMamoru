@@ -9,7 +9,7 @@ tracks status and the acceptance criteria of the current phase.
 | 1 | UI shell | Done, approved 2026-12-14 |
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
 | 3 | Real commit graph | Done, approved 2026-12-14 |
-| 4 | Daily Git workflow | Done, awaiting approval |
+| 4 | Daily Git workflow | Done, approved 2026-12-14 |
 | 5 | Advanced Git operations | Not started |
 | 6 | Advanced repository tools | Not started |
 | 7 | GitLab integration | Not started |

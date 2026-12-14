@@ -3,9 +3,10 @@
 A desktop Git client for Linux with a real commit graph, staging, diff, merge and rebase
 tools, and GitLab integration. Built with Tauri 2, Rust, React and TypeScript.
 
-**Status: early development (Phase 3 of 10).** GitMamoru opens, clones and creates
-repositories, shows their state and draws the commit graph; staging, committing and the
-other Git operations come next. See [ROADMAP.md](ROADMAP.md).
+**Status: early development (Phase 4 of 10).** GitMamoru opens, clones and creates
+repositories, draws the commit graph, and covers the daily workflow: staging (down to
+single lines), diffs, commits, branches, fetch, pull and push. Merge, rebase, stash and
+conflict resolution come next. See [ROADMAP.md](ROADMAP.md).
 
 - Linux only: Ubuntu 22.04+, Debian 12+, Linux Mint 21+.
 - Uses the `git` executable installed on the system (2.34 or newer).
