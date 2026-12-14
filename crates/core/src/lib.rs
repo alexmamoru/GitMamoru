@@ -6,4 +6,5 @@
 
 pub mod app;
 pub mod error;
+pub mod locales;
 pub mod store;

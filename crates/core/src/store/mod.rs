@@ -1,6 +1,8 @@
 //! SQLite storage for application metadata: known repositories, groups, open
 //! tabs and settings. Git stays the source of truth for repository data.
 
+mod settings;
+
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -13,6 +15,8 @@ const MIGRATIONS: &[&str] = &[include_str!("migrations/0001_initial.sql")];
 pub enum StoreError {
     #[error("database schema version {found} is newer than the supported version {supported}")]
     NewerSchema { found: u32, supported: u32 },
+    #[error("invalid setting: {0}")]
+    InvalidSetting(&'static str),
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
 }

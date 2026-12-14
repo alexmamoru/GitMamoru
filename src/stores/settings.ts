@@ -1,30 +1,43 @@
 import { create } from "zustand";
 
-import i18n, { type BundledLanguage } from "../i18n";
+import i18n, { isAvailableLanguage } from "../i18n";
+import { ipc, toAppError } from "../services/ipc";
+import { reportError } from "./notifications";
+import { DEFAULT_SETTINGS, type Settings, decodeSettings, storageKey } from "./settingsModel";
 
-export type Theme = "dark" | "light";
-
-interface SettingsState {
-  theme: Theme;
-  language: BundledLanguage;
-  setTheme: (theme: Theme) => void;
-  setLanguage: (language: BundledLanguage) => void;
+interface SettingsState extends Settings {
+  /** Replaces all settings with the stored ones. Called once at start. */
+  hydrate: (stored: Record<string, string>) => void;
+  /** Applies a change and saves it. A failed save is reported, not hidden. */
+  update: (patch: Partial<Settings>) => void;
+  /** Applies a change without saving, e.g. while a panel is being dragged. */
+  preview: (patch: Partial<Settings>) => void;
 }
 
-/**
- * Application settings held in memory. Persistence through the backend
- * `settings` table is added in Phase 1 together with the settings screen.
- */
-export const useSettings = create<SettingsState>((set) => ({
-  theme: "dark",
-  language: "en",
-  setTheme: (theme) => {
-    document.documentElement.dataset.theme = theme;
-    set({ theme });
+function applyAppearance({ theme, language }: Settings) {
+  // A stored language whose translation file has been removed falls back to English.
+  const effective = isAvailableLanguage(language) ? language : DEFAULT_SETTINGS.language;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = effective;
+  if (i18n.language !== effective) void i18n.changeLanguage(effective);
+}
+
+export const useSettings = create<SettingsState>((set, get) => ({
+  ...DEFAULT_SETTINGS,
+  hydrate: (stored) => {
+    set(decodeSettings(stored));
+    applyAppearance(get());
   },
-  setLanguage: (language) => {
-    document.documentElement.lang = language;
-    void i18n.changeLanguage(language);
-    set({ language });
+  update: (patch) => {
+    set(patch);
+    applyAppearance(get());
+    for (const name of Object.keys(patch) as (keyof Settings)[]) {
+      ipc
+        .settingsSet(storageKey(name), JSON.stringify(patch[name]))
+        .catch((error: unknown) => {
+          reportError(toAppError(error), i18n.t("notifications.saveFailed"));
+        });
+    }
   },
+  preview: (patch) => set(patch),
 }));

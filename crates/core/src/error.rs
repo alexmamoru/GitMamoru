@@ -53,13 +53,18 @@ impl AppError {
 
 impl From<StoreError> for AppError {
     fn from(err: StoreError) -> Self {
-        let message = match &err {
-            StoreError::NewerSchema { .. } => {
-                "The application database was created by a newer version of GitMamoru."
-            }
-            StoreError::Sqlite(_) => "The application database could not be read or written.",
+        let (code, message) = match &err {
+            StoreError::NewerSchema { .. } => (
+                ErrorCode::Database,
+                "The application database was created by a newer version of GitMamoru.",
+            ),
+            StoreError::InvalidSetting(_) => (ErrorCode::InvalidInput, "The setting is not valid."),
+            StoreError::Sqlite(_) => (
+                ErrorCode::Database,
+                "The application database could not be read or written.",
+            ),
         };
-        AppError::new(ErrorCode::Database, message).with_detail(err.to_string())
+        AppError::new(code, message).with_detail(err.to_string())
     }
 }
 

@@ -1,34 +1,127 @@
 {
-  "app": {
-    "name": "GitMamoru"
+  "common": {
+    "dismiss": "Dismiss",
+    "phase": "Phase {{phase}}",
+    "unavailable": "Not available yet. Planned for development phase {{phase}}.",
+    "devFixture": "Dev fixture"
   },
-  "shell": {
-    "noRepository": {
-      "title": "No repository is open",
-      "description": "Opening, cloning and creating repositories arrives in Phase 2."
+  "tabs": {
+    "home": "Repositories",
+    "list": "Open repositories",
+    "add": "Open another repository",
+    "close": "Close {{name}}",
+    "settings": "Settings"
+  },
+  "dashboard": {
+    "title": "Repositories",
+    "search": "Search repositories",
+    "open": "Open repository",
+    "clone": "Clone repository",
+    "init": "New repository",
+    "noBranch": "no branch",
+    "noMatches": "No repository matches the search.",
+    "empty": {
+      "title": "No repositories yet",
+      "description": "Repositories you open, clone or create will be listed here."
+    }
+  },
+  "toolbar": {
+    "pull": "Pull",
+    "push": "Push",
+    "branch": "Branch",
+    "stash": "Stash",
+    "pop": "Pop"
+  },
+  "workspace": {
+    "fixtureBanner": "Development fixture. This is sample data, not a real repository.",
+    "refs": "Branches and remotes",
+    "resizeLeft": "Resize the left panel",
+    "resizeRight": "Resize the right panel",
+    "sections": {
+      "local": "Local",
+      "remote": "Remote",
+      "worktrees": "Worktrees",
+      "mergeRequests": "Merge requests",
+      "issues": "Issues"
     },
-    "regions": {
-      "tabs": "Repository tabs",
-      "toolbar": "Toolbar",
-      "refs": "Branches and remotes",
-      "details": "Commit details and working tree"
+    "graph": {
+      "title": "Commit graph",
+      "description": "The commit history of the repository will be shown here."
+    },
+    "details": {
+      "title": "Details",
+      "description": "Commit details, changed files and the commit form will be shown here."
     }
   },
   "settings": {
+    "title": "Settings",
+    "sections": {
+      "appearance": "Appearance",
+      "shortcuts": "Keyboard shortcuts",
+      "planned": "Planned settings"
+    },
     "theme": {
-      "switchToLight": "Switch to light theme",
-      "switchToDark": "Switch to dark theme",
+      "label": "Theme",
       "light": "Light",
       "dark": "Dark"
     },
     "language": {
-      "label": "Interface language"
+      "label": "Interface language",
+      "hint": "To add a language, put a translation file named after its language code (for example de.json) into {{directory}} and restart the application."
+    },
+    "shortcuts": {
+      "note": "Shortcuts cannot be changed yet.",
+      "command": "Command",
+      "shortcut": "Shortcut"
+    },
+    "planned": {
+      "intro": "These settings arrive together with the features they belong to.",
+      "items": {
+        "repositoryDirectory": "Default repository directory",
+        "gitExecutable": "Git executable",
+        "gitIdentity": "Git user name and email",
+        "graph": "Commit graph preferences",
+        "defaultBranch": "Default branch behaviour",
+        "diff": "Diff preferences",
+        "customShortcuts": "Custom keyboard shortcuts",
+        "notifications": "Notifications",
+        "gitlab": "GitLab accounts and instances",
+        "updates": "Application updates"
+      }
+    }
+  },
+  "commands": {
+    "palette": {
+      "title": "Command palette",
+      "placeholder": "Type a command…",
+      "empty": "No matching command."
+    },
+    "items": {
+      "openPalette": "Open command palette",
+      "showDashboard": "Show repositories",
+      "openSettings": "Open settings",
+      "closeTab": "Close current tab",
+      "nextTab": "Next tab",
+      "previousTab": "Previous tab",
+      "toggleLeftPanel": "Toggle left panel",
+      "toggleRightPanel": "Toggle right panel",
+      "toggleTheme": "Switch between dark and light theme",
+      "loadFixtures": "Load development fixtures"
     }
   },
   "status": {
     "connecting": "Connecting to the backend…",
-    "backend": "{{name}} {{version}} · database schema {{schemaVersion}}",
+    "version": "{{name}} {{version}}",
     "backendUnavailable": "Backend unavailable"
+  },
+  "fatal": {
+    "title": "GitMamoru could not start",
+    "hint": "Your repositories are not affected. Fix the problem described above and start the application again."
+  },
+  "notifications": {
+    "saveFailed": "The setting could not be saved.",
+    "localesFailed": "Additional translations could not be loaded.",
+    "localesSkipped": "Translation files ignored: {{files}}"
   },
   "errors": {
     "internal": "An internal error occurred.",

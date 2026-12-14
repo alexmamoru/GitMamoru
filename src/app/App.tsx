@@ -1,43 +1,54 @@
-import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
 
-import { EmptyState } from "../components/ui/EmptyState";
+import { Dashboard } from "../features/repositories/Dashboard";
+import { SettingsView } from "../features/settings/SettingsView";
+import { RepositoryWorkspace } from "../features/workspace/RepositoryWorkspace";
+import { toAppError } from "../services/ipc";
+import { activeTab, useTabs } from "../stores/tabs";
+import type { AppError } from "../types/generated/AppError";
+import { boot } from "./boot";
+import { CommandPalette } from "./CommandPalette";
+import { FatalError } from "./FatalError";
 import { StatusBar } from "./StatusBar";
+import { TabStrip } from "./TabStrip";
+import { Toasts } from "./Toasts";
+import { useGlobalShortcuts } from "./useGlobalShortcuts";
 
-/** Names an empty layout region. Regions get their content in Phase 1. */
-function RegionLabel({ children }: { children: string }) {
-  return <span className="px-3 text-xs uppercase tracking-wide text-muted">{children}</span>;
+function MainView() {
+  const kind = useTabs((state) => state.view.kind);
+  const tab = useTabs(activeTab);
+  if (kind === "settings") return <SettingsView />;
+  // `key` gives every tab its own component state, so nothing leaks between repositories.
+  if (tab) return <RepositoryWorkspace key={tab.id} tab={tab} />;
+  return <Dashboard />;
 }
 
-/**
- * Application frame: the layout regions described in ARCHITECTURE.md §8.
- * Phase 0 only establishes the frame; no region contains controls yet.
- */
-export function App() {
-  const { t } = useTranslation();
-
+function Shell() {
+  useGlobalShortcuts();
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-9 shrink-0 items-center border-b border-subtle bg-surface">
-        <RegionLabel>{t("shell.regions.tabs")}</RegionLabel>
-      </header>
-      <div className="flex h-11 shrink-0 items-center border-b border-subtle bg-surface">
-        <RegionLabel>{t("shell.regions.toolbar")}</RegionLabel>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-64 shrink-0 border-r border-subtle bg-surface py-3">
-          <RegionLabel>{t("shell.regions.refs")}</RegionLabel>
-        </aside>
-        <main className="min-w-0 flex-1 bg-canvas">
-          <EmptyState
-            title={t("shell.noRepository.title")}
-            description={t("shell.noRepository.description")}
-          />
-        </main>
-        <aside className="w-80 shrink-0 border-l border-subtle bg-surface py-3">
-          <RegionLabel>{t("shell.regions.details")}</RegionLabel>
-        </aside>
+      <TabStrip />
+      <div className="min-h-0 flex-1">
+        <MainView />
       </div>
       <StatusBar />
+      <CommandPalette />
+      <Toasts />
     </div>
   );
+}
+
+export function App() {
+  const [state, setState] = useState<"loading" | "ready" | AppError>("loading");
+
+  useEffect(() => {
+    boot().then(
+      () => setState("ready"),
+      (error: unknown) => setState(toAppError(error)),
+    );
+  }, []);
+
+  if (state === "loading") return null;
+  if (state === "ready") return <Shell />;
+  return <FatalError error={state} />;
 }

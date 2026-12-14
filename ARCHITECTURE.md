@@ -1,6 +1,6 @@
 # GitMamoru Architecture
 
-Status: Phase 0 proposal, awaiting review. Requirement IDs refer to `REQUIREMENTS.md`.
+Status: approved 2026-12-14; updated as phases land. Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## 1. Overview
 
@@ -93,6 +93,15 @@ src/
 | `stores/` | `settings`, `tabs` (one state object per open repository), `tasks` |
 | `services/ipc.ts` | The only bridge to the backend |
 | `i18n/` | Translation layer, user-supplied locale loading (I18N-2) |
+
+Commands: `app/commands.ts` is the single list of application commands. The command
+palette, the global shortcut handler and the shortcut table in the settings all read
+it, so a command is defined once. Shortcuts match the physical key
+(`KeyboardEvent.code`), which keeps them working on non-Latin layouts.
+
+Settings: `stores/settingsModel.ts` maps typed settings to the backend key/value table
+and decodes stored values defensively (a bad value falls back to its default).
+`stores/settings.ts` applies and saves changes; a failed save is reported.
 
 State rules: a store holds what the UI needs to remember; Git data is fetched from the
 backend and cached per repository tab, keyed by repository id, so tabs never share state
@@ -308,9 +317,12 @@ Frontend, now: `react`, `react-dom`, `zustand`, `@tauri-apps/api`, `i18next`,
 `react-i18next`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`,
 `typescript`, `vitest`, `@tauri-apps/cli`.
 
-Frontend, when first needed: `react-resizable-panels` (Phase 1), Radix primitives for
-menus, dialogs and tooltips (Phase 1; keyboard and focus handling done right),
-`lucide-react` icons (Phase 1), `@tanstack/react-virtual` for file lists (Phase 4), a
+Frontend, added in Phase 1: `lucide-react` icons; ESLint with `typescript-eslint`.
+TypeScript is pinned to 6.x until `typescript-eslint` supports 7.
+
+Frontend, when first needed: Radix primitives for context menus and popovers (Phase 3;
+Phase 1 needed only a modal, for which the native `<dialog>` is enough, and panel
+resizing is a small component of our own), `@tanstack/react-virtual` for file lists (Phase 4), a
 syntax highlighter (decided in Phase 4).
 
 Backend, now: `tauri`, `tauri-build`, `serde`, `serde_json`, `thiserror`, `rusqlite`

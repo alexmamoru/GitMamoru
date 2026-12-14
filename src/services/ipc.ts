@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { ErrorCode } from "../types/generated/ErrorCode";
+import type { UserLocales } from "../types/generated/UserLocales";
 
 const ERROR_CODES: Record<ErrorCode, true> = {
   internal: true,
@@ -37,10 +38,19 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
   try {
     return await invoke<T>(command, args);
   } catch (thrown) {
+    // Rejections are plain `AppError` data, the same shape the backend sends.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
     throw toAppError(thrown);
   }
 }
 
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
+  /** All stored settings as `key -> JSON text`. */
+  settingsLoad: () => call<Record<string, string>>("settings_load"),
+  /** Stores `value`, which must be JSON text, under `key`. */
+  settingsSet: async (key: string, value: string): Promise<void> => {
+    await call<null>("settings_set", { key, value });
+  },
+  localesLoadUser: () => call<UserLocales>("locales_load_user"),
 };

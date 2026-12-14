@@ -15,7 +15,7 @@ export function Button({ variant = "ghost", className = "", type = "button", ...
   return (
     <button
       type={type}
-      className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );
