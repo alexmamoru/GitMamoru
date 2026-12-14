@@ -106,6 +106,14 @@ fn graph_of_branches_merges_and_tags() {
     assert_eq!(v1.oid, history.rev("v1^{commit}"), "annotated tags point at their commit");
     assert!(info.refs.iter().find(|r| r.name == "main").unwrap().is_head);
 
+    // Each commit knows the branch of its line.
+    let line = |subject: &str| rows.iter().find(|r| r.subject == subject).and_then(|r| r.line_ref.clone());
+    assert_eq!(line("a3").as_deref(), Some("refs/heads/main"));
+    assert_eq!(line("a2").as_deref(), Some("refs/heads/main"));
+    assert_eq!(line("t1").as_deref(), Some("refs/heads/topic"));
+    // s2 is where `side` points; s1 lies below it on the same line.
+    assert_eq!(line("s1").as_deref(), Some("refs/heads/side"));
+
     // Reloading gives the same layout (GRAPH-10).
     let (mut again, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
     assert_eq!(all_rows(&mut again), rows);

@@ -99,8 +99,21 @@ function Labels({ labels, color }: { labels: Label[]; color: string }) {
   );
 }
 
+/** The branch of a commit's line, shown faded while the row is hovered. */
+function LineHint({ label }: { label: Label }) {
+  const Icon = LABEL_ICON[label.kind];
+  return (
+    <span className="hidden min-w-0 items-center gap-1 rounded bg-raised/60 px-1.5 text-[0.92em] leading-[1.6] text-muted group-hover:flex">
+      <Icon size={11} className="shrink-0" />
+      <span className="truncate">{label.text}</span>
+    </span>
+  );
+}
+
 interface RowProps {
   row: GraphRow | undefined;
+  /** Branch of the commit's line when the commit has no label of its own. */
+  hint: Label | undefined;
   index: number;
   top: number;
   height: number;
@@ -134,7 +147,7 @@ const Row = memo(function Row(props: RowProps) {
     <div
       role="row"
       aria-selected={selected}
-      className={`absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-accent/20" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
+      className={`group absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-accent/20" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
       style={
         columns.band || selected
           ? {
@@ -154,7 +167,7 @@ const Row = memo(function Row(props: RowProps) {
       }}
     >
       <div className="flex shrink-0 items-center overflow-hidden px-2" style={{ width: columns.refs }}>
-        {labels ? <Labels labels={labels} color={color} /> : null}
+        {labels ? <Labels labels={labels} color={color} /> : props.hint ? <LineHint label={props.hint} /> : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
       <div className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""}`}>
@@ -423,6 +436,16 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
   const selectedIndex = view?.selected?.index ?? null;
   const info = view?.info;
   const labels = useMemo(() => labelsByCommit(info), [info]);
+  const refsByName = useMemo(
+    () =>
+      new Map(
+        (info?.refs ?? []).map((ref) => [
+          ref.fullName,
+          { key: ref.fullName, text: ref.name, kind: ref.kind, current: ref.isHead } satisfies Label,
+        ]),
+      ),
+    [info],
+  );
 
   useEffect(() => {
     if (view?.session) ensure(tab.path, first, last);
@@ -540,6 +563,7 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
         height={rowHeight}
         selected={index === selectedIndex}
         labels={row ? labels.get(row.oid) : undefined}
+        hint={row?.lineRef ? refsByName.get(row.lineRef) : undefined}
         colors={colors}
         columns={columns}
         changes={changes}

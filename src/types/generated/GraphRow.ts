@@ -10,4 +10,9 @@ oid: string, parents: Array<string>, authorName: string, authorEmail: string, au
 /**
  * Whether the commit matches the filter; `None` without a filter.
  */
-matched: boolean | null, };
+matched: boolean | null, 
+/**
+ * Full name of the branch or tag whose line the commit is on: the nearest
+ * labelled commit above it on the same line (first-parent chain).
+ */
+lineRef: string | null, };

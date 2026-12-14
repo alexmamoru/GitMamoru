@@ -37,6 +37,7 @@ const row = (change: Partial<GraphRow>): GraphRow => ({
   color: 0,
   edges: [],
   matched: null,
+  lineRef: null,
   ...change,
 });
 

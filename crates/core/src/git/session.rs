@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use super::graph::{Edge, LaneLayout};
 use super::log::{CommitFilter, LOG_FORMAT, LogCommit, read_commit, validate_ref};
-use super::refs::{self, RefInfo};
+use super::refs::{self, RefInfo, RefKind};
 use super::repository::read_head;
 use super::status::Head;
 use super::{Git, GitError, GitStream};
@@ -63,6 +63,9 @@ pub struct GraphRow {
     pub edges: Vec<Edge>,
     /// Whether the commit matches the filter; `None` without a filter.
     pub matched: Option<bool>,
+    /// Full name of the branch or tag whose line the commit is on: the nearest
+    /// labelled commit above it on the same line (first-parent chain).
+    pub line_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -130,6 +133,8 @@ struct StoredRow {
     color: u16,
     edges: Box<[Edge]>,
     matched: Option<bool>,
+    /// Index into `GraphSession::ref_names`.
+    line_ref: Option<u32>,
 }
 
 /// Names and emails occur many times; each is stored once.
@@ -164,6 +169,32 @@ pub struct GraphSession {
     matches: Option<HashSet<String>>,
     flat: bool,
     width: u16,
+    ref_names: Vec<String>,
+    /// For each labelled commit, the index of its most prominent reference.
+    ref_at: HashMap<String, u32>,
+    /// Reference of the latest labelled commit seen on each line (by colour).
+    line_refs: HashMap<u16, u32>,
+}
+
+/// Order in which references name a line: the checked-out branch, local
+/// branches, remote branches, then tags.
+fn prominence(info: &RefInfo) -> u8 {
+    match (info.is_head, info.kind) {
+        (true, _) => 0,
+        (false, RefKind::Local) => 1,
+        (false, RefKind::Remote) => 2,
+        (false, RefKind::Tag) => 3,
+    }
+}
+
+fn index_refs(refs: &[RefInfo]) -> (Vec<String>, HashMap<String, u32>) {
+    let names: Vec<String> = refs.iter().map(|r| r.full_name.clone()).collect();
+    let mut best: HashMap<String, (u8, u32)> = HashMap::new();
+    for (i, info) in refs.iter().enumerate() {
+        let candidate = (prominence(info), u32::try_from(i).unwrap_or(u32::MAX));
+        best.entry(info.oid.clone()).and_modify(|b| *b = (*b).min(candidate)).or_insert(candidate);
+    }
+    (names, best.into_iter().map(|(oid, (_, i))| (oid, i)).collect())
 }
 
 fn revisions(query: &GraphQuery, head: &Head) -> Result<Vec<String>, GitError> {
@@ -215,6 +246,7 @@ impl GraphSession {
         let stream = git.stream(root, log_args(&extra, &revisions))?;
 
         let match_count = matches.as_ref().map(|m| u32::try_from(m.len()).unwrap_or(u32::MAX));
+        let (ref_names, ref_at) = index_refs(&refs);
         let mut session = Self {
             stream: Some(stream),
             layout: LaneLayout::new(),
@@ -223,6 +255,9 @@ impl GraphSession {
             matches,
             flat: query.flat,
             width: 0,
+            ref_names,
+            ref_at,
+            line_refs: HashMap::new(),
         };
         if query.working_tree && !query.flat && query.refs.is_none() {
             let parents: Vec<String> = match &head {
@@ -251,6 +286,7 @@ impl GraphSession {
             color: row.color,
             edges: row.edges.into(),
             matched: None,
+            line_ref: None,
         });
     }
 
@@ -264,6 +300,16 @@ impl GraphSession {
         let width = edges.iter().map(|e| e.from.max(e.to) + 1).max().unwrap_or(1).max(lane + 1);
         self.width = self.width.max(width);
         let matched = self.matches.as_ref().map(|m| m.contains(&commit.oid));
+        // A labelled commit names its line from here down; a tag does not
+        // rename a line that already carries a branch.
+        if let Some(&named) = self.ref_at.get(&commit.oid) {
+            let is_tag = |i: u32| self.ref_names.get(i as usize).is_some_and(|n| n.starts_with("refs/tags/"));
+            let keep = is_tag(named) && self.line_refs.get(&color).is_some_and(|&current| !is_tag(current));
+            if !keep {
+                self.line_refs.insert(color, named);
+            }
+        }
+        let line_ref = if self.flat { None } else { self.line_refs.get(&color).copied() };
         let id = |hex: &str| ObjectId::parse(hex).ok_or(GitError::Unexpected("object id"));
         let parents = commit.parents.iter().map(|p| id(p)).collect::<Result<_, _>>()?;
         self.rows.push(StoredRow {
@@ -279,6 +325,7 @@ impl GraphSession {
             color,
             edges: edges.into(),
             matched,
+            line_ref,
         });
         Ok(())
     }
@@ -299,6 +346,7 @@ impl GraphSession {
             color: row.color,
             edges: row.edges.to_vec(),
             matched: row.matched,
+            line_ref: row.line_ref.and_then(|i| self.ref_names.get(i as usize).cloned()),
         }
     }
 
