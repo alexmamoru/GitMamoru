@@ -94,7 +94,7 @@ export interface DrawOptions {
 /** Gutter of the full style at 100 % zoom, marker included. */
 export const FULL_GUTTER = 28;
 /** Height of a row band relative to the row. */
-const BAND_SHARE = 0.8;
+export const BAND_SHARE = 0.8;
 /** Opacity of the selected row's highlight, in the graph and the text columns. */
 export const SELECTED_ALPHA = 0.45;
 const MARKER_WIDTH = 3;
@@ -349,13 +349,13 @@ function drawFull(
 
   const edge = options.width - (options.gutter > 0 ? MARKER_WIDTH : 0);
 
-  // Bands from the commit to the marker: thin and faint, so rows stay apart;
-  // the selected row gets a bright band of full height that the text
-  // columns continue (see `SELECTED_ALPHA`).
+  // Bands from the commit to the marker, a little lower than the row so rows
+  // stay apart; faint, except the selected row, whose band the text columns
+  // continue (see `SELECTED_ALPHA`).
   rows.forEach((row, k) => {
     if (!row) return;
     const selected = firstIndex + k === options.selectedIndex;
-    const band = selected ? h - 2 : Math.round(h * BAND_SHARE);
+    const band = Math.round(h * BAND_SHARE);
     ctx.globalAlpha = selected
       ? SELECTED_ALPHA
       : row.matched === false

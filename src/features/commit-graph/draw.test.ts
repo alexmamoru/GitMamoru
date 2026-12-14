@@ -102,12 +102,12 @@ describe("graph geometry", () => {
     expect(marker).toBeGreaterThan(calls.indexOf("fillRect(180,0,17,20)"));
   });
 
-  it("highlights the selected row with a full-height, stronger band", () => {
+  it("highlights the selected row with a stronger band of the same height", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [row({}), row({})], 0, { ...options, selectedIndex: 1 });
     expect(calls).toContain("globalAlpha=0.45");
     const x0 = Math.round(laneX(0, 16));
-    expect(calls).toContain(`fillRect(${String(x0)},21,${String(197 - x0)},18)`);
+    expect(calls).toContain(`fillRect(${String(x0)},22,${String(197 - x0)},16)`);
     expect(calls).toContain(`fillRect(${String(x0)},2,${String(197 - x0)},16)`);
   });
 
