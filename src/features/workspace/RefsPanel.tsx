@@ -1,4 +1,12 @@
-import { ChevronDown, ChevronRight, Cloud, GitBranch, Search, Tag } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Cloud,
+  GitBranch,
+  Search,
+  Tag,
+} from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,34 +14,91 @@ import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
-import { type RepoTab, SECTIONS, type SectionId, useTabs } from "../../stores/tabs";
+import {
+  type RepoTab,
+  SECTIONS,
+  type SectionId,
+  useTabs,
+} from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
 
 /** Sections whose content arrives in a later phase. */
-const LATER: Partial<Record<SectionId, number>> = { worktrees: 6, mergeRequests: 7, issues: 7 };
+const LATER: Partial<Record<SectionId, number>> = {
+  worktrees: 6,
+  mergeRequests: 7,
+  issues: 7,
+};
 
-function RefItem({ path, entry: info, label, indent }: { path: string; entry: RefInfo; label: string; indent: number }) {
+interface RefItemProps {
+  path: string;
+  entry: RefInfo;
+  label: string;
+  indent: number;
+  /** Chosen in this list and still the selected commit in the graph. */
+  selected: boolean;
+  onChoose: (fullName: string) => void;
+}
+
+/** The checked-out branch is marked with a green box instead of the branch icon. */
+function CurrentMark() {
+  return (
+    <span className="flex size-3.5 shrink-0 items-center justify-center rounded-sm bg-success text-canvas">
+      <Check size={10} strokeWidth={3.5} />
+    </span>
+  );
+}
+
+function RefItem({
+  path,
+  entry: info,
+  label,
+  indent,
+  selected,
+  onChoose,
+}: RefItemProps) {
   const { t } = useTranslation();
   const revealCommit = useGraph((state) => state.revealCommit);
   const Icon = info.kind === "tag" ? Tag : GitBranch;
-  const tracking =
-    info.upstreamGone ? t("refs.gone") : info.ahead || info.behind ? `${info.ahead ? `↑${String(info.ahead)}` : ""}${info.behind ? `↓${String(info.behind)}` : ""}` : null;
+  const background = selected
+    ? "bg-selection"
+    : info.isHead
+      ? "bg-success/20 hover:bg-success/30"
+      : "hover:bg-raised";
+  const tracking = info.upstreamGone
+    ? t("refs.gone")
+    : info.ahead || info.behind
+      ? `${info.ahead ? `↑${String(info.ahead)}` : ""}${info.behind ? `↓${String(info.behind)}` : ""}`
+      : null;
   return (
     <li>
       <button
         type="button"
-        className={`flex h-6 w-full items-center gap-1.5 pr-2 text-left text-xs hover:bg-raised ${info.isHead ? "font-semibold text-fg" : "text-fg"}`}
+        aria-current={info.isHead ? "true" : undefined}
+        aria-pressed={selected}
+        className={`flex h-6 w-full items-center gap-1.5 pr-2 text-left text-xs text-fg ${background} ${info.isHead ? "font-semibold" : ""}`}
         style={{ paddingLeft: indent }}
-        title={[info.fullName, info.upstream ? t("refs.upstream", { name: info.upstream }) : null].filter(Boolean).join("\n")}
+        title={[
+          info.fullName,
+          info.upstream ? t("refs.upstream", { name: info.upstream }) : null,
+        ]
+          .filter(Boolean)
+          .join("\n")}
         onClick={() => {
+          onChoose(info.fullName);
           void revealCommit(path, info.oid).then((found) => {
             if (!found) notifyInfo(t("refs.notInGraph", { name: info.name }));
           });
         }}
       >
-        <Icon size={12} className="shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">{info.isHead ? `✓ ${label}` : label}</span>
-        {tracking ? <span className="shrink-0 text-muted">{tracking}</span> : null}
+        {info.isHead ? (
+          <CurrentMark />
+        ) : (
+          <Icon size={12} className="shrink-0 text-muted" />
+        )}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {tracking ? (
+          <span className="shrink-0 text-muted">{tracking}</span>
+        ) : null}
       </button>
     </li>
   );
@@ -46,10 +111,21 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const refs = useGraph((state) => state.graphs[tab.path]?.info?.refs);
   const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
   const [filter, setFilter] = useState("");
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selectedCommit = useGraph(
+    (state) => state.graphs[tab.path]?.selected?.key,
+  );
+  /** The chosen branch stays highlighted while its commit is the selected one. */
+  const itemProps = (ref: RefInfo) => ({
+    selected: chosen === ref.fullName && selectedCommit === ref.oid,
+    onChoose: setChosen,
+  });
 
   const visible = useMemo(() => {
     const needle = filter.trim().toLocaleLowerCase();
-    return (refs ?? []).filter((r) => !needle || r.name.toLocaleLowerCase().includes(needle));
+    return (refs ?? []).filter(
+      (r) => !needle || r.name.toLocaleLowerCase().includes(needle),
+    );
   }, [refs, filter]);
 
   const of = (kind: RefInfo["kind"]) => visible.filter((r) => r.kind === kind);
@@ -57,20 +133,35 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const remoteContent = () => {
     const names = remotes?.map((r) => r.name) ?? [];
     const branches = of("remote");
-    if (names.length === 0) return <p className="px-7 pb-2 text-xs text-muted">{t("workspace.noRemotes")}</p>;
+    if (names.length === 0)
+      return (
+        <p className="px-7 pb-2 text-xs text-muted">
+          {t("workspace.noRemotes")}
+        </p>
+      );
     return (
       <ul className="pb-1">
         {names.map((remote) => {
           const own = branches.filter((b) => b.remote === remote);
           return (
             <li key={remote}>
-              <div className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted" title={remotes?.find((r) => r.name === remote)?.fetchUrl ?? ""}>
+              <div
+                className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted"
+                title={remotes?.find((r) => r.name === remote)?.fetchUrl ?? ""}
+              >
                 <Cloud size={12} />
                 <span className="truncate">{remote}</span>
               </div>
               <ul>
                 {own.map((ref) => (
-                  <RefItem key={ref.fullName} path={tab.path} entry={ref} label={ref.name.slice(remote.length + 1)} indent={44} />
+                  <RefItem
+                    key={ref.fullName}
+                    path={tab.path}
+                    entry={ref}
+                    label={ref.name.slice(remote.length + 1)}
+                    indent={44}
+                    {...itemProps(ref)}
+                  />
                 ))}
               </ul>
             </li>
@@ -82,12 +173,23 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
 
   const list = (kind: RefInfo["kind"]) => {
     const items = of(kind);
-    if (!refs) return <p className="px-7 pb-2 text-xs text-muted">{t("common.loading")}</p>;
-    if (items.length === 0) return <p className="px-7 pb-2 text-xs text-muted">{t("refs.none")}</p>;
+    if (!refs)
+      return (
+        <p className="px-7 pb-2 text-xs text-muted">{t("common.loading")}</p>
+      );
+    if (items.length === 0)
+      return <p className="px-7 pb-2 text-xs text-muted">{t("refs.none")}</p>;
     return (
       <ul className="pb-1">
         {items.map((ref) => (
-          <RefItem key={ref.fullName} path={tab.path} entry={ref} label={ref.name} indent={28} />
+          <RefItem
+            key={ref.fullName}
+            path={tab.path}
+            entry={ref}
+            label={ref.name}
+            indent={28}
+            {...itemProps(ref)}
+          />
         ))}
       </ul>
     );
@@ -95,7 +197,12 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
 
   const content = (section: SectionId): ReactNode => {
     const phase = LATER[section];
-    if (phase !== undefined) return <p className="px-7 pb-3 text-xs text-muted">{t("common.unavailable", { phase })}</p>;
+    if (phase !== undefined)
+      return (
+        <p className="px-7 pb-3 text-xs text-muted">
+          {t("common.unavailable", { phase })}
+        </p>
+      );
     if (section === "remote") return remoteContent();
     return list(section === "local" ? "local" : "tag");
   };
@@ -138,8 +245,14 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                   toggleSection(tab.id, section);
                 }}
               >
-                {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                <span className="flex-1 truncate">{t(`workspace.sections.${section}`)}</span>
+                {collapsed ? (
+                  <ChevronRight size={14} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
+                <span className="flex-1 truncate">
+                  {t(`workspace.sections.${section}`)}
+                </span>
                 {n !== null ? <span className="text-fg">{n}</span> : null}
                 {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
               </button>
