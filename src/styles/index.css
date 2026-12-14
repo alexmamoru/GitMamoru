@@ -75,9 +75,13 @@ body {
   user-select: none;
 }
 
-:focus-visible {
-  outline: 2px solid var(--gm-accent);
-  outline-offset: 1px;
+/* In the base layer, so a component can replace it (e.g. the graph, whose
+   selected row already shows where the keyboard is). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--gm-accent);
+    outline-offset: 1px;
+  }
 }
 
 /* Syntax colours of diff lines (highlight.js classes), per theme. */
