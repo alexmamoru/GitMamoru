@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- After a checkout or another change, the graph keeps showing its rows until the new
+  rows in view are ready, instead of a blank area.
 - Auto-fetch of open repositories (every minute by default, configurable, 0 turns it off)
   and a setting to reopen the last session's tabs.
 

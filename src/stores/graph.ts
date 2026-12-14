@@ -48,13 +48,21 @@ export function withPage(
   const next = new Map(pages);
   next.set(page, rows);
   if (next.size > MAX_PAGES) {
-    const farthest = [...next.keys()].sort((a, b) => Math.abs(b - page) - Math.abs(a - page));
-    for (const key of farthest.slice(0, next.size - MAX_PAGES)) next.delete(key);
+    const farthest = [...next.keys()].sort(
+      (a, b) => Math.abs(b - page) - Math.abs(a - page),
+    );
+    for (const key of farthest.slice(0, next.size - MAX_PAGES))
+      next.delete(key);
   }
   return next;
 }
 
-export const EMPTY_FILTER: CommitFilter = { author: null, text: null, since: null, until: null };
+export const EMPTY_FILTER: CommitFilter = {
+  author: null,
+  text: null,
+  since: null,
+  until: null,
+};
 
 export function defaultQuery(workingTree: boolean): GraphQuery {
   return { refs: null, filter: EMPTY_FILTER, flat: false, workingTree };
@@ -96,13 +104,36 @@ interface GraphStore {
 /** Pages being fetched, per session, so a page is never requested twice. */
 const pending = new Map<number, Set<number>>();
 
+/**
+ * Repositories whose graph is being reloaded while the old rows stay on screen.
+ * The backend has already closed the old session, so nothing more is fetched
+ * from it until the new one is swapped in.
+ */
+const reloading = new Set<string>();
+
+/** Rows last asked for by the view of each repository: the visible range. */
+const visibleRange = new Map<string, { start: number; end: number }>();
+
+/** Pages holding rows `start..end`. */
+function pagesOf(start: number, end: number): number[] {
+  const first = Math.floor(Math.max(0, start) / PAGE_SIZE);
+  const last = Math.floor(Math.max(0, end - 1) / PAGE_SIZE);
+  return Array.from({ length: last - first + 1 }, (_, k) => first + k);
+}
+
 export const useGraph = create<GraphStore>((set, get) => {
-  const patch = (path: string, session: number | null, change: (view: GraphView) => Partial<GraphView>) => {
+  const patch = (
+    path: string,
+    session: number | null,
+    change: (view: GraphView) => Partial<GraphView>,
+  ) => {
     set((state) => {
       const view = state.graphs[path];
       // Drop answers that belong to a graph replaced in the meantime.
       if (!view || (session !== null && view.session !== session)) return state;
-      return { graphs: { ...state.graphs, [path]: { ...view, ...change(view) } } };
+      return {
+        graphs: { ...state.graphs, [path]: { ...view, ...change(view) } },
+      };
     });
   };
 
@@ -112,7 +143,11 @@ export const useGraph = create<GraphStore>((set, get) => {
     inFlight.add(page);
     pending.set(session, inFlight);
     try {
-      const result = await ipc.graphRows(session, page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      const result = await ipc.graphRows(
+        session,
+        page * PAGE_SIZE,
+        (page + 1) * PAGE_SIZE,
+      );
       patch(path, session, (view) => ({
         pages: withPage(view.pages, page, result.rows),
         loaded: result.loaded,
@@ -120,14 +155,23 @@ export const useGraph = create<GraphStore>((set, get) => {
         width: Math.max(view.width, result.width),
       }));
     } catch (error) {
-      patch(path, session, () => ({ status: "error", error: toAppError(error) }));
+      // A session replaced by a reload fails quietly; its graph is going away.
+      if (!reloading.has(path))
+        patch(path, session, () => ({
+          status: "error",
+          error: toAppError(error),
+        }));
     } finally {
       inFlight.delete(page);
     }
   };
 
   /** The row at `index`, fetched if it is not loaded yet. */
-  const rowAt = async (path: string, session: number, index: number): Promise<GraphRow | null> => {
+  const rowAt = async (
+    path: string,
+    session: number,
+    index: number,
+  ): Promise<GraphRow | null> => {
     const view = get().graphs[path];
     const cached = view ? graphRow(view, index) : undefined;
     if (cached) return cached;
@@ -144,34 +188,103 @@ export const useGraph = create<GraphStore>((set, get) => {
     graphs: {},
     open: async (path, query) => {
       const previous = get().graphs[path];
+      // A reload (after a checkout, commit or fetch) keeps showing the old rows
+      // until the new graph has the rows in view, then swaps them in at once.
+      // Without a usable previous graph, the view shows "Loading".
+      const reload = previous?.status === "ready" && previous.session !== null;
+      if (reload) reloading.add(path);
       set((state) => ({
-        graphs: { ...state.graphs, [path]: { ...emptyView(query), selected: previous?.selected ?? null } },
+        graphs: {
+          ...state.graphs,
+          [path]: reload
+            ? { ...previous, query }
+            : { ...emptyView(query), selected: previous?.selected ?? null },
+        },
       }));
       try {
         const opened = await ipc.graphOpen(path, query);
+        const stale = () => get().graphs[path]?.query !== query;
         // A newer open may have started while this one ran.
-        if (get().graphs[path]?.query !== query) {
+        if (stale()) {
           void ipc.graphClose(opened.session).catch(() => undefined);
           return;
         }
-        patch(path, null, () => ({ session: opened.session, info: opened.info, status: "ready" }));
-        await fetchPage(path, opened.session, 0);
+        const range = visibleRange.get(path) ?? { start: 0, end: PAGE_SIZE };
+        const wanted = new Set([0, ...pagesOf(range.start, range.end)]);
+        const pages = new Map<number, readonly GraphRow[]>();
+        let loaded = 0;
+        let done = false;
+        let width = 1;
+        for (const page of [...wanted].sort((a, b) => a - b)) {
+          if (done && page * PAGE_SIZE >= loaded) break;
+          const result = await ipc.graphRows(
+            opened.session,
+            page * PAGE_SIZE,
+            (page + 1) * PAGE_SIZE,
+          );
+          pages.set(page, result.rows);
+          loaded = result.loaded;
+          done = result.done;
+          width = Math.max(width, result.width);
+        }
+        if (stale()) {
+          void ipc.graphClose(opened.session).catch(() => undefined);
+          return;
+        }
+        const replaced = get().graphs[path]?.session;
+        reloading.delete(path);
+        set((state) => {
+          const view = state.graphs[path];
+          if (!view) return state;
+          return {
+            graphs: {
+              ...state.graphs,
+              [path]: {
+                ...view,
+                session: opened.session,
+                info: opened.info,
+                status: "ready",
+                error: null,
+                pages,
+                loaded,
+                done,
+                width,
+              },
+            },
+          };
+        });
+        if (replaced && replaced !== opened.session) {
+          pending.delete(replaced);
+          void ipc.graphClose(replaced).catch(() => undefined);
+        }
         // Selected commits keep their selection; their row index may have changed.
         const view = get().graphs[path];
         const selected = view?.selected;
         if (view && selected && selected.key !== WORKING_TREE) {
           const index = await get().locate(path, selected.key);
-          patch(path, opened.session, () => ({ selected: index === null ? null : { key: selected.key, index } }));
-        } else if (view && selected?.key === WORKING_TREE && graphRow(view, 0)?.kind !== "workingTree") {
+          patch(path, opened.session, () => ({
+            selected: index === null ? null : { key: selected.key, index },
+          }));
+        } else if (
+          view &&
+          selected?.key === WORKING_TREE &&
+          graphRow(view, 0)?.kind !== "workingTree"
+        ) {
           patch(path, opened.session, () => ({ selected: null }));
         }
       } catch (error) {
-        patch(path, null, () => ({ status: "error", error: toAppError(error) }));
+        if (get().graphs[path]?.query !== query) return;
+        reloading.delete(path);
+        patch(path, null, () => ({
+          status: "error",
+          error: toAppError(error),
+        }));
       }
     },
     ensure: (path, start, end) => {
+      visibleRange.set(path, { start, end });
       const view = get().graphs[path];
-      if (!view?.session) return;
+      if (!view?.session || reloading.has(path)) return;
       const limit = view.done ? view.loaded : Number.MAX_SAFE_INTEGER;
       const first = Math.floor(start / PAGE_SIZE);
       const last = Math.floor((Math.min(end, limit) - 1) / PAGE_SIZE);
@@ -197,11 +310,19 @@ export const useGraph = create<GraphStore>((set, get) => {
       const view = get().graphs[path];
       if (!view?.session) return false;
       try {
-        const index = await ipc.graphFind(view.session, view.selected?.index ?? null, forward);
+        const index = await ipc.graphFind(
+          view.session,
+          view.selected?.index ?? null,
+          forward,
+        );
         if (index === null) return false;
         const row = await rowAt(path, view.session, index);
         if (!row) return false;
-        get().select(path, row.kind === "workingTree" ? WORKING_TREE : row.oid, index);
+        get().select(
+          path,
+          row.kind === "workingTree" ? WORKING_TREE : row.oid,
+          index,
+        );
         return true;
       } catch {
         return false;
@@ -216,9 +337,17 @@ export const useGraph = create<GraphStore>((set, get) => {
         patch(path, session, () => ({ loaded: end.loaded, done: end.done }));
         const last = end.loaded - 1;
         const row = last >= 0 ? await rowAt(path, session, last) : null;
-        if (row) get().select(path, row.kind === "workingTree" ? WORKING_TREE : row.oid, last);
+        if (row)
+          get().select(
+            path,
+            row.kind === "workingTree" ? WORKING_TREE : row.oid,
+            last,
+          );
       } catch (error) {
-        patch(path, session, () => ({ status: "error", error: toAppError(error) }));
+        patch(path, session, () => ({
+          status: "error",
+          error: toAppError(error),
+        }));
       }
     },
     revealCommit: async (path, oid) => {
@@ -228,12 +357,18 @@ export const useGraph = create<GraphStore>((set, get) => {
       return true;
     },
     close: (path) => {
+      visibleRange.delete(path);
+      reloading.delete(path);
       const session = get().graphs[path]?.session;
       if (session) {
         pending.delete(session);
         void ipc.graphClose(session).catch(() => undefined);
       }
-      set((state) => ({ graphs: Object.fromEntries(Object.entries(state.graphs).filter(([key]) => key !== path)) }));
+      set((state) => ({
+        graphs: Object.fromEntries(
+          Object.entries(state.graphs).filter(([key]) => key !== path),
+        ),
+      }));
     },
   };
 });
