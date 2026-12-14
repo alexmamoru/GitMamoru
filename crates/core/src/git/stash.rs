@@ -73,6 +73,37 @@ pub fn list(git: &Git, root: &Path) -> Result<Vec<StashEntry>, GitError> {
     Ok(parse_list(output.stdout_str()?))
 }
 
+/// A stash as the graph shows it: the commit it was made on, and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GraphStash {
+    pub oid: String,
+    /// First parent: the commit that was checked out when the stash was made.
+    pub base: String,
+    pub time: i64,
+    pub message: String,
+}
+
+/// Stashes for the graph, newest first.
+pub fn for_graph(git: &Git, root: &Path) -> Result<Vec<GraphStash>, GitError> {
+    let output = git.run_with(root, ["stash", "list", "--format=%H%x00%P%x00%ct%x00%gs"], RunOptions::read())?;
+    Ok(output
+        .stdout_str()?
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split('\0');
+            let oid = parts.next()?.to_owned();
+            let base = parts.next()?.split(' ').next()?.to_owned();
+            let time = parts.next()?.trim().parse().ok()?;
+            let subject = parts.next()?;
+            let message = match subject.split_once(": ") {
+                Some((head, rest)) if head.starts_with("On ") => rest.to_owned(),
+                _ => subject.to_owned(),
+            };
+            Some(GraphStash { oid, base, time, message })
+        })
+        .collect())
+}
+
 /// The current `stash@{n}` of a stash commit.
 fn selector(git: &Git, root: &Path, oid: &str) -> Result<String, GitError> {
     if !is_object_id(oid) {

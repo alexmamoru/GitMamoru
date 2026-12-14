@@ -11,7 +11,14 @@ describe("graph filter drafts", () => {
   });
 
   it("turns empty fields into null and ignores incomplete dates", () => {
-    expect(toFilter({ author: " ann ", text: "", since: "2026-01", until: "2026-02-01" })).toEqual({
+    expect(
+      toFilter({
+        author: " ann ",
+        text: "",
+        since: "2026-01",
+        until: "2026-02-01",
+      }),
+    ).toEqual({
       author: "ann",
       text: null,
       since: null,

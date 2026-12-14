@@ -11,6 +11,7 @@ use super::graph::{Edge, LaneLayout};
 use super::log::{CommitFilter, LOG_FORMAT, LogCommit, read_commit, validate_ref};
 use super::refs::{self, RefInfo, RefKind};
 use super::repository::read_head;
+use super::stash::{self, GraphStash};
 use super::status::Head;
 use super::{Git, GitError, GitStream};
 
@@ -40,6 +41,8 @@ pub enum RowKind {
     Commit,
     /// Uncommitted changes, drawn above HEAD.
     WorkingTree,
+    /// A stash, drawn above the commit it was made on with a dotted line to it.
+    Stash,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -174,6 +177,9 @@ pub struct GraphSession {
     ref_at: HashMap<String, u32>,
     /// Reference of the latest labelled commit seen on each line (by colour).
     line_refs: HashMap<u16, u32>,
+    /// Stashes not placed yet, newest first; each goes above the first
+    /// commit older than it, or above the commit it was made on.
+    stashes: Vec<GraphStash>,
 }
 
 /// Order in which references name a line: the checked-out branch, local
@@ -258,6 +264,7 @@ impl GraphSession {
             ref_names,
             ref_at,
             line_refs: HashMap::new(),
+            stashes: Vec::new(),
         };
         if query.working_tree && !query.flat && query.refs.is_none() {
             let parents: Vec<String> = match &head {
@@ -265,6 +272,8 @@ impl GraphSession {
                 Head::Unborn { .. } => Vec::new(),
             };
             session.push_working_tree(parents);
+            // Stashes are shown in the full graph only, like the working tree.
+            session.stashes = stash::for_graph(git, root).unwrap_or_default();
         }
         Ok((session, GraphInfo { refs, head, fingerprint, match_count }))
     }
@@ -290,7 +299,43 @@ impl GraphSession {
         });
     }
 
+    /// Places the stashes that belong above `before` (all of them when `None`).
+    fn place_stashes(&mut self, before: Option<(&str, i64)>) {
+        while let Some(stash) = self.stashes.first() {
+            let due = match before {
+                Some((oid, time)) => stash.base == oid || stash.time >= time,
+                None => true,
+            };
+            if !due {
+                break;
+            }
+            let stash = self.stashes.remove(0);
+            let row = self.layout.push_stash(&stash.oid, &stash.base);
+            self.width = self.width.max(u16::try_from(self.layout.width()).unwrap_or(u16::MAX));
+            let nobody = self.people.intern(String::new(), String::new());
+            self.rows.push(StoredRow {
+                kind: RowKind::Stash,
+                oid: ObjectId::parse(&stash.oid),
+                parents: ObjectId::parse(&stash.base).into_iter().collect(),
+                author: nobody,
+                committer: nobody,
+                author_time: stash.time,
+                committer_time: stash.time,
+                subject: stash.message.into_boxed_str(),
+                lane: row.lane,
+                color: row.color,
+                edges: row.edges.into(),
+                matched: None,
+                line_ref: None,
+            });
+        }
+    }
+
     fn push_commit(&mut self, commit: LogCommit) -> Result<(), GitError> {
+        if !self.stashes.is_empty() {
+            let oid = commit.oid.clone();
+            self.place_stashes(Some((&oid, commit.committer_time)));
+        }
         let (lane, color, edges) = if self.flat {
             (0, 0, Vec::new())
         } else {
@@ -357,6 +402,8 @@ impl GraphSession {
             match read_commit(stream.reader())? {
                 Some(commit) => self.push_commit(commit)?,
                 None => {
+                    // Stashes whose commit is not in the graph go at the end.
+                    self.place_stashes(None);
                     let mut stream = self.stream.take().ok_or(GitError::Unexpected("log stream"))?;
                     stream.finish()?;
                 }

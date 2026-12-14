@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../../types/generated/GraphRow";
-import { type DrawOptions, LANE_COLORS, dashedEdge, drawGraph, graphWidth, laneColor, laneWidthFor, laneX, nodeX } from "./draw";
+import {
+  type DrawOptions,
+  LANE_COLORS,
+  dashedEdge,
+  drawGraph,
+  graphWidth,
+  laneColor,
+  laneWidthFor,
+  laneX,
+  nodeX,
+} from "./draw";
 
 /** Records the calls a canvas receives. */
 function recorder() {
@@ -9,11 +19,15 @@ function recorder() {
   const ctx = new Proxy(
     {},
     {
-      get: (_target, name: string) => (...args: unknown[]) => {
-        calls.push(`${name}(${args.map((a) => (typeof a === "number" ? Math.round(a) : JSON.stringify(a))).join(",")})`);
-        // Gradients are objects with their own methods.
-        return { addColorStop: () => undefined };
-      },
+      get:
+        (_target, name: string) =>
+        (...args: unknown[]) => {
+          calls.push(
+            `${name}(${args.map((a) => (typeof a === "number" ? Math.round(a) : JSON.stringify(a))).join(",")})`,
+          );
+          // Gradients are objects with their own methods.
+          return { addColorStop: () => undefined };
+        },
       set: (_target, name: string, value: unknown) => {
         calls.push(`${name}=${String(value)}`);
         return true;
@@ -69,8 +83,8 @@ describe("graph geometry", () => {
   it("draws straight lines within a lane and rounded corners between lanes", () => {
     const { ctx, calls } = recorder();
     const edges = [
-      { from: 0, to: 0, color: 0, kind: "out" as const },
-      { from: 0, to: 1, color: 1, kind: "out" as const },
+      { from: 0, to: 0, color: 0, kind: "out" as const, dashed: false },
+      { from: 0, to: 1, color: 1, kind: "out" as const, dashed: false },
     ];
     drawGraph(ctx, [row({ edges })], 0, options);
     expect(calls.filter((c) => c.startsWith("arcTo"))).toHaveLength(1);
@@ -83,8 +97,13 @@ describe("graph geometry", () => {
 
   it("shows initials, dims unmatched rows, skips missing rows and rings the selection", () => {
     const { ctx, calls } = recorder();
-    drawGraph(ctx, [undefined, row({ matched: false })], 10, { ...options, selectedIndex: 11 });
-    expect(calls).toContain('fillText("AL",8,31)'.replace("8", String(Math.round(laneX(0, 16)))));
+    drawGraph(ctx, [undefined, row({ matched: false })], 10, {
+      ...options,
+      selectedIndex: 11,
+    });
+    expect(calls).toContain(
+      'fillText("AL",8,31)'.replace("8", String(Math.round(laneX(0, 16)))),
+    );
     expect(calls).toContain("globalAlpha=0.3");
     // Avatar clip, avatar ring and selection ring, all on the second row (y = 30).
     const arcs = calls.filter((c) => c.startsWith("arc("));
@@ -94,10 +113,21 @@ describe("graph geometry", () => {
 
   it("shades the right of the column and ends rows with a lane-coloured marker", () => {
     const { ctx, calls } = recorder();
-    drawGraph(ctx, [row({ edges: [{ from: 0, to: 0, color: 0, kind: "through" }] })], 0, options);
+    drawGraph(
+      ctx,
+      [
+        row({
+          edges: [{ from: 0, to: 0, color: 0, kind: "through", dashed: false }],
+        }),
+      ],
+      0,
+      options,
+    );
     // Band up to the marker, shade over the gutter, marker in the last 3 pixels, drawn last.
     // Unselected bands are thinner than the row (80 % of 20 px, centred).
-    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},2,${String(197 - Math.round(laneX(0, 16)))},16)`);
+    expect(calls).toContain(
+      `fillRect(${String(Math.round(laneX(0, 16)))},2,${String(197 - Math.round(laneX(0, 16)))},16)`,
+    );
     expect(calls).toContain("createLinearGradient(180,0,197,0)");
     expect(calls).toContain("fillRect(180,0,17,20)");
     const marker = calls.lastIndexOf("fillRect(197,1,3,18)");
@@ -109,7 +139,9 @@ describe("graph geometry", () => {
     drawGraph(ctx, [row({}), row({})], 0, { ...options, selectedIndex: 1 });
     expect(calls).toContain("globalAlpha=0.45");
     const x0 = Math.round(laneX(0, 16));
-    expect(calls).toContain(`fillRect(${String(x0)},22,${String(197 - x0)},16)`);
+    expect(calls).toContain(
+      `fillRect(${String(x0)},22,${String(197 - x0)},16)`,
+    );
     expect(calls).toContain(`fillRect(${String(x0)},2,${String(197 - x0)},16)`);
   });
 
@@ -127,36 +159,68 @@ describe("graph geometry", () => {
     const radius = Math.max(5, Math.round(20 * 0.36));
     const x = Math.round(nodeX(9, 16, 60, radius));
     expect(x).toBeLessThan(60);
-    expect(calls.find((c) => c.startsWith("arc("))).toMatch(new RegExp(`^arc\\(${String(x)},10,`));
+    expect(calls.find((c) => c.startsWith("arc("))).toMatch(
+      new RegExp(`^arc\\(${String(x)},10,`),
+    );
     expect(calls.some((c) => c.startsWith("createLinearGradient"))).toBe(true);
 
     // Without a gutter (compact style) the shadow appears only when lanes are cut.
     const { ctx: wide, calls: wideCalls } = recorder();
-    drawGraph(wide, [row({ lane: 0 })], 0, { ...options, style: "compact", gutter: 0 });
-    expect(wideCalls.some((c) => c.startsWith("createLinearGradient"))).toBe(false);
+    drawGraph(wide, [row({ lane: 0 })], 0, {
+      ...options,
+      style: "compact",
+      gutter: 0,
+    });
+    expect(wideCalls.some((c) => c.startsWith("createLinearGradient"))).toBe(
+      false,
+    );
   });
 
   it("compact style: S-curves, plain dots, no bands", () => {
     const { ctx, calls } = recorder();
-    const edges = [{ from: 0, to: 1, color: 1, kind: "out" as const }];
+    const edges = [{ from: 0, to: 1, color: 1, kind: "out" as const, dashed: false }];
     drawGraph(ctx, [row({ edges })], 0, { ...options, style: "compact" });
     expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
-    expect(calls.filter((c) => c.startsWith("fillRect") || c.startsWith("fillText") || c.startsWith("arcTo"))).toEqual([]);
+    expect(
+      calls.filter(
+        (c) =>
+          c.startsWith("fillRect") ||
+          c.startsWith("fillText") ||
+          c.startsWith("arcTo"),
+      ),
+    ).toEqual([]);
     expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
   });
 });
 
 describe("dashedEdge", () => {
   const link = { ...options, headIndex: 3, wipColor: 0 };
-  const through = { from: 0, to: 0, color: 0, kind: "through" } as const;
+  const through = {
+    from: 0,
+    to: 0,
+    color: 0,
+    kind: "through",
+    dashed: false,
+  } as const;
   const commit = row({});
   it("dashes the line from uncommitted changes down to HEAD only", () => {
-    expect(dashedEdge(0, row({ kind: "workingTree" }), { ...through, kind: "out" }, link)).toBe(true);
+    expect(
+      dashedEdge(
+        0,
+        row({ kind: "workingTree" }),
+        { ...through, kind: "out" },
+        link,
+      ),
+    ).toBe(true);
     expect(dashedEdge(2, commit, through, link)).toBe(true);
     expect(dashedEdge(2, commit, { ...through, color: 1 }, link)).toBe(false);
     expect(dashedEdge(3, commit, { ...through, kind: "in" }, link)).toBe(true);
-    expect(dashedEdge(3, commit, { ...through, kind: "out" }, link)).toBe(false);
+    expect(dashedEdge(3, commit, { ...through, kind: "out" }, link)).toBe(
+      false,
+    );
     expect(dashedEdge(5, commit, through, link)).toBe(false);
-    expect(dashedEdge(2, commit, through, { ...link, headIndex: null })).toBe(false);
+    expect(dashedEdge(2, commit, through, { ...link, headIndex: null })).toBe(
+      false,
+    );
   });
 });

@@ -399,7 +399,8 @@
       "createTag": "Create tag here",
       "rebaseOnto": "Rebase {{branch}} onto this commit"
     },
-    "resizeColumn": "Drag to resize the column; double-click for its default width"
+    "resizeColumn": "Drag to resize the column; double-click for its default width",
+    "stashRow": "A stash: double click applies it, right click for more"
   },
   "details": {
     "commit": "Commit",

@@ -1,4 +1,4 @@
-import { Cloud, GitBranch, Pencil, Tag } from "lucide-react";
+import { Archive, Cloud, GitBranch, Pencil, Tag } from "lucide-react";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -20,6 +20,8 @@ import { activateRef, refMenuItems } from "../branches/refMenu";
 import { useTagDialogs } from "../../stores/tagDialogs";
 import { useOperationDialogs } from "../../stores/operationDialogs";
 import { operationActions } from "../../app/operationActions";
+import { stashActions } from "../../app/stashActions";
+import { useStashDialogs } from "../../stores/stashDialogs";
 import { useRepoState } from "../../stores/repoState";
 import type { ResetMode } from "../../types/generated/ResetMode";
 import { useBranchDialogs } from "../../stores/branchDialogs";
@@ -314,6 +316,8 @@ interface RowProps {
   formatDate: (seconds: number) => string;
   onSelect: (index: number, row: GraphRow) => void;
   onMenu: (x: number, y: number, row: GraphRow) => void;
+  /** Double click on a row; applies a stash. */
+  onActivate: (row: GraphRow) => void;
   labelActions: LabelActions;
 }
 
@@ -393,6 +397,9 @@ const Row = memo(function Row(props: RowProps) {
       onClick={() => {
         props.onSelect(index, row);
       }}
+      onDoubleClick={() => {
+        props.onActivate(row);
+      }}
       onContextMenu={(event) => {
         event.preventDefault();
         props.onMenu(event.clientX, event.clientY, row);
@@ -458,6 +465,14 @@ const Row = memo(function Row(props: RowProps) {
               </span>
             ) : null}
             {t("graph.workingTree")}
+          </span>
+        ) : row.kind === "stash" ? (
+          <span
+            className="inline-flex min-w-0 items-center gap-1.5 text-fg"
+            title={t("graph.stashRow")}
+          >
+            <Archive size={12} className="shrink-0 text-muted" aria-hidden />
+            <span className="truncate">{row.subject}</span>
           </span>
         ) : (
           <span className={row.parents.length > 1 ? "text-muted" : "text-fg"}>
@@ -930,6 +945,43 @@ export function GraphView({
     [setMenu],
   );
 
+  const onActivate = useCallback(
+    (row: GraphRow) => {
+      if (row.kind !== "stash") return;
+      const entry = useRepoState
+        .getState()
+        .repos[tab.path]?.stashes?.find((s) => s.oid === row.oid);
+      if (entry) void stashActions.apply(tab.path, entry);
+    },
+    [tab.path],
+  );
+
+  /** The menu of a stash row: the same as in the refs panel. */
+  const stashMenuItems = (row: GraphRow): MenuItem[] => {
+    const entry = useRepoState
+      .getState()
+      .repos[tab.path]?.stashes?.find((s) => s.oid === row.oid);
+    if (!entry) return [];
+    return [
+      {
+        label: t("stash.menu.apply"),
+        onSelect: () => void stashActions.apply(tab.path, entry),
+      },
+      {
+        label: t("stash.menu.pop"),
+        onSelect: () => void stashActions.pop(tab.path, entry),
+      },
+      {
+        label: t("stash.menu.drop"),
+        danger: true,
+        separatorBefore: true,
+        onSelect: () => {
+          useStashDialogs.getState().open(tab.path, { kind: "drop", entry });
+        },
+      },
+    ];
+  };
+
   // Branch and tag labels act like the refs panel: double click, context menu.
   const [refMenu, setRefMenu] = useState<{
     x: number;
@@ -1117,6 +1169,7 @@ export function GraphView({
         formatDate={formatDate}
         onSelect={onSelect}
         onMenu={onMenu}
+        onActivate={onActivate}
         labelActions={labelActions}
       />,
     );
@@ -1176,7 +1229,11 @@ export function GraphView({
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={menuItems(menu.row)}
+          items={
+            menu.row.kind === "stash"
+              ? stashMenuItems(menu.row)
+              : menuItems(menu.row)
+          }
           onClose={() => {
             setMenu(null);
           }}

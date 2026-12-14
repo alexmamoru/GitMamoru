@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Stashes appear in the graph above the commit they were made on, each in its own lane
+  with a dotted line to that commit and a box icon; double click applies, right click
+  opens the stash menu.
 - Merge and rebase from the branch menus; cherry-pick, revert, rebase onto and reset
   (soft, mixed, hard, confirmed) from the commit menu.
 - A bar for a merge, rebase, cherry-pick or revert in progress with Resolve, Continue,

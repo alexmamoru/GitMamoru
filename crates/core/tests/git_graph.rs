@@ -274,3 +274,33 @@ fn commit_details_and_refs_fingerprint() {
     assert_eq!(info.fingerprint, after, "graph and snapshot agree");
     assert!(refs::list(&git, &root).unwrap().iter().any(|r| r.name == "new-branch"));
 }
+
+#[test]
+fn stashes_sit_above_their_commit_with_a_dotted_line() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "one\n");
+    sandbox.sh(&root, &["stash", "push", "-q", "-m", "first"]);
+    write(&root.join("README.md"), "two\n");
+    sandbox.sh(&root, &["stash", "push", "-q", "-m", "second"]);
+    let head = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+
+    let query = GraphQuery { working_tree: true, ..GraphQuery::default() };
+    let (mut session, _) = GraphSession::start(&git, &root, &query).unwrap();
+    let rows = session.rows(0, 10).unwrap().rows;
+    let kinds: Vec<RowKind> = rows.iter().map(|r| r.kind).collect();
+    assert_eq!(kinds, [RowKind::WorkingTree, RowKind::Stash, RowKind::Stash, RowKind::Commit]);
+    assert_eq!(rows[1].subject, "second");
+    assert_eq!(rows[2].subject, "first");
+    assert_eq!(rows[3].oid, head);
+    // Each stash has its own lane, dotted down to the commit, which keeps the solid line.
+    assert_ne!(rows[1].lane, rows[2].lane);
+    assert!(rows[1].edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| e.dashed));
+    assert!(rows[3].edges.iter().filter(|e| e.kind == EdgeKind::In && e.dashed).count() == 2);
+    assert!(rows[3].edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| !e.dashed));
+
+    // Without the working tree row (e.g. a branch filter), no stashes either.
+    let (mut plain, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    assert!(plain.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
+}

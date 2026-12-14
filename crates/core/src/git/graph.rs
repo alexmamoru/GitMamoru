@@ -39,6 +39,8 @@ pub struct Edge {
     /// Index into the lane palette; the UI wraps it around.
     pub color: u16,
     pub kind: EdgeKind,
+    /// Part of a dotted line: from a stash to the commit it was made on.
+    pub dashed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +54,8 @@ pub struct RowLayout {
 struct Lane {
     expects: String,
     color: u16,
+    /// A stash's line: dotted, and never continued by the commit it ends at.
+    dashed: bool,
 }
 
 #[derive(Debug, Default)]
@@ -99,6 +103,16 @@ impl LaneLayout {
 
     /// Places the next commit and returns how to draw its row.
     pub fn push<P: AsRef<str>>(&mut self, oid: &str, parents: &[P]) -> RowLayout {
+        self.place(oid, parents, false)
+    }
+
+    /// Places a stash: a row in its own lane whose dotted line runs down to
+    /// the commit it was made on, and ends there.
+    pub fn push_stash(&mut self, oid: &str, parent: &str) -> RowLayout {
+        self.place(oid, &[parent], true)
+    }
+
+    fn place<P: AsRef<str>>(&mut self, oid: &str, parents: &[P], dashed: bool) -> RowLayout {
         let waiting: Vec<usize> = self
             .lanes
             .iter()
@@ -107,7 +121,10 @@ impl LaneLayout {
             .map(|(i, _)| i)
             .collect();
 
-        let (lane, color) = match waiting.first().copied() {
+        // A commit continues a solid line waiting for it; a stash's dotted line
+        // only ends here, so a commit reached by stashes alone starts its own line.
+        let solid = waiting.iter().copied().find(|&i| self.lanes[i].as_ref().is_some_and(|l| !l.dashed));
+        let (lane, color) = match solid {
             Some(first) => (first, self.lanes[first].as_ref().map_or(0, |l| l.color)),
             None => (self.free_lane(None), self.new_color()),
         };
@@ -118,7 +135,7 @@ impl LaneLayout {
             let Some(l) = slot else { continue };
             let kind = if l.expects == oid { EdgeKind::In } else { EdgeKind::Through };
             let to = if kind == EdgeKind::In { lane } else { i };
-            edges.push(Edge { from: index(i), to: index(to), color: l.color, kind });
+            edges.push(Edge { from: index(i), to: index(to), color: l.color, kind, dashed: l.dashed });
         }
         for &i in &waiting {
             self.lanes[i] = None;
@@ -126,8 +143,8 @@ impl LaneLayout {
 
         // Lower half: lines leaving towards the parents.
         if let Some((first, others)) = parents.split_first() {
-            self.put(lane, Lane { expects: first.as_ref().to_owned(), color });
-            edges.push(Edge { from: index(lane), to: index(lane), color, kind: EdgeKind::Out });
+            self.put(lane, Lane { expects: first.as_ref().to_owned(), color, dashed });
+            edges.push(Edge { from: index(lane), to: index(lane), color, kind: EdgeKind::Out, dashed });
             for parent in others {
                 let parent = parent.as_ref();
                 let existing = self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent));
@@ -136,11 +153,17 @@ impl LaneLayout {
                     None => {
                         let j = self.free_lane(Some(lane));
                         let c = self.new_color();
-                        self.put(j, Lane { expects: parent.to_owned(), color: c });
+                        self.put(j, Lane { expects: parent.to_owned(), color: c, dashed: false });
                         (j, c)
                     }
                 };
-                edges.push(Edge { from: index(lane), to: index(target), color: target_color, kind: EdgeKind::Out });
+                edges.push(Edge {
+                    from: index(lane),
+                    to: index(target),
+                    color: target_color,
+                    kind: EdgeKind::Out,
+                    dashed: false,
+                });
             }
         }
         while self.lanes.last().is_some_and(Option::is_none) {
@@ -156,7 +179,7 @@ mod tests {
     use EdgeKind::{In, Out, Through};
 
     fn e(from: u16, to: u16, color: u16, kind: EdgeKind) -> Edge {
-        Edge { from, to, color, kind }
+        Edge { from, to, color, kind, dashed: false }
     }
 
     fn layout(history: &[(&str, &[&str])]) -> Vec<RowLayout> {
@@ -239,5 +262,22 @@ mod tests {
         assert_eq!(root.lane, 0);
         assert_eq!(root.edges.iter().filter(|e| e.kind == In).count(), 50);
         assert_eq!(l.width(), 0);
+    }
+
+    #[test]
+    fn a_stash_ends_at_its_commit_without_taking_its_line() {
+        let mut layout = LaneLayout::new();
+        let stash = layout.push_stash("s", "a");
+        assert!(stash.edges.iter().all(|e| e.dashed));
+        // "a" is a branch tip reached only by the stash: it starts its own solid line.
+        let a = layout.push("a", &["b"]);
+        assert_ne!(a.lane, stash.lane);
+        assert_ne!(a.color, stash.color);
+        let into = a.edges.iter().find(|e| e.kind == EdgeKind::In).unwrap();
+        assert!(into.dashed);
+        assert!(a.edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| !e.dashed));
+        // The stash lane is free again below.
+        let b = layout.push::<&str>("b", &[]);
+        assert!(b.edges.iter().all(|e| !e.dashed));
     }
 }

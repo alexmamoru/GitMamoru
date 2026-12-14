@@ -8,4 +8,8 @@ export type Edge = { from: number, to: number,
 /**
  * Index into the lane palette; the UI wraps it around.
  */
-color: number, kind: EdgeKind, };
+color: number, kind: EdgeKind, 
+/**
+ * Part of a dotted line: from a stash to the commit it was made on.
+ */
+dashed: boolean, };

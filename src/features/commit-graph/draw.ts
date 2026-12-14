@@ -121,6 +121,41 @@ function strokeDotted(ctx: CanvasRenderingContext2D, absoluteTop: number) {
 }
 
 /** A hollow circle drawn as evenly spaced round dots. */
+/**
+ * A stash node: a dotted square with a small box drawn in it, as in the
+ * reference.
+ */
+function stashNode(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  half: number,
+  color: string,
+  background: string,
+) {
+  ctx.save();
+  ctx.fillStyle = background;
+  ctx.fillRect(cx - half, cy - half, half * 2, half * 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([2, 2]);
+  ctx.strokeRect(cx - half, cy - half, half * 2, half * 2);
+  ctx.setLineDash([]);
+  // The box: a lid and a body with a handle.
+  const s = half * 0.55;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.rect(cx - s, cy - s * 0.55, s * 2, s * 0.45);
+  ctx.moveTo(cx - s * 0.85, cy - s * 0.1);
+  ctx.lineTo(cx - s * 0.85, cy + s * 0.8);
+  ctx.lineTo(cx + s * 0.85, cy + s * 0.8);
+  ctx.lineTo(cx + s * 0.85, cy - s * 0.1);
+  ctx.moveTo(cx - s * 0.3, cy + s * 0.2);
+  ctx.lineTo(cx + s * 0.3, cy + s * 0.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function dottedCircle(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -151,7 +186,7 @@ export function dashedEdge(
   edge: Edge,
   options: DrawOptions,
 ): boolean {
-  if (row.kind === "workingTree") return true;
+  if (row.kind === "workingTree" || edge.dashed) return true;
   const { wipColor, headIndex } = options;
   if (wipColor === null || headIndex === null || edge.color !== wipColor)
     return false;
@@ -398,6 +433,8 @@ function drawCompact(
       ctx.beginPath();
       if (row.kind === "workingTree") {
         dottedCircle(ctx, cx, cy, radius + 1, color, options.background);
+      } else if (row.kind === "stash") {
+        stashNode(ctx, cx, cy, radius + 2, color, options.background);
       } else if (row.parents.length > 1) {
         // Merge commits get a hollow node.
         ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
@@ -511,6 +548,9 @@ function drawFull(
       if (row.kind === "workingTree") {
         radius = avatarRadius - 1;
         dottedCircle(ctx, cx, cy, radius, color, options.background);
+      } else if (row.kind === "stash") {
+        radius = avatarRadius - 2;
+        stashNode(ctx, cx, cy, radius, color, options.background);
       } else if (row.parents.length > 1) {
         // Merge commits are small dots.
         radius = Math.max(3, Math.round(h * 0.16));

@@ -33,7 +33,8 @@ export function identiconColor(seed: string): string {
 /** Up to two initials: "Ann Lee" → "AL", "ann" → "A". */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  const letters =
+    words.length > 1 ? [words[0], words[words.length - 1]] : words;
   const first = (word: string | undefined) => {
     const code = word?.codePointAt(0);
     return code === undefined ? "" : String.fromCodePoint(code).toUpperCase();
@@ -62,7 +63,13 @@ export function identiconImage(seed: string, size: number): HTMLCanvasElement {
     const cell = (size - margin * 2) / 5;
     identiconCells(seed).forEach((row, y) => {
       row.forEach((filled, x) => {
-        if (filled) ctx.fillRect(margin + x * cell, margin + y * cell, Math.ceil(cell), Math.ceil(cell));
+        if (filled)
+          ctx.fillRect(
+            margin + x * cell,
+            margin + y * cell,
+            Math.ceil(cell),
+            Math.ceil(cell),
+          );
       });
     });
   }
