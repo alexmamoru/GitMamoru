@@ -247,8 +247,8 @@ export function WorkingTreePanel({
       type="button"
       className={`h-5 shrink-0 rounded border px-1.5 text-[11px] font-medium leading-none ${
         remove
-          ? "border-danger text-danger hover:bg-danger/15"
-          : "border-success text-success hover:bg-success/15"
+          ? "border-danger bg-danger/15 text-fg hover:bg-danger/30"
+          : "border-success bg-success/15 text-fg hover:bg-success/30"
       }`}
       onClick={(event) => {
         event.stopPropagation();
@@ -591,7 +591,7 @@ export function WorkingTreePanel({
           grow
           action={
             <Button
-              className="h-5 border border-success px-1.5 text-[11px] text-success hover:bg-success/15"
+              className="h-5 border border-success bg-success/15 px-1.5 text-[11px] text-fg hover:bg-success/30"
               disabled={unstagedFiles.length === 0}
               onClick={() => void staging.stageAll(path)}
             >
@@ -612,7 +612,7 @@ export function WorkingTreePanel({
           grow
           action={
             <Button
-              className="h-5 border border-danger px-1.5 text-[11px] text-danger hover:bg-danger/15"
+              className="h-5 border border-danger bg-danger/15 px-1.5 text-[11px] text-fg hover:bg-danger/30"
               disabled={stagedFiles.length === 0}
               onClick={() => void staging.unstageAll(path)}
             >
