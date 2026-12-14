@@ -274,7 +274,11 @@
       "prune": "Видаляти remote-tracking гілки, видалені на remote (--prune)",
       "defaultBranchTitle": "Гілка за замовчуванням",
       "defaultBranch": "Ім'я гілки для нових репозиторіїв",
-      "defaultBranchHint": "Підставляється під час створення репозиторію. Порожньо — налаштування Git."
+      "defaultBranchHint": "Підставляється під час створення репозиторію. Порожньо — налаштування Git.",
+      "autoFetch": "Fetch відкритих репозиторіїв кожні (хвилин)",
+      "autoFetchHint": "0 — вимкнено. Виконується у фоні й не питає паролі; для remote з паролем використовуйте SSH-агент або credential helper.",
+      "tabs": "Вкладки",
+      "rememberTabs": "Під час запуску відкривати вкладки репозиторіїв минулої сесії"
     }
   },
   "commands": {
@@ -624,7 +628,8 @@
     "pulled": "{{branch}} оновлено з {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetch {{remote}} виконано.",
     "fetchedAll": "Fetch усіх remotes {{name}} виконано.",
-    "pullFailed": "Pull {{upstream}} у {{branch}} не вдався."
+    "pullFailed": "Pull {{upstream}} у {{branch}} не вдався.",
+    "autoFetchFailed": "Фоновий fetch {{name}} не вдався. Він повториться наступного разу; повідомлення не з'явиться знову, доки fetch не пройде успішно."
   },
   "askpass": {
     "title": "Git просить відповідь",

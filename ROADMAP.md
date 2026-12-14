@@ -10,12 +10,30 @@ tracks status and the acceptance criteria of the current phase.
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
 | 3 | Real commit graph | Done, approved 2026-12-14 |
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
-| 5 | Advanced Git operations | Not started |
+| 5 | Advanced Git operations | In progress |
 | 6 | Advanced repository tools | Not started |
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 5
+
+Deliverable: a client supporting advanced Git workflows. Branch: `phase-5-advanced-git`.
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+- [~] Application identifier `io.github.alexmamoru.GitMamoru`; data, settings and
+      translations of the provisional identifier are moved on the first start. Tests.
+- [~] Settings (SET-5d, SET-5e): auto-fetch interval (default 1 minute, background,
+      no password prompts, one failure message until a fetch succeeds) and remember
+      tabs. Tests.
+- [ ] Merge and rebase, conflict resolution (MERGE-1..4, CONF-1..9, SET-5f).
+- [ ] Cherry-pick, revert, reset, reword (COMMIT-3, COMMIT-5..9, COMMIT-11).
+- [ ] Stash and tags (STASH-1..5, TAG-1..5).
+- [ ] Undo / Redo (UNDO-1..4) and patches (COMMIT-13).
 
 ## Phase 4
 

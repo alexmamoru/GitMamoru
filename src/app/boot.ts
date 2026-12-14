@@ -8,6 +8,7 @@ import { useSettings } from "../stores/settings";
 import { useTasks } from "../stores/tasks";
 import { useUi } from "../stores/ui";
 import { useAskpass } from "../stores/askpass";
+import { startAutoFetch } from "./autoFetch";
 import { handleTaskUpdate, persistTabs, refreshActiveRepository, restoreTabs } from "./repositoryActions";
 
 let started: Promise<void> | null = null;
@@ -51,6 +52,7 @@ async function start(): Promise<void> {
     });
   }
   persistTabs();
+  startAutoFetch();
 }
 
 /** Loads settings, Git, repositories and the previous session. Safe to call more than once. */

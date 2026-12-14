@@ -32,6 +32,8 @@ describe("decodeSettings", () => {
         "sync.pull_mode": '"rebase"',
         "sync.pull_button": '"fetchAll"',
         "files.view": '"path"',
+        "sync.auto_fetch_minutes": "15",
+        "tabs.remember": "false",
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -58,6 +60,8 @@ describe("decodeSettings", () => {
       pullMode: "rebase",
       pullButton: "fetchAll",
       fileListView: "path",
+      autoFetchMinutes: 15,
+      rememberTabs: false,
       fetchPrune: false,
       defaultBranch: "trunk",
     });

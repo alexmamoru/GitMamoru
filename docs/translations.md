@@ -7,7 +7,7 @@ rebuilding the application.
 
 1. Open **Settings → Appearance**. The text under *Interface language* shows the
    directory where translation files are read from, normally
-   `~/.config/org.gitmamoru.GitMamoru/locales/`. Create it if it does not exist.
+   `~/.config/io.github.alexmamoru.GitMamoru/locales/`. Create it if it does not exist.
 2. Copy [`src/i18n/locales/en.json`](../src/i18n/locales/en.json) into that directory
    and name the copy after the language code: `de.json`, `fr.json`, `pt-BR.json`.
 3. Translate the values. Keep the keys and the `{{placeholders}}` unchanged.

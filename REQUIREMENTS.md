@@ -711,7 +711,22 @@ Mandatory.
 - SET-2. Default repository directory.
 - SET-3. Default Git executable.
 - SET-4. Git user name and email.
-- SET-5. Default branch behaviour.
+- SET-5. Default branch behaviour. Settled with the owner on 2026-12-14, after the
+  reference's "General" settings:
+  - SET-5a. What the toolbar Pull button does: fetch all, or pull (fast-forward if
+    possible, fast-forward only, rebase). Default: fast-forward if possible.
+  - SET-5b. Auto-prune: fetch removes remote-tracking branches deleted on the remote.
+  - SET-5c. Default branch name for new repositories.
+  - SET-5d. Auto-fetch interval in minutes, 0 to 60, 0 turns it off; default 1. Fetches
+    the open repositories in the background, never asks for a password and reports a
+    failure once until a fetch succeeds.
+  - SET-5e. Remember tabs: reopen the last session's repository tabs at start.
+  - SET-5f. Delete `.orig` files left by a merge tool after a merge (Phase 5, with
+    conflict resolution).
+  - Not taken from the reference: "keep submodules up to date" (submodules are detected
+    only, §5 scope note); "show all commits", "initial commits in graph" and "lazy load
+    commits" (the graph always loads rows on demand, PERF-2); "proactive conflict
+    detection with the target branch" (to be decided with the owner, Q12).
 - SET-6. Diff preferences.
 - SET-7. Graph preferences.
 - SET-8. Keyboard shortcuts; configurable where practical.
@@ -1135,9 +1150,8 @@ elsewhere in this file.
 
 Answered:
 
-- Q1. Name: GitMamoru (OV-14). Still open: the application identifier in reverse-DNS
-  form, which needs a domain or account the owner controls (for example
-  `io.github.<account>.GitMamoru`), and the icon.
+- Q1. Name: GitMamoru (OV-14). Application identifier `io.github.alexmamoru.GitMamoru`
+  (2026-12-14). Still open: the icon.
 - Q2. English and Russian, plus languages added by file (I18N).
 - Q3. No telemetry (OV-15).
 - Q4. Open source, GPL-3.0-or-later (OV-14).
@@ -1151,6 +1165,9 @@ Answered:
 
 Open:
 
+- Q12. Should "proactive conflict detection with the target branch" from the reference
+  (a warning while working on a branch that will conflict with its merge target) be
+  added, and in which phase?
 - Q5. Which self-hosted GitLab instance and which test accounts can be used in Phase 7,
   and what is the oldest GitLab version that must be supported? Deferred by the owner:
   ask again at the start of Phase 7.

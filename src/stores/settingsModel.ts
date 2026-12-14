@@ -46,7 +46,14 @@ export interface Settings {
   defaultBranch: string;
   /** Changed files as full paths or as a folder tree. */
   fileListView: FileListView;
+  /** Minutes between background fetches of open repositories; 0 turns it off. */
+  autoFetchMinutes: number;
+  /** Reopen the repository tabs of the previous session at start. */
+  rememberTabs: boolean;
 }
+
+/** Allowed range of the auto-fetch interval, in minutes. */
+export const AUTO_FETCH = { min: 0, max: 60 } as const;
 
 
 export type DiffLayout = "unified" | "split";
@@ -116,6 +123,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pullMode: "merge",
   pullButton: "merge",
   fileListView: "tree",
+  autoFetchMinutes: 1,
+  rememberTabs: true,
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -212,6 +221,12 @@ const SCHEMA: {
       v === "fetchAll" || v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined,
   },
   fileListView: { key: "files.view", decode: (v) => (v === "path" || v === "tree" ? v : undefined) },
+  autoFetchMinutes: {
+    key: "sync.auto_fetch_minutes",
+    decode: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= AUTO_FETCH.min && v <= AUTO_FETCH.max ? v : undefined,
+  },
+  rememberTabs: { key: "tabs.remember", decode: bool },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
   defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },
 };

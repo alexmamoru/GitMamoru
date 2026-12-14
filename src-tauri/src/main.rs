@@ -18,6 +18,19 @@ fn configure_webkit() {
     }
 }
 
+/// Moves settings and data saved under an earlier application identifier,
+/// before Tauri or WebKit open anything in those directories.
+fn migrate_user_data() {
+    use gitmamoru_core::identity::{Migration, migrate_dir, xdg_base_dirs};
+    for base in xdg_base_dirs() {
+        match migrate_dir(&base) {
+            Ok(Migration::Moved { from, to }) => eprintln!("moved {} to {}", from.display(), to.display()),
+            Ok(Migration::None) => {}
+            Err(err) => eprintln!("could not move old data in {}: {err}", base.display()),
+        }
+    }
+}
+
 fn main() {
     // Started by Git or SSH as the askpass program: answer the prompt and exit.
     if std::env::var_os(gitmamoru_core::git::askpass::SOCKET_VAR).is_some() {
@@ -25,5 +38,6 @@ fn main() {
         std::process::exit(gitmamoru_core::git::askpass::client(&prompt));
     }
     configure_webkit();
+    migrate_user_data();
     gitmamoru_lib::run()
 }

@@ -89,6 +89,7 @@ let restored = false;
 export async function restoreTabs() {
   if (restored) return;
   restored = true;
+  if (!useSettings.getState().rememberTabs) return;
   const saved = await ipc.tabsLoad();
   const failed: string[] = [];
   let active: string | null = null;

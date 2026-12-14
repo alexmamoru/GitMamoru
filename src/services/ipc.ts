@@ -162,8 +162,8 @@ export const ipc = {
   commitLastMessage: (path: string) => call<string | null>("commit_last_message", { path }),
 
   /** Starts a fetch task of one remote, or of all of them for `null`; returns the task id. */
-  remoteFetch: (path: string, remote: string | null, prune: boolean) =>
-    call<number>("remote_fetch", { path, remote, prune }),
+  remoteFetch: (path: string, remote: string | null, prune: boolean, interactive = true) =>
+    call<number>("remote_fetch", { path, remote, prune, interactive }),
   remotePull: (path: string, mode: PullMode) => call<number>("remote_pull", { path, mode }),
   remotePush: (path: string, request: PushRequest) => call<number>("remote_push", { path, request }),
   remoteBranchDelete: (path: string, remote: string, branch: string) =>

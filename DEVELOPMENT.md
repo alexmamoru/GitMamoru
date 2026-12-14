@@ -121,8 +121,9 @@ shell of command handlers, and `src/` is the React frontend.
 ## Application data
 
 The database is `gitmamoru.db` in the application data directory,
-`$XDG_DATA_HOME/org.gitmamoru.GitMamoru/` (usually under `~/.local/share/`). Delete the
+`$XDG_DATA_HOME/io.github.alexmamoru.GitMamoru/` (usually under `~/.local/share/`). Delete the
 file to reset the application; repositories are not affected.
 
-The application identifier `org.gitmamoru.GitMamoru` is provisional (REQUIREMENTS Q1).
-Changing it later moves this directory.
+The application identifier is `io.github.alexmamoru.GitMamoru` (REQUIREMENTS Q1). Data saved
+under the earlier provisional identifier `org.gitmamoru.GitMamoru` is moved on the first start
+(`crates/core/src/identity.rs`).

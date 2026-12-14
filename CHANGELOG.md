@@ -5,7 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Application identifier is now `io.github.alexmamoru.GitMamoru`; data saved under the
+  provisional `org.gitmamoru.GitMamoru` is moved on the first start.
+
 ### Added
+
+- Auto-fetch of open repositories (every minute by default, configurable, 0 turns it off)
+  and a setting to reopen the last session's tabs.
 
 - Project skeleton: Cargo workspace (`crates/core`, `src-tauri`), React + TypeScript +
   Vite + Tailwind CSS frontend, Zustand store.

@@ -23,6 +23,7 @@ fn start(
     kind: TaskKind,
     path: String,
     lock: Lock,
+    interactive: bool,
     work: impl FnOnce(&Git, &Path, RemoteRun<'_>) -> Result<(), GitError> + Send + 'static,
 ) -> Result<u32, AppError> {
     let state = state.inner().clone();
@@ -37,7 +38,13 @@ fn start(
             Lock::Exclusive => (None, Some(locks.write(&root))),
         };
         let mut report = |progress| ctx.progress(progress);
-        let run = RemoteRun { askpass: askpass.get(), cancel: &ctx.cancel, on_progress: &mut report };
+        // A background fetch never asks: without askpass, Git and SSH fail
+        // instead of prompting.
+        let run = RemoteRun {
+            askpass: if interactive { askpass.get() } else { None },
+            cancel: &ctx.cancel,
+            on_progress: &mut report,
+        };
         Ok(work(&git, &root, run)?)
     }))
 }
@@ -48,20 +55,21 @@ pub async fn remote_fetch(
     path: String,
     remote: Option<String>,
     prune: bool,
+    interactive: bool,
 ) -> Result<u32, AppError> {
-    start(&state, TaskKind::Fetch, path, Lock::Shared, move |git, root, run| {
+    start(&state, TaskKind::Fetch, path, Lock::Shared, interactive, move |git, root, run| {
         sync::fetch(git, root, remote.as_deref(), prune, run)
     })
 }
 
 #[tauri::command]
 pub async fn remote_pull(state: State<'_, AppState>, path: String, mode: PullMode) -> Result<u32, AppError> {
-    start(&state, TaskKind::Pull, path, Lock::Exclusive, move |git, root, run| sync::pull(git, root, mode, run))
+    start(&state, TaskKind::Pull, path, Lock::Exclusive, true, move |git, root, run| sync::pull(git, root, mode, run))
 }
 
 #[tauri::command]
 pub async fn remote_push(state: State<'_, AppState>, path: String, request: PushRequest) -> Result<u32, AppError> {
-    start(&state, TaskKind::Push, path, Lock::Shared, move |git, root, run| sync::push(git, root, &request, run))
+    start(&state, TaskKind::Push, path, Lock::Shared, true, move |git, root, run| sync::push(git, root, &request, run))
 }
 
 #[tauri::command]
@@ -71,7 +79,7 @@ pub async fn remote_branch_delete(
     remote: String,
     branch: String,
 ) -> Result<u32, AppError> {
-    start(&state, TaskKind::Push, path, Lock::Shared, move |git, root, run| {
+    start(&state, TaskKind::Push, path, Lock::Shared, true, move |git, root, run| {
         sync::delete_remote_branch(git, root, &remote, &branch, run)
     })
 }

@@ -274,7 +274,11 @@
       "prune": "Удалять remote-tracking ветки, удалённые на remote (--prune)",
       "defaultBranchTitle": "Ветка по умолчанию",
       "defaultBranch": "Имя ветки для новых репозиториев",
-      "defaultBranchHint": "Подставляется при создании репозитория. Пусто — настройка Git."
+      "defaultBranchHint": "Подставляется при создании репозитория. Пусто — настройка Git.",
+      "autoFetch": "Fetch открытых репозиториев каждые (минут)",
+      "autoFetchHint": "0 — выключено. Выполняется в фоне и не спрашивает пароли; для remote с паролем используйте SSH-агент или credential helper.",
+      "tabs": "Вкладки",
+      "rememberTabs": "При запуске открывать вкладки репозиториев прошлой сессии"
     }
   },
   "commands": {
@@ -624,7 +628,8 @@
     "pulled": "{{branch}} обновлена из {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetch {{remote}} выполнен.",
     "fetchedAll": "Fetch всех remotes {{name}} выполнен.",
-    "pullFailed": "Pull {{upstream}} в {{branch}} не удался."
+    "pullFailed": "Pull {{upstream}} в {{branch}} не удался.",
+    "autoFetchFailed": "Фоновый fetch {{name}} не удался. Он повторится в следующий раз; сообщение не появится снова, пока fetch не пройдёт успешно."
   },
   "askpass": {
     "title": "Git просит ответ",

@@ -272,7 +272,11 @@
       "prune": "Remove remote-tracking branches deleted on the remote (--prune)",
       "defaultBranchTitle": "Default branch",
       "defaultBranch": "Branch name for new repositories",
-      "defaultBranchHint": "Proposed when creating a repository. Empty uses Git's setting."
+      "defaultBranchHint": "Proposed when creating a repository. Empty uses Git's setting.",
+      "autoFetch": "Fetch open repositories every (minutes)",
+      "autoFetchHint": "0 turns it off. Runs in the background without asking for passwords; use an SSH agent or a credential helper for remotes that need one.",
+      "tabs": "Tabs",
+      "rememberTabs": "Reopen the repository tabs of the last session at start"
     }
   },
   "commands": {
@@ -602,7 +606,8 @@
     "pulled": "{{branch}} updated from {{upstream}} ({{from}} → {{to}}).",
     "fetched": "Fetched {{remote}}.",
     "fetchedAll": "Fetched all remotes of {{name}}.",
-    "pullFailed": "Pull of {{upstream}} into {{branch}} failed."
+    "pullFailed": "Pull of {{upstream}} into {{branch}} failed.",
+    "autoFetchFailed": "Background fetch of {{name}} failed. It is retried at the next interval; this message is not repeated until a fetch succeeds."
   },
   "askpass": {
     "title": "Git needs your answer",

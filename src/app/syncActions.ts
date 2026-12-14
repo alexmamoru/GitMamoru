@@ -25,14 +25,26 @@ interface PullStart {
 }
 const lastPull = new Map<string, PullStart>();
 
+/** Repositories whose running fetch was started in the background (auto-fetch). */
+const backgroundFetches = new Set<string>();
+/** Repositories whose last background fetch failed; reported once until one succeeds. */
+const backgroundFailed = new Set<string>();
+
 /** The remote of the last fetch per repository; `null` means all remotes. */
 const lastFetch = new Map<string, string | null>();
 
 /** The message shown after a successful pull, comparing HEAD before and after. */
-export function pullMessage(start: PullStart | undefined, oidAfter: string | null, repoName: string): string {
+export function pullMessage(
+  start: PullStart | undefined,
+  oidAfter: string | null,
+  repoName: string,
+): string {
   if (!start) return i18n.t("sync.done.pull", { name: repoName });
   if (oidAfter === start.oid) {
-    return i18n.t("sync.upToDate", { branch: start.branch, upstream: start.upstream });
+    return i18n.t("sync.upToDate", {
+      branch: start.branch,
+      upstream: start.upstream,
+    });
   }
   return i18n.t("sync.pulled", {
     branch: start.branch,
@@ -43,12 +55,20 @@ export function pullMessage(start: PullStart | undefined, oidAfter: string | nul
 }
 
 /** Whether a fetch, pull or push of this repository is running. */
-export function syncRunning(running: Record<number, TaskSnapshot | undefined>, path: string): boolean {
-  return Object.values(running).some((task) => task?.target === path && SYNC_KINDS.has(task.kind));
+export function syncRunning(
+  running: Record<number, TaskSnapshot | undefined>,
+  path: string,
+): boolean {
+  return Object.values(running).some(
+    (task) => task?.target === path && SYNC_KINDS.has(task.kind),
+  );
 }
 
 /** Splits `origin/feature` into the remote and the branch, knowing the remote names. */
-export function splitRemoteBranch(name: string, remotes: Remote[]): { remote: string; branch: string } | null {
+export function splitRemoteBranch(
+  name: string,
+  remotes: Remote[],
+): { remote: string; branch: string } | null {
   const remote = remotes
     .map((r) => r.name)
     .filter((r) => name.startsWith(`${r}/`))
@@ -77,7 +97,28 @@ export const syncActions = {
   /** Fetches one remote, or all of them. */
   fetch: (path: string, remote: string | null = null) => {
     lastFetch.set(path, remote);
-    return start(path, () => ipc.remoteFetch(path, remote, useSettings.getState().fetchPrune));
+    return start(path, () =>
+      ipc.remoteFetch(path, remote, useSettings.getState().fetchPrune),
+    );
+  },
+
+  /**
+   * Fetches all remotes without asking for passwords and without a message on
+   * success. Skipped while another fetch, pull or push of the repository runs.
+   */
+  backgroundFetch: async (path: string) => {
+    if (syncRunning(useTasks.getState().running, path)) return;
+    backgroundFetches.add(path);
+    try {
+      await ipc.remoteFetch(
+        path,
+        null,
+        useSettings.getState().fetchPrune,
+        false,
+      );
+    } catch {
+      backgroundFetches.delete(path);
+    }
   },
 
   pull: (path: string, mode: PullMode = useSettings.getState().pullMode) => {
@@ -87,7 +128,11 @@ export const syncActions = {
       return Promise.resolve();
     }
     if (snapshot?.head.kind === "branch" && snapshot.upstream) {
-      lastPull.set(path, { branch: snapshot.head.name, upstream: snapshot.upstream.name, oid: snapshot.head.oid });
+      lastPull.set(path, {
+        branch: snapshot.head.name,
+        upstream: snapshot.upstream.name,
+        oid: snapshot.head.oid,
+      });
     } else {
       lastPull.delete(path);
     }
@@ -114,7 +159,8 @@ export const syncActions = {
     const upstream = current ? view?.snapshot?.upstream : null;
     const upstreamName = current ? upstream?.name : local?.upstream;
     const gone = current ? upstream?.gone : local?.upstreamGone;
-    const target = upstreamName && !gone ? splitRemoteBranch(upstreamName, remotes) : null;
+    const target =
+      upstreamName && !gone ? splitRemoteBranch(upstreamName, remotes) : null;
     if (!target) {
       useSyncDialogs.getState().open(path, { kind: "push", branch: name });
       return Promise.resolve();
@@ -145,11 +191,27 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     const before = lastPull.get(path);
     void refreshed.then(() => {
       const head = useRepoState.getState().repos[path]?.snapshot?.head;
-      notifyInfo(pullMessage(before, head && head.kind !== "unborn" ? head.oid : null, name));
+      notifyInfo(
+        pullMessage(
+          before,
+          head && head.kind !== "unborn" ? head.oid : null,
+          name,
+        ),
+      );
     });
+  } else if (task.kind === "fetch" && backgroundFetches.delete(path)) {
+    if (task.state === "succeeded") backgroundFailed.delete(path);
+    else if (task.error && !backgroundFailed.has(path)) {
+      backgroundFailed.add(path);
+      reportError(task.error, i18n.t("sync.autoFetchFailed", { name }));
+    }
   } else if (task.state === "succeeded" && task.kind === "fetch") {
     const remote = lastFetch.get(path);
-    notifyInfo(remote ? i18n.t("sync.fetched", { remote }) : i18n.t("sync.fetchedAll", { name }));
+    notifyInfo(
+      remote
+        ? i18n.t("sync.fetched", { remote })
+        : i18n.t("sync.fetchedAll", { name }),
+    );
   } else if (task.state === "succeeded") {
     if (task.kind === "push") {
       const request = lastPush.get(path);
@@ -168,14 +230,22 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     notifyInfo(i18n.t("sync.cancelled"));
   } else if (task.error) {
     const request = lastPush.get(path);
-    if (task.kind === "push" && task.error.code === "rejected" && request && !request.force) {
+    if (
+      task.kind === "push" &&
+      task.error.code === "rejected" &&
+      request &&
+      !request.force
+    ) {
       useSyncDialogs.getState().open(path, { kind: "rejected", request });
     } else {
       const pull = task.kind === "pull" ? lastPull.get(path) : undefined;
       reportError(
         task.error,
         pull
-          ? i18n.t("sync.pullFailed", { branch: pull.branch, upstream: pull.upstream })
+          ? i18n.t("sync.pullFailed", {
+              branch: pull.branch,
+              upstream: pull.upstream,
+            })
           : i18n.t(`sync.failed.${task.kind}`, { name }),
       );
     }
