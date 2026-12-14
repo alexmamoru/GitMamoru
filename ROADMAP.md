@@ -7,7 +7,7 @@ tracks status and the acceptance criteria of the current phase.
 | --- | --- | --- |
 | 0 | Architecture and UI design | Done, approved 2026-12-14 |
 | 1 | UI shell | Done, approved 2026-12-14 |
-| 2 | Real Git foundation | Implemented, awaiting review |
+| 2 | Real Git foundation | Done, approved 2026-12-14 |
 | 3 | Real commit graph | Not started |
 | 4 | Daily Git workflow | Not started |
 | 5 | Advanced Git operations | Not started |
@@ -78,7 +78,7 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
 - [~] Not exercised in the window: `git init` through the dialog (covered by tests),
       the default-folder setting with Browse, clone over HTTPS/SSH from a real server
       (authentication and network errors are covered by classification tests only).
-- [ ] Review by the product owner.
+- [x] Reviewed and approved by the product owner (2026-12-14).
 
 ### Known limitations
 
