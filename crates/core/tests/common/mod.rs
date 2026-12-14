@@ -52,7 +52,20 @@ impl Sandbox {
 
     /// Runs plain `git` to build fixtures; panics on failure.
     pub fn sh(&self, cwd: &Path, args: &[&str]) -> String {
+        self.run(cwd, args, None)
+    }
+
+    /// Like `sh`, with author and committer date fixed to `time` (Unix seconds).
+    pub fn sh_dated(&self, cwd: &Path, args: &[&str], time: i64) -> String {
+        self.run(cwd, args, Some(time))
+    }
+
+    fn run(&self, cwd: &Path, args: &[&str], time: Option<i64>) -> String {
         let mut command = Command::new("git");
+        if let Some(time) = time {
+            let date = format!("@{time} +0000");
+            command.env("GIT_AUTHOR_DATE", &date).env("GIT_COMMITTER_DATE", &date);
+        }
         command.args(args).current_dir(cwd).env("LC_ALL", "C");
         for (key, value) in self.env() {
             command.env(key, value);

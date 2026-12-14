@@ -64,6 +64,12 @@ pub fn run() {
             commands::repositories::watch_start,
             commands::repositories::watch_stop,
             commands::system::pick_directory,
+            commands::graph::graph_open,
+            commands::graph::graph_rows,
+            commands::graph::graph_find,
+            commands::graph::graph_locate,
+            commands::graph::graph_close,
+            commands::graph::commit_details,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GitMamoru");

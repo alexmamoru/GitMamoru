@@ -9,12 +9,14 @@ export interface TabRepository {
   name: string;
 }
 
-export const SECTIONS = ["local", "remote", "worktrees", "mergeRequests", "issues"] as const;
+export const SECTIONS = ["local", "remote", "tags", "worktrees", "mergeRequests", "issues"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 /** UI state that belongs to one tab and survives switching away from it (TABS-2, TABS-3). */
 export interface TabUi {
   collapsed: Partial<Record<SectionId, boolean>>;
+  /** What the centre of the tab shows. */
+  centre: "graph" | "overview";
 }
 
 export interface RepoTab extends TabRepository {
@@ -37,6 +39,7 @@ interface TabsState {
   showHome: () => void;
   showSettings: () => void;
   toggleSection: (tabId: string, section: SectionId) => void;
+  setCentre: (tabId: string, centre: TabUi["centre"]) => void;
 }
 
 let nextTabId = 1;
@@ -50,7 +53,7 @@ export const useTabs = create<TabsState>((set, get) => ({
       if (activate) set({ view: { kind: "repo", tabId: existing.id } });
       return;
     }
-    const tab: RepoTab = { ...repository, id: `tab-${String(nextTabId++)}`, ui: { collapsed: {} } };
+    const tab: RepoTab = { ...repository, id: `tab-${String(nextTabId++)}`, ui: { collapsed: {}, centre: "graph" } };
     set((state) => ({
       tabs: [...state.tabs, tab],
       view: activate ? { kind: "repo", tabId: tab.id } : state.view,
@@ -92,6 +95,11 @@ export const useTabs = create<TabsState>((set, get) => ({
           ? { ...tab, ui: { ...tab.ui, collapsed: { ...tab.ui.collapsed, [section]: !tab.ui.collapsed[section] } } }
           : tab,
       ),
+    }));
+  },
+  setCentre: (tabId, centre) => {
+    set((state) => ({
+      tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, ui: { ...tab.ui, centre } } : tab)),
     }));
   },
 }));

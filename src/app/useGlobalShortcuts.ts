@@ -9,6 +9,7 @@ export function useGlobalShortcuts() {
     const onKeyDown = (event: KeyboardEvent) => {
       // Plain keys belong to text fields, except function keys such as F5.
       if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code)) return;
+      // Ctrl+F belongs to the application even inside text fields; other Ctrl keys too.
       const command = allCommands().find((c) => c.shortcut && matchesShortcut(event, c.shortcut));
       if (!command) return;
       // The shortcut belongs to the application even when the command cannot

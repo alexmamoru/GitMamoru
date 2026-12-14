@@ -51,14 +51,14 @@
       "remote": "Удалённые",
       "worktrees": "Worktrees",
       "mergeRequests": "Merge requests",
-      "issues": "Issues"
+      "issues": "Issues",
+      "tags": "Теги"
     },
     "graph": {
       "title": "Граф коммитов",
-      "description": "Здесь будет граф коммитов."
+      "description": "Граф коммитов."
     },
     "noRemotes": "Удалённые репозитории не настроены.",
-    "remoteBranchesLater": "Удалённые ветки появятся в фазе 3.",
     "unavailable": "Не удаётся показать {{name}}",
     "refreshFailed": "Последнее обновление не удалось; показанные данные могут быть устаревшими.",
     "watch": {
@@ -188,7 +188,8 @@
       "appearance": "Внешний вид",
       "git": "Git",
       "shortcuts": "Горячие клавиши",
-      "planned": "Запланированные настройки"
+      "planned": "Запланированные настройки",
+      "graph": "Граф коммитов"
     },
     "theme": {
       "label": "Тема",
@@ -221,7 +222,6 @@
     "planned": {
       "intro": "Эти настройки появятся вместе с функциями, к которым они относятся.",
       "items": {
-        "graph": "Настройки графа коммитов",
         "defaultBranch": "Поведение ветки по умолчанию",
         "diff": "Настройки diff",
         "customShortcuts": "Свои горячие клавиши",
@@ -229,6 +229,14 @@
         "gitlab": "Аккаунты и серверы GitLab",
         "updates": "Обновления приложения"
       }
+    },
+    "graph": {
+      "density": "Высота строк",
+      "densities": {
+        "comfortable": "Свободно",
+        "compact": "Компактно"
+      },
+      "columns": "Колонки"
     }
   },
   "commands": {
@@ -250,7 +258,11 @@
       "previousTab": "Предыдущая вкладка",
       "toggleLeftPanel": "Показать или скрыть левую панель",
       "toggleRightPanel": "Показать или скрыть правую панель",
-      "toggleTheme": "Переключить тёмную и светлую тему"
+      "toggleTheme": "Переключить тёмную и светлую тему",
+      "searchCommits": "Поиск коммитов",
+      "nextMatch": "Следующий подходящий коммит",
+      "previousMatch": "Предыдущий подходящий коммит",
+      "toggleOverview": "Переключить граф и сведения о репозитории"
     }
   },
   "status": {
@@ -283,5 +295,79 @@
     "cancelled": "Операция отменена.",
     "auth_failed": "Ошибка аутентификации. Проверьте SSH-ключ или credential helper Git.",
     "network": "Не удалось связаться с удалённым репозиторием."
+  },
+  "graph": {
+    "title": "Граф коммитов",
+    "loadFailed": "Не удалось загрузить историю.",
+    "empty": "Нет коммитов для показа.",
+    "workingTree": "Незакоммиченные изменения",
+    "workingTreeCounts": "{{staged}} в индексе · {{unstaged}} изменено · {{untracked}} неотслеживаемых",
+    "columns": {
+      "refs": "Ветка / тег",
+      "graph": "Граф",
+      "message": "Сообщение коммита",
+      "author": "Автор",
+      "date": "Дата",
+      "sha": "SHA"
+    },
+    "filter": {
+      "branch": "Показать ветку",
+      "allBranches": "Все ветки",
+      "groups": {
+        "local": "Локальные",
+        "remote": "Удалённые",
+        "tag": "Теги"
+      },
+      "text": "Поиск по сообщениям",
+      "author": "Автор",
+      "since": "С даты",
+      "until": "По дату",
+      "onlyMatching": "Только совпадения",
+      "matches_one": "{{count}} совпадение",
+      "matches_few": "{{count}} совпадения",
+      "matches_many": "{{count}} совпадений",
+      "matches_other": "{{count}} совпадения",
+      "previous": "Предыдущее совпадение",
+      "next": "Следующее совпадение",
+      "clear": "Сбросить фильтры",
+      "noMoreMatches": "Больше совпадений нет."
+    },
+    "menu": {
+      "copySha": "Копировать SHA коммита",
+      "copyMessage": "Копировать сообщение",
+      "checkout": "Переключиться на этот коммит",
+      "createBranch": "Создать ветку здесь",
+      "cherryPick": "Cherry-pick",
+      "revert": "Revert",
+      "reset": "Reset текущей ветки на этот коммит",
+      "createTag": "Создать тег здесь"
+    }
+  },
+  "details": {
+    "commit": "Коммит",
+    "parents_one": "родитель",
+    "parents_few": "родителя",
+    "parents_many": "родителей",
+    "parents_other": "родителя",
+    "author": "Автор",
+    "committer": "Коммитер",
+    "files_one": "{{count}} изменённый файл",
+    "files_few": "{{count}} изменённых файла",
+    "files_many": "{{count}} изменённых файлов",
+    "files_other": "{{count}} изменённого файла",
+    "filesMerge_one": "{{count}} файл изменён относительно первого родителя",
+    "filesMerge_few": "{{count}} файла изменены относительно первого родителя",
+    "filesMerge_many": "{{count}} файлов изменены относительно первого родителя",
+    "filesMerge_other": "{{count}} файла изменены относительно первого родителя",
+    "diff": "Diff файлов",
+    "copied": "SHA коммита скопирован.",
+    "notInGraph": "Этого коммита нет в графе с текущим фильтром."
+  },
+  "refs": {
+    "filter": "Фильтр веток и тегов",
+    "none": "Нет",
+    "gone": "удалена",
+    "upstream": "Отслеживает {{name}}",
+    "notInGraph": "{{name}} нет в графе с текущим фильтром."
   }
 }

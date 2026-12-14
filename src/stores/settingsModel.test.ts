@@ -17,6 +17,10 @@ describe("decodeSettings", () => {
         "layout.left_visible": "false",
         "layout.right_visible": "true",
         "repositories.default_directory": '"/home/me/src"',
+        "graph.density": '"compact"',
+        "graph.show_author": "false",
+        "graph.show_date": "true",
+        "graph.show_sha": "false",
       }),
     ).toEqual({
       theme: "light",
@@ -26,6 +30,10 @@ describe("decodeSettings", () => {
       leftVisible: false,
       rightVisible: true,
       defaultDirectory: "/home/me/src",
+      graphDensity: "compact",
+      graphShowAuthor: false,
+      graphShowDate: true,
+      graphShowSha: false,
     });
   });
 

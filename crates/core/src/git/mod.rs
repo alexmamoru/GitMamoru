@@ -2,20 +2,30 @@
 //! without any provider. Only `runner` starts the `git` executable.
 
 pub mod clone;
+pub mod commit;
 pub mod config;
 pub mod detect;
+pub mod graph;
 pub mod init;
+pub mod log;
 pub mod progress;
+pub mod refs;
 pub mod remotes;
 pub mod repository;
 pub mod runner;
+pub mod session;
 pub mod status;
 pub mod watch;
 
 use std::io;
 use std::path::PathBuf;
 
-pub use runner::{Access, CancelToken, Git, GitOutput, RunOptions};
+pub use runner::{Access, CancelToken, Git, GitOutput, GitStream, RunOptions};
+
+/// Accepts a full or abbreviated object id (4 to 64 hex digits).
+pub fn is_object_id(value: &str) -> bool {
+    (4..=64).contains(&value.len()) && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum GitError {

@@ -345,6 +345,10 @@ One of the most important features. A real Git graph, not a simplified picture.
 - GRAPH-12. Filter by branch, author, commit message, date range, tag, file path, and
   commit type where detectable.
 - GRAPH-13. Filters are composable.
+- GRAPH-12a. Decided in Phase 3 (pending review): author, message and date filters
+  mark matching commits and dim the others, because Git does not rewrite parents for
+  them and hiding commits would break the graph. An "only matching" mode lists the
+  matches without graph lines. The branch filter limits the graph itself.
 - GRAPH-14. `[A]` "Commit type" means: merge vs non-merge, and the Conventional Commits
   prefix (`feat`, `fix`, ...) when the subject has one.
 
@@ -1109,3 +1113,6 @@ Open:
 - 2026-12-14: Owner decisions recorded: name GitMamoru, open source, English + Russian
   with file-based extra languages (I18N), PAT only (no OAuth). Added the layout
   reference from the owner's screenshots (§4.5) and Q10.
+- 2026-12-14: Owner decisions: submodules and LFS detection only, GPL-3.0-or-later, no
+  telemetry.
+- 2026-12-14: GRAPH-12a, how graph filters behave (Phase 3, pending review).

@@ -8,7 +8,7 @@ tracks status and the acceptance criteria of the current phase.
 | 0 | Architecture and UI design | Done, approved 2026-12-14 |
 | 1 | UI shell | Done, approved 2026-12-14 |
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
-| 3 | Real commit graph | Not started |
+| 3 | Real commit graph | Implemented, awaiting review |
 | 4 | Daily Git workflow | Not started |
 | 5 | Advanced Git operations | Not started |
 | 6 | Advanced repository tools | Not started |
@@ -16,6 +16,74 @@ tracks status and the acceptance criteria of the current phase.
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 3
+
+Deliverable: an accurate, interactive commit graph. Branch: `phase-3-commit-graph`.
+
+Legend: `[x]` done and verified as described, `[~]` written but not verified, `[ ]` open.
+"In the window" means the debug build on a nested X display with sandbox data.
+
+### Acceptance criteria
+
+- [x] History with author, committer, dates, message and SHA (GRAPH-1); branches,
+      remote branches, tags (annotated ones peeled) and HEAD, including detached HEAD
+      (GRAPH-2); merge commits (GRAPH-3). Tests on real repositories; in the window.
+- [x] Lane allocation from real parent relationships (GRAPH-7..9): linear history,
+      diverged branches, merges, octopus merges, fork points joining several lines,
+      many parallel lines, lane reuse. Golden tests in `git::graph` plus real-history
+      tests (every commit above its parents, one lane per octopus parent).
+- [x] Stable layout (GRAPH-10): the same history gives the same rows; a reload keeps
+      the selected commit. Tested.
+- [x] Incremental loading (GRAPH-11): one `git log --date-order` stream per graph,
+      laid out as it is read and served in pages of 300; End reads to the end.
+- [x] Rendering (RENDER-1..5): canvas lines and nodes, virtualised DOM rows, layout
+      computed in Rust. Drawing functions tested; in the window in both themes.
+- [x] Selection (GRAPH-4): commits by click and keyboard (arrows, Page Up/Down,
+      Home, End), branches and tags from the side panel, parents from the details.
+      In the window.
+- [x] Uncommitted changes as a row above HEAD (REF-4), with counts. In the window.
+- [x] Commit details panel (REF-5): message, author, committer, parents, changed files
+      against the first parent (renames shown). Tests and in the window.
+- [x] Side panel (REF-2): local branches with ahead/behind, remote branches per remote,
+      tags, filter field. In the window.
+- [x] Filters (GRAPH-12 partly, GRAPH-13): branch limits the graph; author, message
+      text and date range mark matching commits, composable; F3 / Shift+F3 move between
+      matches; "only matching" lists them without lines. Tests and in the window.
+- [x] Graph reloads when a branch, tag or HEAD moves outside the application, or when
+      the working tree becomes dirty or clean. Fingerprint test; in the window (a branch
+      created in a terminal appeared).
+- [x] Context menu with copy actions; Git actions shown disabled with their phase.
+- [x] Graph preferences (SET-7): row height, author/date/SHA columns.
+- [x] Performance (PERF-2, PERF-9) on a generated repository of 300 000 commits
+      (`scripts/make-large-repo.py`): first rows in about 0.13 s with a commit-graph
+      file, 1.2 s without; all rows read in about 2 s; 79 MB in the application process.
+      In the window: first rows in about 0.4 s, wheel scrolling and End without delay.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (134),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (71), `pnpm build`.
+- [~] Not checked on a real repository of Linux-kernel size; the generated one has 8
+      branches, so wide graphs (hundreds of parallel lines) are covered by unit tests only.
+- [ ] Review by the product owner.
+
+### Decisions to confirm
+
+- **Filters mark instead of hide.** Git does not rewrite parents for `--author` or
+  `--grep`, so hiding non-matching commits breaks the lines of the graph. Matching
+  commits are therefore highlighted and the others dimmed, with next/previous navigation
+  and an "only matching" list. The branch filter does hide other history.
+- **Tag, file path and commit-type filters** stay in Phase 6 as planned.
+
+### Known limitations
+
+- Without a commit-graph file (`git commit-graph write`, also written by `git gc` and
+  `git maintenance`), Git must walk the whole history before the first rows appear:
+  about 1.2 s for 300 000 commits. GitMamoru does not write the file itself, because that
+  would modify the repository.
+- Graphs wider than about 22 lanes are cut at the right edge of the graph column.
+- The branch filter takes one branch at a time.
+- No zoom; row height can be changed in the settings (GRAPH-5 "where useful").
+- No lines between labels and their nodes, and no avatars.
+- Diffs of the files listed in the details come with the diff viewer in Phase 4.
 
 ## Phase 2
 

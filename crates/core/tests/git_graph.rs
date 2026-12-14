@@ -1,0 +1,268 @@
+mod common;
+
+use std::fs;
+
+use common::{Sandbox, write};
+use gitmamoru_core::git::commit;
+use gitmamoru_core::git::graph::EdgeKind;
+use gitmamoru_core::git::log::CommitFilter;
+use gitmamoru_core::git::refs::{self, RefKind};
+use gitmamoru_core::git::repository::snapshot;
+use gitmamoru_core::git::session::{GraphQuery, GraphRow, GraphSession, RowKind};
+use gitmamoru_core::git::status::ChangeKind;
+
+/// Commits with distinct, increasing timestamps so the order is fixed.
+struct History<'a> {
+    sandbox: &'a Sandbox,
+    root: std::path::PathBuf,
+    clock: i64,
+}
+
+impl<'a> History<'a> {
+    fn new(sandbox: &'a Sandbox) -> Self {
+        let root = sandbox.path("repo");
+        fs::create_dir_all(&root).unwrap();
+        sandbox.sh(&root, &["init", "-q", "-b", "main"]);
+        Self { sandbox, root, clock: 1_700_000_000 }
+    }
+
+    /// Runs git with author and committer dates one minute after the previous call.
+    fn git(&mut self, args: &[&str]) -> String {
+        self.clock += 60;
+        self.sandbox.sh_dated(&self.root, args, self.clock)
+    }
+
+    fn commit(&mut self, message: &str, author: &str) {
+        write(&self.root.join(format!("{message}.txt")), message);
+        self.git(&["add", "-A"]);
+        let author = format!("--author={author} <{}@example.org>", author.to_lowercase());
+        self.git(&["commit", "-q", "-m", message, &author]);
+    }
+
+    fn rev(&self, name: &str) -> String {
+        self.sandbox.sh(&self.root, &["rev-parse", name]).trim().to_owned()
+    }
+}
+
+fn all_rows(session: &mut GraphSession) -> Vec<GraphRow> {
+    let page = session.rows(0, 2000).unwrap();
+    assert!(page.done);
+    page.rows
+}
+
+fn subjects(rows: &[GraphRow]) -> Vec<&str> {
+    rows.iter().map(|r| r.subject.as_str()).collect()
+}
+
+/// a1 - a2 ----- m - a3   (main)
+///   \          /
+///    s1 - s2 -'          (side, merged)
+///          \
+///           t1           (topic, tag v1 on s1)
+fn build(history: &mut History<'_>) {
+    history.commit("a1", "Ann");
+    history.git(&["checkout", "-q", "-b", "side"]);
+    history.commit("s1", "Bob");
+    history.git(&["tag", "-a", "v1", "-m", "release"]);
+    history.commit("s2", "Bob");
+    history.git(&["checkout", "-q", "-b", "topic"]);
+    history.commit("t1", "Cid");
+    history.git(&["checkout", "-q", "main"]);
+    history.commit("a2", "Ann");
+    history.git(&["merge", "-q", "--no-ff", "side", "-m", "m"]);
+    history.commit("a3", "Ann");
+}
+
+#[test]
+fn graph_of_branches_merges_and_tags() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let mut history = History::new(&sandbox);
+    build(&mut history);
+    let root = history.root.clone();
+
+    let (mut session, info) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    let rows = all_rows(&mut session);
+    assert_eq!(rows.len(), 7);
+    assert!(rows.iter().all(|r| r.kind == RowKind::Commit && r.matched.is_none()));
+
+    // Every commit comes before its parents.
+    for (i, row) in rows.iter().enumerate() {
+        for parent in &row.parents {
+            let at = rows.iter().position(|r| &r.oid == parent).unwrap();
+            assert!(at > i, "{} before its parent", row.subject);
+        }
+    }
+    let merge = rows.iter().find(|r| r.subject == "m").unwrap();
+    assert_eq!(merge.parents.len(), 2);
+    assert_eq!(merge.edges.iter().filter(|e| e.kind == EdgeKind::Out).count(), 2);
+    let a1 = rows.iter().find(|r| r.subject == "a1").unwrap();
+    assert!(a1.edges.iter().filter(|e| e.kind == EdgeKind::In).count() >= 2, "fork point joins lines");
+
+    let names: Vec<(&str, RefKind)> = info.refs.iter().map(|r| (r.name.as_str(), r.kind)).collect();
+    assert!(names.contains(&("main", RefKind::Local)));
+    assert!(names.contains(&("v1", RefKind::Tag)));
+    let v1 = info.refs.iter().find(|r| r.name == "v1").unwrap();
+    assert_eq!(v1.oid, history.rev("v1^{commit}"), "annotated tags point at their commit");
+    assert!(info.refs.iter().find(|r| r.name == "main").unwrap().is_head);
+
+    // Reloading gives the same layout (GRAPH-10).
+    let (mut again, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    assert_eq!(all_rows(&mut again), rows);
+}
+
+#[test]
+fn branch_filter_and_commit_filters() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let mut history = History::new(&sandbox);
+    build(&mut history);
+    let root = history.root.clone();
+
+    let topic = GraphQuery { refs: Some(vec!["refs/heads/topic".into()]), ..Default::default() };
+    let (mut session, _) = GraphSession::start(&git, &root, &topic).unwrap();
+    assert_eq!(subjects(&all_rows(&mut session)), ["t1", "s2", "s1", "a1"]);
+
+    let bob = CommitFilter { author: Some("BOB".into()), ..Default::default() };
+    let query = GraphQuery { filter: bob.clone(), ..Default::default() };
+    let (mut session, info) = GraphSession::start(&git, &root, &query).unwrap();
+    assert_eq!(info.match_count, Some(2));
+    let rows = all_rows(&mut session);
+    assert_eq!(rows.len(), 7, "the graph keeps every commit");
+    let matched: Vec<&str> = rows.iter().filter(|r| r.matched == Some(true)).map(|r| r.subject.as_str()).collect();
+    assert_eq!(matched, ["s2", "s1"]);
+    let first = session.find_match(None, true).unwrap().unwrap();
+    assert_eq!(rows[first as usize].subject, "s2");
+    let second = session.find_match(Some(first as usize), true).unwrap().unwrap();
+    assert_eq!(rows[second as usize].subject, "s1");
+    assert_eq!(session.find_match(Some(second as usize), true).unwrap(), None);
+    assert_eq!(session.find_match(Some(second as usize), false).unwrap(), Some(first));
+
+    // Composed filters: author AND message.
+    let both = CommitFilter { author: Some("bob".into()), text: Some("S1".into()), ..Default::default() };
+    let flat = GraphQuery { filter: both, flat: true, ..Default::default() };
+    let (mut session, _) = GraphSession::start(&git, &root, &flat).unwrap();
+    let rows = all_rows(&mut session);
+    assert_eq!(subjects(&rows), ["s1"]);
+    assert!(rows[0].edges.is_empty());
+
+    // Regular-expression characters are plain text.
+    let literal = CommitFilter { text: Some("a.".into()), ..Default::default() };
+    let (_, info) = GraphSession::start(&git, &root, &GraphQuery { filter: literal, ..Default::default() }).unwrap();
+    assert_eq!(info.match_count, Some(0));
+}
+
+#[test]
+fn working_tree_row_detached_head_and_locate() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let mut history = History::new(&sandbox);
+    build(&mut history);
+    let root = history.root.clone();
+    write(&root.join("dirty.txt"), "x");
+
+    let query = GraphQuery { working_tree: true, ..Default::default() };
+    let (mut session, _) = GraphSession::start(&git, &root, &query).unwrap();
+    let rows = all_rows(&mut session);
+    assert_eq!(rows[0].kind, RowKind::WorkingTree);
+    assert_eq!(rows[0].parents, [history.rev("HEAD")]);
+    let head_row = rows.iter().position(|r| r.oid == history.rev("HEAD")).unwrap();
+    assert_eq!(rows[head_row].lane, rows[0].lane, "HEAD continues the working-tree line");
+
+    let s1 = history.rev("v1^{commit}");
+    let at = session.locate(&s1).unwrap().unwrap();
+    assert_eq!(rows[at as usize].subject, "s1");
+    assert_eq!(session.locate("0000000000000000000000000000000000000000").unwrap(), None);
+
+    history.git(&["checkout", "-q", "--detach", "HEAD~1"]);
+    let (mut session, info) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    assert!(matches!(info.head, gitmamoru_core::git::status::Head::Detached { .. }));
+    assert_eq!(all_rows(&mut session).len(), 7);
+}
+
+#[test]
+fn empty_repository_and_octopus_merge() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let empty = sandbox.path("empty");
+    fs::create_dir(&empty).unwrap();
+    sandbox.sh(&empty, &["init", "-q"]);
+    let query = GraphQuery { working_tree: true, ..Default::default() };
+    let (mut session, _) = GraphSession::start(&git, &empty, &query).unwrap();
+    let page = session.rows(0, 100).unwrap();
+    assert!(page.done);
+    assert_eq!(page.rows.len(), 1, "only the working-tree row");
+
+    let mut history = History::new(&sandbox);
+    history.commit("base", "Ann");
+    for name in ["x", "y", "z"] {
+        history.git(&["checkout", "-q", "-b", name, "main"]);
+        history.commit(name, "Ann");
+    }
+    history.git(&["checkout", "-q", "main"]);
+    // Without its own commit, main would be dropped from the merge as an ancestor.
+    history.commit("main-work", "Ann");
+    history.git(&["merge", "-q", "x", "y", "z", "-m", "octopus"]);
+    let (mut session, _) = GraphSession::start(&git, &history.root, &GraphQuery::default()).unwrap();
+    let rows = all_rows(&mut session);
+    let octopus = rows.iter().find(|r| r.subject == "octopus").unwrap();
+    assert_eq!(octopus.parents.len(), 4);
+    let mut targets: Vec<u16> = octopus.edges.iter().filter(|e| e.kind == EdgeKind::Out).map(|e| e.to).collect();
+    targets.sort_unstable();
+    targets.dedup();
+    assert_eq!(targets.len(), 4, "one lane per parent");
+}
+
+#[test]
+fn dropping_a_session_stops_git_log() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let mut history = History::new(&sandbox);
+    for i in 0..30 {
+        history.commit(&format!("c{i}"), "Ann");
+    }
+    let (mut session, _) = GraphSession::start(&git, &history.root, &GraphQuery::default()).unwrap();
+    let page = session.rows(0, 5).unwrap();
+    assert_eq!(page.rows.len(), 5);
+    drop(session);
+}
+
+#[test]
+fn commit_details_and_refs_fingerprint() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let mut history = History::new(&sandbox);
+    build(&mut history);
+    let root = history.root.clone();
+
+    let merge = commit::details(&git, &root, &history.rev("HEAD~1")).unwrap();
+    assert_eq!(merge.message, "m");
+    assert_eq!(merge.parents.len(), 2);
+    let names: Vec<&str> = merge.files.iter().map(|f| f.path.as_str()).collect();
+    assert_eq!(names, ["s1.txt", "s2.txt"], "merge files are compared with the first parent");
+
+    let first = commit::details(&git, &root, &history.rev("HEAD~1^1~1")).unwrap();
+    assert_eq!(first.author.name, "Ann");
+    let root_commit = history.sandbox.sh(&root, &["rev-list", "--max-parents=0", "HEAD"]);
+    let initial = commit::details(&git, &root, root_commit.trim()).unwrap();
+    assert!(initial.parents.is_empty());
+    assert_eq!(initial.files[0].kind, ChangeKind::Added);
+
+    history.git(&["mv", "a1.txt", "renamed.txt"]);
+    history.git(&["commit", "-q", "-m", "rename\n\nBody line."]);
+    let renamed = commit::details(&git, &root, &history.rev("HEAD")).unwrap();
+    assert_eq!(renamed.message, "rename\n\nBody line.");
+    assert_eq!(renamed.files[0].orig_path.as_deref(), Some("a1.txt"));
+
+    assert!(commit::details(&git, &root, "--all").is_err());
+
+    let before = snapshot(&git, &root, 0).unwrap().refs_fingerprint;
+    write(&root.join("untracked.txt"), "u");
+    assert_eq!(snapshot(&git, &root, 0).unwrap().refs_fingerprint, before, "file changes keep it");
+    history.git(&["branch", "new-branch"]);
+    let after = snapshot(&git, &root, 0).unwrap().refs_fingerprint;
+    assert_ne!(after, before, "a new branch changes it");
+    let (_, info) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    assert_eq!(info.fingerprint, after, "graph and snapshot agree");
+    assert!(refs::list(&git, &root).unwrap().iter().any(|r| r.name == "new-branch"));
+}

@@ -1,6 +1,6 @@
 # GitMamoru Architecture
 
-Status: approved 2026-12-14; updated as phases land (last: Phase 2). Requirement IDs refer to `REQUIREMENTS.md`.
+Status: approved 2026-12-14; updated as phases land (last: Phase 3). Requirement IDs refer to `REQUIREMENTS.md`.
 
 ## 1. Overview
 
@@ -164,6 +164,28 @@ Watching: `git::watch` registers inotify watches on the Git directory, `refs/`, 
 working-tree directory that `.gitignore` does not exclude, up to 20 000 directories.
 Bursts of events become one `repo-changed` event (300 ms quiet, 2 s at most). When the
 limit is reached the UI says that changes may need F5.
+
+### Commit graph (implemented in Phase 3)
+
+- `git::session::GraphSession` runs one `git log --date-order` per graph and reads it
+  as a stream (`Git::stream`). Rows are laid out as they are read and kept in a compact
+  form (binary object ids, interned names; about 260 bytes per commit), so scrolling
+  back never re-reads history. The UI asks for rows by index in pages of 300; the
+  backend reads only as far as needed. Dropping the session kills the `git log`.
+- `git::graph::LaneLayout` is the lane algorithm (see the module comment): a
+  deterministic fold over commits in order, producing per row the commit lane, its
+  colour and line segments (`through`, `in`, `out`). Golden tests cover the cases of
+  GRAPH-8.
+- The UI draws with a canvas covering only the visible rows; text columns are
+  virtualised DOM rows on a fixed row height. Lane colours come from a 12-colour palette
+  per theme.
+- Filters: the branch filter passes the chosen ref to `git log`; author, message and
+  dates run a second `git log --format=%H` once, and rows are marked as matching.
+- Reloading: `refs::fingerprint` hashes all refs and HEAD. It is part of every
+  repository snapshot; when it differs from the graph's, the graph reloads and keeps the
+  selected commit.
+- Measured on 300 000 generated commits: first rows 0.13 s (1.2 s without a
+  commit-graph file), all rows 2 s, 79 MB in the application process.
 
 ### Error handling
 
@@ -350,9 +372,10 @@ Frontend, now: `react`, `react-dom`, `zustand`, `@tauri-apps/api`, `i18next`,
 Frontend, added in Phase 1: `lucide-react` icons; ESLint with `typescript-eslint`.
 TypeScript is pinned to 6.x until `typescript-eslint` supports 7.
 
-Frontend, when first needed: Radix primitives for context menus and popovers (Phase 3;
-Phase 1 needed only a modal, for which the native `<dialog>` is enough, and panel
-resizing is a small component of our own), `@tanstack/react-virtual` for file lists (Phase 4), a
+Phase 3 needed one context menu, written as a small component (`components/ui/
+ContextMenu.tsx`) instead of adding Radix; Radix stays an option if menus multiply.
+
+Frontend, when first needed: `@tanstack/react-virtual` for file lists (Phase 4), a
 syntax highlighter (decided in Phase 4).
 
 Backend, now: `tauri`, `tauri-build`, `serde`, `serde_json`, `thiserror`, `rusqlite`

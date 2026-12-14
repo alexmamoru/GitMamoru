@@ -49,14 +49,14 @@
       "remote": "Remote",
       "worktrees": "Worktrees",
       "mergeRequests": "Merge requests",
-      "issues": "Issues"
+      "issues": "Issues",
+      "tags": "Tags"
     },
     "graph": {
       "title": "Commit graph",
-      "description": "The commit graph will be shown here."
+      "description": "The commit graph."
     },
     "noRemotes": "No remotes configured.",
-    "remoteBranchesLater": "Remote branches are listed from phase 3.",
     "unavailable": "{{name}} cannot be shown",
     "refreshFailed": "The last refresh failed; the information shown may be out of date.",
     "watch": {
@@ -186,7 +186,8 @@
       "appearance": "Appearance",
       "git": "Git",
       "shortcuts": "Keyboard shortcuts",
-      "planned": "Planned settings"
+      "planned": "Planned settings",
+      "graph": "Commit graph"
     },
     "theme": {
       "label": "Theme",
@@ -219,7 +220,6 @@
     "planned": {
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
-        "graph": "Commit graph preferences",
         "defaultBranch": "Default branch behaviour",
         "diff": "Diff preferences",
         "customShortcuts": "Custom keyboard shortcuts",
@@ -227,6 +227,14 @@
         "gitlab": "GitLab accounts and instances",
         "updates": "Application updates"
       }
+    },
+    "graph": {
+      "density": "Row height",
+      "densities": {
+        "comfortable": "Comfortable",
+        "compact": "Compact"
+      },
+      "columns": "Columns"
     }
   },
   "commands": {
@@ -248,7 +256,11 @@
       "previousTab": "Previous tab",
       "toggleLeftPanel": "Toggle left panel",
       "toggleRightPanel": "Toggle right panel",
-      "toggleTheme": "Switch between dark and light theme"
+      "toggleTheme": "Switch between dark and light theme",
+      "searchCommits": "Search commits",
+      "nextMatch": "Next matching commit",
+      "previousMatch": "Previous matching commit",
+      "toggleOverview": "Switch between graph and repository information"
     }
   },
   "status": {
@@ -281,5 +293,71 @@
     "cancelled": "The operation was cancelled.",
     "auth_failed": "Authentication failed. Check your SSH key or Git credential helper.",
     "network": "The remote could not be reached."
+  },
+  "graph": {
+    "title": "Commit graph",
+    "loadFailed": "The history could not be loaded.",
+    "empty": "No commits to show.",
+    "workingTree": "Uncommitted changes",
+    "workingTreeCounts": "{{staged}} staged · {{unstaged}} changed · {{untracked}} untracked",
+    "columns": {
+      "refs": "Branch / tag",
+      "graph": "Graph",
+      "message": "Commit message",
+      "author": "Author",
+      "date": "Date",
+      "sha": "SHA"
+    },
+    "filter": {
+      "branch": "Show branch",
+      "allBranches": "All branches",
+      "groups": {
+        "local": "Local",
+        "remote": "Remote",
+        "tag": "Tags"
+      },
+      "text": "Search commit messages",
+      "author": "Author",
+      "since": "From date",
+      "until": "To date",
+      "onlyMatching": "Only matching",
+      "matches_one": "{{count}} match",
+      "matches_other": "{{count}} matches",
+      "previous": "Previous match",
+      "next": "Next match",
+      "clear": "Clear filters",
+      "noMoreMatches": "No further matching commit."
+    },
+    "menu": {
+      "copySha": "Copy commit SHA",
+      "copyMessage": "Copy commit message",
+      "checkout": "Checkout this commit",
+      "createBranch": "Create branch here",
+      "cherryPick": "Cherry-pick",
+      "revert": "Revert",
+      "reset": "Reset current branch to this commit",
+      "createTag": "Create tag here"
+    }
+  },
+  "details": {
+    "commit": "Commit",
+    "parents_one": "parent",
+    "parents_other": "parents",
+    "author": "Author",
+    "committer": "Committer",
+    "files_one": "{{count}} changed file",
+    "files_other": "{{count}} changed files",
+    "filesMerge_one": "{{count}} file changed against the first parent",
+    "filesMerge_other": "{{count}} files changed against the first parent",
+    "diff": "File diffs",
+    "copied": "Commit SHA copied.",
+    "notInGraph": "That commit is not in the graph as currently filtered."
+  },
+  "refs": {
+    "filter": "Filter branches and tags",
+    "none": "None",
+    "gone": "gone",
+    "upstream": "Tracks {{name}}",
+    "notInGraph": "{{name}} is not in the graph as currently filtered."
   }
 }

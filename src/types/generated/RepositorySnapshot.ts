@@ -9,4 +9,8 @@ export type RepositorySnapshot = { info: RepositoryInfo, head: Head, upstream: U
 /**
  * `None` for bare repositories, which have no working tree.
  */
-changes: Changes | null, lastCommit: CommitSummary | null, };
+changes: Changes | null, lastCommit: CommitSummary | null, 
+/**
+ * Changes when a branch, tag or HEAD moves; see `GraphInfo.fingerprint`.
+ */
+refsFingerprint: string, };

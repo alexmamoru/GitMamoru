@@ -31,6 +31,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Detection of bare, shallow and linked-worktree repositories, submodules, Git LFS and
   interrupted merges, rebases, cherry-picks, reverts and bisects.
 
+- Commit graph: branches, merges (including octopus merges), tags, remote branches and
+  HEAD drawn from the real history, loaded as you scroll; works with hundreds of
+  thousands of commits.
+- Commit details: message, author, committer, parents and changed files.
+- Branch, remote branch and tag lists in the side panel with ahead/behind; clicking one
+  shows its commit.
+- Graph filters: by branch, and by author, message and date with highlighting,
+  next/previous match (F3) and a matching-only list. Ctrl+F searches commit messages.
+- Graph settings: row height and visible columns.
+
 ### Removed
 
 - Development fixtures from Phase 1.

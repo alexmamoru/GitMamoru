@@ -1,10 +1,14 @@
 import { AlertTriangle } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { closeTab } from "../../app/repositoryActions";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SplitHandle } from "../../components/ui/SplitHandle";
+import { CommitDetails } from "../commit-graph/CommitDetails";
+import { GraphView } from "../commit-graph/GraphView";
+import { WORKING_TREE, defaultQuery, useGraph } from "../../stores/graph";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
@@ -21,6 +25,29 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const view = useRepoState((state) => state.repos[tab.path]);
   const refresh = useRepoState((state) => state.refresh);
   const snapshot = view?.snapshot ?? null;
+  const graph = useGraph((state) => state.graphs[tab.path]);
+  const openGraph = useGraph((state) => state.open);
+  const reactedTo = useRef<string | null>(null);
+
+  // Load the graph, and reload it when branches, tags or HEAD moved, or when
+  // the working tree becomes dirty or clean (its row appears or goes).
+  const fingerprint = snapshot?.refsFingerprint ?? null;
+  const wantWorkingTree = (snapshot?.changes?.total ?? 0) > 0;
+  useEffect(() => {
+    if (fingerprint === null) return;
+    const current = useGraph.getState().graphs[tab.path];
+    if (!current) {
+      reactedTo.current = fingerprint;
+      void openGraph(tab.path, defaultQuery(wantWorkingTree));
+      return;
+    }
+    if (current.status === "loading") return;
+    const moved = current.info !== null && current.info.fingerprint !== fingerprint && reactedTo.current !== fingerprint;
+    if (moved || current.query.workingTree !== wantWorkingTree) {
+      reactedTo.current = fingerprint;
+      void openGraph(tab.path, { ...current.query, workingTree: wantWorkingTree });
+    }
+  }, [fingerprint, wantWorkingTree, openGraph, tab.path, graph?.status]);
 
   if (!snapshot) {
     if (view?.error) {
@@ -75,7 +102,11 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
           </>
         ) : null}
         <main className="min-w-0 flex-1 bg-canvas">
-          <RepositoryOverview snapshot={snapshot} />
+          {tab.ui.centre === "overview" ? (
+            <RepositoryOverview snapshot={snapshot} />
+          ) : (
+            <GraphView tab={tab} changes={snapshot.changes} />
+          )}
         </main>
         {rightVisible ? (
           <>
@@ -93,7 +124,11 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               }}
             />
             <aside className="shrink-0 bg-surface" style={{ width: rightWidth }}>
-              <WorkingTreePanel changes={snapshot.changes} />
+              {graph?.selected && graph.selected.key !== WORKING_TREE && tab.ui.centre === "graph" ? (
+                <CommitDetails path={tab.path} oid={graph.selected.key} />
+              ) : (
+                <WorkingTreePanel changes={snapshot.changes} />
+              )}
             </aside>
           </>
         ) : null}

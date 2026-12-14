@@ -8,9 +8,13 @@ import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
+import type { CommitDetails } from "../types/generated/CommitDetails";
 import type { ConfigEntry } from "../types/generated/ConfigEntry";
 import type { ErrorCode } from "../types/generated/ErrorCode";
 import type { GitInfo } from "../types/generated/GitInfo";
+import type { GraphOpened } from "../types/generated/GraphOpened";
+import type { GraphPage } from "../types/generated/GraphPage";
+import type { GraphQuery } from "../types/generated/GraphQuery";
 import type { Identity } from "../types/generated/Identity";
 import type { OpenTab } from "../types/generated/OpenTab";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
@@ -106,6 +110,15 @@ export const ipc = {
   tabsLoad: () => call<OpenTab[]>("tabs_load"),
   watchStart: (path: string) => call<WatchStatus>("watch_start", { path }),
   watchStop: (path: string) => run("watch_stop", { path }),
+
+  graphOpen: (path: string, query: GraphQuery) => call<GraphOpened>("graph_open", { path, query }),
+  graphRows: (session: number, start: number, end: number) => call<GraphPage>("graph_rows", { session, start, end }),
+  /** Next (or previous) row matching the filter after `from`. */
+  graphFind: (session: number, from: number | null, forward: boolean) =>
+    call<number | null>("graph_find", { session, from, forward }),
+  graphLocate: (session: number, oid: string) => call<number | null>("graph_locate", { session, oid }),
+  graphClose: (session: number) => run("graph_close", { session }),
+  commitDetails: (path: string, oid: string) => call<CommitDetails>("commit_details", { path, oid }),
 
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>

@@ -5,6 +5,7 @@
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { notifyInfo, reportError } from "../stores/notifications";
+import { useGraph } from "../stores/graph";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
@@ -66,6 +67,7 @@ export function closeTab(tabId: string) {
   useTabs.getState().close(tabId);
   if (!tab) return;
   useRepoState.getState().drop(tab.path);
+  useGraph.getState().close(tab.path);
   ipc.watchStop(tab.path).catch(() => {
     // The watch ends with the application anyway.
   });

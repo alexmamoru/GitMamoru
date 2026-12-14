@@ -63,6 +63,18 @@ Core integration tests (`crates/core/tests/`) run real `git` in temporary direct
 developer's Git configuration (TEST-1). Use `Sandbox::git()` for the code under test and
 `Sandbox::sh()` to build fixtures.
 
+## Performance of the commit graph
+
+```sh
+scripts/make-large-repo.py /tmp/big-repo            # 300 000 commits, about 20 s
+GM_PERF_REPO=/tmp/big-repo cargo test --release -p gitmamoru-core \
+  --test graph_perf -- --ignored --nocapture
+```
+
+The test prints the time to open the graph, to get the first rows and to read the whole
+history, and the peak memory of the process. Run `git commit-graph write --reachable`
+in the repository to see the difference the commit-graph file makes.
+
 ## Layout
 
 See `ARCHITECTURE.md` §2. In short: logic lives in `crates/core`, `src-tauri` is a thin

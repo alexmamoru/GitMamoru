@@ -1,0 +1,172 @@
+import { Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { IconButton } from "../../components/ui/IconButton";
+import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { ipc, toAppError } from "../../services/ipc";
+import { useGraph } from "../../stores/graph";
+import { notifyInfo, reportError } from "../../stores/notifications";
+import type { AppError } from "../../types/generated/AppError";
+import type { CommitDetails as Details } from "../../types/generated/CommitDetails";
+import type { Signature } from "../../types/generated/Signature";
+import { CHANGE_LETTER, shortOid } from "../../utils/git";
+import { splitPath } from "../../utils/paths";
+import { formatDateTime } from "../../utils/time";
+
+/** Recently shown details; a commit never changes, so entries never go stale. */
+const cache = new Map<string, Details>();
+const CACHE_SIZE = 100;
+
+function remember(key: string, details: Details) {
+  cache.set(key, details);
+  if (cache.size > CACHE_SIZE) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+}
+
+function Person({ label, person }: { label: string; person: Signature }) {
+  const { i18n } = useTranslation();
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs text-muted">{label}</span>
+      <span className="select-text">
+        {person.name} <span className="text-muted">&lt;{person.email}&gt;</span>
+      </span>
+      <span className="text-xs text-muted">{formatDateTime(person.time, i18n.language)}</span>
+    </div>
+  );
+}
+
+/** Right panel for a selected commit: message, people, parents and changed files. */
+export function CommitDetails({ path, oid }: { path: string; oid: string }) {
+  const { t } = useTranslation();
+  const revealCommit = useGraph((state) => state.revealCommit);
+  const key = `${path}\n${oid}`;
+  const [fetched, setFetched] = useState<{ key: string; error: AppError | null } | null>(null);
+  const cached = cache.get(key);
+
+  useEffect(() => {
+    if (cache.has(key)) return;
+    let cancelled = false;
+    // Wait a moment so holding an arrow key does not start a request per row.
+    const timer = setTimeout(() => {
+      ipc.commitDetails(path, oid).then(
+        (details) => {
+          remember(key, details);
+          if (!cancelled) setFetched({ key, error: null });
+        },
+        (error: unknown) => {
+          if (!cancelled) setFetched({ key, error: toAppError(error) });
+        },
+      );
+    }, 80);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [key, path, oid]);
+
+  const error = fetched?.key === key ? fetched.error : null;
+  if (!cached) {
+    return error ? (
+      <p role="alert" className="select-text p-4 text-danger">
+        {t(`errors.${error.code}`)} {error.detail ?? ""}
+      </p>
+    ) : (
+      <p className="p-4 text-muted">{t("common.loading")}</p>
+    );
+  }
+
+  const details = cached;
+  const [subject = "", ...bodyLines] = details.message.split("\n");
+  const body = bodyLines.join("\n").trim();
+  const sameCommitter =
+    details.committer.name === details.author.name &&
+    details.committer.email === details.author.email &&
+    details.committer.time === details.author.time;
+
+  const copySha = () => {
+    navigator.clipboard.writeText(details.oid).then(
+      () => {
+        notifyInfo(t("details.copied"));
+      },
+      (error: unknown) => {
+        reportError(toAppError(error));
+      },
+    );
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-subtle p-3">
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <span>{t("details.commit")}</span>
+          <span className="select-text font-mono text-fg">{shortOid(details.oid)}</span>
+          <IconButton label={t("graph.menu.copySha")} className="size-5" onClick={copySha}>
+            <Copy size={12} />
+          </IconButton>
+          {details.parents.length > 0 ? (
+            <span className="ml-auto flex items-center gap-1">
+              {t("details.parents", { count: details.parents.length })}
+              {details.parents.map((parent) => (
+                <button
+                  key={parent}
+                  type="button"
+                  className="font-mono text-accent hover:underline"
+                  title={parent}
+                  onClick={() => {
+                    void revealCommit(path, parent).then((found) => {
+                      if (!found) notifyInfo(t("details.notInGraph"));
+                    });
+                  }}
+                >
+                  {shortOid(parent)}
+                </button>
+              ))}
+            </span>
+          ) : null}
+        </div>
+        <h2 className="select-text text-sm font-semibold leading-snug">{subject}</h2>
+        {body ? <p className="max-h-48 select-text overflow-y-auto whitespace-pre-wrap text-xs">{body}</p> : null}
+        <div className="grid grid-cols-2 gap-3">
+          <Person label={t("details.author")} person={details.author} />
+          {sameCommitter ? null : <Person label={t("details.committer")} person={details.committer} />}
+        </div>
+      </div>
+      <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-xs text-muted">
+        <span className="flex-1">
+          {details.parents.length > 1
+            ? t("details.filesMerge", { count: details.filesTotal })
+            : t("details.files", { count: details.filesTotal })}
+        </span>
+        <span>{t("details.diff")}</span>
+        <PhaseBadge phase={4} />
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto pb-2">
+        {details.files.map((file) => {
+          const [directory, name] = splitPath(file.path);
+          return (
+            <li
+              key={file.path}
+              className="flex h-6 items-center gap-2 px-3 text-xs"
+              title={file.origPath ? `${file.origPath} → ${file.path}` : file.path}
+            >
+              <span className="w-3 shrink-0 text-center font-mono font-semibold text-accent">{CHANGE_LETTER[file.kind]}</span>
+              <span className="min-w-0 truncate">
+                <span>{name}</span>
+                {directory ? <span className="ml-1.5 text-muted">{directory}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+        {details.files.length < details.filesTotal ? (
+          <li className="px-3 pt-2 text-xs text-muted">
+            {t("workingTree.truncated", { shown: details.files.length, total: details.filesTotal })}
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}

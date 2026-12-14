@@ -3,6 +3,7 @@ import {
   ArrowUpFromLine,
   ChevronRight,
   Command,
+  Info,
   GitBranchPlus,
   PackageMinus,
   PackagePlus,
@@ -17,7 +18,7 @@ import { IconButton } from "../../components/ui/IconButton";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
-import type { RepoTab } from "../../stores/tabs";
+import { type RepoTab, useTabs } from "../../stores/tabs";
 import { useUi } from "../../stores/ui";
 import type { RepositorySnapshot } from "../../types/generated/RepositorySnapshot";
 import { headLabel } from "../../utils/git";
@@ -65,6 +66,8 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
   const setPaletteOpen = useUi((state) => state.setPaletteOpen);
   const view = useRepoState((state) => state.repos[tab.path]);
   const refresh = useRepoState((state) => state.refresh);
+  const setCentre = useTabs((state) => state.setCentre);
+  const overview = tab.ui.centre === "overview";
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2">
@@ -91,6 +94,15 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         <PlannedAction label={t("toolbar.stash")} phase={5} icon={<PackagePlus size={15} />} />
         <PlannedAction label={t("toolbar.pop")} phase={5} icon={<PackageMinus size={15} />} />
       </div>
+      <IconButton
+        label={t("commands.items.toggleOverview")}
+        pressed={overview}
+        onClick={() => {
+          setCentre(tab.id, overview ? "graph" : "overview");
+        }}
+      >
+        <Info size={15} />
+      </IconButton>
       <IconButton
         label={`${t("commands.items.refresh")} (F5)`}
         disabled={view?.refreshing}

@@ -5,13 +5,13 @@
 //! optional progress reporting and optional cancellation.
 
 use std::ffi::{OsStr, OsString};
-use std::io::{self, Read};
+use std::io::{self, BufReader, Read};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, kill, killpg};
@@ -166,24 +166,7 @@ impl Git {
             return Err(GitError::PathNotFound(cwd.to_path_buf()));
         }
 
-        let mut command = match &self.setsid {
-            Some(setsid) => {
-                let mut command = Command::new(setsid);
-                command.arg(&self.executable);
-                command
-            }
-            None => Command::new(&self.executable),
-        };
-        for (key, value) in options.config {
-            command.arg("-c").arg(format!("{key}={value}"));
-        }
-        command.args(&args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        self.apply_env(&mut command, options.access);
-
-        let mut child = command.spawn().map_err(|err| match err.kind() {
-            io::ErrorKind::NotFound => GitError::NotFound(self.executable.clone()),
-            _ => GitError::Spawn(err),
-        })?;
+        let mut child = self.spawn(cwd, &args, options.config, options.access)?;
         let finished = self.supervise(&mut child, &mut options)?;
 
         if finished.cancelled {
@@ -195,6 +178,52 @@ impl Git {
             }
             code => Err(GitError::Failed { command: subcommand, code, stderr: finished.stderr }),
         }
+    }
+
+    fn spawn(&self, cwd: &Path, args: &[OsString], config: &[(&str, &str)], access: Access) -> Result<Child, GitError> {
+        let mut command = match &self.setsid {
+            Some(setsid) => {
+                let mut command = Command::new(setsid);
+                command.arg(&self.executable);
+                command
+            }
+            None => Command::new(&self.executable),
+        };
+        for (key, value) in config {
+            command.arg("-c").arg(format!("{key}={value}"));
+        }
+        command.args(args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        self.apply_env(&mut command, access);
+        command.spawn().map_err(|err| match err.kind() {
+            io::ErrorKind::NotFound => GitError::NotFound(self.executable.clone()),
+            _ => GitError::Spawn(err),
+        })
+    }
+
+    /// Starts a read-only command whose output is consumed while it runs,
+    /// e.g. a long `git log`. Dropping the stream stops the command.
+    pub fn stream<I, S>(&self, cwd: &Path, args: I) -> Result<GitStream, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let args: Vec<OsString> = args.into_iter().map(|arg| arg.as_ref().to_os_string()).collect();
+        let subcommand = args.first().map(|a| a.to_string_lossy().into_owned()).unwrap_or_default();
+        if !cwd.is_dir() {
+            return Err(GitError::PathNotFound(cwd.to_path_buf()));
+        }
+        let mut child = self.spawn(cwd, &args, &[], Access::Read)?;
+        let stdout = child.stdout.take().ok_or(GitError::Unexpected("stdout is not captured"))?;
+        let stderr = child.stderr.take().ok_or(GitError::Unexpected("stderr is not captured"))?;
+        let stderr = thread::spawn(move || collect_stderr(stderr, None));
+        Ok(GitStream {
+            child,
+            stdout: BufReader::with_capacity(64 * 1024, stdout),
+            stderr: Some(stderr),
+            subcommand,
+            group: self.setsid.is_some(),
+            finished: false,
+        })
     }
 
     fn apply_env(&self, command: &mut Command, access: Access) {
@@ -268,12 +297,59 @@ impl Git {
     }
 
     fn signal(&self, child: &Child, signal: Signal) {
-        let Ok(raw) = i32::try_from(child.id()) else {
-            return;
+        send_signal(child, self.setsid.is_some(), signal);
+    }
+}
+
+fn send_signal(child: &Child, group: bool, signal: Signal) {
+    let Ok(raw) = i32::try_from(child.id()) else { return };
+    let pid = Pid::from_raw(raw);
+    // The process may have exited in the meantime; nothing to do then.
+    let _ = if group { killpg(pid, signal) } else { kill(pid, signal) };
+}
+
+/// Output of a running Git command, read while it runs.
+pub struct GitStream {
+    child: Child,
+    stdout: BufReader<ChildStdout>,
+    stderr: Option<JoinHandle<io::Result<String>>>,
+    subcommand: String,
+    group: bool,
+    finished: bool,
+}
+
+impl GitStream {
+    pub fn reader(&mut self) -> &mut BufReader<ChildStdout> {
+        &mut self.stdout
+    }
+
+    /// Waits for the command after its output was read to the end and
+    /// reports a failure exit code.
+    pub fn finish(&mut self) -> Result<(), GitError> {
+        let status = self.child.wait().map_err(GitError::Spawn)?;
+        self.finished = true;
+        let stderr = match self.stderr.take() {
+            Some(reader) => reader.join().map_err(|_| GitError::Unexpected("stderr reader failed"))??,
+            None => String::new(),
         };
-        let pid = Pid::from_raw(raw);
-        // The process may have exited in the meantime; nothing to do then.
-        let _ = if self.setsid.is_some() { killpg(pid, signal) } else { kill(pid, signal) };
+        if status.success() {
+            Ok(())
+        } else {
+            Err(GitError::Failed { command: self.subcommand.clone(), code: status.code(), stderr })
+        }
+    }
+}
+
+impl Drop for GitStream {
+    fn drop(&mut self) {
+        if self.finished {
+            return;
+        }
+        if matches!(self.child.try_wait(), Ok(None)) {
+            send_signal(&self.child, self.group, Signal::SIGKILL);
+        }
+        // Reap the process so it does not linger as a zombie.
+        let _ = self.child.wait();
     }
 }
 

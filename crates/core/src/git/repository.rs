@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::refs;
 use super::status::{self, Changes, Head, Upstream};
 use super::{Git, GitError, RunOptions};
 
@@ -74,6 +75,8 @@ pub struct RepositorySnapshot {
     /// `None` for bare repositories, which have no working tree.
     pub changes: Option<Changes>,
     pub last_commit: Option<CommitSummary>,
+    /// Changes when a branch, tag or HEAD moves; see `GraphInfo.fingerprint`.
+    pub refs_fingerprint: String,
 }
 
 fn canonical_dir(path: &Path) -> Result<PathBuf, GitError> {
@@ -199,7 +202,8 @@ pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
     .map(|(_, operation)| operation)
 }
 
-fn bare_head(git: &Git, dir: &Path) -> Result<Head, GitError> {
+/// HEAD without reading the working tree; works for bare repositories too.
+pub fn read_head(git: &Git, dir: &Path) -> Result<Head, GitError> {
     let symbolic = git.run_with(dir, ["symbolic-ref", "-q", "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
     let commit =
         git.run_with(dir, ["rev-parse", "-q", "--verify", "HEAD^{commit}"], RunOptions::read().ok_codes(&[0, 1]))?;
@@ -240,7 +244,7 @@ pub fn snapshot(git: &Git, path: &Path, entry_limit: usize) -> Result<Repository
 pub fn snapshot_with_info(git: &Git, info: RepositoryInfo, entry_limit: usize) -> Result<RepositorySnapshot, GitError> {
     let root = PathBuf::from(&info.root);
     let (head, upstream, changes) = if info.is_bare {
-        (bare_head(git, &root)?, None, None)
+        (read_head(git, &root)?, None, None)
     } else {
         let report = status::read(git, &root, entry_limit)?;
         (report.head, report.upstream, Some(report.changes))
@@ -249,5 +253,6 @@ pub fn snapshot_with_info(git: &Git, info: RepositoryInfo, entry_limit: usize) -
         Head::Unborn { .. } => None,
         _ => Some(last_commit(git, &root)?),
     };
-    Ok(RepositorySnapshot { info, head, upstream, changes, last_commit })
+    let refs_fingerprint = refs::fingerprint(git, &root, &head)?;
+    Ok(RepositorySnapshot { info, head, upstream, changes, last_commit, refs_fingerprint })
 }

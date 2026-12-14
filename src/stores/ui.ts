@@ -5,9 +5,12 @@ export type DialogId = "clone" | "init";
 interface UiState {
   paletteOpen: boolean;
   dialog: DialogId | null;
+  /** Incremented to move the focus to the graph search field. */
+  searchFocus: number;
   /** Where user-supplied translation files are read from; known after start. */
   localesDirectory: string | null;
   setPaletteOpen: (open: boolean) => void;
+  focusSearch: () => void;
   openDialog: (dialog: DialogId | null) => void;
   setLocalesDirectory: (directory: string) => void;
 }
@@ -16,9 +19,13 @@ interface UiState {
 export const useUi = create<UiState>((set) => ({
   paletteOpen: false,
   dialog: null,
+  searchFocus: 0,
   localesDirectory: null,
   setPaletteOpen: (paletteOpen) => {
     set({ paletteOpen });
+  },
+  focusSearch: () => {
+    set((state) => ({ searchFocus: state.searchFocus + 1 }));
   },
   openDialog: (dialog) => {
     set({ dialog });

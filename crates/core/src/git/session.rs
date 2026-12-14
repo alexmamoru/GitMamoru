@@ -1,0 +1,415 @@
+//! A loaded commit graph: history streamed from one `git log` process, laid
+//! out as it is read, and served to the UI in pages (GRAPH-11, PERF-2, PERF-9).
+
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::graph::{Edge, LaneLayout};
+use super::log::{CommitFilter, LOG_FORMAT, LogCommit, read_commit, validate_ref};
+use super::refs::{self, RefInfo};
+use super::repository::read_head;
+use super::status::Head;
+use super::{Git, GitError, GitStream};
+
+/// Largest page served at once.
+pub const MAX_PAGE: usize = 2000;
+/// How far `locate` reads ahead looking for a commit.
+pub const MAX_LOCATE: usize = 2_000_000;
+
+#[derive(Debug, Clone, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct GraphQuery {
+    /// Full names of the branches and tags to show; `None` shows all of them and HEAD.
+    pub refs: Option<Vec<String>>,
+    /// Commits matching the filter are marked; with `flat` only they are listed.
+    pub filter: CommitFilter,
+    /// List matching commits without graph lines.
+    pub flat: bool,
+    /// Add a row for uncommitted changes above HEAD.
+    pub working_tree: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum RowKind {
+    Commit,
+    /// Uncommitted changes, drawn above HEAD.
+    WorkingTree,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GraphRow {
+    pub kind: RowKind,
+    /// Empty for the working-tree row.
+    pub oid: String,
+    pub parents: Vec<String>,
+    pub author_name: String,
+    pub author_email: String,
+    #[ts(type = "number")]
+    pub author_time: i64,
+    pub committer_name: String,
+    #[ts(type = "number")]
+    pub committer_time: i64,
+    pub subject: String,
+    pub lane: u16,
+    pub color: u16,
+    pub edges: Vec<Edge>,
+    /// Whether the commit matches the filter; `None` without a filter.
+    pub matched: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct GraphPage {
+    pub start: u32,
+    pub rows: Vec<GraphRow>,
+    /// Rows read so far.
+    pub loaded: u32,
+    /// The whole history has been read; `loaded` is the total.
+    pub done: bool,
+    /// Widest row so far, in lanes.
+    pub width: u16,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct GraphInfo {
+    pub refs: Vec<RefInfo>,
+    pub head: Head,
+    /// Compare with `RepositorySnapshot.refsFingerprint` to know when to reload.
+    pub fingerprint: String,
+    /// Number of matching commits when a filter is set (graph mode only).
+    pub match_count: Option<u32>,
+}
+
+/// A SHA-1 or SHA-256 object id stored as bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ObjectId {
+    bytes: [u8; 32],
+    len: u8,
+}
+
+impl ObjectId {
+    fn parse(hex: &str) -> Option<Self> {
+        let len = hex.len() / 2;
+        if !hex.len().is_multiple_of(2) || len > 32 {
+            return None;
+        }
+        let mut bytes = [0; 32];
+        for (i, byte) in bytes.iter_mut().take(len).enumerate() {
+            *byte = u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok()?;
+        }
+        Some(Self { bytes, len: u8::try_from(len).ok()? })
+    }
+
+    fn hex(&self) -> String {
+        self.bytes[..usize::from(self.len)].iter().map(|b| format!("{b:02x}")).collect()
+    }
+}
+
+/// A row as kept in memory, much smaller than a `GraphRow`, which matters
+/// for histories of a million commits and more.
+struct StoredRow {
+    kind: RowKind,
+    oid: Option<ObjectId>,
+    parents: Box<[ObjectId]>,
+    author: u32,
+    committer: u32,
+    author_time: i64,
+    committer_time: i64,
+    subject: Box<str>,
+    lane: u16,
+    color: u16,
+    edges: Box<[Edge]>,
+    matched: Option<bool>,
+}
+
+/// Names and emails occur many times; each is stored once.
+#[derive(Default)]
+struct People {
+    list: Vec<(Box<str>, Box<str>)>,
+    index: HashMap<(Box<str>, Box<str>), u32>,
+}
+
+impl People {
+    fn intern(&mut self, name: String, email: String) -> u32 {
+        let key = (name.into_boxed_str(), email.into_boxed_str());
+        if let Some(&id) = self.index.get(&key) {
+            return id;
+        }
+        let id = u32::try_from(self.list.len()).unwrap_or(u32::MAX);
+        self.list.push(key.clone());
+        self.index.insert(key, id);
+        id
+    }
+
+    fn get(&self, id: u32) -> (&str, &str) {
+        self.list.get(id as usize).map_or(("", ""), |(n, e)| (n, e))
+    }
+}
+
+pub struct GraphSession {
+    stream: Option<GitStream>,
+    layout: LaneLayout,
+    rows: Vec<StoredRow>,
+    people: People,
+    matches: Option<HashSet<String>>,
+    flat: bool,
+    width: u16,
+}
+
+fn revisions(query: &GraphQuery, head: &Head) -> Result<Vec<String>, GitError> {
+    match &query.refs {
+        Some(refs) => refs.iter().map(|r| validate_ref(r).map(str::to_owned)).collect(),
+        None => {
+            let mut args: Vec<String> = ["--branches", "--remotes", "--tags"].map(str::to_owned).into();
+            if !matches!(head, Head::Unborn { .. }) {
+                args.push("HEAD".into());
+            }
+            Ok(args)
+        }
+    }
+}
+
+/// `git log` arguments: options, then `--end-of-options`, then the revisions.
+fn log_args(extra: &[String], revisions: &[String]) -> Vec<String> {
+    let (options, names): (Vec<&String>, Vec<&String>) = revisions.iter().partition(|r| r.starts_with("--"));
+    let mut args = vec!["log".to_owned(), "--date-order".into(), "--no-show-signature".into()];
+    args.extend(extra.iter().cloned());
+    args.extend(options.into_iter().cloned());
+    args.push("--end-of-options".into());
+    args.extend(names.into_iter().cloned());
+    args.push("--".into());
+    args
+}
+
+impl GraphSession {
+    /// Starts reading the history of the repository at `root`.
+    pub fn start(git: &Git, root: &Path, query: &GraphQuery) -> Result<(Self, GraphInfo), GitError> {
+        let head = read_head(git, root)?;
+        let refs = refs::list(git, root)?;
+        let fingerprint = refs::fingerprint(git, root, &head)?;
+        let revisions = revisions(query, &head)?;
+        let filter_args = query.filter.args()?;
+        let filtering = !filter_args.is_empty();
+
+        let matches = if filtering && !query.flat {
+            let args = log_args(&[["--format=%H"].map(str::to_owned).as_slice(), &filter_args].concat(), &revisions);
+            let output = git.run(root, args)?;
+            Some(output.stdout_str()?.lines().map(str::to_owned).collect::<HashSet<_>>())
+        } else {
+            None
+        };
+        let mut extra = vec![LOG_FORMAT.to_owned()];
+        if query.flat {
+            extra.extend(filter_args);
+        }
+        let stream = git.stream(root, log_args(&extra, &revisions))?;
+
+        let match_count = matches.as_ref().map(|m| u32::try_from(m.len()).unwrap_or(u32::MAX));
+        let mut session = Self {
+            stream: Some(stream),
+            layout: LaneLayout::new(),
+            rows: Vec::new(),
+            people: People::default(),
+            matches,
+            flat: query.flat,
+            width: 0,
+        };
+        if query.working_tree && !query.flat && query.refs.is_none() {
+            let parents: Vec<String> = match &head {
+                Head::Branch { oid, .. } | Head::Detached { oid } => vec![oid.clone()],
+                Head::Unborn { .. } => Vec::new(),
+            };
+            session.push_working_tree(parents);
+        }
+        Ok((session, GraphInfo { refs, head, fingerprint, match_count }))
+    }
+
+    fn push_working_tree(&mut self, parents: Vec<String>) {
+        let row = self.layout.push("", &parents);
+        self.width = self.width.max(u16::try_from(self.layout.width()).unwrap_or(u16::MAX));
+        let nobody = self.people.intern(String::new(), String::new());
+        self.rows.push(StoredRow {
+            kind: RowKind::WorkingTree,
+            oid: None,
+            parents: parents.iter().filter_map(|p| ObjectId::parse(p)).collect(),
+            author: nobody,
+            committer: nobody,
+            author_time: 0,
+            committer_time: 0,
+            subject: "".into(),
+            lane: row.lane,
+            color: row.color,
+            edges: row.edges.into(),
+            matched: None,
+        });
+    }
+
+    fn push_commit(&mut self, commit: LogCommit) -> Result<(), GitError> {
+        let (lane, color, edges) = if self.flat {
+            (0, 0, Vec::new())
+        } else {
+            let row = self.layout.push(&commit.oid, &commit.parents);
+            (row.lane, row.color, row.edges)
+        };
+        let width = edges.iter().map(|e| e.from.max(e.to) + 1).max().unwrap_or(1).max(lane + 1);
+        self.width = self.width.max(width);
+        let matched = self.matches.as_ref().map(|m| m.contains(&commit.oid));
+        let id = |hex: &str| ObjectId::parse(hex).ok_or(GitError::Unexpected("object id"));
+        let parents = commit.parents.iter().map(|p| id(p)).collect::<Result<_, _>>()?;
+        self.rows.push(StoredRow {
+            kind: RowKind::Commit,
+            oid: Some(id(&commit.oid)?),
+            parents,
+            author: self.people.intern(commit.author_name, commit.author_email),
+            committer: self.people.intern(commit.committer_name, String::new()),
+            author_time: commit.author_time,
+            committer_time: commit.committer_time,
+            subject: commit.subject.into_boxed_str(),
+            lane,
+            color,
+            edges: edges.into(),
+            matched,
+        });
+        Ok(())
+    }
+
+    fn to_row(&self, row: &StoredRow) -> GraphRow {
+        let (author_name, author_email) = self.people.get(row.author);
+        GraphRow {
+            kind: row.kind,
+            oid: row.oid.map(|o| o.hex()).unwrap_or_default(),
+            parents: row.parents.iter().map(ObjectId::hex).collect(),
+            author_name: author_name.to_owned(),
+            author_email: author_email.to_owned(),
+            author_time: row.author_time,
+            committer_name: self.people.get(row.committer).0.to_owned(),
+            committer_time: row.committer_time,
+            subject: row.subject.to_string(),
+            lane: row.lane,
+            color: row.color,
+            edges: row.edges.to_vec(),
+            matched: row.matched,
+        }
+    }
+
+    /// Reads history until at least `count` rows exist or it ends.
+    fn load_until(&mut self, count: usize) -> Result<(), GitError> {
+        while self.rows.len() < count {
+            let Some(stream) = self.stream.as_mut() else { return Ok(()) };
+            match read_commit(stream.reader())? {
+                Some(commit) => self.push_commit(commit)?,
+                None => {
+                    let mut stream = self.stream.take().ok_or(GitError::Unexpected("log stream"))?;
+                    stream.finish()?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.stream.is_none()
+    }
+
+    /// Rows `start..end` (fewer at the end of history).
+    pub fn rows(&mut self, start: usize, end: usize) -> Result<GraphPage, GitError> {
+        let end = end.min(start.saturating_add(MAX_PAGE));
+        self.load_until(end)?;
+        let slice = self.rows.get(start..end.min(self.rows.len())).unwrap_or_default();
+        Ok(GraphPage {
+            start: u32::try_from(start).unwrap_or(u32::MAX),
+            rows: slice.iter().map(|row| self.to_row(row)).collect(),
+            loaded: u32::try_from(self.rows.len()).unwrap_or(u32::MAX),
+            done: self.is_done(),
+            width: self.width,
+        })
+    }
+
+    /// Index of the next matching row after (or before) `from`.
+    pub fn find_match(&mut self, from: Option<usize>, forward: bool) -> Result<Option<u32>, GitError> {
+        let is_match = |row: &StoredRow| row.matched == Some(true);
+        let found = if forward {
+            let mut i = from.map_or(0, |f| f + 1);
+            loop {
+                self.load_until(i + 1)?;
+                match self.rows.get(i) {
+                    Some(row) if is_match(row) => break Some(i),
+                    Some(_) => i += 1,
+                    None => break None,
+                }
+            }
+        } else {
+            let end = from.unwrap_or(self.rows.len()).min(self.rows.len());
+            self.rows[..end].iter().rposition(is_match)
+        };
+        Ok(found.map(|i| u32::try_from(i).unwrap_or(u32::MAX)))
+    }
+
+    /// Index of the row of commit `oid`, reading further history if needed.
+    pub fn locate(&mut self, oid: &str) -> Result<Option<u32>, GitError> {
+        let Some(wanted) = ObjectId::parse(oid) else { return Ok(None) };
+        let mut i = 0;
+        while i < MAX_LOCATE {
+            self.load_until(i + 1)?;
+            match self.rows.get(i) {
+                Some(row) if row.oid == Some(wanted) => return Ok(Some(u32::try_from(i).unwrap_or(u32::MAX))),
+                Some(_) => i += 1,
+                None => return Ok(None),
+            }
+        }
+        Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_arguments_separate_options_from_revisions() {
+        let args = log_args(&["--format=%H".into()], &["--branches".into(), "HEAD".into()]);
+        assert_eq!(
+            args,
+            [
+                "log",
+                "--date-order",
+                "--no-show-signature",
+                "--format=%H",
+                "--branches",
+                "--end-of-options",
+                "HEAD",
+                "--"
+            ]
+        );
+    }
+
+    #[test]
+    fn object_ids_round_trip() {
+        let sha1 = "0123456789abcdef0123456789abcdef01234567";
+        assert_eq!(ObjectId::parse(sha1).unwrap().hex(), sha1);
+        let sha256 = "ab".repeat(32);
+        assert_eq!(ObjectId::parse(&sha256).unwrap().hex(), sha256);
+        assert!(ObjectId::parse("abc").is_none());
+        assert!(ObjectId::parse("zz").is_none());
+        assert!(ObjectId::parse(&"ab".repeat(33)).is_none());
+    }
+
+    #[test]
+    fn default_revisions_skip_head_without_commits() {
+        let query = GraphQuery::default();
+        let unborn = Head::Unborn { name: "main".into() };
+        assert_eq!(revisions(&query, &unborn).unwrap(), ["--branches", "--remotes", "--tags"]);
+        let refs = GraphQuery { refs: Some(vec!["--all".into()]), ..Default::default() };
+        assert!(revisions(&refs, &unborn).is_err());
+    }
+}

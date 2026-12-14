@@ -4,6 +4,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::git::repository::RepositorySnapshot;
+use crate::git::session::GraphInfo;
 use crate::store::repositories::RepositoryRecord;
 
 pub const APP_NAME: &str = "GitMamoru";
@@ -48,4 +49,13 @@ pub struct RepoChanged {
 pub struct WatchStatus {
     /// Some directories are not watched; changes there need a manual refresh.
     pub partial: bool,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct GraphOpened {
+    /// Id for `graph_rows` and related commands; invalid after `graph_close`
+    /// or after another graph is opened for the same repository.
+    pub session: u32,
+    pub info: GraphInfo,
 }

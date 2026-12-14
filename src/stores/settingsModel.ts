@@ -11,7 +11,16 @@ export interface Settings {
   rightVisible: boolean;
   /** Where open, clone and new-repository dialogs start. */
   defaultDirectory: string | null;
+  graphDensity: GraphDensity;
+  graphShowAuthor: boolean;
+  graphShowDate: boolean;
+  graphShowSha: boolean;
 }
+
+export type GraphDensity = "compact" | "comfortable";
+
+/** Row height of the commit graph in pixels. */
+export const GRAPH_ROW_HEIGHT: Record<GraphDensity, number> = { compact: 24, comfortable: 30 };
 
 export const PANEL_LIMITS = {
   left: { min: 180, max: 480 },
@@ -26,6 +35,10 @@ export const DEFAULT_SETTINGS: Settings = {
   leftVisible: true,
   rightVisible: true,
   defaultDirectory: null,
+  graphDensity: "comfortable",
+  graphShowAuthor: true,
+  graphShowDate: true,
+  graphShowSha: true,
 };
 
 export function clamp(value: number, { min, max }: { min: number; max: number }): number {
@@ -52,6 +65,10 @@ const SCHEMA: { [K in keyof Settings]: { key: string; decode: Decoder<Settings[K
     key: "repositories.default_directory",
     decode: (v) => (v === null || (typeof v === "string" && v.startsWith("/")) ? v : undefined),
   },
+  graphDensity: { key: "graph.density", decode: (v) => (v === "compact" || v === "comfortable" ? v : undefined) },
+  graphShowAuthor: { key: "graph.show_author", decode: bool },
+  graphShowDate: { key: "graph.show_date", decode: bool },
+  graphShowSha: { key: "graph.show_sha", decode: bool },
 };
 
 export function storageKey(name: keyof Settings): string {

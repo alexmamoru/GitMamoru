@@ -4,6 +4,9 @@
  * A feature adds its commands here when it is implemented.
  */
 import { gitReady, useGit } from "../stores/git";
+import { useGraph } from "../stores/graph";
+import { notifyInfo } from "../stores/notifications";
+import i18n from "../i18n";
 import { useSettings } from "../stores/settings";
 import { activeTab, useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
@@ -22,6 +25,24 @@ export interface Command {
 const tabs = () => useTabs.getState();
 const settings = () => useSettings.getState();
 const hasGit = () => gitReady(useGit.getState());
+
+function activeGraph() {
+  const tab = activeTab(tabs());
+  return tab ? { path: tab.path, view: useGraph.getState().graphs[tab.path] } : null;
+}
+
+function hasFilter(): boolean {
+  const filter = activeGraph()?.view?.query.filter;
+  return Boolean(filter && (filter.author ?? filter.text ?? filter.since ?? filter.until));
+}
+
+function revealMatch(forward: boolean) {
+  const graph = activeGraph();
+  if (!graph) return;
+  void useGraph.getState().revealMatch(graph.path, forward).then((found) => {
+    if (!found) notifyInfo(i18n.t("graph.filter.noMoreMatches"));
+  });
+}
 
 const COMMANDS: Command[] = [
   {
@@ -61,6 +82,42 @@ const COMMANDS: Command[] = [
     shortcut: "F5",
     enabled: () => activeTab(tabs()) !== undefined,
     run: refreshActiveRepository,
+  },
+  {
+    id: "graph.search",
+    titleKey: "commands.items.searchCommits",
+    shortcut: "Ctrl+F",
+    enabled: () => activeTab(tabs())?.ui.centre === "graph",
+    run: () => {
+      useUi.getState().focusSearch();
+    },
+  },
+  {
+    id: "graph.nextMatch",
+    titleKey: "commands.items.nextMatch",
+    shortcut: "F3",
+    enabled: hasFilter,
+    run: () => {
+      revealMatch(true);
+    },
+  },
+  {
+    id: "graph.previousMatch",
+    titleKey: "commands.items.previousMatch",
+    shortcut: "Shift+F3",
+    enabled: hasFilter,
+    run: () => {
+      revealMatch(false);
+    },
+  },
+  {
+    id: "view.overview",
+    titleKey: "commands.items.toggleOverview",
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      const tab = activeTab(tabs());
+      if (tab) tabs().setCentre(tab.id, tab.ui.centre === "graph" ? "overview" : "graph");
+    },
   },
   {
     id: "view.dashboard",

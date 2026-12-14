@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronRight, GitGraph } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -137,12 +137,6 @@ export function RepositoryOverview({ snapshot }: { snapshot: RepositorySnapshot 
             </p>
           </div>
         ) : null}
-
-        <div className="flex items-center gap-3 rounded border border-dashed border-subtle p-3 text-muted">
-          <GitGraph size={18} />
-          <span className="flex-1">{t("workspace.graph.description")}</span>
-          <PhaseBadge phase={3} />
-        </div>
 
         <Section title={t("repository.title")}>
           <Facts rows={rows} />

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::Git;
 use gitmamoru_core::git::detect::{self, GitInfo};
+use gitmamoru_core::git::session::GraphSession;
 use gitmamoru_core::git::watch::RepoWatch;
 use gitmamoru_core::store::Store;
 use gitmamoru_core::tasks::{RepoLocks, TaskManager};
@@ -26,6 +27,32 @@ pub struct AppState {
     pub tasks: Arc<TaskManager>,
     pub locks: Arc<RepoLocks>,
     pub watches: Arc<Mutex<HashMap<String, RepoWatch>>>,
+    pub graphs: Arc<Mutex<GraphSessions>>,
+}
+
+/// Open commit graphs, at most one per repository.
+#[derive(Default)]
+pub struct GraphSessions {
+    next_id: u32,
+    sessions: HashMap<u32, (String, Arc<Mutex<GraphSession>>)>,
+}
+
+impl GraphSessions {
+    /// Registers a session for `path`, closing the previous one of that repository.
+    pub fn insert(&mut self, path: String, session: GraphSession) -> u32 {
+        self.sessions.retain(|_, (p, _)| *p != path);
+        self.next_id = self.next_id.wrapping_add(1);
+        self.sessions.insert(self.next_id, (path, Arc::new(Mutex::new(session))));
+        self.next_id
+    }
+
+    pub fn get(&self, id: u32) -> Option<Arc<Mutex<GraphSession>>> {
+        self.sessions.get(&id).map(|(_, session)| Arc::clone(session))
+    }
+
+    pub fn remove(&mut self, id: u32) {
+        self.sessions.remove(&id);
+    }
 }
 
 /// Finds and checks a Git executable: the configured one, or `git` from `PATH`.
@@ -47,6 +74,7 @@ impl AppState {
             tasks,
             locks: Arc::default(),
             watches: Arc::default(),
+            graphs: Arc::default(),
         }
     }
 

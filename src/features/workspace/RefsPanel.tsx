@@ -1,79 +1,153 @@
-import { ChevronDown, ChevronRight, Cloud } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ChevronRight, Cloud, GitBranch, Search, Tag } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { useGraph } from "../../stores/graph";
+import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { type RepoTab, SECTIONS, type SectionId, useTabs } from "../../stores/tabs";
+import type { RefInfo } from "../../types/generated/RefInfo";
 
-/** Phase in which each section gets its full content. */
-const SECTION_PHASE: Record<SectionId, number> = {
-  local: 3,
-  remote: 3,
-  worktrees: 6,
-  mergeRequests: 7,
-  issues: 7,
-};
+/** Sections whose content arrives in a later phase. */
+const LATER: Partial<Record<SectionId, number>> = { worktrees: 6, mergeRequests: 7, issues: 7 };
 
-function RemoteList({ path }: { path: string }) {
+function RefItem({ path, entry: info, label, indent }: { path: string; entry: RefInfo; label: string; indent: number }) {
   const { t } = useTranslation();
-  const remotes = useRepoState((state) => state.repos[path]?.remotes);
-  if (!remotes) return <p className="px-7 pb-3 text-xs text-muted">{t("common.loading")}</p>;
-  if (remotes.length === 0) return <p className="px-7 pb-3 text-xs text-muted">{t("workspace.noRemotes")}</p>;
+  const revealCommit = useGraph((state) => state.revealCommit);
+  const Icon = info.kind === "tag" ? Tag : GitBranch;
+  const tracking =
+    info.upstreamGone ? t("refs.gone") : info.ahead || info.behind ? `${info.ahead ? `↑${String(info.ahead)}` : ""}${info.behind ? `↓${String(info.behind)}` : ""}` : null;
   return (
-    <ul className="pb-2">
-      {remotes.map((remote) => (
-        <li
-          key={remote.name}
-          className="flex h-6 items-center gap-1.5 px-7 text-xs"
-          title={[remote.fetchUrl, remote.pushUrl].filter(Boolean).join("\n")}
-        >
-          <Cloud size={12} className="shrink-0 text-muted" />
-          <span className="truncate">{remote.name}</span>
-        </li>
-      ))}
-      <li className="px-7 pt-1 text-xs text-muted">{t("workspace.remoteBranchesLater")}</li>
-    </ul>
+    <li>
+      <button
+        type="button"
+        className={`flex h-6 w-full items-center gap-1.5 pr-2 text-left text-xs hover:bg-raised ${info.isHead ? "font-semibold text-fg" : "text-fg"}`}
+        style={{ paddingLeft: indent }}
+        title={[info.fullName, info.upstream ? t("refs.upstream", { name: info.upstream }) : null].filter(Boolean).join("\n")}
+        onClick={() => {
+          void revealCommit(path, info.oid).then((found) => {
+            if (!found) notifyInfo(t("refs.notInGraph", { name: info.name }));
+          });
+        }}
+      >
+        <Icon size={12} className="shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 truncate">{info.isHead ? `✓ ${label}` : label}</span>
+        {tracking ? <span className="shrink-0 text-muted">{tracking}</span> : null}
+      </button>
+    </li>
   );
 }
 
-/** Left panel: collapsible sections for branches, remotes, worktrees and GitLab items. */
+/** Left panel: branches, remote branches, tags and later sections (REF-2). */
 export function RefsPanel({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
   const toggleSection = useTabs((state) => state.toggleSection);
-  const remoteCount = useRepoState((state) => state.repos[tab.path]?.remotes?.length);
+  const refs = useGraph((state) => state.graphs[tab.path]?.info?.refs);
+  const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
+  const [filter, setFilter] = useState("");
 
-  const content = (section: SectionId): ReactNode =>
-    section === "remote" ? (
-      <RemoteList path={tab.path} />
-    ) : (
-      <p className="px-7 pb-3 text-xs text-muted">{t("common.unavailable", { phase: SECTION_PHASE[section] })}</p>
+  const visible = useMemo(() => {
+    const needle = filter.trim().toLocaleLowerCase();
+    return (refs ?? []).filter((r) => !needle || r.name.toLocaleLowerCase().includes(needle));
+  }, [refs, filter]);
+
+  const of = (kind: RefInfo["kind"]) => visible.filter((r) => r.kind === kind);
+
+  const remoteContent = () => {
+    const names = remotes?.map((r) => r.name) ?? [];
+    const branches = of("remote");
+    if (names.length === 0) return <p className="px-7 pb-2 text-xs text-muted">{t("workspace.noRemotes")}</p>;
+    return (
+      <ul className="pb-1">
+        {names.map((remote) => {
+          const own = branches.filter((b) => b.remote === remote);
+          return (
+            <li key={remote}>
+              <div className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted" title={remotes?.find((r) => r.name === remote)?.fetchUrl ?? ""}>
+                <Cloud size={12} />
+                <span className="truncate">{remote}</span>
+              </div>
+              <ul>
+                {own.map((ref) => (
+                  <RefItem key={ref.fullName} path={tab.path} entry={ref} label={ref.name.slice(remote.length + 1)} indent={44} />
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
     );
+  };
+
+  const list = (kind: RefInfo["kind"]) => {
+    const items = of(kind);
+    if (!refs) return <p className="px-7 pb-2 text-xs text-muted">{t("common.loading")}</p>;
+    if (items.length === 0) return <p className="px-7 pb-2 text-xs text-muted">{t("refs.none")}</p>;
+    return (
+      <ul className="pb-1">
+        {items.map((ref) => (
+          <RefItem key={ref.fullName} path={tab.path} entry={ref} label={ref.name} indent={28} />
+        ))}
+      </ul>
+    );
+  };
+
+  const content = (section: SectionId): ReactNode => {
+    const phase = LATER[section];
+    if (phase !== undefined) return <p className="px-7 pb-3 text-xs text-muted">{t("common.unavailable", { phase })}</p>;
+    if (section === "remote") return remoteContent();
+    return list(section === "local" ? "local" : "tag");
+  };
+
+  const count = (section: SectionId): number | null => {
+    if (!refs) return null;
+    if (section === "local") return of("local").length;
+    if (section === "remote") return of("remote").length;
+    if (section === "tags") return of("tag").length;
+    return null;
+  };
 
   return (
-    <nav aria-label={t("workspace.refs")} className="h-full overflow-y-auto py-1">
-      {SECTIONS.map((section) => {
-        const collapsed = tab.ui.collapsed[section] ?? false;
-        const available = section === "remote";
-        return (
-          <section key={section} className="border-b border-subtle">
-            <button
-              type="button"
-              aria-expanded={!collapsed}
-              className="flex h-8 w-full items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
-              onClick={() => {
-                toggleSection(tab.id, section);
-              }}
-            >
-              {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-              <span className="flex-1 truncate">{t(`workspace.sections.${section}`)}</span>
-              {available && remoteCount !== undefined ? <span className="text-fg">{remoteCount}</span> : null}
-              {available ? null : <PhaseBadge phase={SECTION_PHASE[section]} />}
-            </button>
-            {collapsed ? null : content(section)}
-          </section>
-        );
-      })}
+    <nav aria-label={t("workspace.refs")} className="flex h-full flex-col">
+      <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
+        <Search size={12} className="text-muted" />
+        <input
+          type="search"
+          className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted"
+          placeholder={t("refs.filter")}
+          aria-label={t("refs.filter")}
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value);
+          }}
+        />
+      </label>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {SECTIONS.map((section) => {
+          const collapsed = tab.ui.collapsed[section] ?? false;
+          const phase = LATER[section];
+          const n = count(section);
+          return (
+            <section key={section} className="border-t border-subtle">
+              <button
+                type="button"
+                aria-expanded={!collapsed}
+                className="flex h-8 w-full items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                onClick={() => {
+                  toggleSection(tab.id, section);
+                }}
+              >
+                {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                <span className="flex-1 truncate">{t(`workspace.sections.${section}`)}</span>
+                {n !== null ? <span className="text-fg">{n}</span> : null}
+                {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
+              </button>
+              {collapsed ? null : content(section)}
+            </section>
+          );
+        })}
+      </div>
     </nav>
   );
 }
