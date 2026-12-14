@@ -99,6 +99,51 @@ export interface DrawOptions {
   wipColor: number | null;
 }
 
+/** Gap between the dots of the line to uncommitted changes, in CSS pixels. */
+const DOT_GAP = 4;
+
+/**
+ * Strokes the current path as round dots. The pattern is phased on the
+ * absolute row position, so dots line up across rows and redraws.
+ */
+function strokeDotted(ctx: CanvasRenderingContext2D, absoluteTop: number) {
+  const width = ctx.lineWidth;
+  const cap = ctx.lineCap;
+  ctx.lineWidth = 1.75;
+  ctx.lineCap = "round";
+  ctx.setLineDash([0, DOT_GAP]);
+  ctx.lineDashOffset = absoluteTop % DOT_GAP;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
+  ctx.lineWidth = width;
+  ctx.lineCap = cap;
+}
+
+/** A hollow circle drawn as evenly spaced round dots. */
+function dottedCircle(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+  background: string,
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = background;
+  ctx.fill();
+  const length = 2 * Math.PI * radius;
+  const dots = Math.max(8, Math.round(length / 3.6));
+  ctx.setLineDash([0, length / dots]);
+  ctx.lineCap = "round";
+  ctx.lineWidth = 1.75;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Whether an edge belongs to the dashed line from uncommitted changes to HEAD. */
 export function dashedEdge(
   index: number,
@@ -322,9 +367,6 @@ function drawCompact(
     const mid = top + h / 2;
     const bottom = top + h;
     for (const edge of row.edges) {
-      ctx.setLineDash(
-        dashedEdge(firstIndex + k, row, edge, options) ? [3, 3] : [],
-      );
       ctx.strokeStyle = laneColor(colors, edge.color);
       ctx.beginPath();
       if (edge.kind === "through")
@@ -332,7 +374,12 @@ function drawCompact(
       else if (edge.kind === "in")
         curve(ctx, x(edge.from), top, x(edge.to), mid);
       else curve(ctx, x(edge.from), mid, x(edge.to), bottom);
-      ctx.stroke();
+      if (dashedEdge(firstIndex + k, row, edge, options))
+        strokeDotted(
+          ctx,
+          (firstIndex + k) * h + (edge.kind === "out" ? h / 2 : 0),
+        );
+      else ctx.stroke();
     }
   });
   ctx.setLineDash([]);
@@ -349,21 +396,15 @@ function drawCompact(
       const color = laneColor(colors, row.color);
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
       ctx.beginPath();
-      if (row.kind === "workingTree" || row.parents.length > 1) {
-        // Uncommitted changes and merge commits get a hollow node.
-        if (row.kind === "workingTree") ctx.setLineDash([3, 2]);
-        ctx.arc(
-          cx,
-          cy,
-          row.kind === "workingTree" ? radius : radius - 1,
-          0,
-          Math.PI * 2,
-        );
+      if (row.kind === "workingTree") {
+        dottedCircle(ctx, cx, cy, radius + 1, color, options.background);
+      } else if (row.parents.length > 1) {
+        // Merge commits get a hollow node.
+        ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
         ctx.fillStyle = options.background;
         ctx.fill();
         ctx.strokeStyle = color;
         ctx.stroke();
-        ctx.setLineDash([]);
       } else {
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -427,9 +468,6 @@ function drawFull(
     const mid = top + h / 2;
     const bottom = top + h;
     for (const e of row.edges) {
-      ctx.setLineDash(
-        dashedEdge(firstIndex + k, row, e, options) ? [3, 3] : [],
-      );
       ctx.strokeStyle = laneColor(colors, e.color);
       ctx.beginPath();
       if (e.kind === "through")
@@ -437,7 +475,12 @@ function drawFull(
       else if (e.kind === "in")
         lineIn(ctx, x(e.from), top, x(e.to), mid, corner);
       else lineOut(ctx, x(e.from), mid, x(e.to), bottom, corner);
-      ctx.stroke();
+      if (dashedEdge(firstIndex + k, row, e, options))
+        strokeDotted(
+          ctx,
+          (firstIndex + k) * h + (e.kind === "out" ? h / 2 : 0),
+        );
+      else ctx.stroke();
     }
   });
   ctx.setLineDash([]);
@@ -466,16 +509,8 @@ function drawFull(
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
       let radius: number;
       if (row.kind === "workingTree") {
-        radius = avatarRadius - 2;
-        ctx.beginPath();
-        ctx.setLineDash([3, 2]);
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = options.background;
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
+        radius = avatarRadius - 1;
+        dottedCircle(ctx, cx, cy, radius, color, options.background);
       } else if (row.parents.length > 1) {
         // Merge commits are small dots.
         radius = Math.max(3, Math.round(h * 0.16));
