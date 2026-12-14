@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type TabRepository, activeTab, useTabs } from "./tabs";
 
 let nextId = 1;
-const repo = (name: string): TabRepository => ({ repoId: nextId++, path: `/r/${name}`, name });
+const repo = (name: string): TabRepository => ({
+  repoId: nextId++,
+  path: `/r/${name}`,
+  name,
+});
 const state = () => useTabs.getState();
 const activeName = () => activeTab(state())?.name;
 
@@ -93,5 +97,23 @@ describe("tabs store", () => {
     expect(state().tabs[0]!.ui.collapsed.remote).toBe(true);
     state().toggleSection(a!.id, "remote");
     expect(state().tabs[0]!.ui.collapsed.remote).toBe(false);
+  });
+});
+
+describe("move", () => {
+  it("puts a tab at a new position, clamped", () => {
+    useTabs.setState({ tabs: [], view: { kind: "home" } });
+    for (const name of ["a", "b", "c"]) {
+      useTabs
+        .getState()
+        .open({ repoId: name.charCodeAt(0), path: `/${name}`, name }, false);
+    }
+    const ids = () => useTabs.getState().tabs.map((tab) => tab.name);
+    const id = (name: string) =>
+      useTabs.getState().tabs.find((tab) => tab.name === name)?.id ?? "";
+    useTabs.getState().move(id("a"), 2);
+    expect(ids()).toEqual(["b", "c", "a"]);
+    useTabs.getState().move(id("a"), -5);
+    expect(ids()).toEqual(["a", "b", "c"]);
   });
 });

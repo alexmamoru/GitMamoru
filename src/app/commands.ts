@@ -220,6 +220,24 @@ const COMMANDS: Command[] = [
     },
   },
   {
+    id: "tab.moveLeft",
+    titleKey: "commands.items.moveTabLeft",
+    shortcut: "Ctrl+Shift+PageUp",
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      moveActiveTab(-1);
+    },
+  },
+  {
+    id: "tab.moveRight",
+    titleKey: "commands.items.moveTabRight",
+    shortcut: "Ctrl+Shift+PageDown",
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      moveActiveTab(1);
+    },
+  },
+  {
     id: "panel.left.toggle",
     titleKey: "commands.items.toggleLeftPanel",
     shortcut: "Ctrl+B",
@@ -267,4 +285,12 @@ export function filterCommands<T extends { title: string }>(
     const title = command.title.toLocaleLowerCase();
     return words.every((word) => title.includes(word));
   });
+}
+
+/** Moves the active tab one place left (`-1`) or right (`1`). */
+function moveActiveTab(step: 1 | -1) {
+  const state = tabs();
+  const tab = activeTab(state);
+  if (!tab) return;
+  state.move(tab.id, state.tabs.indexOf(tab) + step);
 }

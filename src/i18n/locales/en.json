@@ -305,7 +305,9 @@
       "toggleOverview": "Switch between graph and repository information",
       "zoomIn": "Zoom in on the graph",
       "zoomOut": "Zoom out of the graph",
-      "zoomReset": "Reset graph zoom"
+      "zoomReset": "Reset graph zoom",
+      "moveTabLeft": "Move tab left",
+      "moveTabRight": "Move tab right"
     }
   },
   "status": {

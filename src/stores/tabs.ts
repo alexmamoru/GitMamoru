@@ -9,7 +9,14 @@ export interface TabRepository {
   name: string;
 }
 
-export const SECTIONS = ["local", "remote", "tags", "worktrees", "mergeRequests", "issues"] as const;
+export const SECTIONS = [
+  "local",
+  "remote",
+  "tags",
+  "worktrees",
+  "mergeRequests",
+  "issues",
+] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 /** UI state that belongs to one tab and survives switching away from it (TABS-2, TABS-3). */
@@ -24,7 +31,8 @@ export interface RepoTab extends TabRepository {
   ui: TabUi;
 }
 
-export type View = { kind: "home" } | { kind: "settings" } | { kind: "repo"; tabId: string };
+export type View =
+  { kind: "home" } | { kind: "settings" } | { kind: "repo"; tabId: string };
 
 interface TabsState {
   tabs: RepoTab[];
@@ -36,6 +44,8 @@ interface TabsState {
   activate: (tabId: string) => void;
   /** Moves to the next (`1`) or previous (`-1`) tab, wrapping around. */
   cycle: (direction: 1 | -1) => void;
+  /** Puts a tab at position `index` (clamped); the order is saved with the session. */
+  move: (tabId: string, index: number) => void;
   showHome: () => void;
   showSettings: () => void;
   toggleSection: (tabId: string, section: SectionId) => void;
@@ -53,7 +63,11 @@ export const useTabs = create<TabsState>((set, get) => ({
       if (activate) set({ view: { kind: "repo", tabId: existing.id } });
       return;
     }
-    const tab: RepoTab = { ...repository, id: `tab-${String(nextTabId++)}`, ui: { collapsed: {}, centre: "graph" } };
+    const tab: RepoTab = {
+      ...repository,
+      id: `tab-${String(nextTabId++)}`,
+      ui: { collapsed: {}, centre: "graph" },
+    };
     set((state) => ({
       tabs: [...state.tabs, tab],
       view: activate ? { kind: "repo", tabId: tab.id } : state.view,
@@ -64,23 +78,43 @@ export const useTabs = create<TabsState>((set, get) => ({
       const index = state.tabs.findIndex((tab) => tab.id === tabId);
       if (index === -1) return state;
       const tabs = state.tabs.filter((tab) => tab.id !== tabId);
-      const wasActive = state.view.kind === "repo" && state.view.tabId === tabId;
+      const wasActive =
+        state.view.kind === "repo" && state.view.tabId === tabId;
       if (!wasActive) return { tabs };
       // Focus moves to the tab that takes the closed tab's place, else the one before it.
       const neighbour = tabs[index] ?? tabs[index - 1];
-      return { tabs, view: neighbour ? { kind: "repo", tabId: neighbour.id } : { kind: "home" } };
+      return {
+        tabs,
+        view: neighbour
+          ? { kind: "repo", tabId: neighbour.id }
+          : { kind: "home" },
+      };
     });
   },
   activate: (tabId) => {
-    if (get().tabs.some((tab) => tab.id === tabId)) set({ view: { kind: "repo", tabId } });
+    if (get().tabs.some((tab) => tab.id === tabId))
+      set({ view: { kind: "repo", tabId } });
   },
   cycle: (direction) => {
     const { tabs, view } = get();
     if (tabs.length === 0) return;
-    const current = view.kind === "repo" ? tabs.findIndex((tab) => tab.id === view.tabId) : -1;
+    const current =
+      view.kind === "repo"
+        ? tabs.findIndex((tab) => tab.id === view.tabId)
+        : -1;
     const start = current === -1 ? (direction === 1 ? -1 : 0) : current;
     const next = tabs[(start + direction + tabs.length) % tabs.length];
     if (next) set({ view: { kind: "repo", tabId: next.id } });
+  },
+  move: (tabId, index) => {
+    const tabs = [...get().tabs];
+    const from = tabs.findIndex((tab) => tab.id === tabId);
+    if (from === -1) return;
+    const to = Math.max(0, Math.min(index, tabs.length - 1));
+    if (to === from) return;
+    const [tab] = tabs.splice(from, 1);
+    if (tab) tabs.splice(to, 0, tab);
+    set({ tabs });
   },
   showHome: () => {
     set({ view: { kind: "home" } });
@@ -92,19 +126,34 @@ export const useTabs = create<TabsState>((set, get) => ({
     set((state) => ({
       tabs: state.tabs.map((tab) =>
         tab.id === tabId
-          ? { ...tab, ui: { ...tab.ui, collapsed: { ...tab.ui.collapsed, [section]: !tab.ui.collapsed[section] } } }
+          ? {
+              ...tab,
+              ui: {
+                ...tab.ui,
+                collapsed: {
+                  ...tab.ui.collapsed,
+                  [section]: !tab.ui.collapsed[section],
+                },
+              },
+            }
           : tab,
       ),
     }));
   },
   setCentre: (tabId, centre) => {
     set((state) => ({
-      tabs: state.tabs.map((tab) => (tab.id === tabId ? { ...tab, ui: { ...tab.ui, centre } } : tab)),
+      tabs: state.tabs.map((tab) =>
+        tab.id === tabId ? { ...tab, ui: { ...tab.ui, centre } } : tab,
+      ),
     }));
   },
 }));
 
-export function activeTab(state: Pick<TabsState, "tabs" | "view">): RepoTab | undefined {
+export function activeTab(
+  state: Pick<TabsState, "tabs" | "view">,
+): RepoTab | undefined {
   const { view } = state;
-  return view.kind === "repo" ? state.tabs.find((tab) => tab.id === view.tabId) : undefined;
+  return view.kind === "repo"
+    ? state.tabs.find((tab) => tab.id === view.tabId)
+    : undefined;
 }
