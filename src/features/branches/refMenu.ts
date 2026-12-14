@@ -3,6 +3,11 @@ import { branchActions } from "../../app/branchActions";
 import { syncActions } from "../../app/syncActions";
 import { staging } from "../../app/stagingActions";
 import { tagActions } from "../../app/tagActions";
+import {
+  branchWebUrl,
+  commitWebUrl,
+  repositoryWebUrl,
+} from "../../utils/remoteLinks";
 import { operationActions } from "../../app/operationActions";
 import { useRepoState } from "../../stores/repoState";
 import { useTagDialogs } from "../../stores/tagDialogs";
@@ -20,8 +25,60 @@ export function activateRef(path: string, info: RefInfo) {
     void branchActions.checkoutRemote(path, info.name, info.remote);
 }
 
-/** The context menu of a branch or tag, in the refs panel and on graph labels. */
+/** The context menu of a branch or tag in the refs panel: its actions, then copying. */
 export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
+  return [...refActions(path, info), ...refCopyItems(path, info)];
+}
+
+/** Copy the name, and links to the branch and its commit on the remote's web site. */
+function refCopyItems(path: string, info: RefInfo): MenuItem[] {
+  const t = i18n.t.bind(i18n);
+  const remotes = useRepoState.getState().repos[path]?.remotes ?? [];
+  const remoteName =
+    info.remote ??
+    info.upstream?.split("/")[0] ??
+    remotes.find((r) => r.name === "origin")?.name ??
+    remotes[0]?.name;
+  const remote = remotes.find((r) => r.name === remoteName);
+  const web = remote?.fetchUrl ? repositoryWebUrl(remote.fetchUrl) : null;
+  const branch =
+    info.kind === "remote" && info.remote
+      ? info.name.slice(info.remote.length + 1)
+      : info.kind === "local"
+        ? info.name
+        : null;
+  const items: MenuItem[] = [];
+  if (info.kind !== "tag") {
+    items.push({
+      label: t("graph.menu.copyBranchName"),
+      separatorBefore: true,
+      onSelect: () => {
+        staging.copyText(info.name, t("graph.copied"));
+      },
+    });
+  }
+  if (web && branch && remoteName) {
+    items.push({
+      label: t("graph.menu.copyBranchLink", {
+        name: `${remoteName}/${branch}`,
+      }),
+      onSelect: () => {
+        staging.copyText(branchWebUrl(web, branch), t("graph.copied"));
+      },
+    });
+  }
+  if (web && remoteName) {
+    items.push({
+      label: t("graph.menu.copyCommitLink", { remote: remoteName }),
+      onSelect: () => {
+        staging.copyText(commitWebUrl(web, info.oid), t("graph.copied"));
+      },
+    });
+  }
+  return items;
+}
+
+function refActions(path: string, info: RefInfo): MenuItem[] {
   const t = i18n.t.bind(i18n);
   const openDialog = useBranchDialogs.getState().open;
   const openSync = useSyncDialogs.getState().open;
@@ -37,11 +94,21 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
   const usable = current !== null && !info.isHead && !busy;
   const combine: MenuItem[] = [
     {
+      label: t("operations.menu.fastForward", {
+        branch: current ?? "HEAD",
+        target: info.name,
+      }),
+      separatorBefore: true,
+      onSelect: usable
+        ? () =>
+            void operationActions.fastForward(path, info.fullName, info.name)
+        : undefined,
+    },
+    {
       label: t("operations.menu.merge", {
         source: info.name,
         target: current ?? "HEAD",
       }),
-      separatorBefore: true,
       onSelect: usable
         ? () => void operationActions.merge(path, info.fullName, info.name)
         : undefined,
@@ -203,4 +270,81 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
       },
     })),
   ];
+}
+
+/**
+ * What only a branch or tag can do, added below the commit menu when a label
+ * on the graph is right-clicked: push, pull, rename and upstream of a local
+ * branch; details and pushing of a tag.
+ */
+export function refExtraItems(path: string, info: RefInfo): MenuItem[] {
+  const t = i18n.t.bind(i18n);
+  const openDialog = useBranchDialogs.getState().open;
+  if (info.kind === "local") {
+    return [
+      {
+        label: t("sync.menu.push"),
+        separatorBefore: true,
+        onSelect: () => void syncActions.push(path, info.name),
+      },
+      {
+        label: t("sync.menu.pull"),
+        onSelect:
+          info.isHead && info.upstream
+            ? () => void syncActions.pull(path)
+            : undefined,
+      },
+      {
+        label: t("branches.menu.rename"),
+        onSelect: () => {
+          openDialog(path, { kind: "rename", name: info.name });
+        },
+      },
+      {
+        label: t("branches.menu.setUpstream"),
+        onSelect: () => {
+          openDialog(path, {
+            kind: "upstream",
+            branch: info.name,
+            current: info.upstream,
+          });
+        },
+      },
+      {
+        label: t("branches.menu.unsetUpstream"),
+        onSelect: info.upstream
+          ? () => void branchActions.unsetUpstream(path, info.name)
+          : undefined,
+      },
+    ];
+  }
+  if (info.kind === "tag") {
+    const openTag = useTagDialogs.getState().open;
+    const remotes = useRepoState.getState().repos[path]?.remotes ?? [];
+    return [
+      {
+        label: t("tags.menu.details"),
+        separatorBefore: true,
+        onSelect: () => {
+          openTag(path, { kind: "details", name: info.name });
+        },
+      },
+      ...remotes.map((remote) => ({
+        label: t("tags.menu.push", { remote: remote.name }),
+        onSelect: () => void tagActions.push(path, remote.name, info.name),
+      })),
+      ...remotes.map((remote) => ({
+        label: t("tags.menu.deleteRemote", { remote: remote.name }),
+        danger: true,
+        onSelect: () => {
+          openTag(path, {
+            kind: "deleteRemote",
+            name: info.name,
+            remote: remote.name,
+          });
+        },
+      })),
+    ];
+  }
+  return [];
 }

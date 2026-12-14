@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { beginDrag } from "../../utils/drag";
-import { activateRef, refMenuItems } from "../branches/refMenu";
+import { activateRef, refExtraItems, refMenuItems } from "../branches/refMenu";
 import { useTagDialogs } from "../../stores/tagDialogs";
 import { useOperationDialogs } from "../../stores/operationDialogs";
 import { operationActions } from "../../app/operationActions";
@@ -348,6 +348,19 @@ function headLink(
     if (at !== -1) return { headIndex: page * PAGE_SIZE + at, wipColor };
   }
   return { headIndex: null, wipColor };
+}
+
+/** A loaded row showing commit `oid`, if any. */
+function findLoadedRow(
+  pages: GraphViewState["pages"] | undefined,
+  oid: string,
+): GraphRow | undefined {
+  if (!pages) return undefined;
+  for (const rows of pages.values()) {
+    const row = rows.find((r) => r.kind === "commit" && r.oid === oid);
+    if (row) return row;
+  }
+  return undefined;
 }
 
 const Row = memo(function Row(props: RowProps) {
@@ -697,6 +710,8 @@ export function GraphView({
     x: number;
     y: number;
     row: GraphRow;
+    /** Set when a branch or tag label was right-clicked. */
+    ref?: string;
   } | null>(null);
   const frame = useRef<number | null>(null);
 
@@ -1018,10 +1033,17 @@ export function GraphView({
       },
       onMenu: (x, y, fullName) => {
         const ref = find(fullName);
-        if (ref) setRefMenu({ x, y, info: ref });
+        if (!ref) return;
+        // A label opens the menu of its commit, with this branch or tag first.
+        const row = findLoadedRow(
+          useGraph.getState().graphs[tab.path]?.pages,
+          ref.oid,
+        );
+        if (row) setMenu({ x, y, row, ref: ref.fullName });
+        else setRefMenu({ x, y, info: ref });
       },
     };
-  }, [refInfos, tab.path]);
+  }, [refInfos, tab.path, setMenu]);
 
   const formatter = useMemo(
     () =>
@@ -1075,8 +1097,16 @@ export function GraphView({
     else ensure(tab.path, index, index + 1);
   };
 
+  /** Branch or tag actions added below the commit menu of a label. */
+  const labelExtras = (fullName: string | undefined): MenuItem[] => {
+    const ref = fullName
+      ? info?.refs.find((r) => r.fullName === fullName)
+      : undefined;
+    return ref ? refExtraItems(tab.path, ref) : [];
+  };
+
   /** The commit menu, as in the reference (REF-8). */
-  const menuItems = (row: GraphRow): MenuItem[] => {
+  const menuItems = (row: GraphRow, preferred?: string): MenuItem[] => {
     const label = `${shortOid(row.oid)} ${row.subject}`;
     const mergeCommit = row.parents.length > 1;
     const head = info?.head;
@@ -1094,7 +1124,10 @@ export function GraphView({
           Number(a.isHead) - Number(b.isHead) || order[a.kind] - order[b.kind],
       );
     // The branch or tag the commit is known by; the commit itself otherwise.
-    const primary = refs.find((ref) => !ref.isHead) ?? null;
+    const primary =
+      refs.find((ref) => ref.fullName === preferred) ??
+      refs.find((ref) => !ref.isHead) ??
+      null;
     const target = primary?.fullName ?? row.oid;
     const targetName = primary?.name ?? shortOid(row.oid);
     const when = (ok: boolean, action: () => void) =>
@@ -1145,13 +1178,11 @@ export function GraphView({
         return primary.isHead
           ? undefined
           : () => {
-              useBranchDialogs
-                .getState()
-                .open(tab.path, {
-                  kind: "delete",
-                  name: primary.name,
-                  force: false,
-                });
+              useBranchDialogs.getState().open(tab.path, {
+                kind: "delete",
+                name: primary.name,
+                force: false,
+              });
             };
       }
       if (primary.kind === "remote" && primary.remote) {
@@ -1211,13 +1242,11 @@ export function GraphView({
         label: t("graph.menu.createBranch"),
         separatorBefore: true,
         onSelect: () => {
-          useBranchDialogs
-            .getState()
-            .open(tab.path, {
-              kind: "create",
-              start: row.oid,
-              startLabel: shortOid(row.oid),
-            });
+          useBranchDialogs.getState().open(tab.path, {
+            kind: "create",
+            start: row.oid,
+            startLabel: shortOid(row.oid),
+          });
         },
       },
       {
@@ -1241,15 +1270,13 @@ export function GraphView({
               label: t(`operations.resetModes.${mode}`),
               danger: mode === "hard",
               onSelect: () => {
-                useOperationDialogs
-                  .getState()
-                  .open(tab.path, {
-                    kind: "reset",
-                    oid: row.oid,
-                    label,
-                    mode,
-                    branch,
-                  });
+                useOperationDialogs.getState().open(tab.path, {
+                  kind: "reset",
+                  oid: row.oid,
+                  label,
+                  mode,
+                  branch,
+                });
               },
             })),
       },
@@ -1337,13 +1364,11 @@ export function GraphView({
         label: t("graph.menu.createTag"),
         separatorBefore: true,
         onSelect: () => {
-          useTagDialogs
-            .getState()
-            .open(tab.path, {
-              kind: "create",
-              target: row.oid,
-              targetLabel: label,
-            });
+          useTagDialogs.getState().open(tab.path, {
+            kind: "create",
+            target: row.oid,
+            targetLabel: label,
+          });
         },
       },
     );
@@ -1433,7 +1458,7 @@ export function GraphView({
           items={
             menu.row.kind === "stash"
               ? stashMenuItems(menu.row)
-              : menuItems(menu.row)
+              : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]
           }
           onClose={() => {
             setMenu(null);
