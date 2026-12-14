@@ -1,4 +1,4 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -9,7 +9,13 @@ import { IconButton } from "../../components/ui/IconButton";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import type { Changes } from "../../types/generated/Changes";
 import type { StatusEntry } from "../../types/generated/StatusEntry";
-import { CHANGE_LETTER } from "../../utils/git";
+import {
+  type ChangeMark,
+  ChangeIcon,
+  ChangeSummary,
+} from "../../components/files/ChangeIcon";
+import { HeightHandle } from "../../components/ui/HeightHandle";
+import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
 import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
@@ -20,38 +26,25 @@ import { onRowListKeyDown } from "../../utils/listKeys";
 import { sameSource, useDiff } from "../../stores/diff";
 import type { DiffSource } from "../../types/generated/DiffSource";
 
-type Group = "conflicted" | "unstaged" | "untracked" | "staged";
+type Group = "conflicted" | "unstaged" | "staged";
 
-const LETTER_CLASS: Record<string, string> = {
-  A: "text-success",
-  "?": "text-success",
-  D: "text-danger",
-  U: "text-danger",
-};
-
-function letterFor(group: Group, entry: StatusEntry): string {
-  switch (group) {
-    case "conflicted":
-      return "U";
-    case "untracked":
-      return "?";
-    case "staged":
-      return entry.index ? CHANGE_LETTER[entry.index] : "";
-    case "unstaged":
-      return entry.worktree ? CHANGE_LETTER[entry.worktree] : "";
-  }
+/** How a file of a group is marked: its change in that group. */
+function markFor(group: Group, entry: StatusEntry): ChangeMark {
+  if (group === "conflicted") return "conflict";
+  if (group === "staged") return entry.index ?? "modified";
+  if (entry.untracked) return "untracked";
+  return entry.worktree ?? "modified";
 }
 
+/** Unstaged files include untracked ones, as in the reference. */
 function inGroup(group: Group, entry: StatusEntry): boolean {
   switch (group) {
     case "conflicted":
       return entry.conflict !== null;
-    case "untracked":
-      return entry.untracked;
     case "staged":
       return entry.index !== null;
     case "unstaged":
-      return entry.worktree !== null;
+      return entry.worktree !== null || entry.untracked;
   }
 }
 
@@ -81,7 +74,6 @@ function EntryRow({
   nameOnly,
 }: RowProps) {
   const [directory, file] = splitPath(entry.path);
-  const letter = letterFor(group, entry);
   const title = entry.origPath
     ? `${entry.origPath} → ${entry.path}`
     : entry.path;
@@ -94,11 +86,7 @@ function EntryRow({
       tabIndex={-1}
       onClick={open ?? undefined}
     >
-      <span
-        className={`w-3 shrink-0 text-center font-mono font-semibold ${LETTER_CLASS[letter] ?? "text-accent"}`}
-      >
-        {letter}
-      </span>
+      <ChangeIcon mark={markFor(group, entry)} />
       <span className="min-w-0 flex-1 truncate">
         <span className="text-fg">{file}</span>
         {directory && !nameOnly ? (
@@ -118,6 +106,51 @@ interface WorkingTreePanelProps {
   canAmend: boolean;
 }
 
+/** One list of the panel: a header bar that folds the list, and the list itself. */
+function Section({
+  title,
+  count,
+  open,
+  onToggle,
+  action,
+  grow,
+  children,
+}: {
+  title: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+  action: ReactNode;
+  /** Takes a share of the free height when open; otherwise sized to its content. */
+  grow: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className={`flex min-h-0 flex-col ${open && grow ? "flex-1 basis-0" : "shrink-0"}`}
+    >
+      <h3 className="flex h-8 shrink-0 items-center gap-1.5 border-y border-subtle bg-raised pl-1.5 pr-2 text-xs font-semibold text-fg">
+        <button
+          type="button"
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-1 text-left hover:text-accent"
+          onClick={onToggle}
+        >
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <span className="truncate">
+            {title} <span className="font-normal text-muted">({count})</span>
+          </span>
+        </button>
+        {action}
+      </h3>
+      {open ? (
+        <ul className="min-h-0 flex-1 overflow-y-auto py-1">{children}</ul>
+      ) : null}
+    </section>
+  );
+}
+
 /** Right panel for uncommitted changes: staging, discarding and the commit form (STAGE-1..5). */
 export function WorkingTreePanel({
   path,
@@ -130,7 +163,11 @@ export function WorkingTreePanel({
   const openDiff = useDiff((state) => state.open);
   const [busy, setBusy] = useState(false);
   const view = useSettings((state) => state.fileListView);
+  const commitHeight = useSettings((state) => state.commitHeight);
+  const updateSettings = useSettings((state) => state.update);
+  const previewSettings = useSettings((state) => state.preview);
   const head = useRepoState((state) => state.repos[path]?.snapshot?.head);
+  const [folded, setFolded] = useState<ReadonlySet<Group>>(new Set());
 
   if (!changes) {
     return <p className="p-4 text-muted">{t("workingTree.bare")}</p>;
@@ -140,7 +177,17 @@ export function WorkingTreePanel({
     changes.entries.filter((entry) => inGroup(group, entry));
   const ordered = (files: StatusEntry[]) =>
     view === "tree" ? treeOrder(files) : files;
-  const unstagedFiles = [...of("unstaged"), ...of("untracked")];
+  const unstagedFiles = of("unstaged");
+  const stagedFiles = of("staged");
+  const conflicted = of("conflicted");
+
+  const toggle = (group: Group) => {
+    setFolded((current) => {
+      const next = new Set(current);
+      if (!next.delete(group)) next.add(group);
+      return next;
+    });
+  };
 
   const confirmDiscard = () => {
     if (!discarding) return;
@@ -156,153 +203,107 @@ export function WorkingTreePanel({
       });
   };
 
+  const stageButton = (label: string, remove: boolean, onClick: () => void) => (
+    <IconButton
+      label={label}
+      className="size-5"
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      {remove ? <Minus size={13} /> : <Plus size={13} />}
+    </IconButton>
+  );
+  const discardButton = (label: string, files: StatusEntry[]) => (
+    <IconButton
+      label={label}
+      className="size-5 hover:text-danger"
+      onClick={(event) => {
+        event.stopPropagation();
+        setDiscarding({ files });
+      }}
+    >
+      <Trash2 size={12} />
+    </IconButton>
+  );
+
   const actionsFor = (group: Group, entry: StatusEntry): ReactNode => {
     if (group === "conflicted") return <PhaseBadge phase={5} />;
-    if (group === "staged") {
-      return (
-        <IconButton
-          label={t("staging.unstage")}
-          className="size-5"
-          onClick={(event) => {
-            event.stopPropagation();
-            void staging.unstage(path, [entry.path]);
-          }}
-        >
-          <Minus size={13} />
-        </IconButton>
+    if (group === "staged")
+      return stageButton(
+        t("staging.unstage"),
+        true,
+        () => void staging.unstage(path, [entry.path]),
       );
-    }
     return (
       <>
-        <IconButton
-          label={t("staging.discard")}
-          className="size-5 hover:text-danger"
-          onClick={(event) => {
-            event.stopPropagation();
-            setDiscarding({ files: [entry] });
-          }}
-        >
-          <Trash2 size={12} />
-        </IconButton>
-        <IconButton
-          label={t("staging.stage")}
-          className="size-5"
-          onClick={(event) => {
-            event.stopPropagation();
-            void staging.stage(path, [entry.path]);
-          }}
-        >
-          <Plus size={13} />
-        </IconButton>
+        {discardButton(t("staging.discard"), [entry])}
+        {stageButton(
+          t("staging.stage"),
+          false,
+          () => void staging.stage(path, [entry.path]),
+        )}
       </>
     );
   };
 
   const folderActionsFor = (group: Group) => {
     if (group === "conflicted") return undefined;
+    const paths = (files: StatusEntry[]) => files.map((f) => f.path);
     if (group === "staged") {
-      return (files: StatusEntry[]) => (
-        <IconButton
-          label={t("staging.unstageFolder")}
-          className="size-5"
-          onClick={(event) => {
-            event.stopPropagation();
-            void staging.unstage(
-              path,
-              files.map((f) => f.path),
-            );
-          }}
-        >
-          <Minus size={13} />
-        </IconButton>
-      );
+      return (files: StatusEntry[]) =>
+        stageButton(
+          t("staging.unstageFolder"),
+          true,
+          () => void staging.unstage(path, paths(files)),
+        );
     }
     return (files: StatusEntry[]) => (
       <>
-        <IconButton
-          label={t("staging.discardFolder")}
-          className="size-5 hover:text-danger"
-          onClick={(event) => {
-            event.stopPropagation();
-            setDiscarding({ files });
-          }}
-        >
-          <Trash2 size={12} />
-        </IconButton>
-        <IconButton
-          label={t("staging.stageFolder")}
-          className="size-5"
-          onClick={(event) => {
-            event.stopPropagation();
-            void staging.stage(
-              path,
-              files.map((f) => f.path),
-            );
-          }}
-        >
-          <Plus size={13} />
-        </IconButton>
+        {discardButton(t("staging.discardFolder"), files)}
+        {stageButton(
+          t("staging.stageFolder"),
+          false,
+          () => void staging.stage(path, paths(files)),
+        )}
       </>
     );
   };
 
-  const section = (
-    group: Group,
-    title: string,
-    action: ReactNode,
-    count: number,
-  ) => {
-    const entries = of(group);
-    if (count === 0) return null;
+  const list = (group: Group, entries: StatusEntry[]) => {
+    const source: DiffSource =
+      group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
+    const siblings = ordered(entries).map((e) => e.path);
     return (
-      <section key={group} aria-label={title}>
-        <h3 className="flex h-7 items-center gap-2 px-3 text-xs font-semibold text-muted">
-          <span className="flex-1">{title}</span>
-          <span>{count}</span>
-          {action}
-        </h3>
-        <ul>
-          <FileList
-            items={entries}
-            view={view}
-            folderActions={folderActionsFor(group)}
-            renderFile={(entry, indent) => {
-              const source: DiffSource =
-                group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
-              const siblings = (
-                group === "staged"
-                  ? ordered(of("staged"))
-                  : [...ordered(of("unstaged")), ...ordered(of("untracked"))]
-              ).map((e) => e.path);
-              return (
-                <EntryRow
-                  key={`${group}:${entry.path}`}
-                  group={group}
-                  entry={entry}
-                  indent={indent}
-                  nameOnly={view === "tree"}
-                  actions={actionsFor(group, entry)}
-                  current={
-                    target?.file === entry.path &&
-                    sameSource(target.source, source)
+      <FileList
+        items={entries}
+        view={view}
+        folderActions={folderActionsFor(group)}
+        folderSummary={(files) => (
+          <ChangeSummary marks={files.map((f) => markFor(group, f))} />
+        )}
+        renderFile={(entry, indent) => (
+          <EntryRow
+            key={`${group}:${entry.path}`}
+            group={group}
+            entry={entry}
+            indent={indent}
+            nameOnly={view === "tree"}
+            actions={actionsFor(group, entry)}
+            current={
+              target?.file === entry.path && sameSource(target.source, source)
+            }
+            open={
+              group === "conflicted"
+                ? null
+                : () => {
+                    openDiff(path, { file: entry.path, source, siblings });
                   }
-                  open={
-                    group === "conflicted"
-                      ? null
-                      : () => {
-                          openDiff(path, {
-                            file: entry.path,
-                            source,
-                            siblings,
-                          });
-                        }
-                  }
-                />
-              );
-            }}
+            }
           />
-        </ul>
-      </section>
+        )}
+      />
     );
   };
 
@@ -311,7 +312,7 @@ export function WorkingTreePanel({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-subtle px-3">
+      <div className="flex h-9 shrink-0 items-center gap-1 px-3">
         <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">
           {changes.total === 0
             ? t("workingTree.titleNone")
@@ -334,66 +335,99 @@ export function WorkingTreePanel({
           <Trash2 size={14} />
         </IconButton>
       </div>
+      {/* Both lists share the height left by the commit form; Up and Down move across them. */}
       <div
-        className="min-h-0 flex-1 overflow-y-auto pb-2 outline-none"
+        className="flex min-h-0 flex-1 flex-col outline-none"
         tabIndex={0}
         aria-label={t("files.list")}
         onKeyDown={onRowListKeyDown}
       >
-        {changes.total === 0 ? (
-          <p className="p-4 text-center text-muted">{t("workingTree.clean")}</p>
-        ) : null}
-        {section(
-          "conflicted",
-          t("workingTree.groups.conflicted"),
-          null,
-          changes.conflicted,
-        )}
-        {section(
-          "unstaged",
-          t("workingTree.groups.unstaged"),
-          <Button
-            className="h-5 px-1.5 text-[11px]"
-            onClick={() => void staging.stageAll(path)}
+        {conflicted.length > 0 ? (
+          <Section
+            title={t("workingTree.groups.conflicted")}
+            count={conflicted.length}
+            open={!folded.has("conflicted")}
+            onToggle={() => {
+              toggle("conflicted");
+            }}
+            action={null}
+            grow={false}
           >
-            {t("staging.stageAll")}
-          </Button>,
-          changes.unstaged,
-        )}
-        {section(
-          "untracked",
-          t("workingTree.groups.untracked"),
-          changes.unstaged === 0 ? (
+            {list("conflicted", conflicted)}
+          </Section>
+        ) : null}
+        <Section
+          title={t("workingTree.groups.unstaged")}
+          count={changes.unstaged + changes.untracked}
+          open={!folded.has("unstaged")}
+          onToggle={() => {
+            toggle("unstaged");
+          }}
+          grow
+          action={
             <Button
-              className="h-5 px-1.5 text-[11px]"
+              className="h-5 border border-success px-1.5 text-[11px] text-success hover:bg-success/15"
+              disabled={unstagedFiles.length === 0}
               onClick={() => void staging.stageAll(path)}
             >
               {t("staging.stageAll")}
             </Button>
-          ) : null,
-          changes.untracked,
-        )}
-        {section(
-          "staged",
-          t("workingTree.groups.staged"),
-          <Button
-            className="h-5 px-1.5 text-[11px]"
-            onClick={() => void staging.unstageAll(path)}
-          >
-            {t("staging.unstageAll")}
-          </Button>,
-          changes.staged,
-        )}
+          }
+        >
+          {list("unstaged", unstagedFiles)}
+        </Section>
+        <div className="h-2 shrink-0" aria-hidden />
+        <Section
+          title={t("workingTree.groups.staged")}
+          count={changes.staged}
+          open={!folded.has("staged")}
+          onToggle={() => {
+            toggle("staged");
+          }}
+          grow
+          action={
+            <Button
+              className="h-5 px-1.5 text-[11px]"
+              disabled={stagedFiles.length === 0}
+              onClick={() => void staging.unstageAll(path)}
+            >
+              {t("staging.unstageAll")}
+            </Button>
+          }
+        >
+          {list("staged", stagedFiles)}
+        </Section>
         {truncated ? (
-          <p className="px-3 pt-2 text-xs text-muted">
+          <p className="shrink-0 px-3 py-1 text-xs text-muted">
             {t("workingTree.truncated", {
               shown: changes.entries.length,
               total: changes.total,
             })}
           </p>
         ) : null}
+        {/* With both lists folded, the free space stays above the commit form. */}
+        {folded.has("unstaged") && folded.has("staged") ? (
+          <div className="flex-1" aria-hidden />
+        ) : null}
       </div>
-      <CommitForm path={path} staged={changes.staged} canAmend={canAmend} />
+      <HeightHandle
+        label={t("workingTree.resizeCommit")}
+        height={commitHeight}
+        limits={PANEL_LIMITS.commit}
+        defaultHeight={DEFAULT_SETTINGS.commitHeight}
+        onPreview={(height) => {
+          previewSettings({ commitHeight: height });
+        }}
+        onCommit={(height) => {
+          updateSettings({ commitHeight: height });
+        }}
+      />
+      <CommitForm
+        path={path}
+        staged={changes.staged}
+        canAmend={canAmend}
+        height={commitHeight}
+      />
       {discarding ? (
         <ConfirmDialog
           title={t("staging.discardTitle", { count: discarding.files.length })}

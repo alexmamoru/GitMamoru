@@ -26,6 +26,8 @@ interface FileListProps<T extends { path: string }> {
   renderFile: (item: T, indent: number) => ReactNode;
   /** Buttons shown on a folder row when it is hovered, e.g. stage the folder. */
   folderActions?: (files: T[]) => ReactNode;
+  /** Shown after a folder's name, e.g. counts of its changes. */
+  folderSummary?: (files: T[]) => ReactNode;
 }
 
 /** A list of changed files, flat (full paths) or as a folder tree. */
@@ -34,6 +36,7 @@ export function FileList<T extends { path: string }>({
   view,
   renderFile,
   folderActions,
+  folderSummary,
 }: FileListProps<T>) {
   const tree = useMemo(
     () => (view === "tree" ? buildFileTree(items) : null),
@@ -87,7 +90,11 @@ export function FileList<T extends { path: string }>({
           ) : (
             <Folder size={13} className="shrink-0" />
           )}
-          <span className="min-w-0 flex-1 truncate text-fg">{node.name}</span>
+          <span className="min-w-0 truncate text-fg">{node.name}</span>
+          {folderSummary ? (
+            <span className="ml-2 shrink-0">{folderSummary(node.files)}</span>
+          ) : null}
+          <span className="flex-1" />
           {folderActions ? (
             <span className="flex shrink-0 items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
               {folderActions(node.files)}

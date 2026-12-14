@@ -70,13 +70,13 @@
     "clean": "No changes in the working tree.",
     "groups": {
       "conflicted": "Conflicts",
-      "unstaged": "Unstaged changes",
-      "untracked": "Untracked",
-      "staged": "Staged"
+      "unstaged": "Unstaged files",
+      "staged": "Staged files"
     },
     "truncated": "Showing {{shown}} of {{total}} changed files.",
     "titleDetached": "{{count}} file changes",
-    "titleNone": "Uncommitted changes"
+    "titleNone": "Uncommitted changes",
+    "resizeCommit": "Drag to resize the commit message area; double-click restores the default"
   },
   "repository": {
     "title": "Repository",

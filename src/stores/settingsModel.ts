@@ -50,6 +50,8 @@ export interface Settings {
   autoFetchMinutes: number;
   /** Reopen the repository tabs of the previous session at start. */
   rememberTabs: boolean;
+  /** Height of the commit message area, in pixels. */
+  commitHeight: number;
 }
 
 /** Allowed range of the auto-fetch interval, in minutes. */
@@ -98,6 +100,8 @@ export const TEXT_COLUMN_LIMITS = { min: 40, max: 800 } as const;
 export const PANEL_LIMITS = {
   left: { min: 180, max: 480 },
   right: { min: 260, max: 640 },
+  /** Height of the commit message area under the changed files. */
+  commit: { min: 150, max: 700 },
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -125,6 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fileListView: "tree",
   autoFetchMinutes: 1,
   rememberTabs: true,
+  commitHeight: 230,
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -227,6 +232,7 @@ const SCHEMA: {
       typeof v === "number" && Number.isInteger(v) && v >= AUTO_FETCH.min && v <= AUTO_FETCH.max ? v : undefined,
   },
   rememberTabs: { key: "tabs.remember", decode: bool },
+  commitHeight: { key: "layout.commit_height", decode: width(PANEL_LIMITS.commit) },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
   defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },
 };

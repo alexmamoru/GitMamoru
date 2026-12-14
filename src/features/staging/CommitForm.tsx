@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/ui/Button";
 import { ipc, toAppError } from "../../services/ipc";
-import { EMPTY_DRAFT, commitMessage, splitMessage, useCommitDrafts } from "../../stores/commitDrafts";
+import {
+  EMPTY_DRAFT,
+  commitMessage,
+  splitMessage,
+  useCommitDrafts,
+} from "../../stores/commitDrafts";
 import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { useTabs } from "../../stores/tabs";
@@ -18,10 +23,17 @@ interface CommitFormProps {
   staged: number;
   /** HEAD has a commit that can be amended. */
   canAmend: boolean;
+  /** Height of the form; the description field takes what the rest leaves. */
+  height: number;
 }
 
 /** Commit message and the commit / amend button (COMMIT-1, COMMIT-2). */
-export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
+export function CommitForm({
+  path,
+  staged,
+  canAmend,
+  height,
+}: CommitFormProps) {
   const { t } = useTranslation();
   const draft = useCommitDrafts((state) => state.drafts[path]) ?? EMPTY_DRAFT;
   const update = useCommitDrafts((state) => state.update);
@@ -37,7 +49,12 @@ export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
       (message) => {
         const current = useCommitDrafts.getState().drafts[path] ?? EMPTY_DRAFT;
         // Only if amend is still on and the user has not started typing meanwhile.
-        if (message && current.amend && !current.summary && !current.description) {
+        if (
+          message &&
+          current.amend &&
+          !current.summary &&
+          !current.description
+        ) {
           update(path, splitMessage(message));
         }
       },
@@ -58,7 +75,9 @@ export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
         (result) => {
           clear(path);
           notifyInfo(
-            t(draft.amend ? "commit.amended" : "commit.created", { oid: shortOid(result.oid) }),
+            t(draft.amend ? "commit.amended" : "commit.created", {
+              oid: shortOid(result.oid),
+            }),
             result.output || null,
           );
         },
@@ -73,11 +92,16 @@ export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
   };
 
   const counterClass =
-    summaryLength > SUMMARY_LIMIT ? "text-danger" : summaryLength > 50 ? "text-accent" : "text-muted";
+    summaryLength > SUMMARY_LIMIT
+      ? "text-danger"
+      : summaryLength > 50
+        ? "text-accent"
+        : "text-muted";
 
   return (
     <form
       className="flex shrink-0 flex-col gap-2 border-t border-subtle p-3"
+      style={{ height }}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -110,22 +134,26 @@ export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
             update(path, { summary: event.target.value });
           }}
         />
-        <span className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs tabular-nums ${counterClass}`}>
+        <span
+          className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs tabular-nums ${counterClass}`}
+        >
           {SUMMARY_LIMIT - summaryLength}
         </span>
       </div>
       <textarea
         aria-label={t("commit.description")}
         placeholder={t("commit.description")}
-        rows={4}
-        className="resize-y rounded border border-subtle bg-raised p-2 text-fg outline-none placeholder:text-muted focus:border-accent"
+        className="min-h-12 flex-1 resize-none rounded border border-subtle bg-raised p-2 text-fg outline-none placeholder:text-muted focus:border-accent"
         value={draft.description}
         onChange={(event) => {
           update(path, { description: event.target.value });
         }}
       />
       {error ? (
-        <div role="alert" className="max-h-40 select-text overflow-auto rounded border border-danger p-2 text-xs">
+        <div
+          role="alert"
+          className="max-h-40 select-text overflow-auto rounded border border-danger p-2 text-xs"
+        >
           <p className="text-danger">{t(`errors.${error.code}`)}</p>
           {error.code === "identity_missing" ? (
             <button
@@ -138,10 +166,20 @@ export function CommitForm({ path, staged, canAmend }: CommitFormProps) {
               {t("commit.setIdentity")}
             </button>
           ) : null}
-          {error.detail ? <pre className="mt-1 whitespace-pre-wrap font-mono text-muted">{error.detail}</pre> : null}
+          {error.detail ? (
+            <pre className="mt-1 whitespace-pre-wrap font-mono text-muted">
+              {error.detail}
+            </pre>
+          ) : null}
         </div>
       ) : null}
-      <Button type="submit" variant="primary" disabled={!ready} className="h-8 justify-center" title="Ctrl+Enter">
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={!ready}
+        className="h-8 justify-center"
+        title="Ctrl+Enter"
+      >
         {busy
           ? t("commit.working")
           : draft.amend

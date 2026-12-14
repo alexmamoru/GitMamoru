@@ -34,6 +34,7 @@ describe("decodeSettings", () => {
         "files.view": '"path"',
         "sync.auto_fetch_minutes": "15",
         "tabs.remember": "false",
+        "layout.commit_height": "9999",
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -62,6 +63,7 @@ describe("decodeSettings", () => {
       fileListView: "path",
       autoFetchMinutes: 15,
       rememberTabs: false,
+      commitHeight: 700,
       fetchPrune: false,
       defaultBranch: "trunk",
     });

@@ -10,11 +10,12 @@ import { notifyInfo, reportError } from "../../stores/notifications";
 import type { AppError } from "../../types/generated/AppError";
 import type { CommitDetails as Details } from "../../types/generated/CommitDetails";
 import type { Signature } from "../../types/generated/Signature";
-import { CHANGE_LETTER, shortOid } from "../../utils/git";
+import { shortOid } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
 import { treeOrder } from "../../utils/fileTree";
 import { onRowListKeyDown } from "../../utils/listKeys";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
+import { ChangeIcon, ChangeSummary } from "../../components/files/ChangeIcon";
 import { useSettings } from "../../stores/settings";
 import { formatDateTime } from "../../utils/time";
 
@@ -178,6 +179,9 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
         <FileList
           items={details.files}
           view={view}
+          folderSummary={(files) => (
+            <ChangeSummary marks={files.map((f) => f.kind)} />
+          )}
           renderFile={(file, indent) => {
             const [directory, name] = splitPath(file.path);
             return (
@@ -201,9 +205,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
                   });
                 }}
               >
-                <span className="w-3 shrink-0 text-center font-mono font-semibold text-accent">
-                  {CHANGE_LETTER[file.kind]}
-                </span>
+                <ChangeIcon mark={file.kind} />
                 <span className="min-w-0 truncate">
                   <span>{name}</span>
                   {directory && view !== "tree" ? (

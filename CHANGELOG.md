@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Changes panel as in the reference: untracked files are listed with the unstaged ones;
+  "Unstaged files" and "Staged files" are always shown, fold, share the height and
+  scroll separately; the commit message area is resized by dragging; changes are
+  marked with icons (pencil, plus, minus) and folders show their counts.
 - After a checkout or another change, the graph keeps showing its rows until the new
   rows in view are ready, instead of a blank area.
 - Auto-fetch of open repositories (every minute by default, configurable, 0 turns it off)
