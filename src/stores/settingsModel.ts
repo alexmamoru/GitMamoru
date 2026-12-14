@@ -22,7 +22,13 @@ export interface Settings {
   graphAvatars: AvatarStyle;
   /** Scale of the commit graph area, 1 = 100 %. */
   graphZoom: number;
+  diffLayout: DiffLayout;
+  diffIgnoreWhitespace: boolean;
+  diffWordDiff: boolean;
+  diffSyntax: boolean;
 }
+
+export type DiffLayout = "unified" | "split";
 
 export const GRAPH_ZOOM = { min: 0.6, max: 2, step: 0.1 } as const;
 
@@ -82,6 +88,10 @@ export const DEFAULT_SETTINGS: Settings = {
   graphShowSha: true,
   graphAvatars: "identicon",
   graphZoom: 1,
+  diffLayout: "unified",
+  diffIgnoreWhitespace: false,
+  diffWordDiff: true,
+  diffSyntax: true,
 };
 
 export function clamp(
@@ -162,6 +172,10 @@ const SCHEMA: {
           )
         : undefined,
   },
+  diffLayout: { key: "diff.layout", decode: (v) => (v === "unified" || v === "split" ? v : undefined) },
+  diffIgnoreWhitespace: { key: "diff.ignore_whitespace", decode: bool },
+  diffWordDiff: { key: "diff.word_diff", decode: bool },
+  diffSyntax: { key: "diff.syntax", decode: bool },
 };
 
 export function storageKey(name: keyof Settings): string {

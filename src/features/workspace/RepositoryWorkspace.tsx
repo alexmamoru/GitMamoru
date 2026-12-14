@@ -7,6 +7,8 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SplitHandle } from "../../components/ui/SplitHandle";
 import { CommitDetails } from "../commit-graph/CommitDetails";
+import { DiffView } from "../diff/DiffView";
+import { useDiff } from "../../stores/diff";
 import { GraphView } from "../commit-graph/GraphView";
 import { WORKING_TREE, defaultQuery, useGraph } from "../../stores/graph";
 import { useRepoState } from "../../stores/repoState";
@@ -21,11 +23,13 @@ import { WorkingTreePanel } from "./WorkingTreePanel";
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
 export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
-  const { leftWidth, rightWidth, leftVisible, rightVisible, preview, update } = useSettings();
+  const { leftWidth, rightWidth, leftVisible, rightVisible, preview, update } =
+    useSettings();
   const view = useRepoState((state) => state.repos[tab.path]);
   const refresh = useRepoState((state) => state.refresh);
   const snapshot = view?.snapshot ?? null;
   const graph = useGraph((state) => state.graphs[tab.path]);
+  const diffTarget = useDiff((state) => state.targets[tab.path]);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
 
@@ -42,10 +46,16 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       return;
     }
     if (current.status === "loading") return;
-    const moved = current.info !== null && current.info.fingerprint !== fingerprint && reactedTo.current !== fingerprint;
+    const moved =
+      current.info !== null &&
+      current.info.fingerprint !== fingerprint &&
+      reactedTo.current !== fingerprint;
     if (moved || current.query.workingTree !== wantWorkingTree) {
       reactedTo.current = fingerprint;
-      void openGraph(tab.path, { ...current.query, workingTree: wantWorkingTree });
+      void openGraph(tab.path, {
+        ...current.query,
+        workingTree: wantWorkingTree,
+      });
     }
   }, [fingerprint, wantWorkingTree, openGraph, tab.path, graph?.status]);
 
@@ -57,10 +67,18 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
           title={t("workspace.unavailable", { name: tab.name })}
           description={`${t(`errors.${view.error.code}`)} ${view.error.detail ?? ""}`}
         >
-          <Button className="border border-subtle" onClick={() => void refresh(tab.path)}>
+          <Button
+            className="border border-subtle"
+            onClick={() => void refresh(tab.path)}
+          >
             {t("common.retry")}
           </Button>
-          <Button className="border border-subtle" onClick={() => { closeTab(tab.id); }}>
+          <Button
+            className="border border-subtle"
+            onClick={() => {
+              closeTab(tab.id);
+            }}
+          >
             {t("commands.items.closeTab")}
           </Button>
         </EmptyState>
@@ -73,12 +91,17 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
     <div className="flex h-full flex-col">
       <Toolbar tab={tab} />
       {view?.error ? (
-        <p role="alert" className="shrink-0 border-b border-danger px-3 py-1 text-xs text-danger">
+        <p
+          role="alert"
+          className="shrink-0 border-b border-danger px-3 py-1 text-xs text-danger"
+        >
           {t("workspace.refreshFailed")} {t(`errors.${view.error.code}`)}
         </p>
       ) : null}
       {view?.watch === "partial" || view?.watch === "off" ? (
-        <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">{t(`workspace.watch.${view.watch}`)}</p>
+        <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">
+          {t(`workspace.watch.${view.watch}`)}
+        </p>
       ) : null}
       <div className="flex min-h-0 flex-1">
         {leftVisible ? (
@@ -104,6 +127,12 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         <main className="min-w-0 flex-1 bg-canvas">
           {tab.ui.centre === "overview" ? (
             <RepositoryOverview snapshot={snapshot} />
+          ) : tab.ui.centre === "diff" && diffTarget ? (
+            <DiffView
+              key={`${diffTarget.source.kind}:${diffTarget.file}`}
+              path={tab.path}
+              target={diffTarget}
+            />
           ) : (
             <GraphView tab={tab} changes={snapshot.changes} />
           )}
@@ -123,8 +152,18 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
                 update({ rightWidth: width });
               }}
             />
-            <aside className="shrink-0 bg-surface" style={{ width: rightWidth }}>
-              {graph?.selected && graph.selected.key !== WORKING_TREE && tab.ui.centre === "graph" ? (
+            <aside
+              className="shrink-0 bg-surface"
+              style={{ width: rightWidth }}
+            >
+              {graph?.selected &&
+              graph.selected.key !== WORKING_TREE &&
+              tab.ui.centre !== "overview" &&
+              !(
+                tab.ui.centre === "diff" &&
+                diffTarget &&
+                diffTarget.source.kind !== "commit"
+              ) ? (
                 <CommitDetails path={tab.path} oid={graph.selected.key} />
               ) : (
                 <WorkingTreePanel

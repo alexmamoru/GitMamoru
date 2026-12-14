@@ -11,12 +11,17 @@ import type { AppInfo } from "../types/generated/AppInfo";
 import type { CommitDetails } from "../types/generated/CommitDetails";
 import type { CommitResult } from "../types/generated/CommitResult";
 import type { ConfigEntry } from "../types/generated/ConfigEntry";
+import type { DiffRequest } from "../types/generated/DiffRequest";
 import type { ErrorCode } from "../types/generated/ErrorCode";
+import type { FileDiff } from "../types/generated/FileDiff";
+import type { FileVersion } from "../types/generated/FileVersion";
 import type { GitInfo } from "../types/generated/GitInfo";
 import type { GraphOpened } from "../types/generated/GraphOpened";
 import type { GraphPage } from "../types/generated/GraphPage";
 import type { GraphQuery } from "../types/generated/GraphQuery";
+import type { HunkSelection } from "../types/generated/HunkSelection";
 import type { Identity } from "../types/generated/Identity";
+import type { ImageData } from "../types/generated/ImageData";
 import type { OpenTab } from "../types/generated/OpenTab";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
 import type { Remote } from "../types/generated/Remote";
@@ -122,6 +127,12 @@ export const ipc = {
   graphClose: (session: number) => run("graph_close", { session }),
   commitDetails: (path: string, oid: string) => call<CommitDetails>("commit_details", { path, oid }),
 
+  diffFile: (path: string, request: DiffRequest) => call<FileDiff>("diff_file", { path, request }),
+  /** Stages (unstaged diff) or unstages (staged diff) the selected lines. */
+  diffApply: (path: string, request: DiffRequest, fingerprint: string, selection: HunkSelection[]) =>
+    run("diff_apply", { path, request, fingerprint, selection }),
+  fileImage: (path: string, file: string, version: FileVersion) =>
+    call<ImageData | null>("file_image", { path, file, version }),
   stagePaths: (path: string, files: string[]) => run("stage_paths", { path, files }),
   unstagePaths: (path: string, files: string[]) => run("unstage_paths", { path, files }),
   stageAll: (path: string) => run("stage_all", { path }),

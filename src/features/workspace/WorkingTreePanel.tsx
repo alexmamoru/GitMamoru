@@ -12,6 +12,8 @@ import type { StatusEntry } from "../../types/generated/StatusEntry";
 import { CHANGE_LETTER } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
+import { sameSource, useDiff } from "../../stores/diff";
+import type { DiffSource } from "../../types/generated/DiffSource";
 
 type Group = "conflicted" | "unstaged" | "untracked" | "staged";
 
@@ -57,9 +59,11 @@ interface RowProps {
   group: Group;
   entry: StatusEntry;
   actions: ReactNode;
+  open: (() => void) | null;
+  current: boolean;
 }
 
-function EntryRow({ group, entry, actions }: RowProps) {
+function EntryRow({ group, entry, actions, open, current }: RowProps) {
   const [directory, file] = splitPath(entry.path);
   const letter = letterFor(group, entry);
   const title = entry.origPath
@@ -67,8 +71,9 @@ function EntryRow({ group, entry, actions }: RowProps) {
     : entry.path;
   return (
     <li
-      className="group flex h-6 items-center gap-2 px-3 text-xs hover:bg-raised"
+      className={`group flex h-6 cursor-default items-center gap-2 px-3 text-xs ${current ? "bg-selection" : "hover:bg-raised"}`}
       title={title}
+      onClick={open ?? undefined}
     >
       <span
         className={`w-3 shrink-0 text-center font-mono font-semibold ${LETTER_CLASS[letter] ?? "text-accent"}`}
@@ -102,6 +107,8 @@ export function WorkingTreePanel({
 }: WorkingTreePanelProps) {
   const { t } = useTranslation();
   const [discarding, setDiscarding] = useState<Discard | null>(null);
+  const target = useDiff((state) => state.targets[path]);
+  const openDiff = useDiff((state) => state.open);
   const [busy, setBusy] = useState(false);
 
   if (!changes) {
@@ -133,7 +140,10 @@ export function WorkingTreePanel({
         <IconButton
           label={t("staging.unstage")}
           className="size-5"
-          onClick={() => void staging.unstage(path, [entry.path])}
+          onClick={(event) => {
+            event.stopPropagation();
+            void staging.unstage(path, [entry.path]);
+          }}
         >
           <Minus size={13} />
         </IconButton>
@@ -144,7 +154,8 @@ export function WorkingTreePanel({
         <IconButton
           label={t("staging.discard")}
           className="size-5 hover:text-danger"
-          onClick={() => {
+          onClick={(event) => {
+            event.stopPropagation();
             setDiscarding({ files: [entry] });
           }}
         >
@@ -153,7 +164,10 @@ export function WorkingTreePanel({
         <IconButton
           label={t("staging.stage")}
           className="size-5"
-          onClick={() => void staging.stage(path, [entry.path])}
+          onClick={(event) => {
+            event.stopPropagation();
+            void staging.stage(path, [entry.path]);
+          }}
         >
           <Plus size={13} />
         </IconButton>
@@ -177,14 +191,32 @@ export function WorkingTreePanel({
           {action}
         </h3>
         <ul>
-          {entries.map((entry) => (
-            <EntryRow
-              key={`${group}:${entry.path}`}
-              group={group}
-              entry={entry}
-              actions={actionsFor(group, entry)}
-            />
-          ))}
+          {entries.map((entry) => {
+            const source: DiffSource =
+              group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
+            const siblings = (
+              group === "staged" ? of("staged") : unstagedFiles
+            ).map((e) => e.path);
+            return (
+              <EntryRow
+                key={`${group}:${entry.path}`}
+                group={group}
+                entry={entry}
+                actions={actionsFor(group, entry)}
+                current={
+                  target?.file === entry.path &&
+                  sameSource(target.source, source)
+                }
+                open={
+                  group === "conflicted"
+                    ? null
+                    : () => {
+                        openDiff(path, { file: entry.path, source, siblings });
+                      }
+                }
+              />
+            );
+          })}
         </ul>
       </section>
     );

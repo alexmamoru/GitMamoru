@@ -186,7 +186,8 @@
       "git": "Git",
       "shortcuts": "Keyboard shortcuts",
       "planned": "Planned settings",
-      "graph": "Commit graph"
+      "graph": "Commit graph",
+      "diff": "Diff"
     },
     "theme": {
       "label": "Theme",
@@ -220,7 +221,6 @@
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
         "defaultBranch": "Default branch behaviour",
-        "diff": "Diff preferences",
         "customShortcuts": "Custom keyboard shortcuts",
         "notifications": "Notifications",
         "gitlab": "GitLab accounts and instances",
@@ -247,6 +247,13 @@
       "columnWidthHint": "Drag the boundary between two columns, anywhere along it, to change their width; double-click it to restore the default.",
       "zoom": "Zoom",
       "zoomHint": "Ctrl and + or − change it, Ctrl+0 resets it."
+    },
+    "diff": {
+      "layout": "Layout",
+      "display": "Display",
+      "wordDiff": "Highlight changed words",
+      "syntax": "Syntax colours",
+      "ignoreWhitespace": "Ignore whitespace changes"
     }
   },
   "commands": {
@@ -366,7 +373,6 @@
     "files_other": "{{count}} changed files",
     "filesMerge_one": "{{count}} file changed against the first parent",
     "filesMerge_other": "{{count}} files changed against the first parent",
-    "diff": "File diffs",
     "copied": "Commit SHA copied.",
     "notInGraph": "That commit is not in the graph as currently filtered."
   },
@@ -408,5 +414,43 @@
     "created": "Committed {{oid}}.",
     "amended": "Amended, now {{oid}}.",
     "setIdentity": "Set your name and email in Settings → Git"
+  },
+  "diff": {
+    "close": "Close the diff (Esc)",
+    "source": {
+      "unstaged": "Unstaged",
+      "staged": "Staged",
+      "commit": "Commit {{oid}}"
+    },
+    "mode": "mode {{from}} → {{to}}",
+    "unified": "Unified",
+    "split": "Side by side",
+    "wholeFile": "Whole file",
+    "changesOnly": "Changes only",
+    "ignoreWhitespace": "Ignore whitespace",
+    "whitespaceHint": "Hide changes that only add or remove spaces. Parts of a file cannot be staged while this is on.",
+    "previousChange": "Previous change",
+    "nextChange": "Next change",
+    "previousFile": "Previous file",
+    "nextFile": "Next file",
+    "stageFile": "Stage file",
+    "unstageFile": "Unstage file",
+    "stageHunk": "Stage hunk",
+    "unstageHunk": "Unstage hunk",
+    "stageLines_one": "Stage {{count}} line",
+    "stageLines_other": "Stage {{count}} lines",
+    "unstageLines_one": "Unstage {{count}} line",
+    "unstageLines_other": "Unstage {{count}} lines",
+    "hidden_one": "⋯ {{count}} unchanged line",
+    "hidden_other": "⋯ {{count}} unchanged lines",
+    "selectLine": "Select this line for staging (Shift: a range)",
+    "applyFailed": "The selected lines could not be staged.",
+    "tooLarge": "This diff is large ({{size}} KiB) and is not shown automatically.",
+    "showAnyway": "Show anyway",
+    "binary": "Binary file. Its content cannot be shown as text.",
+    "noChanges": "No changes.",
+    "before": "Before",
+    "after": "After",
+    "noImage": "Not present"
   }
 }

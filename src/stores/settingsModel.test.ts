@@ -25,6 +25,10 @@ describe("decodeSettings", () => {
         "graph.show_sha": "false",
         "graph.avatars": '"initials"',
         "graph.zoom": "1.3",
+        "diff.layout": '"split"',
+        "diff.ignore_whitespace": "true",
+        "diff.word_diff": "false",
+        "diff.syntax": "false",
       }),
     ).toEqual({
       theme: "light",
@@ -42,6 +46,10 @@ describe("decodeSettings", () => {
       graphShowSha: false,
       graphAvatars: "initials",
       graphZoom: 1.3,
+      diffLayout: "split",
+      diffIgnoreWhitespace: true,
+      diffWordDiff: false,
+      diffSyntax: false,
     });
   });
 

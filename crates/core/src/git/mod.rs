@@ -1,10 +1,12 @@
 //! Layer A: the local Git core. Everything here works without a network and
 //! without any provider. Only `runner` starts the `git` executable.
 
+pub mod blob;
 pub mod clone;
 pub mod commit;
 pub mod config;
 pub mod detect;
+pub mod diff;
 pub mod graph;
 pub mod init;
 pub mod log;
