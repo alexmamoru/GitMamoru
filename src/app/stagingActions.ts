@@ -46,6 +46,17 @@ export const staging = {
       },
       "files.menu.failed.ignore",
     ),
+  /** Ignores several files, each by its own path, with one message. */
+  ignoreFiles: (path: string, files: string[]) =>
+    run(
+      path,
+      async () => {
+        for (const file of files)
+          await ipc.ignoreAdd(path, { kind: "file", path: file });
+        notifySuccess(i18n.t("files.multi.ignored", { count: files.length }));
+      },
+      "files.menu.failed.ignore",
+    ),
   remove: (path: string, file: string) =>
     run(path, () => ipc.fileDelete(path, file), "files.menu.failed.delete"),
   /** Opens the file with the default application, or shows its folder. */

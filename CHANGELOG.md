@@ -24,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   errors with an icon (stay until dismissed), green success, orange warnings, neutral
   information.
 - The window opens maximised.
+- Several changed files can be selected with Ctrl+click and Shift+click; the context menu
+  then stages, unstages, discards or ignores all of them.
 - Hovering a changed file or folder shows a "Stage file" / "Unstage file" button (green
   for staging); discarding is only in the context menu, away from a quick click.
 - File context menu in the changes panel: stage or unstage, discard, ignore (file,

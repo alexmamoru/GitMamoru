@@ -683,6 +683,36 @@
       },
       "copyName": "Копіювати ім'я файлу",
       "copiedName": "Ім'я файлу скопійовано."
+    },
+    "multi": {
+      "stage_one": "В індекс: {{count}} файл",
+      "stage_few": "В індекс: {{count}} файли",
+      "stage_many": "В індекс: {{count}} файлів",
+      "stage_other": "В індекс: {{count}} файлу",
+      "unstage_one": "З індексу: {{count}} файл",
+      "unstage_few": "З індексу: {{count}} файли",
+      "unstage_many": "З індексу: {{count}} файлів",
+      "unstage_other": "З індексу: {{count}} файлу",
+      "discard_one": "Скасувати зміни в {{count}} файлі",
+      "discard_few": "Скасувати зміни в {{count}} файлах",
+      "discard_many": "Скасувати зміни в {{count}} файлах",
+      "discard_other": "Скасувати зміни в {{count}} файлу",
+      "ignore_one": "Ігнорувати {{count}} невідстежуваний файл",
+      "ignore_few": "Ігнорувати {{count}} невідстежувані файли",
+      "ignore_many": "Ігнорувати {{count}} невідстежуваних файлів",
+      "ignore_other": "Ігнорувати {{count}} невідстежуваного файлу",
+      "ignored_one": "{{count}} файл додано до .gitignore.",
+      "ignored_few": "{{count}} файли додано до .gitignore.",
+      "ignored_many": "{{count}} файлів додано до .gitignore.",
+      "ignored_other": "{{count}} файлу додано до .gitignore.",
+      "stash_one": "Stash {{count}} файлу",
+      "stash_few": "Stash {{count}} файлів",
+      "stash_many": "Stash {{count}} файлів",
+      "stash_other": "Stash {{count}} файлу",
+      "patch_one": "Створити патч зі змін у {{count}} файлі",
+      "patch_few": "Створити патч зі змін у {{count}} файлах",
+      "patch_many": "Створити патч зі змін у {{count}} файлах",
+      "patch_other": "Створити патч зі змін у {{count}} файлу"
     }
   }
 }

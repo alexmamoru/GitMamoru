@@ -661,6 +661,22 @@
       },
       "copyName": "Copy file name",
       "copiedName": "File name copied."
+    },
+    "multi": {
+      "stage_one": "Stage {{count}} file",
+      "stage_other": "Stage {{count}} files",
+      "unstage_one": "Unstage {{count}} file",
+      "unstage_other": "Unstage {{count}} files",
+      "discard_one": "Discard {{count}} file",
+      "discard_other": "Discard {{count}} files",
+      "ignore_one": "Ignore {{count}} untracked file",
+      "ignore_other": "Ignore {{count}} untracked files",
+      "ignored_one": "{{count}} file added to .gitignore.",
+      "ignored_other": "{{count}} files added to .gitignore.",
+      "stash_one": "Stash {{count}} file",
+      "stash_other": "Stash {{count}} files",
+      "patch_one": "Create patch from changes in {{count}} file",
+      "patch_other": "Create patch from changes in {{count}} files"
     }
   }
 }

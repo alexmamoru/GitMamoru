@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { type ReactNode, useCallback, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { staging } from "../../app/stagingActions";
@@ -23,6 +23,11 @@ import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { treeOrder } from "../../utils/fileTree";
+import {
+  EMPTY_SELECTION,
+  type Selection,
+  clickSelection,
+} from "../../utils/selection";
 import { onRowListKeyDown } from "../../utils/listKeys";
 import { sameSource, useDiff } from "../../stores/diff";
 import type { DiffSource } from "../../types/generated/DiffSource";
@@ -58,8 +63,10 @@ interface RowProps {
   group: Group;
   entry: StatusEntry;
   actions: ReactNode;
-  open: (() => void) | null;
+  onClick: ((event: MouseEvent) => void) | null;
   current: boolean;
+  /** Part of a multiple selection (Ctrl or Shift click). */
+  selected: boolean;
   indent: number;
   /** Show only the file name; the folder is shown by the tree. */
   nameOnly: boolean;
@@ -70,8 +77,9 @@ function EntryRow({
   group,
   entry,
   actions,
-  open,
+  onClick,
   current,
+  selected,
   indent,
   nameOnly,
   onMenu,
@@ -82,12 +90,16 @@ function EntryRow({
     : entry.path;
   return (
     <li
-      className={`group flex h-6 cursor-default items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current ? "bg-selection" : "hover:bg-raised"}`}
+      className={`group flex h-6 cursor-default select-none items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current || selected ? "bg-selection" : "hover:bg-raised"}`}
       style={{ paddingLeft: indent }}
       title={title}
       data-row="file"
       tabIndex={-1}
-      onClick={open ?? undefined}
+      onMouseDown={(event) => {
+        // Shift and Ctrl clicks select files, not text.
+        if (event.shiftKey || event.ctrlKey) event.preventDefault();
+      }}
+      onClick={onClick ?? undefined}
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(event.clientX, event.clientY);
@@ -182,6 +194,11 @@ export function WorkingTreePanel({
     entry: StatusEntry;
   } | null>(null);
   const [deleting, setDeleting] = useState<StatusEntry | null>(null);
+  /** Files chosen with Ctrl or Shift click; one list at a time. */
+  const [selection, setSelection] = useState<{
+    group: Group;
+    chosen: Selection;
+  } | null>(null);
   const closeMenu = useCallback(() => {
     setMenu(null);
   }, []);
@@ -217,6 +234,7 @@ export function WorkingTreePanel({
       .finally(() => {
         setBusy(false);
         setDiscarding(null);
+        setSelection(null);
       });
   };
 
@@ -275,8 +293,77 @@ export function WorkingTreePanel({
       );
   };
 
+  /** Files of the multiple selection that are still in the group. */
+  const selected = (group: Group): StatusEntry[] =>
+    selection?.group === group
+      ? of(group).filter((entry) => selection.chosen.paths.has(entry.path))
+      : [];
+
+  /** The menu of several selected files. */
+  const multiMenuItems = (group: Group, files: StatusEntry[]): MenuItem[] => {
+    const count = files.length;
+    const paths = files.map((f) => f.path);
+    const done = () => {
+      setSelection(null);
+    };
+    const items: MenuItem[] = [];
+    if (group === "staged") {
+      items.push({
+        label: t("files.multi.unstage", { count }),
+        onSelect: () => {
+          done();
+          void staging.unstage(path, paths);
+        },
+      });
+    } else {
+      const untracked = files.filter((f) => f.untracked);
+      items.push(
+        {
+          label: t("files.multi.stage", { count }),
+          onSelect: () => {
+            done();
+            void staging.stage(path, paths);
+          },
+        },
+        {
+          label: t("files.multi.discard", { count }),
+          danger: true,
+          onSelect: () => {
+            setDiscarding({ files });
+          },
+        },
+        {
+          label: t("files.multi.ignore", { count: untracked.length }),
+          onSelect:
+            untracked.length > 0
+              ? () => {
+                  done();
+                  void staging.ignoreFiles(
+                    path,
+                    untracked.map((f) => f.path),
+                  );
+                }
+              : undefined,
+        },
+      );
+    }
+    items.push(
+      { label: t("files.multi.stash", { count }), phase: 5 },
+      {
+        label: t("files.multi.patch", { count }),
+        phase: 5,
+        separatorBefore: true,
+      },
+    );
+    return items;
+  };
+
   /** The file menu, as in the reference. */
   const menuItems = (group: Group, entry: StatusEntry): MenuItem[] => {
+    const chosen = selected(group);
+    if (chosen.length > 1 && chosen.some((e) => e.path === entry.path)) {
+      return multiMenuItems(group, chosen);
+    }
     const [directory, name] = splitPath(entry.path);
     const dot = name.lastIndexOf(".");
     const extension = dot > 0 ? name.slice(dot + 1) : "";
@@ -392,14 +479,51 @@ export function WorkingTreePanel({
             current={
               target?.file === entry.path && sameSource(target.source, source)
             }
+            selected={
+              selection?.group === group &&
+              selection.chosen.paths.size > 1 &&
+              selection.chosen.paths.has(entry.path)
+            }
             onMenu={(x, y) => {
+              // A right click outside the selection acts on that file alone.
+              if (!selected(group).some((e) => e.path === entry.path)) {
+                setSelection({
+                  group,
+                  chosen: clickSelection(
+                    EMPTY_SELECTION,
+                    entry.path,
+                    siblings,
+                    { ctrl: false, shift: false },
+                  ),
+                });
+              }
               setMenu({ x, y, group, entry });
             }}
-            open={
+            onClick={
               group === "conflicted"
                 ? null
-                : () => {
-                    openDiff(path, { file: entry.path, source, siblings });
+                : (event) => {
+                    const modifiers = {
+                      ctrl: event.ctrlKey || event.metaKey,
+                      shift: event.shiftKey,
+                    };
+                    const base =
+                      selection?.group === group
+                        ? selection.chosen
+                        : EMPTY_SELECTION;
+                    setSelection({
+                      group,
+                      chosen: clickSelection(
+                        base,
+                        entry.path,
+                        siblings,
+                        modifiers,
+                      ),
+                    });
+                    // Ctrl and Shift only change the selection; a plain click also opens the diff.
+                    if (!modifiers.ctrl && !modifiers.shift) {
+                      openDiff(path, { file: entry.path, source, siblings });
+                    }
                   }
             }
           />
