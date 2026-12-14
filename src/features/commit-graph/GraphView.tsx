@@ -450,11 +450,10 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
       ring: style.getPropertyValue("--gm-text").trim() || "#fff",
       selectedIndex,
       avatars: graphAvatars,
-      labeled: rows.map((row) => row !== undefined && labels.has(row.oid)),
       pixelRatio: ratio,
       width: columns.graph,
     });
-  }, [view, first, last, rowHeight, laneWidth, colors, columns.graph, selectedIndex, theme, graphAvatars, graphStyle, labels]);
+  }, [view, first, last, rowHeight, laneWidth, colors, columns.graph, selectedIndex, theme, graphAvatars, graphStyle]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
   useEffect(() => {

@@ -6,9 +6,12 @@
  * - full: a line changing lanes runs horizontally at the height of its commit
  *   and turns into the other lane with a rounded corner; commits show the
  *   author's picture in a ring of their lane colour, merge commits a small
- *   dot; rows get a faint band in their lane colour and labels a line to
- *   their commit.
+ *   dot; rows get a faint band in their lane colour.
  * - compact: narrow lanes, S-shaped lane changes and plain dots.
+ *
+ * When the graph column is narrower than the graph, lines are cut at its
+ * right edge, commits of the hidden lanes are drawn against that edge, and a
+ * shadow marks it.
  */
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { AvatarStyle, GraphStyle } from "../../stores/settingsModel";
@@ -16,10 +19,35 @@ import { identiconImage, initials } from "./avatar";
 
 /** Lane colours, chosen to stay apart from each other in both themes. */
 export const LANE_COLORS = {
-  dark: ["#22a7f0", "#9b4dca", "#e83e8c", "#f0662c", "#f5c842", "#3fcf8e", "#2f7be5", "#d63a3a", "#16b9a6", "#c26bdb", "#8bc34a", "#ff9f43"],
-  light: ["#0b7fc0", "#7a2fab", "#c2216c", "#c94a12", "#b88a00", "#15935c", "#1d5fc4", "#b52828", "#0f8a7c", "#9a3fb8", "#5d8f22", "#c96f12"],
+  dark: [
+    "#22a7f0",
+    "#9b4dca",
+    "#e83e8c",
+    "#f0662c",
+    "#f5c842",
+    "#3fcf8e",
+    "#2f7be5",
+    "#d63a3a",
+    "#16b9a6",
+    "#c26bdb",
+    "#8bc34a",
+    "#ff9f43",
+  ],
+  light: [
+    "#0b7fc0",
+    "#7a2fab",
+    "#c2216c",
+    "#c94a12",
+    "#b88a00",
+    "#15935c",
+    "#1d5fc4",
+    "#b52828",
+    "#0f8a7c",
+    "#9a3fb8",
+    "#5d8f22",
+    "#c96f12",
+  ],
 } as const;
-
 
 const PADDING = 6;
 
@@ -52,16 +80,60 @@ export interface DrawOptions {
   ring: string;
   selectedIndex: number | null;
   avatars: AvatarStyle;
-  /** Rows with a branch or tag label get a line from the label to their node. */
-  labeled: readonly boolean[];
   /** Canvas pixels per CSS pixel, for sharp avatars. */
   pixelRatio: number;
-  /** Canvas width in CSS pixels; bands end there. */
+  /** Width of the graph column in CSS pixels; the graph is cut there. */
   width: number;
 }
 
+/** Node centre: its lane, or against the right edge when that lane is cut off. */
+export function nodeX(
+  lane: number,
+  laneWidth: number,
+  width: number,
+  radius: number,
+): number {
+  return Math.min(laneX(lane, laneWidth), width - radius - 3);
+}
+
+/** Whether some lane of these rows lies beyond the visible width. */
+function overflows(
+  rows: readonly (GraphRow | undefined)[],
+  laneWidth: number,
+  width: number,
+): boolean {
+  return rows.some(
+    (row) =>
+      row !== undefined &&
+      (laneX(row.lane, laneWidth) > width ||
+        row.edges.some(
+          (e) => laneX(Math.max(e.from, e.to), laneWidth) > width,
+        )),
+  );
+}
+
+/** A shadow along the right edge, telling that the graph continues there. */
+function drawEdgeShadow(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+) {
+  const size = 14;
+  const gradient = ctx.createLinearGradient(width - size, 0, width, 0);
+  gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0.55)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(width - size, 0, size, height);
+}
+
 /** A vertical S-curve from (x1, y1) to (x2, y2), or a straight line. */
-function curve(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+function curve(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+) {
   ctx.moveTo(x1, y1);
   if (x1 === x2) {
     ctx.lineTo(x2, y2);
@@ -72,7 +144,14 @@ function curve(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number
 }
 
 /** Leaves the node horizontally, turns down into lane x2 and ends at the row bottom. */
-function lineOut(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, r: number) {
+function lineOut(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  r: number,
+) {
   ctx.moveTo(x1, y1);
   if (x1 === x2) {
     ctx.lineTo(x2, y2);
@@ -85,7 +164,14 @@ function lineOut(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: numb
 }
 
 /** Comes down lane x1 from the row top, turns towards the node and ends in it. */
-function lineIn(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, r: number) {
+function lineIn(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  r: number,
+) {
   ctx.moveTo(x1, y1);
   if (x1 === x2) {
     ctx.lineTo(x2, y2);
@@ -112,7 +198,13 @@ function drawAvatar(
   ctx.clip();
   if (options.avatars === "identicon") {
     const size = Math.round(radius * 2 * options.pixelRatio);
-    ctx.drawImage(identiconImage(row.authorEmail || row.authorName, size), x - radius, y - radius, radius * 2, radius * 2);
+    ctx.drawImage(
+      identiconImage(row.authorEmail || row.authorName, size),
+      x - radius,
+      y - radius,
+      radius * 2,
+      radius * 2,
+    );
   } else {
     ctx.fillStyle = color;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
@@ -144,6 +236,19 @@ export function drawGraph(
   else drawFull(ctx, rows, firstIndex, options);
 }
 
+/** Lines first, then (callback) the nodes; the shadow goes between them. */
+function withShadow(
+  ctx: CanvasRenderingContext2D,
+  rows: readonly (GraphRow | undefined)[],
+  options: DrawOptions,
+  drawNodes: () => void,
+) {
+  if (overflows(rows, options.laneWidth, options.width)) {
+    drawEdgeShadow(ctx, options.width, rows.length * options.rowHeight);
+  }
+  drawNodes();
+}
+
 function drawCompact(
   ctx: CanvasRenderingContext2D,
   rows: readonly (GraphRow | undefined)[],
@@ -163,8 +268,10 @@ function drawCompact(
     for (const edge of row.edges) {
       ctx.strokeStyle = laneColor(colors, edge.color);
       ctx.beginPath();
-      if (edge.kind === "through") curve(ctx, x(edge.from), top, x(edge.to), bottom);
-      else if (edge.kind === "in") curve(ctx, x(edge.from), top, x(edge.to), mid);
+      if (edge.kind === "through")
+        curve(ctx, x(edge.from), top, x(edge.to), bottom);
+      else if (edge.kind === "in")
+        curve(ctx, x(edge.from), top, x(edge.to), mid);
       else curve(ctx, x(edge.from), mid, x(edge.to), bottom);
       ctx.stroke();
     }
@@ -172,34 +279,42 @@ function drawCompact(
   ctx.setLineDash([]);
 
   const radius = Math.max(3, Math.round(h * 0.2));
-  rows.forEach((row, k) => {
-    if (!row) return;
-    const cx = x(row.lane);
-    const cy = k * h + h / 2;
-    const color = laneColor(colors, row.color);
-    ctx.globalAlpha = row.matched === false ? 0.3 : 1;
-    ctx.beginPath();
-    if (row.kind === "workingTree" || row.parents.length > 1) {
-      // Uncommitted changes and merge commits get a hollow node.
-      if (row.kind === "workingTree") ctx.setLineDash([2, 2]);
-      ctx.arc(cx, cy, row.kind === "workingTree" ? radius : radius - 1, 0, Math.PI * 2);
-      ctx.fillStyle = options.background;
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-    }
-    if (firstIndex + k === options.selectedIndex) {
+  withShadow(ctx, rows, options, () => {
+    rows.forEach((row, k) => {
+      if (!row) return;
+      const cx = nodeX(row.lane, w, options.width, radius);
+      const cy = k * h + h / 2;
+      const color = laneColor(colors, row.color);
+      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = options.ring;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+      if (row.kind === "workingTree" || row.parents.length > 1) {
+        // Uncommitted changes and merge commits get a hollow node.
+        if (row.kind === "workingTree") ctx.setLineDash([2, 2]);
+        ctx.arc(
+          cx,
+          cy,
+          row.kind === "workingTree" ? radius : radius - 1,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fillStyle = options.background;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      if (firstIndex + k === options.selectedIndex) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
+        ctx.strokeStyle = options.ring;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
   });
 }
 
@@ -213,23 +328,20 @@ function drawFull(
   const corner = w / 2;
   const x = (lane: number) => laneX(lane, w);
 
-  // Bands and label connectors behind everything else.
+  const avatarRadius = Math.max(5, Math.round(h * 0.36));
+  const node = (lane: number) => nodeX(lane, w, options.width, avatarRadius);
+
+  // Bands behind everything else, from the commit to the column edge.
   rows.forEach((row, k) => {
     if (!row) return;
-    const color = laneColor(colors, row.color);
-    const mid = k * h + h / 2;
     ctx.globalAlpha = row.matched === false ? 0.04 : 0.14;
-    ctx.fillStyle = color;
-    ctx.fillRect(x(row.lane), k * h + 1, options.width - x(row.lane), h - 2);
-    if (options.labeled[k]) {
-      ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, mid);
-      ctx.lineTo(x(row.lane), mid);
-      ctx.stroke();
-    }
+    ctx.fillStyle = laneColor(colors, row.color);
+    ctx.fillRect(
+      node(row.lane),
+      k * h + 1,
+      options.width - node(row.lane),
+      h - 2,
+    );
   });
   ctx.globalAlpha = 1;
 
@@ -244,8 +356,10 @@ function drawFull(
     for (const edge of row.edges) {
       ctx.strokeStyle = laneColor(colors, edge.color);
       ctx.beginPath();
-      if (edge.kind === "through") lineOut(ctx, x(edge.from), top, x(edge.to), bottom, corner);
-      else if (edge.kind === "in") lineIn(ctx, x(edge.from), top, x(edge.to), mid, corner);
+      if (edge.kind === "through")
+        lineOut(ctx, x(edge.from), top, x(edge.to), bottom, corner);
+      else if (edge.kind === "in")
+        lineIn(ctx, x(edge.from), top, x(edge.to), mid, corner);
       else lineOut(ctx, x(edge.from), mid, x(edge.to), bottom, corner);
       ctx.stroke();
     }
@@ -253,43 +367,44 @@ function drawFull(
   ctx.setLineDash([]);
 
   // Nodes on top of the lines.
-  const avatarRadius = Math.max(5, Math.round(h * 0.36));
-  rows.forEach((row, k) => {
-    if (!row) return;
-    const cx = x(row.lane);
-    const cy = k * h + h / 2;
-    const color = laneColor(colors, row.color);
-    ctx.globalAlpha = row.matched === false ? 0.3 : 1;
-    let radius: number;
-    if (row.kind === "workingTree") {
-      radius = avatarRadius - 2;
-      ctx.beginPath();
-      ctx.setLineDash([3, 2]);
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = options.background;
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else if (row.parents.length > 1) {
-      // Merge commits are small dots.
-      radius = Math.max(3, Math.round(h * 0.16));
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-    } else {
-      radius = avatarRadius;
-      drawAvatar(ctx, row, cx, cy, radius, color, options);
-    }
-    if (firstIndex + k === options.selectedIndex) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = options.ring;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+  withShadow(ctx, rows, options, () => {
+    rows.forEach((row, k) => {
+      if (!row) return;
+      const cx = node(row.lane);
+      const cy = k * h + h / 2;
+      const color = laneColor(colors, row.color);
+      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      let radius: number;
+      if (row.kind === "workingTree") {
+        radius = avatarRadius - 2;
+        ctx.beginPath();
+        ctx.setLineDash([3, 2]);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = options.background;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (row.parents.length > 1) {
+        // Merge commits are small dots.
+        radius = Math.max(3, Math.round(h * 0.16));
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      } else {
+        radius = avatarRadius;
+        drawAvatar(ctx, row, cx, cy, radius, color, options);
+      }
+      if (firstIndex + k === options.selectedIndex) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
+        ctx.strokeStyle = options.ring;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
   });
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../../types/generated/GraphRow";
-import { type DrawOptions, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor, laneX } from "./draw";
+import { type DrawOptions, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor, laneX, nodeX } from "./draw";
 
 /** Records the calls a canvas receives. */
 function recorder() {
@@ -11,6 +11,8 @@ function recorder() {
     {
       get: (_target, name: string) => (...args: unknown[]) => {
         calls.push(`${name}(${args.map((a) => (typeof a === "number" ? Math.round(a) : JSON.stringify(a))).join(",")})`);
+        // Gradients are objects with their own methods.
+        return { addColorStop: () => undefined };
       },
       set: (_target, name: string, value: unknown) => {
         calls.push(`${name}=${String(value)}`);
@@ -47,7 +49,6 @@ const options: DrawOptions = {
   ring: "#fff",
   selectedIndex: null,
   avatars: "initials",
-  labeled: [],
   pixelRatio: 1,
   width: 200,
 };
@@ -87,18 +88,32 @@ describe("graph geometry", () => {
     for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
   });
 
-  it("draws merge commits as dots and connects labels to their node", () => {
+  it("draws merge commits as small dots", () => {
     const { ctx, calls } = recorder();
-    drawGraph(ctx, [row({ parents: ["b", "c"] })], 0, { ...options, labeled: [true] });
+    drawGraph(ctx, [row({ parents: ["b", "c"] })], 0, options);
     expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
-    expect(calls).not.toContain(expect.stringMatching(/^fillText/));
-    expect(calls).toContain("moveTo(0,10)");
+    expect(calls.some((c) => c.startsWith("fillText"))).toBe(false);
   });
 
-  it("compact style: S-curves, plain dots, no bands or label lines", () => {
+  it("keeps commits of cut-off lanes at the column edge and shades the edge", () => {
+    const { ctx, calls } = recorder();
+    const narrow = { ...options, width: 60 };
+    drawGraph(ctx, [row({ lane: 9 })], 0, narrow);
+    const radius = Math.max(5, Math.round(20 * 0.36));
+    const x = Math.round(nodeX(9, 16, 60, radius));
+    expect(x).toBeLessThan(60);
+    expect(calls.find((c) => c.startsWith("arc("))).toMatch(new RegExp(`^arc\\(${String(x)},10,`));
+    expect(calls.some((c) => c.startsWith("createLinearGradient"))).toBe(true);
+
+    const { ctx: wide, calls: wideCalls } = recorder();
+    drawGraph(wide, [row({ lane: 0 })], 0, options);
+    expect(wideCalls.some((c) => c.startsWith("createLinearGradient"))).toBe(false);
+  });
+
+  it("compact style: S-curves, plain dots, no bands", () => {
     const { ctx, calls } = recorder();
     const edges = [{ from: 0, to: 1, color: 1, kind: "out" as const }];
-    drawGraph(ctx, [row({ edges })], 0, { ...options, style: "compact", labeled: [true] });
+    drawGraph(ctx, [row({ edges })], 0, { ...options, style: "compact" });
     expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
     expect(calls.filter((c) => c.startsWith("fillRect") || c.startsWith("fillText") || c.startsWith("arcTo"))).toEqual([]);
     expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);

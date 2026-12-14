@@ -55,8 +55,7 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
       created in a terminal appeared).
 - [x] Context menu with copy actions; Git actions shown disabled with their phase.
 - [x] Graph preferences (SET-7): style "full" (default: author pictures generated
-      offline, row bands in lane colour, rounded lane changes, lines from labels to
-      commits, dots for merges) or "compact" (the first, denser look); pictures as
+      offline, row bands in lane colour, rounded lane changes, dots for merges) or "compact" (the first, denser look); pictures as
       pattern or initials; author/date/SHA columns; graph column width by dragging the
       header edge (double-click: automatic). In the window.
 - [x] Zoom of the graph area (GRAPH-5): Ctrl+= / Ctrl+− / Ctrl+0, also on the numeric
@@ -95,7 +94,8 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
   `git maintenance`), Git must walk the whole history before the first rows appear:
   about 1.2 s for 300 000 commits. GitMamoru does not write the file itself, because that
   would modify the repository.
-- Graphs wider than the graph column are cut at its right edge; drag the column wider.
+- Graphs wider than the graph column are cut at its right edge: commits of hidden
+  lanes are drawn against the edge and a shadow marks it; drag the column wider.
 - The branch filter takes one branch at a time.
 - Author pictures are generated patterns or initials, not Gravatar (no network).
 - Diffs of the files listed in the details come with the diff viewer in Phase 4.

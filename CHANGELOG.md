@@ -42,6 +42,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Graph settings: full style (author pictures, coloured rows, rounded lines) or compact
   style, picture type, visible columns, graph column width (drag the header edge).
 - Graph zoom with Ctrl+= / Ctrl+− / Ctrl+0.
+- A narrow graph column keeps every commit visible against its right edge, with a
+  shadow where the graph is cut.
 - Smoother scrolling of long graphs; on the NVIDIA driver the WebKit renderer that
   causes freezes is turned off automatically.
 
