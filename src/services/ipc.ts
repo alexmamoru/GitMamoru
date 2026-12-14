@@ -8,6 +8,8 @@ import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
+import type { TagDetails } from "../types/generated/TagDetails";
+import type { TagRequest } from "../types/generated/TagRequest";
 import type { StashRequest } from "../types/generated/StashRequest";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
@@ -208,6 +210,16 @@ export const ipc = {
   stashPop: (path: string, oid: string, index: boolean) =>
     run("stash_pop", { path, oid, index }),
   stashDrop: (path: string, oid: string) => run("stash_drop", { path, oid }),
+  tagCreate: (path: string, request: TagRequest) =>
+    run("tag_create", { path, request }),
+  tagDelete: (path: string, name: string) => run("tag_delete", { path, name }),
+  tagDetails: (path: string, name: string) =>
+    call<TagDetails>("tag_details", { path, name }),
+  /** Starts pushing a tag; returns the task id. */
+  tagPush: (path: string, remote: string, name: string) =>
+    call<number>("tag_push", { path, remote, name }),
+  tagDeleteRemote: (path: string, remote: string, name: string) =>
+    call<number>("tag_delete_remote", { path, remote, name }),
   ignoreAdd: (path: string, rule: IgnoreRule) =>
     call<string>("ignore_add", { path, rule }),
   fileDelete: (path: string, file: string) =>

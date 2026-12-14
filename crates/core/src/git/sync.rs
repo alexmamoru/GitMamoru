@@ -92,7 +92,7 @@ pub struct RemoteRun<'a> {
     pub on_progress: &'a mut dyn FnMut(Progress),
 }
 
-fn run_remote(git: &Git, root: &Path, args: Vec<String>, run: RemoteRun<'_>) -> Result<(), GitError> {
+pub(crate) fn run_remote(git: &Git, root: &Path, args: Vec<String>, run: RemoteRun<'_>) -> Result<(), GitError> {
     let env = run.askpass.map(AskpassEnv::vars).unwrap_or_default();
     let options = RunOptions::write()
         .config(&[("protocol.ext.allow", "never")])

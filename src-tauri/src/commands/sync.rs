@@ -13,12 +13,12 @@ use crate::state::AppState;
 /// tree; fetch and push only move refs, which Git locks by itself, so the
 /// window keeps refreshing while they wait on the network or a prompt.
 #[derive(Clone, Copy)]
-enum Lock {
+pub(super) enum Lock {
     Shared,
     Exclusive,
 }
 
-fn start(
+pub(super) fn start(
     state: &State<'_, AppState>,
     kind: TaskKind,
     path: String,

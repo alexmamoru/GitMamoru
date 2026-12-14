@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Tags: create lightweight or annotated tags from a commit, show their details, copy,
+  push, delete locally or on a remote.
 - Stash: Stash and Pop in the toolbar, a Stashes section with apply, pop and delete,
   stashing one file or a selection with a message; a stash's changes are shown in the
   right panel.

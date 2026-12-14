@@ -1,6 +1,10 @@
 /** Actions on branches and tags shared by the refs panel and the graph labels. */
 import { branchActions } from "../../app/branchActions";
 import { syncActions } from "../../app/syncActions";
+import { staging } from "../../app/stagingActions";
+import { tagActions } from "../../app/tagActions";
+import { useRepoState } from "../../stores/repoState";
+import { useTagDialogs } from "../../stores/tagDialogs";
 import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
 import { useBranchDialogs } from "../../stores/branchDialogs";
@@ -119,6 +123,8 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
       },
     ];
   }
+  const openTag = useTagDialogs.getState().open;
+  const remotes = useRepoState.getState().repos[path]?.remotes ?? [];
   return [
     {
       label: t("branches.menu.checkoutTag"),
@@ -127,5 +133,42 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
       },
     },
     createHere,
+    {
+      label: t("tags.menu.details"),
+      separatorBefore: true,
+      onSelect: () => {
+        openTag(path, { kind: "details", name: info.name });
+      },
+    },
+    {
+      label: t("tags.menu.copyName"),
+      onSelect: () => {
+        staging.copyText(info.name, t("tags.copied"));
+      },
+    },
+    ...remotes.map((remote, index) => ({
+      label: t("tags.menu.push", { remote: remote.name }),
+      separatorBefore: index === 0,
+      onSelect: () => void tagActions.push(path, remote.name, info.name),
+    })),
+    {
+      label: t("tags.menu.delete"),
+      danger: true,
+      separatorBefore: true,
+      onSelect: () => {
+        openTag(path, { kind: "delete", name: info.name });
+      },
+    },
+    ...remotes.map((remote) => ({
+      label: t("tags.menu.deleteRemote", { remote: remote.name }),
+      danger: true,
+      onSelect: () => {
+        openTag(path, {
+          kind: "deleteRemote",
+          name: info.name,
+          remote: remote.name,
+        });
+      },
+    })),
   ];
 }

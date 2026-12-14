@@ -23,6 +23,7 @@ pub mod staging;
 pub mod stash;
 pub mod status;
 pub mod sync;
+pub mod tags;
 pub mod watch;
 
 use std::io;

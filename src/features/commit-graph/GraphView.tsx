@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { beginDrag } from "../../utils/drag";
 import { activateRef, refMenuItems } from "../branches/refMenu";
+import { useTagDialogs } from "../../stores/tagDialogs";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
 import {
@@ -1027,7 +1028,17 @@ export function GraphView({
     { label: t("graph.menu.cherryPick"), phase: 5, separatorBefore: true },
     { label: t("graph.menu.revert"), phase: 5 },
     { label: t("graph.menu.reset"), phase: 5 },
-    { label: t("graph.menu.createTag"), phase: 5, separatorBefore: true },
+    {
+      label: t("graph.menu.createTag"),
+      separatorBefore: true,
+      onSelect: () => {
+        useTagDialogs.getState().open(tab.path, {
+          kind: "create",
+          target: row.oid,
+          targetLabel: `${shortOid(row.oid)} ${row.subject}`,
+        });
+      },
+    },
   ];
 
   const rows = [];

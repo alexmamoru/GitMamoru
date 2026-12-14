@@ -186,12 +186,31 @@ export const syncActions = {
 };
 
 /** Reports the end of a fetch, pull or push. Returns `false` for other tasks. */
+/** Messages of remote tasks that are not a branch fetch, pull or push, e.g. a tag push. */
+const customTasks = new Map<number, { success: string; failure: string }>();
+
+/** Gives a started remote task its own success and failure messages. */
+export function describeTask(
+  id: number,
+  messages: { success: string; failure: string },
+) {
+  customTasks.set(id, messages);
+}
+
 export function handleSyncTask(task: TaskSnapshot): boolean {
   if (!SYNC_KINDS.has(task.kind)) return false;
   if (task.state === "running") return true;
   const path = task.target;
   const name = path.split("/").pop() ?? path;
   const refreshed = useRepoState.getState().refresh(path);
+  const custom = customTasks.get(task.id);
+  if (custom) {
+    customTasks.delete(task.id);
+    if (task.state === "succeeded") notifySuccess(custom.success);
+    else if (task.state === "cancelled") notifyInfo(i18n.t("sync.cancelled"));
+    else if (task.error) reportError(task.error, custom.failure);
+    return true;
+  }
   if (task.state === "succeeded" && task.kind === "pull") {
     const before = lastPull.get(path);
     void refreshed.then(() => {

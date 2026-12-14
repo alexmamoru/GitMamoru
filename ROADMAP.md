@@ -39,7 +39,10 @@ Legend as in Phase 3.
       or a selection with a message. Stashes are addressed by commit id, so the list
       moving does not hit the wrong one; a conflicting pop keeps the stash and says so.
       Tests on real Git.
-- [ ] Tags (TAG-1..5).
+- [~] Tags (TAG-1..5): create a lightweight or annotated tag from the commit menu
+      (optionally pushed right away); tag menu: details (kind, commit, tagger, date,
+      message), copy name, push to a remote, delete with confirmation, delete on a
+      remote with confirmation; checkout is detached and says so. Tests on real Git.
 - [ ] Undo / Redo (UNDO-1..4) and patches (COMMIT-13).
 
 ## Phase 4

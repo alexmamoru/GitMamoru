@@ -10,6 +10,7 @@ pub mod staging;
 pub mod stash;
 pub mod sync;
 pub mod system;
+pub mod tags;
 
 use std::path::PathBuf;
 

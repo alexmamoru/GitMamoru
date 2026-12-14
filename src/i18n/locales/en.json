@@ -717,5 +717,53 @@
       "allChanges": "All local changes are saved in the stash and removed from the working tree.",
       "submit": "Stash"
     }
+  },
+  "tags": {
+    "name": "Tag name",
+    "created": "Tag {{name}} created.",
+    "deleted": "Tag {{name}} deleted.",
+    "pushed": "Tag {{name}} pushed to {{remote}}.",
+    "deletedRemote": "Tag {{name}} deleted on {{remote}}.",
+    "copied": "Tag name copied.",
+    "failed": {
+      "delete": "Could not delete tag {{name}}.",
+      "push": "Could not push tag {{name}} to {{remote}}.",
+      "deleteRemote": "Could not delete tag {{name}} on {{remote}}."
+    },
+    "create": {
+      "title": "Create tag",
+      "submit": "Create tag",
+      "at": "At {{target}}",
+      "annotated": "Annotated tag (with a message, tagger and date)",
+      "message": "Message",
+      "lightweightHint": "A lightweight tag is only a name for the commit.",
+      "push": "Push to {{remote}} after creating"
+    },
+    "menu": {
+      "details": "Tag details",
+      "copyName": "Copy tag name",
+      "push": "Push tag to {{remote}}",
+      "delete": "Delete tag…",
+      "deleteRemote": "Delete tag on {{remote}}…"
+    },
+    "delete": {
+      "title": "Delete tag {{name}}?",
+      "text": "The tag is deleted in this repository. Tags already pushed stay on the remotes.",
+      "confirm": "Delete tag"
+    },
+    "deleteRemote": {
+      "title": "Delete tag {{name}} on {{remote}}?",
+      "text": "The tag is deleted on {{remote}} for everyone. The local tag stays.",
+      "confirm": "Delete on remote"
+    },
+    "details": {
+      "title": "Tag {{name}}",
+      "kind": "Kind",
+      "annotated": "Annotated",
+      "lightweight": "Lightweight",
+      "commit": "Commit",
+      "tagger": "Tagger",
+      "date": "Date"
+    }
   }
 }
