@@ -1,0 +1,39 @@
+import { create } from "zustand";
+
+/** An unfinished commit message; kept per repository so switching tabs loses nothing (TABS-3). */
+export interface CommitDraft {
+  summary: string;
+  description: string;
+  amend: boolean;
+}
+
+export const EMPTY_DRAFT: CommitDraft = { summary: "", description: "", amend: false };
+
+interface CommitDraftsState {
+  drafts: Record<string, CommitDraft | undefined>;
+  update: (path: string, change: Partial<CommitDraft>) => void;
+  clear: (path: string) => void;
+}
+
+export const useCommitDrafts = create<CommitDraftsState>((set) => ({
+  drafts: {},
+  update: (path, change) => {
+    set((state) => ({ drafts: { ...state.drafts, [path]: { ...(state.drafts[path] ?? EMPTY_DRAFT), ...change } } }));
+  },
+  clear: (path) => {
+    set((state) => ({ drafts: { ...state.drafts, [path]: EMPTY_DRAFT } }));
+  },
+}));
+
+/** The message Git receives: summary, blank line, description. */
+export function commitMessage(draft: CommitDraft): string {
+  const summary = draft.summary.trim();
+  const description = draft.description.trim();
+  return description ? `${summary}\n\n${description}` : summary;
+}
+
+/** Splits a commit message into summary and description. */
+export function splitMessage(message: string): Pick<CommitDraft, "summary" | "description"> {
+  const [summary = "", ...rest] = message.split("\n");
+  return { summary, description: rest.join("\n").trim() };
+}

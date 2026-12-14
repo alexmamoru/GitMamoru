@@ -27,9 +27,15 @@ pub fn parse_progress(line: &str) -> Option<Progress> {
     if phase.is_empty() || is_message || !rest.starts_with(|c: char| c.is_ascii_digit()) {
         return None;
     }
-    // "Enumerating objects: 12, done." has no percentage but is still progress.
-    let percent = rest.split_once('%').and_then(|(number, _)| number.trim().parse::<u8>().ok()).filter(|p| *p <= 100);
-    Some(Progress { phase: phase.to_owned(), percent })
+    // "Receiving objects:  45% (450/1000), 1.2 MiB" has a percentage.
+    if let Some((number, _)) = rest.split_once('%') {
+        let percent = number.trim().parse::<u8>().ok().filter(|p| *p <= 100)?;
+        return Some(Progress { phase: phase.to_owned(), percent: Some(percent) });
+    }
+    // "Enumerating objects: 12, done." or "Counting objects: 1234" are counts.
+    // Anything else ("lint: 2 problems" from a hook) is a message.
+    let count = rest.strip_suffix(", done.").unwrap_or(rest).trim();
+    count.bytes().all(|b| b.is_ascii_digit()).then(|| Progress { phase: phase.to_owned(), percent: None })
 }
 
 /// Reads Git's stderr to the end. Progress updates are sent to `progress`
@@ -111,6 +117,8 @@ mod tests {
             "error: 1 file would be overwritten",
             "remote: HTTP Basic: Access denied",
             "warning: 3 lines",
+            "lint: 2 problems",
+            "eslint: 12 files, 12x% faster",
             "",
         ] {
             assert_eq!(parse_progress(line), None, "{line}");

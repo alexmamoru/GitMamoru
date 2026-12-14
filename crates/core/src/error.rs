@@ -35,6 +35,7 @@ pub enum ErrorCode {
     Cancelled,
     AuthFailed,
     Network,
+    IdentityMissing,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -110,6 +111,7 @@ impl From<GitError> for AppError {
                 }
                 FailureKind::Authentication => (C::AuthFailed, "Authentication failed."),
                 FailureKind::Network => (C::Network, "The remote could not be reached."),
+                FailureKind::IdentityMissing => (C::IdentityMissing, "The author name or email is not set."),
                 FailureKind::Other => (C::GitFailed, "The Git command failed."),
             },
         };

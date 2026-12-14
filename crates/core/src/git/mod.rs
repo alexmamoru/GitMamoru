@@ -14,6 +14,7 @@ pub mod remotes;
 pub mod repository;
 pub mod runner;
 pub mod session;
+pub mod staging;
 pub mod status;
 pub mod watch;
 
@@ -67,13 +68,17 @@ pub enum FailureKind {
     UnsafeRepository,
     Authentication,
     Network,
+    /// `user.name` / `user.email` are not set.
+    IdentityMissing,
     Other,
 }
 
 pub fn classify_failure(stderr: &str) -> FailureKind {
     let text = stderr.to_ascii_lowercase();
     let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
-    if has(&["detected dubious ownership"]) {
+    if has(&["please tell me who you are", "author identity unknown", "empty ident name"]) {
+        FailureKind::IdentityMissing
+    } else if has(&["detected dubious ownership"]) {
         FailureKind::UnsafeRepository
     } else if has(&["not a git repository"]) {
         FailureKind::NotARepository
@@ -125,6 +130,7 @@ mod tests {
             ),
             ("fatal: unable to access 'https://h/': Could not resolve host: h", FailureKind::Network),
             ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
+            ("*** Please tell me who you are.\n\nRun\n  git config --global user.email", FailureKind::IdentityMissing),
         ];
         for (stderr, kind) in cases {
             assert_eq!(classify_failure(stderr), kind, "{stderr}");

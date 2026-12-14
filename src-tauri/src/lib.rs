@@ -70,6 +70,13 @@ pub fn run() {
             commands::graph::graph_locate,
             commands::graph::graph_close,
             commands::graph::commit_details,
+            commands::staging::stage_paths,
+            commands::staging::unstage_paths,
+            commands::staging::stage_all,
+            commands::staging::unstage_all,
+            commands::staging::discard_paths,
+            commands::staging::commit_create,
+            commands::staging::commit_last_message,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GitMamoru");

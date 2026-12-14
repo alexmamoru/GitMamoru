@@ -73,11 +73,18 @@ pub struct RunOptions<'a> {
     pub config: &'a [(&'a str, &'a str)],
     pub cancel: Option<&'a CancelToken>,
     pub on_progress: Option<&'a mut dyn FnMut(Progress)>,
+    /// Bytes written to the command's stdin (otherwise stdin is empty).
+    pub input: Option<&'a [u8]>,
 }
 
 impl<'a> RunOptions<'a> {
     pub fn read() -> Self {
-        Self { access: Access::Read, ok_codes: &[0], config: &[], cancel: None, on_progress: None }
+        Self { access: Access::Read, ok_codes: &[0], config: &[], cancel: None, on_progress: None, input: None }
+    }
+
+    pub fn input(mut self, input: &'a [u8]) -> Self {
+        self.input = Some(input);
+        self
     }
 
     pub fn write() -> Self {
@@ -166,7 +173,16 @@ impl Git {
             return Err(GitError::PathNotFound(cwd.to_path_buf()));
         }
 
-        let mut child = self.spawn(cwd, &args, options.config, options.access)?;
+        let mut child = self.spawn(cwd, &args, options.config, options.access, options.input.is_some())?;
+        if let (Some(input), Some(mut stdin)) = (options.input, child.stdin.take()) {
+            let input = input.to_vec();
+            // Written on its own thread so a large input cannot block on a full output pipe.
+            thread::spawn(move || {
+                use std::io::Write;
+                // Git may exit before reading everything; the exit code tells.
+                let _ = stdin.write_all(&input);
+            });
+        }
         let finished = self.supervise(&mut child, &mut options)?;
 
         if finished.cancelled {
@@ -176,11 +192,26 @@ impl Git {
             Some(code) if options.ok_codes.contains(&code) => {
                 Ok(GitOutput { stdout: finished.stdout, stderr: finished.stderr, code })
             }
-            code => Err(GitError::Failed { command: subcommand, code, stderr: finished.stderr }),
+            code => {
+                // Some failures are reported on stdout, e.g. "nothing to commit".
+                let stderr = if finished.stderr.trim().is_empty() {
+                    String::from_utf8_lossy(&finished.stdout[..finished.stdout.len().min(16 * 1024)]).into_owned()
+                } else {
+                    finished.stderr
+                };
+                Err(GitError::Failed { command: subcommand, code, stderr })
+            }
         }
     }
 
-    fn spawn(&self, cwd: &Path, args: &[OsString], config: &[(&str, &str)], access: Access) -> Result<Child, GitError> {
+    fn spawn(
+        &self,
+        cwd: &Path,
+        args: &[OsString],
+        config: &[(&str, &str)],
+        access: Access,
+        piped_stdin: bool,
+    ) -> Result<Child, GitError> {
         let mut command = match &self.setsid {
             Some(setsid) => {
                 let mut command = Command::new(setsid);
@@ -192,7 +223,8 @@ impl Git {
         for (key, value) in config {
             command.arg("-c").arg(format!("{key}={value}"));
         }
-        command.args(args).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let stdin = if piped_stdin { Stdio::piped() } else { Stdio::null() };
+        command.args(args).current_dir(cwd).stdin(stdin).stdout(Stdio::piped()).stderr(Stdio::piped());
         self.apply_env(&mut command, access);
         command.spawn().map_err(|err| match err.kind() {
             io::ErrorKind::NotFound => GitError::NotFound(self.executable.clone()),
@@ -212,7 +244,7 @@ impl Git {
         if !cwd.is_dir() {
             return Err(GitError::PathNotFound(cwd.to_path_buf()));
         }
-        let mut child = self.spawn(cwd, &args, &[], Access::Read)?;
+        let mut child = self.spawn(cwd, &args, &[], Access::Read, false)?;
         let stdout = child.stdout.take().ok_or(GitError::Unexpected("stdout is not captured"))?;
         let stderr = child.stderr.take().ok_or(GitError::Unexpected("stderr is not captured"))?;
         let stderr = thread::spawn(move || collect_stderr(stderr, None));
@@ -238,7 +270,9 @@ impl Git {
             .env("GIT_PAGER", "cat")
             .env("PAGER", "cat")
             // A command that unexpectedly wants an editor fails instead of hanging.
-            .env("GIT_EDITOR", "false");
+            .env("GIT_EDITOR", "false")
+            // Paths are file names, never patterns: `*.txt` or `:x` mean exactly that file.
+            .env("GIT_LITERAL_PATHSPECS", "1");
         if access == Access::Read {
             command.env("GIT_OPTIONAL_LOCKS", "0");
         }

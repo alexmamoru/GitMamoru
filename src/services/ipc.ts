@@ -9,6 +9,7 @@ import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { CommitDetails } from "../types/generated/CommitDetails";
+import type { CommitResult } from "../types/generated/CommitResult";
 import type { ConfigEntry } from "../types/generated/ConfigEntry";
 import type { ErrorCode } from "../types/generated/ErrorCode";
 import type { GitInfo } from "../types/generated/GitInfo";
@@ -42,6 +43,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   cancelled: true,
   auth_failed: true,
   network: true,
+  identity_missing: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -119,6 +121,16 @@ export const ipc = {
   graphLocate: (session: number, oid: string) => call<number | null>("graph_locate", { session, oid }),
   graphClose: (session: number) => run("graph_close", { session }),
   commitDetails: (path: string, oid: string) => call<CommitDetails>("commit_details", { path, oid }),
+
+  stagePaths: (path: string, files: string[]) => run("stage_paths", { path, files }),
+  unstagePaths: (path: string, files: string[]) => run("unstage_paths", { path, files }),
+  stageAll: (path: string) => run("stage_all", { path }),
+  unstageAll: (path: string) => run("unstage_all", { path }),
+  /** Throws away unstaged changes; ask the user first. */
+  discardPaths: (path: string, files: string[]) => run("discard_paths", { path, files }),
+  commitCreate: (path: string, message: string, amend: boolean) =>
+    call<CommitResult>("commit_create", { path, message, amend }),
+  commitLastMessage: (path: string) => call<string | null>("commit_last_message", { path }),
 
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>

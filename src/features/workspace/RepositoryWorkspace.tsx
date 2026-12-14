@@ -127,7 +127,11 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               {graph?.selected && graph.selected.key !== WORKING_TREE && tab.ui.centre === "graph" ? (
                 <CommitDetails path={tab.path} oid={graph.selected.key} />
               ) : (
-                <WorkingTreePanel changes={snapshot.changes} />
+                <WorkingTreePanel
+                  path={tab.path}
+                  changes={snapshot.changes}
+                  canAmend={snapshot.head.kind !== "unborn"}
+                />
               )}
             </aside>
           </>

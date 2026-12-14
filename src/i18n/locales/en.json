@@ -66,14 +66,13 @@
   },
   "workingTree": {
     "title": "Working tree",
-    "staging": "Staging",
     "bare": "A bare repository has no working tree.",
     "clean": "No changes in the working tree.",
     "groups": {
       "conflicted": "Conflicts",
-      "staged": "Staged",
-      "unstaged": "Changes",
-      "untracked": "Untracked"
+      "unstaged": "Unstaged changes",
+      "untracked": "Untracked",
+      "staged": "Staged"
     },
     "truncated": "Showing {{shown}} of {{total}} changed files."
   },
@@ -308,7 +307,8 @@
     "git_failed": "The Git command failed.",
     "cancelled": "The operation was cancelled.",
     "auth_failed": "Authentication failed. Check your SSH key or Git credential helper.",
-    "network": "The remote could not be reached."
+    "network": "The remote could not be reached.",
+    "identity_missing": "Your name and email for commits are not set."
   },
   "graph": {
     "title": "Commit graph",
@@ -376,5 +376,37 @@
     "gone": "gone",
     "upstream": "Tracks {{name}}",
     "notInGraph": "{{name}} is not in the graph as currently filtered."
+  },
+  "staging": {
+    "stage": "Stage",
+    "unstage": "Unstage",
+    "stageAll": "Stage all",
+    "unstageAll": "Unstage all",
+    "discard": "Discard changes",
+    "discardAll": "Discard all unstaged changes",
+    "discardTitle_one": "Discard changes in {{count}} file?",
+    "discardTitle_other": "Discard changes in {{count}} files?",
+    "discardDeletes_one": "{{count}} untracked file will be deleted.",
+    "discardDeletes_other": "{{count}} untracked files will be deleted.",
+    "discardText": "Unstaged changes are lost and cannot be recovered. Staged changes are kept.",
+    "discardConfirm": "Discard",
+    "failed": {
+      "stage": "Staging failed.",
+      "unstage": "Unstaging failed.",
+      "discard": "Discarding failed."
+    }
+  },
+  "commit": {
+    "amend": "Amend the last commit",
+    "summary": "Commit summary",
+    "description": "Description",
+    "button_one": "Commit {{count}} file",
+    "button_other": "Commit {{count}} files",
+    "amendButton": "Amend last commit",
+    "nothingStaged": "Stage changes to commit",
+    "working": "Committing…",
+    "created": "Committed {{oid}}.",
+    "amended": "Amended, now {{oid}}.",
+    "setIdentity": "Set your name and email in Settings → Git"
   }
 }
