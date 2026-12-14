@@ -2,6 +2,7 @@
 //! without any provider. Only `runner` starts the `git` executable.
 
 pub mod blob;
+pub mod branches;
 pub mod clone;
 pub mod commit;
 pub mod config;
@@ -72,6 +73,10 @@ pub enum FailureKind {
     Network,
     /// `user.name` / `user.email` are not set.
     IdentityMissing,
+    /// Uncommitted changes would be overwritten (checkout, pull, merge).
+    LocalChanges,
+    /// The branch has commits that are not merged anywhere.
+    NotMerged,
     Other,
 }
 
@@ -80,6 +85,10 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
     let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
     if has(&["please tell me who you are", "author identity unknown", "empty ident name"]) {
         FailureKind::IdentityMissing
+    } else if has(&["would be overwritten by", "please commit your changes or stash them"]) {
+        FailureKind::LocalChanges
+    } else if has(&["is not fully merged"]) {
+        FailureKind::NotMerged
     } else if has(&["detected dubious ownership"]) {
         FailureKind::UnsafeRepository
     } else if has(&["not a git repository"]) {

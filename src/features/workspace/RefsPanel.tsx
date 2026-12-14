@@ -10,7 +10,10 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { branchActions } from "../../app/branchActions";
+import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -37,6 +40,9 @@ interface RefItemProps {
   /** Chosen in this list and still the selected commit in the graph. */
   selected: boolean;
   onChoose: (fullName: string) => void;
+  /** Double click: switch to the branch. */
+  onActivate: (info: RefInfo) => void;
+  onMenu: (x: number, y: number, info: RefInfo) => void;
 }
 
 /** The checked-out branch is marked with a green box instead of the branch icon. */
@@ -55,6 +61,8 @@ function RefItem({
   indent,
   selected,
   onChoose,
+  onActivate,
+  onMenu,
 }: RefItemProps) {
   const { t } = useTranslation();
   const revealCommit = useGraph((state) => state.revealCommit);
@@ -83,6 +91,13 @@ function RefItem({
         ]
           .filter(Boolean)
           .join("\n")}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          onMenu(event.clientX, event.clientY, info);
+        }}
+        onDoubleClick={() => {
+          onActivate(info);
+        }}
         onClick={() => {
           onChoose(info.fullName);
           void revealCommit(path, info.oid).then((found) => {
@@ -116,9 +131,109 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     (state) => state.graphs[tab.path]?.selected?.key,
   );
   /** The chosen branch stays highlighted while its commit is the selected one. */
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    info: RefInfo;
+  } | null>(null);
+  const openDialog = useBranchDialogs((state) => state.open);
+
+  const activate = (info: RefInfo) => {
+    if (info.kind === "local" && !info.isHead)
+      void branchActions.checkout(tab.path, info.name);
+    else if (info.kind === "remote" && info.remote)
+      void branchActions.checkoutRemote(tab.path, info.name, info.remote);
+  };
+
+  const menuItems = (info: RefInfo): MenuItem[] => {
+    const createHere = {
+      label: t("branches.menu.createHere"),
+      onSelect: () => {
+        openDialog(tab.path, {
+          kind: "create",
+          start: info.fullName,
+          startLabel: info.name,
+        });
+      },
+    };
+    if (info.kind === "local") {
+      return [
+        {
+          label: t("branches.menu.checkout"),
+          onSelect: info.isHead
+            ? undefined
+            : () => {
+                activate(info);
+              },
+        },
+        createHere,
+        {
+          label: t("branches.menu.rename"),
+          separatorBefore: true,
+          onSelect: () => {
+            openDialog(tab.path, { kind: "rename", name: info.name });
+          },
+        },
+        {
+          label: t("branches.menu.delete"),
+          onSelect: info.isHead
+            ? undefined
+            : () => {
+                openDialog(tab.path, {
+                  kind: "delete",
+                  name: info.name,
+                  force: false,
+                });
+              },
+        },
+        {
+          label: t("branches.menu.setUpstream"),
+          separatorBefore: true,
+          onSelect: () => {
+            openDialog(tab.path, {
+              kind: "upstream",
+              branch: info.name,
+              current: info.upstream,
+            });
+          },
+        },
+        {
+          label: t("branches.menu.unsetUpstream"),
+          onSelect: info.upstream
+            ? () => void branchActions.unsetUpstream(tab.path, info.name)
+            : undefined,
+        },
+      ];
+    }
+    if (info.kind === "remote") {
+      return [
+        {
+          label: t("branches.menu.checkoutRemote"),
+          onSelect: () => {
+            activate(info);
+          },
+        },
+        createHere,
+      ];
+    }
+    return [
+      {
+        label: t("branches.menu.checkoutTag"),
+        onSelect: () => {
+          openDialog(tab.path, { kind: "detach", oid: info.oid });
+        },
+      },
+      createHere,
+    ];
+  };
+
   const itemProps = (ref: RefInfo) => ({
     selected: chosen === ref.fullName && selectedCommit === ref.oid,
     onChoose: setChosen,
+    onActivate: activate,
+    onMenu: (x: number, y: number, info: RefInfo) => {
+      setMenu({ x, y, info });
+    },
   });
 
   const visible = useMemo(() => {
@@ -261,6 +376,16 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           );
         })}
       </div>
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems(menu.info)}
+          onClose={() => {
+            setMenu(null);
+          }}
+        />
+      ) : null}
     </nav>
   );
 }

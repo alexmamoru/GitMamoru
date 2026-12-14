@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
+import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
 import { WORKING_TREE, graphRow, useGraph } from "../../stores/graph";
 import { reportError } from "../../stores/notifications";
@@ -797,8 +798,27 @@ export function GraphView({
       label: t("graph.menu.copyMessage"),
       onSelect: () => void copy(row.subject),
     },
-    { label: t("graph.menu.checkout"), phase: 4, separatorBefore: true },
-    { label: t("graph.menu.createBranch"), phase: 4 },
+    {
+      label: t("graph.menu.checkout"),
+      separatorBefore: true,
+      onSelect: () => {
+        useBranchDialogs
+          .getState()
+          .open(tab.path, { kind: "detach", oid: row.oid });
+      },
+    },
+    {
+      label: t("graph.menu.createBranch"),
+      onSelect: () => {
+        useBranchDialogs
+          .getState()
+          .open(tab.path, {
+            kind: "create",
+            start: row.oid,
+            startLabel: shortOid(row.oid),
+          });
+      },
+    },
     { label: t("graph.menu.cherryPick"), phase: 5, separatorBefore: true },
     { label: t("graph.menu.revert"), phase: 5 },
     { label: t("graph.menu.reset"), phase: 5 },

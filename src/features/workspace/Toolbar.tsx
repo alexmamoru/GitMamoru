@@ -21,10 +21,20 @@ import { useSettings } from "../../stores/settings";
 import { type RepoTab, useTabs } from "../../stores/tabs";
 import { useUi } from "../../stores/ui";
 import type { RepositorySnapshot } from "../../types/generated/RepositorySnapshot";
-import { headLabel } from "../../utils/git";
+import { headLabel, shortOid } from "../../utils/git";
+import { useBranchDialogs } from "../../stores/branchDialogs";
+import { WORKING_TREE, useGraph } from "../../stores/graph";
 
 /** A Git action that is not implemented yet: visible, disabled, labelled with its phase. */
-function PlannedAction({ label, phase, icon }: { label: string; phase: number; icon: ReactNode }) {
+function PlannedAction({
+  label,
+  phase,
+  icon,
+}: {
+  label: string;
+  phase: number;
+  icon: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -40,20 +50,54 @@ function PlannedAction({ label, phase, icon }: { label: string; phase: number; i
   );
 }
 
+/** A toolbar action with its label above the icon. */
+function Action({
+  label,
+  icon,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className="flex h-9 flex-col items-center justify-center gap-0.5 rounded px-2 text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+      onClick={onClick}
+    >
+      <span className="text-[11px]">{label}</span>
+      {icon}
+    </button>
+  );
+}
+
 function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
   const { t } = useTranslation();
   const upstream = snapshot.upstream;
   return (
     <>
-      <span className="truncate" title={snapshot.head.kind === "branch" ? snapshot.head.oid : undefined}>
+      <span
+        className="truncate"
+        title={snapshot.head.kind === "branch" ? snapshot.head.oid : undefined}
+      >
         {headLabel(snapshot.head, t)}
       </span>
       {upstream ? (
         <span
           className="shrink-0 text-xs text-muted"
-          title={upstream.gone ? t("repository.upstreamGone", { name: upstream.name }) : upstream.name}
+          title={
+            upstream.gone
+              ? t("repository.upstreamGone", { name: upstream.name })
+              : upstream.name
+          }
         >
-          {upstream.gone ? t("repository.gone") : `↑${String(upstream.ahead)} ↓${String(upstream.behind)}`}
+          {upstream.gone
+            ? t("repository.gone")
+            : `↑${String(upstream.ahead)} ↓${String(upstream.behind)}`}
         </span>
       ) : null}
     </>
@@ -88,11 +132,42 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
       </div>
       <div className="mx-auto flex items-center gap-1">
-        <PlannedAction label={t("toolbar.pull")} phase={4} icon={<ArrowDownToLine size={15} />} />
-        <PlannedAction label={t("toolbar.push")} phase={4} icon={<ArrowUpFromLine size={15} />} />
-        <PlannedAction label={t("toolbar.branch")} phase={4} icon={<GitBranchPlus size={15} />} />
-        <PlannedAction label={t("toolbar.stash")} phase={5} icon={<PackagePlus size={15} />} />
-        <PlannedAction label={t("toolbar.pop")} phase={5} icon={<PackageMinus size={15} />} />
+        <PlannedAction
+          label={t("toolbar.pull")}
+          phase={4}
+          icon={<ArrowDownToLine size={15} />}
+        />
+        <PlannedAction
+          label={t("toolbar.push")}
+          phase={4}
+          icon={<ArrowUpFromLine size={15} />}
+        />
+        <Action
+          label={t("toolbar.branch")}
+          icon={<GitBranchPlus size={15} />}
+          onClick={() => {
+            // From the commit selected in the graph, or from HEAD.
+            const selected =
+              useGraph.getState().graphs[tab.path]?.selected?.key;
+            const commit =
+              selected && selected !== WORKING_TREE ? selected : null;
+            useBranchDialogs.getState().open(tab.path, {
+              kind: "create",
+              start: commit,
+              startLabel: commit ? shortOid(commit) : null,
+            });
+          }}
+        />
+        <PlannedAction
+          label={t("toolbar.stash")}
+          phase={5}
+          icon={<PackagePlus size={15} />}
+        />
+        <PlannedAction
+          label={t("toolbar.pop")}
+          phase={5}
+          icon={<PackageMinus size={15} />}
+        />
       </div>
       <IconButton
         label={t("commands.items.toggleOverview")}
@@ -108,7 +183,10 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         disabled={view?.refreshing}
         onClick={() => void refresh(tab.path)}
       >
-        <RefreshCw size={15} className={view?.refreshing ? "animate-spin" : undefined} />
+        <RefreshCw
+          size={15}
+          className={view?.refreshing ? "animate-spin" : undefined}
+        />
       </IconButton>
       <IconButton
         label={`${t("commands.items.openPalette")} (Ctrl+P)`}

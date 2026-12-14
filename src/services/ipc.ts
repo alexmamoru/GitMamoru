@@ -49,6 +49,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   auth_failed: true,
   network: true,
   identity_missing: true,
+  local_changes: true,
+  not_merged: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -127,6 +129,17 @@ export const ipc = {
   graphClose: (session: number) => run("graph_close", { session }),
   commitDetails: (path: string, oid: string) => call<CommitDetails>("commit_details", { path, oid }),
 
+  branchCreate: (path: string, name: string, start: string | null, checkout: boolean) =>
+    run("branch_create", { path, name, start, checkout }),
+  branchCheckout: (path: string, name: string) => run("branch_checkout", { path, name }),
+  /** Creates `local` tracking `remoteBranch` (e.g. `origin/x`) and switches to it. */
+  branchCheckoutRemote: (path: string, remoteBranch: string, local: string) =>
+    run("branch_checkout_remote", { path, remoteBranch, local }),
+  branchCheckoutDetached: (path: string, oid: string) => run("branch_checkout_detached", { path, oid }),
+  branchRename: (path: string, old: string, newName: string) => run("branch_rename", { path, old, new: newName }),
+  branchDelete: (path: string, name: string, force: boolean) => run("branch_delete", { path, name, force }),
+  branchSetUpstream: (path: string, branch: string, upstream: string | null) =>
+    run("branch_set_upstream", { path, branch, upstream }),
   diffFile: (path: string, request: DiffRequest) => call<FileDiff>("diff_file", { path, request }),
   /** Stages (unstaged diff) or unstages (staged diff) the selected lines. */
   diffApply: (path: string, request: DiffRequest, fingerprint: string, selection: HunkSelection[]) =>

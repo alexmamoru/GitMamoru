@@ -36,6 +36,8 @@ pub enum ErrorCode {
     AuthFailed,
     Network,
     IdentityMissing,
+    LocalChanges,
+    NotMerged,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -112,6 +114,8 @@ impl From<GitError> for AppError {
                 FailureKind::Authentication => (C::AuthFailed, "Authentication failed."),
                 FailureKind::Network => (C::Network, "The remote could not be reached."),
                 FailureKind::IdentityMissing => (C::IdentityMissing, "The author name or email is not set."),
+                FailureKind::LocalChanges => (C::LocalChanges, "Uncommitted changes would be overwritten."),
+                FailureKind::NotMerged => (C::NotMerged, "The branch is not fully merged."),
                 FailureKind::Other => (C::GitFailed, "The Git command failed."),
             },
         };

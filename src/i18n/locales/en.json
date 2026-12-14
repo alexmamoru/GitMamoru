@@ -315,7 +315,9 @@
     "cancelled": "The operation was cancelled.",
     "auth_failed": "Authentication failed. Check your SSH key or Git credential helper.",
     "network": "The remote could not be reached.",
-    "identity_missing": "Your name and email for commits are not set."
+    "identity_missing": "Your name and email for commits are not set.",
+    "local_changes": "Uncommitted changes would be overwritten. Commit them first (stashing arrives in phase 5).",
+    "not_merged": "The branch has commits that are not merged."
   },
   "graph": {
     "title": "Commit graph",
@@ -452,5 +454,58 @@
     "before": "Before",
     "after": "After",
     "noImage": "Not present"
+  },
+  "branches": {
+    "name": "Branch name",
+    "create": {
+      "title": "Create branch",
+      "submit": "Create",
+      "from": "Starts at {{start}}.",
+      "fromHead": "Starts at the current commit (HEAD).",
+      "checkout": "Switch to the new branch"
+    },
+    "rename": {
+      "title": "Rename {{name}}",
+      "submit": "Rename",
+      "hint": "Only the local branch is renamed; a branch on the remote keeps its name."
+    },
+    "delete": {
+      "title": "Delete branch {{name}}?",
+      "text": "The local branch is deleted. Its commits stay if another branch contains them.",
+      "confirm": "Delete",
+      "forceTitle": "{{name}} has commits that are not merged",
+      "forceText": "No other branch contains some of its commits. Deleting it anyway can make them hard to find; they are only reachable through the reflog for a while.",
+      "forceConfirm": "Delete anyway"
+    },
+    "upstream": {
+      "title": "Upstream of {{name}}",
+      "label": "Remote branch",
+      "choose": "Choose a remote branch",
+      "submit": "Set upstream",
+      "none": "There are no remote branches. Fetch first."
+    },
+    "detach": {
+      "title": "Check out commit {{oid}}?",
+      "text": "You will not be on a branch (detached HEAD). New commits made there belong to no branch until you create one.",
+      "confirm": "Check out"
+    },
+    "menu": {
+      "checkout": "Check out",
+      "checkoutRemote": "Check out as a local branch",
+      "checkoutTag": "Check out (detached HEAD)",
+      "createHere": "Create branch here…",
+      "rename": "Rename…",
+      "delete": "Delete…",
+      "setUpstream": "Set upstream…",
+      "unsetUpstream": "Remove upstream"
+    },
+    "created": "Branch {{name}} created.",
+    "deleted": "Branch {{name}} deleted.",
+    "switched": "Switched to {{name}}.",
+    "switchedTracking": "Switched to {{name}}, tracking {{upstream}}.",
+    "failed": {
+      "checkout": "Switching branches failed.",
+      "upstream": "The upstream could not be changed."
+    }
   }
 }
