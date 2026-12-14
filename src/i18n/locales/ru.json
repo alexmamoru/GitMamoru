@@ -619,7 +619,12 @@
       "pull": "Pull",
       "deleteRemote": "Удалить на remote…"
     },
-    "pullDefaultHint": "Выберите действие pull/fetch по умолчанию для кнопки на панели"
+    "pullDefaultHint": "Выберите действие pull/fetch по умолчанию для кнопки на панели",
+    "upToDate": "{{branch}} уже совпадает с {{upstream}}.",
+    "pulled": "{{branch}} обновлена из {{upstream}} ({{from}} → {{to}}).",
+    "fetched": "Fetch {{remote}} выполнен.",
+    "fetchedAll": "Fetch всех remotes {{name}} выполнен.",
+    "pullFailed": "Pull {{upstream}} в {{branch}} не удался."
   },
   "askpass": {
     "title": "Git просит ответ",

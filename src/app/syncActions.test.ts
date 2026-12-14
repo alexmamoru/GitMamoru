@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
-import { splitRemoteBranch, syncRunning } from "./syncActions";
+import { pullMessage, splitRemoteBranch, syncRunning } from "./syncActions";
 
 const remote = (name: string) => ({ name, fetchUrl: null, pushUrl: null });
 
@@ -28,5 +28,14 @@ describe("syncRunning", () => {
     const running = { 1: task(1, "clone", "/r"), 2: task(2, "fetch", "/other") };
     expect(syncRunning(running, "/r")).toBe(false);
     expect(syncRunning({ ...running, 3: task(3, "push", "/r") }, "/r")).toBe(true);
+  });
+});
+
+describe("pullMessage", () => {
+  const start = { branch: "prod", upstream: "origin/prod", oid: "7a2a15e0000" };
+  it("names the branch and upstream", () => {
+    expect(pullMessage(start, "7a2a15e0000", "repo")).toContain("prod");
+    expect(pullMessage(start, "7a2a15e0000", "repo")).toContain("origin/prod");
+    expect(pullMessage(start, "1234567ffff", "repo")).toContain("7a2a15e → 1234567");
   });
 });

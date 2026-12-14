@@ -597,7 +597,12 @@
       "pull": "Pull",
       "deleteRemote": "Delete on remote…"
     },
-    "pullDefaultHint": "Select the default pull/fetch operation run by the toolbar button"
+    "pullDefaultHint": "Select the default pull/fetch operation run by the toolbar button",
+    "upToDate": "{{branch}} is already up to date with {{upstream}}.",
+    "pulled": "{{branch}} updated from {{upstream}} ({{from}} → {{to}}).",
+    "fetched": "Fetched {{remote}}.",
+    "fetchedAll": "Fetched all remotes of {{name}}.",
+    "pullFailed": "Pull of {{upstream}} into {{branch}} failed."
   },
   "askpass": {
     "title": "Git needs your answer",

@@ -17,6 +17,31 @@ const SYNC_KINDS = new Set<TaskSnapshot["kind"]>(["fetch", "pull", "push"]);
 /** The last push started per repository, to offer a forced retry when it is rejected. */
 const lastPush = new Map<string, PushRequest>();
 
+/** What the last pull of each repository started from, to describe its result. */
+interface PullStart {
+  branch: string;
+  upstream: string;
+  oid: string;
+}
+const lastPull = new Map<string, PullStart>();
+
+/** The remote of the last fetch per repository; `null` means all remotes. */
+const lastFetch = new Map<string, string | null>();
+
+/** The message shown after a successful pull, comparing HEAD before and after. */
+export function pullMessage(start: PullStart | undefined, oidAfter: string | null, repoName: string): string {
+  if (!start) return i18n.t("sync.done.pull", { name: repoName });
+  if (oidAfter === start.oid) {
+    return i18n.t("sync.upToDate", { branch: start.branch, upstream: start.upstream });
+  }
+  return i18n.t("sync.pulled", {
+    branch: start.branch,
+    upstream: start.upstream,
+    from: start.oid.slice(0, 7),
+    to: (oidAfter ?? "").slice(0, 7),
+  });
+}
+
 /** Whether a fetch, pull or push of this repository is running. */
 export function syncRunning(running: Record<number, TaskSnapshot | undefined>, path: string): boolean {
   return Object.values(running).some((task) => task?.target === path && SYNC_KINDS.has(task.kind));
@@ -50,14 +75,21 @@ function pushRequest(path: string, request: PushRequest) {
 
 export const syncActions = {
   /** Fetches one remote, or all of them. */
-  fetch: (path: string, remote: string | null = null) =>
-    start(path, () => ipc.remoteFetch(path, remote, useSettings.getState().fetchPrune)),
+  fetch: (path: string, remote: string | null = null) => {
+    lastFetch.set(path, remote);
+    return start(path, () => ipc.remoteFetch(path, remote, useSettings.getState().fetchPrune));
+  },
 
   pull: (path: string, mode: PullMode = useSettings.getState().pullMode) => {
     const snapshot = useRepoState.getState().repos[path]?.snapshot;
     if (snapshot && !snapshot.upstream) {
       notifyInfo(i18n.t("sync.noUpstream"));
       return Promise.resolve();
+    }
+    if (snapshot?.head.kind === "branch" && snapshot.upstream) {
+      lastPull.set(path, { branch: snapshot.head.name, upstream: snapshot.upstream.name, oid: snapshot.head.oid });
+    } else {
+      lastPull.delete(path);
     }
     return start(path, () => ipc.remotePull(path, mode));
   },
@@ -108,8 +140,17 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   if (task.state === "running") return true;
   const path = task.target;
   const name = path.split("/").pop() ?? path;
-  void useRepoState.getState().refresh(path);
-  if (task.state === "succeeded") {
+  const refreshed = useRepoState.getState().refresh(path);
+  if (task.state === "succeeded" && task.kind === "pull") {
+    const before = lastPull.get(path);
+    void refreshed.then(() => {
+      const head = useRepoState.getState().repos[path]?.snapshot?.head;
+      notifyInfo(pullMessage(before, head && head.kind !== "unborn" ? head.oid : null, name));
+    });
+  } else if (task.state === "succeeded" && task.kind === "fetch") {
+    const remote = lastFetch.get(path);
+    notifyInfo(remote ? i18n.t("sync.fetched", { remote }) : i18n.t("sync.fetchedAll", { name }));
+  } else if (task.state === "succeeded") {
     if (task.kind === "push") {
       const request = lastPush.get(path);
       notifyInfo(
@@ -130,7 +171,13 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     if (task.kind === "push" && task.error.code === "rejected" && request && !request.force) {
       useSyncDialogs.getState().open(path, { kind: "rejected", request });
     } else {
-      reportError(task.error, i18n.t(`sync.failed.${task.kind}`, { name }));
+      const pull = task.kind === "pull" ? lastPull.get(path) : undefined;
+      reportError(
+        task.error,
+        pull
+          ? i18n.t("sync.pullFailed", { branch: pull.branch, upstream: pull.upstream })
+          : i18n.t(`sync.failed.${task.kind}`, { name }),
+      );
     }
   }
   return true;
