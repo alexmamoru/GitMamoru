@@ -329,8 +329,12 @@ written when they change, not at exit.
   memory. No file fallback (GL-SEC-9).
 - Removing an account deletes the secret, then the row (GL-SEC-7).
 - Git transport credentials are not touched: `git` uses the user's SSH agent and
-  credential helpers. Prompts go through an askpass helper (REMOTE-8): the application
-  binary started in `--askpass` mode talks to the running instance over a Unix socket.
+  credential helpers. Prompts go through an askpass helper (REMOTE-8): remote commands
+  get `GIT_ASKPASS` / `SSH_ASKPASS` pointing at the application binary plus a socket
+  path and token in the environment; started that way, the binary forwards the prompt
+  over the Unix socket (mode 0600, token checked) to the running instance, which emits
+  `askpass-request` and waits for `askpass_answer` (5 minute timeout). Implemented in
+  `git::askpass`.
 
 ## 8. UI layout
 

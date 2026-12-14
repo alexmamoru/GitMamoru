@@ -48,6 +48,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Smoother scrolling of long graphs; on the NVIDIA driver the WebKit renderer that
   causes freezes is turned off automatically.
 
+- Working tree: stage, unstage and discard files, stage all, unstage all.
+- Diff viewer: unified and side-by-side, syntax highlighting, word diff, image diff,
+  full file context, navigation between changes with F7.
+- Staging of single hunks and lines, without touching the files on disk.
+- Commit and amend, with hook output shown.
+- Branches: create, check out (also remote branches and tags), rename, delete, set and
+  remove the upstream.
+- Fetch, pull (merge, fast-forward only or rebase) and push, with progress and cancel.
+  A rejected push offers to pull, or to force push safely (`--force-with-lease`).
+- Remotes: add, edit, rename and remove; delete a branch on the remote.
+- Password, passphrase and host-key questions from Git and SSH are asked in a dialog;
+  nothing typed there is stored.
+- Settings for the pull mode, fetch prune and the default branch of new repositories.
+
 ### Removed
 
 - Development fixtures from Phase 1.

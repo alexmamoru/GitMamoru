@@ -9,13 +9,93 @@ tracks status and the acceptance criteria of the current phase.
 | 1 | UI shell | Done, approved 2026-12-14 |
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
 | 3 | Real commit graph | Done, approved 2026-12-14 |
-| 4 | Daily Git workflow | Not started |
+| 4 | Daily Git workflow | Done, awaiting approval |
 | 5 | Advanced Git operations | Not started |
 | 6 | Advanced repository tools | Not started |
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 4
+
+Deliverable: a functional daily Git client. Branch: `phase-4-daily-workflow`.
+
+Legend as in Phase 3. "In the window" means the debug build on a nested X display with
+sandbox data; repositories of the owner were not modified.
+
+### Acceptance criteria
+
+- [x] File status (STAGE-1): modified, added, deleted, renamed, type-changed, untracked
+      and conflicted files, staged and unstaged apart. Tests and in the window.
+- [x] Stage and unstage files, stage all, unstage all (STAGE-2, 3), also before the first
+      commit. Tests and in the window.
+- [x] Discard (STAGE-4) after a confirmation listing the files; untracked files are
+      deleted with `git clean`, conflicted files are refused. Tests and in the window.
+- [x] Partial staging (STAGE-6..9): hunks and single lines, staged and unstaged. The
+      patch is rebuilt from a fresh `git diff`, checked against the diff the user saw and
+      by `git apply --cached --check`, then applied to the index only; working files are
+      never written. Edge cases (STAGE-10): no final newline, CRLF, Latin-1, deleted,
+      new, binary and renamed files. Tests; in the window the index content was checked
+      with Git after staging one line.
+- [x] Diff viewer (DIFF-1..11): unified and side-by-side, syntax highlighting
+      (highlight.js, selected languages), word diff, F7 / Shift+F7 between changes, full
+      file context on demand, binary detection, image diff (old/new), renames, staged
+      and unstaged apart, 8 MB / 60 000 line limit with "show anyway", virtualised rows.
+      Tests and in the window.
+- [x] Commit and amend (COMMIT-1, 2, 10, 12): message from stdin, Ctrl+Enter, amend
+      prefilled with the last message, hooks run as Git runs them and their output is
+      shown; missing identity is explained. Tests and in the window.
+- [~] Commit signing (COMMIT-4) follows the user's Git configuration (`commit.gpgsign`)
+      because GitMamoru runs `git commit`. Not tested with a real key.
+- [x] Branches (BR-1..3, 6..8): create (from HEAD, a commit or a ref), checkout (double
+      click), checkout of a remote branch as a tracking branch, detached checkout of a
+      tag, rename, delete (unmerged ones only after a second confirmation), set and
+      unset upstream, ahead/behind. Checkout never overwrites local changes; Git's
+      refusal is explained. Tests and in the window.
+- [x] Fetch, pull and push (BR-4, REMOTE-2): tasks with progress and cancel. Pull modes
+      fast-forward-if-possible (merge), fast-forward only and rebase, chosen in the
+      settings or from the Pull menu; fetch of all remotes or one, with prune. Push to
+      the upstream; without one, a dialog chooses remote and name and sets the upstream.
+      Tests against `file://` remotes; in the window: rejected push → pull (merge
+      commit) → push; new branch pushed with upstream.
+- [x] Rejected push (BR-7, BR-8): explained, with Pull or Force push offered; force uses
+      `--force-with-lease`, which a test shows refusing remote work not yet fetched.
+- [x] Remotes (REMOTE-1): add (fetched at once), edit URL and push URL, rename, remove;
+      delete a branch on the remote after confirmation. Tests and in the window.
+- [x] Authentication prompts (REMOTE-4, 5, 8): Git and SSH prompts (username, password,
+      passphrase, host key) appear in a dialog; secrets are typed hidden and never
+      stored. SSH agents and credential helpers keep working as before. In the window
+      against a local server requiring a password: username and password reached the
+      server, the failure was reported as an authentication error; Cancel in the prompt
+      fails the command cleanly. Clone uses the same prompts.
+- [x] Settings (SET-5, SET-6): pull mode, fetch prune, default branch name for new
+      repositories; diff layout, word diff, syntax, whitespace.
+- [~] PERF-3: the working tree list is not virtualised; it shows at most 5 000 entries
+      (counts cover all). With 6 000 untracked files it scrolled without lag in the
+      window. PERF-4: diff rows are virtualised.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (182),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (95).
+- [ ] Reviewed and approved by the product owner.
+
+### Decisions to confirm
+
+- **Pull default** is "fast-forward if possible, otherwise merge" (Git's `--no-rebase`).
+  Rebase and fast-forward only are one click away in the Pull menu and in the settings.
+- **Force push** is only offered after Git rejected a push, and always uses
+  `--force-with-lease`; there is no plain `--force`.
+- **SET-5 "default branch behaviour"** is read as: the pull mode, fetch prune and the
+  branch name proposed for new repositories.
+
+### Known limitations
+
+- A pull that stops on conflicts leaves the merge or rebase in progress; resolving
+  conflicts in the application comes in Phase 5 (the repository tab shows the state).
+- While a password prompt is open the rest of the window waits; Cancel in the prompt
+  stops the command. An unanswered prompt gives up after 5 minutes.
+- Answers typed in the prompt are not remembered; use an SSH agent or a credential
+  helper to avoid typing them again.
+- Commit signing with a passphrase relies on the user's gpg-agent / pinentry.
 
 ## Phase 3
 
