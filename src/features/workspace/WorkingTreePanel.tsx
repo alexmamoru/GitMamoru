@@ -16,6 +16,7 @@ import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { treeOrder } from "../../utils/fileTree";
+import { onRowListKeyDown } from "../../utils/listKeys";
 import { sameSource, useDiff } from "../../stores/diff";
 import type { DiffSource } from "../../types/generated/DiffSource";
 
@@ -86,9 +87,11 @@ function EntryRow({
     : entry.path;
   return (
     <li
-      className={`group flex h-6 cursor-default items-center gap-2 pr-3 text-xs ${current ? "bg-selection" : "hover:bg-raised"}`}
+      className={`group flex h-6 cursor-default items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current ? "bg-selection" : "hover:bg-raised"}`}
       style={{ paddingLeft: indent }}
       title={title}
+      data-row="file"
+      tabIndex={-1}
       onClick={open ?? undefined}
     >
       <span
@@ -331,7 +334,12 @@ export function WorkingTreePanel({
           <Trash2 size={14} />
         </IconButton>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto pb-2 outline-none"
+        tabIndex={0}
+        aria-label={t("files.list")}
+        onKeyDown={onRowListKeyDown}
+      >
         {changes.total === 0 ? (
           <p className="p-4 text-center text-muted">{t("workingTree.clean")}</p>
         ) : null}

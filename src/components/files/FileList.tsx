@@ -58,12 +58,23 @@ export function FileList<T extends { path: string }>({
       return [
         <li
           key={`dir:${node.path}`}
-          className="group flex h-6 cursor-default items-center gap-1 pr-3 text-xs text-muted hover:bg-raised"
+          className="group flex h-6 cursor-default items-center gap-1 pr-3 text-xs text-muted outline-none hover:bg-raised focus:bg-raised focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent"
           style={{ paddingLeft: indentOf(depth) - 4 }}
           title={node.path}
           aria-expanded={open}
+          data-row="folder"
+          tabIndex={-1}
           onClick={() => {
             toggle(node.path);
+          }}
+          onKeyDown={(event) => {
+            if (
+              (event.key === "ArrowLeft" && open) ||
+              (event.key === "ArrowRight" && !open)
+            ) {
+              event.preventDefault();
+              toggle(node.path);
+            }
           }}
         >
           {open ? (

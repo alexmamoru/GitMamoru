@@ -13,6 +13,7 @@ import type { Signature } from "../../types/generated/Signature";
 import { CHANGE_LETTER, shortOid } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
 import { treeOrder } from "../../utils/fileTree";
+import { onRowListKeyDown } from "../../utils/listKeys";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { useSettings } from "../../stores/settings";
 import { formatDateTime } from "../../utils/time";
@@ -168,7 +169,12 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
         </span>
         <FileViewToggle />
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <ul
+        className="min-h-0 flex-1 overflow-y-auto pb-2 outline-none"
+        tabIndex={0}
+        aria-label={t("files.list")}
+        onKeyDown={onRowListKeyDown}
+      >
         <FileList
           items={details.files}
           view={view}
@@ -178,7 +184,9 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
               <li
                 key={file.path}
                 style={{ paddingLeft: indent }}
-                className={`flex h-6 cursor-default items-center gap-2 pr-3 text-xs ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
+                data-row="file"
+                tabIndex={-1}
+                className={`flex h-6 cursor-default items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
                 title={
                   file.origPath ? `${file.origPath} → ${file.path}` : file.path
                 }
