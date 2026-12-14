@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Commit menu as in the reference: fast-forward, merge into or rebase onto the branch at
+  that commit, Checkout submenu, delete the branch or tag, copy branch name, copy links
+  to the branch and the commit on GitHub or GitLab, create a patch file from the commit.
 - Stashing a file or a selection asks in a bar above the graph, as in the reference.
 - Stashes appear in the graph above the commit they were made on, each in its own lane
   with a dotted line to that commit and a box icon; double click applies, right click

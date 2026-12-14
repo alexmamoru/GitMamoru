@@ -397,10 +397,22 @@
       "revert": "Revert commit",
       "reset": "Reset {{branch}} to this commit",
       "createTag": "Create tag here",
-      "rebaseOnto": "Rebase {{branch}} onto this commit"
+      "rebaseOnto": "Rebase {{branch}} onto this commit",
+      "checkoutMenu": "Checkout",
+      "pushAndRequest": "Push {{branch}} and start a merge request",
+      "deleteRef": "Delete {{name}}…",
+      "copyBranchName": "Copy branch name",
+      "copyBranchLink": "Copy link to branch: {{name}}",
+      "copyCommitLink": "Copy link to this commit on remote: {{remote}}",
+      "createPatch": "Create patch from commit…",
+      "compareWorkingTree": "Compare commit against working directory"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width",
-    "stashRow": "A stash: double click applies it, right click for more"
+    "stashRow": "A stash: double click applies it, right click for more",
+    "copied": "Copied.",
+    "patchTitle": "Save patch",
+    "patchSaved": "Patch saved to {{file}}.",
+    "patchFailed": "Could not create the patch."
   },
   "details": {
     "commit": "Commit",
@@ -541,7 +553,9 @@
       "rename": "Rename…",
       "delete": "Delete…",
       "setUpstream": "Set upstream…",
-      "unsetUpstream": "Remove upstream"
+      "unsetUpstream": "Remove upstream",
+      "checkoutNamed": "Checkout {{name}}",
+      "checkoutRemoteNamed": "Checkout {{name}} as a local branch"
     },
     "created": "Branch {{name}} created.",
     "deleted": "Branch {{name}} deleted.",
@@ -806,7 +820,8 @@
       "reset": "Could not reset.",
       "continue": "Could not continue.",
       "skip": "Could not skip the commit.",
-      "abort": "Could not abort."
+      "abort": "Could not abort.",
+      "fastForward": "Could not fast-forward {{branch}} to {{target}}."
     },
     "resetModes": {
       "soft": "Soft — keep changes staged",
@@ -826,8 +841,10 @@
     },
     "menu": {
       "merge": "Merge {{source}} into {{target}}",
-      "rebase": "Rebase {{branch}} onto {{onto}}"
-    }
+      "rebase": "Rebase {{branch}} onto {{onto}}",
+      "fastForward": "Fast-forward {{branch}} to {{target}}"
+    },
+    "fastForwarded": "{{branch}} fast-forwarded to {{target}}."
   },
   "conflicts": {
     "open": "Open conflict editor",

@@ -179,3 +179,11 @@ pub fn step(git: &Git, root: &Path, step: Step) -> Result<(), GitError> {
     git.run_with(root, [command, flag], RunOptions::write().env(&env))?;
     Ok(())
 }
+
+/// A patch of one commit in mailbox format (`git format-patch`), ready to be
+/// applied with `git am` (COMMIT-13).
+pub fn format_patch(git: &Git, root: &Path, oid: &str) -> Result<Vec<u8>, GitError> {
+    validate_commit(oid)?;
+    let output = git.run_with(root, ["format-patch", "-1", "--stdout", "--no-signature", oid], RunOptions::read())?;
+    Ok(output.stdout)
+}

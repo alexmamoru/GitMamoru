@@ -143,6 +143,7 @@ pub fn run() {
             commands::operations::conflict_versions,
             commands::operations::conflict_take,
             commands::operations::conflict_save,
+            commands::operations::patch_save,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

@@ -22,10 +22,17 @@ import { useOperationDialogs } from "../../stores/operationDialogs";
 import { operationActions } from "../../app/operationActions";
 import { stashActions } from "../../app/stashActions";
 import { useStashDialogs } from "../../stores/stashDialogs";
+import { useSyncDialogs } from "../../stores/syncDialogs";
+import { staging } from "../../app/stagingActions";
+import {
+  branchWebUrl,
+  commitWebUrl,
+  repositoryWebUrl,
+} from "../../utils/remoteLinks";
 import { useRepoState } from "../../stores/repoState";
-import type { ResetMode } from "../../types/generated/ResetMode";
 import { useBranchDialogs } from "../../stores/branchDialogs";
-import { toAppError } from "../../services/ipc";
+import { ipc, toAppError } from "../../services/ipc";
+import i18n from "../../i18n";
 import {
   type GraphView as GraphViewState,
   PAGE_SIZE,
@@ -33,7 +40,7 @@ import {
   graphRow,
   useGraph,
 } from "../../stores/graph";
-import { reportError } from "../../stores/notifications";
+import { notifySuccess, reportError } from "../../stores/notifications";
 import { useSettings } from "../../stores/settings";
 import {
   DEFAULT_GRAPH_COLUMNS,
@@ -625,11 +632,23 @@ function Header({ columns }: { columns: Columns }) {
   );
 }
 
-async function copy(text: string) {
+/** Saves the patch of a commit where the user chooses (COMMIT-13). */
+async function savePatch(path: string, row: GraphRow) {
+  const slug = row.subject
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 50);
   try {
-    await navigator.clipboard.writeText(text);
+    const saved = await ipc.patchSave(
+      path,
+      row.oid,
+      `${shortOid(row.oid)}-${slug || "commit"}.patch`,
+      i18n.t("graph.patchTitle"),
+    );
+    if (saved) notifySuccess(i18n.t("graph.patchSaved", { file: saved }));
   } catch (error) {
-    reportError(toAppError(error));
+    reportError(toAppError(error), i18n.t("graph.patchFailed"));
   }
 }
 
@@ -1056,98 +1075,280 @@ export function GraphView({
     else ensure(tab.path, index, index + 1);
   };
 
-  /** Cherry-pick, revert, rebase onto and reset, as in the reference (REF-8). */
-  const commitOperations = (row: GraphRow): MenuItem[] => {
+  /** The commit menu, as in the reference (REF-8). */
+  const menuItems = (row: GraphRow): MenuItem[] => {
     const label = `${shortOid(row.oid)} ${row.subject}`;
-    const merge = row.parents.length > 1;
+    const mergeCommit = row.parents.length > 1;
     const head = info?.head;
     const branch = head?.kind === "branch" ? head.name : null;
-    const isHead = head && head.kind !== "unborn" && head.oid === row.oid;
-    const busy = Boolean(
-      useRepoState.getState().repos[tab.path]?.snapshot?.info.operation,
-    );
-    const reset = (mode: ResetMode) => () => {
-      useOperationDialogs
-        .getState()
-        .open(tab.path, { kind: "reset", oid: row.oid, label, mode, branch });
-    };
+    const current = branch ?? "HEAD";
+    const isHead =
+      head !== undefined && head.kind !== "unborn" && head.oid === row.oid;
+    const repo = useRepoState.getState().repos[tab.path];
+    const busy = Boolean(repo?.snapshot?.info.operation);
+    const order = { local: 0, remote: 1, tag: 2 } as const;
+    const refs = (info?.refs ?? [])
+      .filter((ref) => ref.oid === row.oid)
+      .sort(
+        (a, b) =>
+          Number(a.isHead) - Number(b.isHead) || order[a.kind] - order[b.kind],
+      );
+    // The branch or tag the commit is known by; the commit itself otherwise.
+    const primary = refs.find((ref) => !ref.isHead) ?? null;
+    const target = primary?.fullName ?? row.oid;
+    const targetName = primary?.name ?? shortOid(row.oid);
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
-    return [
+    const combine = branch !== null && !isHead;
+
+    // Web links use the remote of the branch, or origin, or the first remote.
+    const remotes = repo?.remotes ?? [];
+    const remoteName =
+      primary?.remote ??
+      primary?.upstream?.split("/")[0] ??
+      remotes.find((r) => r.name === "origin")?.name ??
+      remotes[0]?.name;
+    const remote = remotes.find((r) => r.name === remoteName);
+    const web = remote?.fetchUrl ? repositoryWebUrl(remote.fetchUrl) : null;
+    const remoteBranch =
+      primary?.kind === "remote" && primary.remote
+        ? primary.name.slice(primary.remote.length + 1)
+        : primary?.kind === "local"
+          ? primary.name
+          : null;
+
+    const checkout: MenuItem[] = [
+      ...refs
+        .filter((ref) => ref.kind !== "tag" && !ref.isHead)
+        .map((ref) => ({
+          label:
+            ref.kind === "remote"
+              ? t("branches.menu.checkoutRemoteNamed", { name: ref.name })
+              : t("branches.menu.checkoutNamed", { name: ref.name }),
+          onSelect: when(true, () => {
+            activateRef(tab.path, ref);
+          }),
+        })),
+      {
+        label: t("graph.menu.checkout"),
+        onSelect: when(!isHead, () => {
+          useBranchDialogs
+            .getState()
+            .open(tab.path, { kind: "detach", oid: row.oid });
+        }),
+      },
+    ];
+
+    const remove = (): (() => void) | undefined => {
+      if (!primary) return undefined;
+      if (primary.kind === "local") {
+        return primary.isHead
+          ? undefined
+          : () => {
+              useBranchDialogs
+                .getState()
+                .open(tab.path, {
+                  kind: "delete",
+                  name: primary.name,
+                  force: false,
+                });
+            };
+      }
+      if (primary.kind === "remote" && primary.remote) {
+        const owner = primary.remote;
+        return () => {
+          useSyncDialogs.getState().open(tab.path, {
+            kind: "deleteRemoteBranch",
+            remote: owner,
+            branch: primary.name.slice(owner.length + 1),
+          });
+        };
+      }
+      return () => {
+        useTagDialogs
+          .getState()
+          .open(tab.path, { kind: "delete", name: primary.name });
+      };
+    };
+
+    const items: MenuItem[] = [
+      {
+        label: t("operations.menu.fastForward", {
+          branch: current,
+          target: targetName,
+        }),
+        onSelect: when(
+          combine,
+          () => void operationActions.fastForward(tab.path, target, targetName),
+        ),
+      },
+      {
+        label: t("operations.menu.merge", {
+          source: targetName,
+          target: current,
+        }),
+        onSelect: when(
+          combine,
+          () => void operationActions.merge(tab.path, target, targetName),
+        ),
+      },
+      {
+        label: t("operations.menu.rebase", {
+          branch: current,
+          onto: targetName,
+        }),
+        onSelect: when(
+          combine,
+          () => void operationActions.rebase(tab.path, target, targetName),
+        ),
+      },
+      {
+        label: t("graph.menu.checkoutMenu"),
+        separatorBefore: true,
+        children: checkout,
+      },
+      {
+        label: t("graph.menu.createBranch"),
+        separatorBefore: true,
+        onSelect: () => {
+          useBranchDialogs
+            .getState()
+            .open(tab.path, {
+              kind: "create",
+              start: row.oid,
+              startLabel: shortOid(row.oid),
+            });
+        },
+      },
       {
         label: t("graph.menu.cherryPick"),
-        separatorBefore: true,
         onSelect: when(
           !isHead,
           () =>
-            void operationActions.cherryPick(tab.path, row.oid, label, merge),
+            void operationActions.cherryPick(
+              tab.path,
+              row.oid,
+              label,
+              mergeCommit,
+            ),
         ),
       },
       {
-        label: t("graph.menu.revert"),
-        onSelect: when(
-          true,
-          () => void operationActions.revert(tab.path, row.oid, label, merge),
-        ),
-      },
-      {
-        label: t("graph.menu.rebaseOnto", { branch: branch ?? "HEAD" }),
-        onSelect: when(
-          !isHead && branch !== null,
-          () => void operationActions.rebase(tab.path, row.oid, label),
-        ),
-      },
-      {
-        label: t("graph.menu.reset", { branch: branch ?? "HEAD" }),
+        label: t("graph.menu.reset", { branch: current }),
         children: busy
           ? undefined
           : (["soft", "mixed", "hard"] as const).map((mode) => ({
               label: t(`operations.resetModes.${mode}`),
               danger: mode === "hard",
-              onSelect: reset(mode),
+              onSelect: () => {
+                useOperationDialogs
+                  .getState()
+                  .open(tab.path, {
+                    kind: "reset",
+                    oid: row.oid,
+                    label,
+                    mode,
+                    branch,
+                  });
+              },
             })),
       },
+      {
+        label: t("graph.menu.revert"),
+        onSelect: when(
+          true,
+          () =>
+            void operationActions.revert(tab.path, row.oid, label, mergeCommit),
+        ),
+      },
+      {
+        label: t("graph.menu.pushAndRequest", { branch: current }),
+        phase: 7,
+        separatorBefore: true,
+      },
     ];
+    if (primary) {
+      items.push({
+        label: t("graph.menu.deleteRef", { name: primary.name }),
+        danger: true,
+        separatorBefore: true,
+        onSelect: remove(),
+      });
+    }
+    items.push(
+      ...(primary
+        ? [
+            {
+              label: t(
+                primary.kind === "tag"
+                  ? "tags.menu.copyName"
+                  : "graph.menu.copyBranchName",
+              ),
+              separatorBefore: true,
+              onSelect: () => {
+                staging.copyText(primary.name, t("graph.copied"));
+              },
+            },
+          ]
+        : []),
+      {
+        label: t("graph.menu.copySha"),
+        separatorBefore: !primary,
+        onSelect: () => {
+          staging.copyText(row.oid, t("details.copied"));
+        },
+      },
+      {
+        label: t("graph.menu.copyMessage"),
+        onSelect: () => {
+          staging.copyText(row.subject, t("graph.copied"));
+        },
+      },
+    );
+    if (web && remoteBranch && remoteName) {
+      items.push({
+        label: t("graph.menu.copyBranchLink", {
+          name: `${remoteName}/${remoteBranch}`,
+        }),
+        onSelect: () => {
+          staging.copyText(branchWebUrl(web, remoteBranch), t("graph.copied"));
+        },
+      });
+    }
+    if (web && remoteName) {
+      items.push({
+        label: t("graph.menu.copyCommitLink", { remote: remoteName }),
+        onSelect: () => {
+          staging.copyText(commitWebUrl(web, row.oid), t("graph.copied"));
+        },
+      });
+    }
+    items.push(
+      {
+        label: t("graph.menu.createPatch"),
+        onSelect: () => void savePatch(tab.path, row),
+      },
+      {
+        label: t("graph.menu.compareWorkingTree"),
+        phase: 6,
+        separatorBefore: true,
+      },
+      {
+        label: t("graph.menu.createTag"),
+        separatorBefore: true,
+        onSelect: () => {
+          useTagDialogs
+            .getState()
+            .open(tab.path, {
+              kind: "create",
+              target: row.oid,
+              targetLabel: label,
+            });
+        },
+      },
+    );
+    return items;
   };
-
-  const menuItems = (row: GraphRow): MenuItem[] => [
-    { label: t("graph.menu.copySha"), onSelect: () => void copy(row.oid) },
-    {
-      label: t("graph.menu.copyMessage"),
-      onSelect: () => void copy(row.subject),
-    },
-    {
-      label: t("graph.menu.checkout"),
-      separatorBefore: true,
-      onSelect: () => {
-        useBranchDialogs
-          .getState()
-          .open(tab.path, { kind: "detach", oid: row.oid });
-      },
-    },
-    {
-      label: t("graph.menu.createBranch"),
-      onSelect: () => {
-        useBranchDialogs.getState().open(tab.path, {
-          kind: "create",
-          start: row.oid,
-          startLabel: shortOid(row.oid),
-        });
-      },
-    },
-    ...commitOperations(row),
-    {
-      label: t("graph.menu.createTag"),
-      separatorBefore: true,
-      onSelect: () => {
-        useTagDialogs.getState().open(tab.path, {
-          kind: "create",
-          target: row.oid,
-          targetLabel: `${shortOid(row.oid)} ${row.subject}`,
-        });
-      },
-    },
-  ];
 
   const rows = [];
   for (let index = first; index < last; index++) {

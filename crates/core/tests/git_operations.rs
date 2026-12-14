@@ -108,3 +108,17 @@ fn cherry_pick_revert_and_reset() {
     assert!(operations::reset(&git, &root, "--hard", ResetMode::Soft).is_err());
     assert!(operations::merge(&git, &root, "-x", MergeMode::FastForward).is_err());
 }
+
+#[test]
+fn a_patch_of_one_commit() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "patched\n");
+    sandbox.sh(&root, &["commit", "-qam", "patch me"]);
+    let oid = rev(&sandbox, &root, "HEAD");
+    let patch = String::from_utf8(operations::format_patch(&git, &root, &oid).unwrap()).unwrap();
+    assert!(patch.contains("Subject: [PATCH] patch me"));
+    assert!(patch.contains("+patched"));
+    assert!(operations::format_patch(&git, &root, "--all").is_err());
+}

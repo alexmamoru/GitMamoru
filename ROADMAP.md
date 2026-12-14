@@ -57,7 +57,9 @@ Legend as in Phase 3.
       (optionally pushed right away); tag menu: details (kind, commit, tagger, date,
       message), copy name, push to a remote, delete with confirmation, delete on a
       remote with confirmation; checkout is detached and says so. Tests on real Git.
-- [ ] Undo / Redo (UNDO-1..4) and patches (COMMIT-13).
+- [~] Patches (COMMIT-13): "Create patch from commit…" saves `git format-patch` output
+      where the user chooses. Patch from file changes is still open.
+- [ ] Undo / Redo (UNDO-1..4).
 
 ## Phase 4
 

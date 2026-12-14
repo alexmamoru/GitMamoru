@@ -1,7 +1,8 @@
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::conflicts::{self, ConflictVersions, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
-use tauri::State;
+use tauri::{State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 use super::staging::write;
 use super::{absolute_path, blocking};
@@ -84,4 +85,49 @@ pub async fn conflict_save(
     content: String,
 ) -> Result<(), AppError> {
     write(&state, path, move |git, root| Ok(conflicts::save(git, root, &file, &content)?)).await
+}
+
+/// Saves the patch of a commit where the user chooses. Returns the file
+/// written, or `None` when the user cancels.
+#[tauri::command]
+pub async fn patch_save(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    path: String,
+    oid: String,
+    file_name: String,
+    title: String,
+) -> Result<Option<String>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let patch = {
+            let _guard = state.locks.read(&root);
+            operations::format_patch(&git, &root, &oid)?
+        };
+        let name = std::path::Path::new(&file_name)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "commit.patch".into());
+        let Some(target) = window
+            .dialog()
+            .file()
+            .set_title(title)
+            .set_parent(&window)
+            .set_directory(&root)
+            .set_file_name(name)
+            .add_filter("Patch", &["patch", "diff"])
+            .blocking_save_file()
+        else {
+            return Ok(None);
+        };
+        let target = target
+            .into_path()
+            .map_err(|e| AppError::internal("The chosen file is not usable.").with_detail(e.to_string()))?;
+        std::fs::write(&target, patch)
+            .map_err(|e| AppError::internal("Could not write the patch.").with_detail(e.to_string()))?;
+        Ok(Some(target.to_string_lossy().into_owned()))
+    })
+    .await
 }

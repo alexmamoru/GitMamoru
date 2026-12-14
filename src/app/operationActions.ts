@@ -58,6 +58,21 @@ export const operationActions = {
       i18n.t("operations.failed.merge", { source: label }),
     ),
 
+  /** Moves the current branch forward to `target`; refused when it is not ahead. */
+  fastForward: (path: string, target: string, label: string) =>
+    run(
+      path,
+      () => ipc.opMerge(path, target, "fastForwardOnly"),
+      i18n.t("operations.fastForwarded", {
+        branch: current(path),
+        target: label,
+      }),
+      i18n.t("operations.failed.fastForward", {
+        branch: current(path),
+        target: label,
+      }),
+    ),
+
   rebase: (path: string, onto: string, label: string) => {
     const branch = current(path);
     return run(

@@ -235,6 +235,9 @@ export const ipc = {
   opReset: (path: string, oid: string, mode: ResetMode) =>
     run("op_reset", { path, oid, mode }),
   opStep: (path: string, step: Step) => run("op_step", { path, step }),
+  /** Saves the patch of a commit; returns the file, or null when cancelled. */
+  patchSave: (path: string, oid: string, fileName: string, title: string) =>
+    call<string | null>("patch_save", { path, oid, fileName, title }),
   conflictVersions: (path: string, file: string) =>
     call<ConflictVersions>("conflict_versions", { path, file }),
   conflictTake: (path: string, file: string, side: Side) =>

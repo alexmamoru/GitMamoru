@@ -401,10 +401,22 @@
       "revert": "Revert коммита",
       "reset": "Reset {{branch}} на этот коммит",
       "createTag": "Создать тег здесь",
-      "rebaseOnto": "Rebase {{branch}} на этот коммит"
+      "rebaseOnto": "Rebase {{branch}} на этот коммит",
+      "checkoutMenu": "Переключиться",
+      "pushAndRequest": "Push {{branch}} и создать merge request",
+      "deleteRef": "Удалить {{name}}…",
+      "copyBranchName": "Копировать имя ветки",
+      "copyBranchLink": "Копировать ссылку на ветку: {{name}}",
+      "copyCommitLink": "Копировать ссылку на этот коммит на remote: {{remote}}",
+      "createPatch": "Создать патч из коммита…",
+      "compareWorkingTree": "Сравнить коммит с рабочим каталогом"
     },
     "resizeColumn": "Перетащите, чтобы изменить ширину колонки; двойной щелчок — ширина по умолчанию",
-    "stashRow": "Stash: двойной щелчок применяет, правый — другие действия"
+    "stashRow": "Stash: двойной щелчок применяет, правый — другие действия",
+    "copied": "Скопировано.",
+    "patchTitle": "Сохранить патч",
+    "patchSaved": "Патч сохранён в {{file}}.",
+    "patchFailed": "Не удалось создать патч."
   },
   "details": {
     "commit": "Коммит",
@@ -563,7 +575,9 @@
       "rename": "Переименовать…",
       "delete": "Удалить…",
       "setUpstream": "Установить upstream…",
-      "unsetUpstream": "Убрать upstream"
+      "unsetUpstream": "Убрать upstream",
+      "checkoutNamed": "Переключиться на {{name}}",
+      "checkoutRemoteNamed": "Переключиться на {{name}} как на локальную ветку"
     },
     "created": "Ветка {{name}} создана.",
     "deleted": "Ветка {{name}} удалена.",
@@ -850,7 +864,8 @@
       "reset": "Не удалось выполнить reset.",
       "continue": "Не удалось продолжить.",
       "skip": "Не удалось пропустить коммит.",
-      "abort": "Не удалось отменить."
+      "abort": "Не удалось отменить.",
+      "fastForward": "Не удалось перемотать {{branch}} вперёд до {{target}}."
     },
     "resetModes": {
       "soft": "Soft — изменения останутся в индексе",
@@ -870,8 +885,10 @@
     },
     "menu": {
       "merge": "Слить {{source}} в {{target}}",
-      "rebase": "Перебазировать {{branch}} на {{onto}}"
-    }
+      "rebase": "Перебазировать {{branch}} на {{onto}}",
+      "fastForward": "Fast-forward {{branch}} до {{target}}"
+    },
+    "fastForwarded": "{{branch}} перемотана вперёд до {{target}}."
   },
   "conflicts": {
     "open": "Открыть редактор конфликта",
