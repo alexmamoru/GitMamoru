@@ -4,6 +4,7 @@ pub mod diff;
 pub mod git;
 pub mod graph;
 pub mod locales;
+pub mod operations;
 pub mod repositories;
 pub mod settings;
 pub mod staging;

@@ -137,7 +137,7 @@
     "cherryPick": "Cherry-pick in progress",
     "revert": "Revert in progress",
     "bisect": "Bisect in progress",
-    "hint": "Continuing or aborting it from GitMamoru arrives in phase 5; until then use a terminal."
+    "hint": "Continue or abort it with the bar above the graph."
   },
   "git": {
     "unavailable": "Git is not available. See Settings → Git.",
@@ -393,10 +393,11 @@
       "copyMessage": "Copy commit message",
       "checkout": "Checkout this commit",
       "createBranch": "Create branch here",
-      "cherryPick": "Cherry-pick",
-      "revert": "Revert",
-      "reset": "Reset current branch to this commit",
-      "createTag": "Create tag here"
+      "cherryPick": "Cherry-pick commit",
+      "revert": "Revert commit",
+      "reset": "Reset {{branch}} to this commit",
+      "createTag": "Create tag here",
+      "rebaseOnto": "Rebase {{branch}} onto this commit"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width"
   },
@@ -765,5 +766,93 @@
       "tagger": "Tagger",
       "date": "Date"
     }
+  },
+  "operations": {
+    "stoppedOnConflicts": "The operation stopped on conflicts. Resolve them (Conflicts list or the bar above the graph), then Continue.",
+    "merged": "Merged {{source}} into {{target}}.",
+    "rebased": "Rebased {{branch}} onto {{onto}}.",
+    "picked": "Cherry-picked {{commit}}.",
+    "reverted": "Reverted {{commit}}.",
+    "reset": "{{branch}} reset to {{commit}}.",
+    "conflicts_one": "{{count}} conflicted file",
+    "conflicts_other": "{{count}} conflicted files",
+    "readyToContinue": "No conflicts left; continue to finish.",
+    "resolve": "Resolve conflicts",
+    "resolveFirst": "Resolve the conflicts first",
+    "continue": "Continue",
+    "skip": "Skip commit",
+    "abort": "Abort",
+    "bisectHint": "Finish it in a terminal with git bisect.",
+    "steps": {
+      "continue": "Operation continued.",
+      "skip": "Commit skipped.",
+      "abort": "Operation aborted; the repository is back to its state before it."
+    },
+    "failed": {
+      "merge": "Could not merge {{source}}.",
+      "rebase": "Could not rebase {{branch}} onto {{onto}}.",
+      "cherryPick": "Could not cherry-pick {{commit}}.",
+      "revert": "Could not revert {{commit}}.",
+      "reset": "Could not reset.",
+      "continue": "Could not continue.",
+      "skip": "Could not skip the commit.",
+      "abort": "Could not abort."
+    },
+    "resetModes": {
+      "soft": "Soft — keep changes staged",
+      "mixed": "Mixed — keep changes unstaged",
+      "hard": "Hard — discard all changes"
+    },
+    "resetDialog": {
+      "title": "Reset {{branch}} to {{commit}}?",
+      "soft": "The branch moves to this commit. The changes of the commits after it stay, staged.",
+      "mixed": "The branch moves to this commit. The changes of the commits after it stay in the working tree, unstaged.",
+      "hard": "The branch, the index and the working tree are set to this commit.",
+      "hardWarning": "Uncommitted changes in tracked files are lost. Commits after it stay reachable only through the reflog for a while."
+    },
+    "abortDialog": {
+      "title": "Abort: {{operation}}?",
+      "text": "The repository goes back to its state before the operation. Conflict resolutions made so far are lost."
+    },
+    "menu": {
+      "merge": "Merge {{source}} into {{target}}",
+      "rebase": "Rebase {{branch}} onto {{onto}}"
+    }
+  },
+  "conflicts": {
+    "open": "Open conflict editor",
+    "resolveButton": "Resolve",
+    "resolved": "{{file}} resolved.",
+    "failed": "Could not resolve {{file}}.",
+    "sides": {
+      "current": "Current",
+      "incoming": "Incoming",
+      "upstream": "Upstream",
+      "yourCommit": "Your commit",
+      "base": "Base (common ancestor)"
+    },
+    "block": "Conflict {{index}} of {{total}}",
+    "use": "Use {{side}}",
+    "useBoth": "Use both",
+    "useBothReversed": "Use both, incoming first",
+    "takeFile": "Take {{side}} file",
+    "save": "Save and mark resolved",
+    "close": "Back to the graph (Esc)",
+    "left_one": "{{count}} conflict left",
+    "left_other": "{{count}} conflicts left",
+    "noneLeft": "No conflict left",
+    "previous": "Previous conflict",
+    "next": "Next conflict",
+    "result": "Result (editable)",
+    "allChosen": "Every conflict has a choice. Check the result below, then save.",
+    "fullVersions": "Show the full versions",
+    "absent": "(the file does not exist on this side)",
+    "binary": "This file is binary or too large to edit here. Take the {{ours}} or the {{theirs}} version.",
+    "deletedOurs": "The {{ours}} side deleted this file; taking {{ours}} deletes it.",
+    "deletedTheirs": "The {{theirs}} side deleted this file; taking {{theirs}} deletes it.",
+    "markersTitle": "Conflict markers are left",
+    "markersText_one": "The result still has {{count}} conflict with its markers. Saving marks the file resolved anyway.",
+    "markersText_other": "The result still has {{count}} conflicts with their markers. Saving marks the file resolved anyway.",
+    "saveAnyway": "Save anyway"
   }
 }

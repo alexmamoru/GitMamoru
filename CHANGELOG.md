@@ -13,6 +13,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Merge and rebase from the branch menus; cherry-pick, revert, rebase onto and reset
+  (soft, mixed, hard, confirmed) from the commit menu.
+- A bar for a merge, rebase, cherry-pick or revert in progress with Resolve, Continue,
+  Skip and Abort, and a conflict editor: blocks side by side, use current, incoming or
+  both, editable result, take a whole side, mark resolved.
 - Tags: create lightweight or annotated tags from a commit, show their details, copy,
   push, delete locally or on a remote.
 - Stash: Stash and Pop in the toolbar, a Stashes section with apply, pop and delete,

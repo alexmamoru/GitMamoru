@@ -7,8 +7,9 @@ import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { useStashDialogs } from "../../stores/stashDialogs";
+import { useConflicts } from "../../stores/conflicts";
+import { operationActions } from "../../app/operationActions";
 import { IconButton } from "../../components/ui/IconButton";
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import type { Changes } from "../../types/generated/Changes";
 import type { StatusEntry } from "../../types/generated/StatusEntry";
 import {
@@ -196,6 +197,10 @@ export function WorkingTreePanel({
   } | null>(null);
   const [deleting, setDeleting] = useState<StatusEntry | null>(null);
   const openStash = useStashDialogs((state) => state.open);
+  const openConflict = useConflicts((state) => state.open);
+  const operation = useRepoState(
+    (state) => state.repos[path]?.snapshot?.info.operation ?? null,
+  );
   /** Files chosen with Ctrl or Shift click; one list at a time. */
   const [selection, setSelection] = useState<{
     group: Group;
@@ -262,7 +267,19 @@ export function WorkingTreePanel({
   );
 
   const actionsFor = (group: Group, entry: StatusEntry): ReactNode => {
-    if (group === "conflicted") return <PhaseBadge phase={5} />;
+    if (group === "conflicted")
+      return (
+        <button
+          type="button"
+          className="h-5 shrink-0 rounded border border-caution bg-caution/15 px-1.5 text-[11px] font-medium leading-none text-fg hover:bg-caution/30"
+          onClick={(event) => {
+            event.stopPropagation();
+            openConflict(path, entry.path);
+          }}
+        >
+          {t("conflicts.resolveButton")}
+        </button>
+      );
     if (group === "staged")
       return stageButton(
         t("staging.unstageFileButton"),
@@ -368,6 +385,43 @@ export function WorkingTreePanel({
 
   /** The file menu, as in the reference. */
   const menuItems = (group: Group, entry: StatusEntry): MenuItem[] => {
+    if (group === "conflicted") {
+      const names =
+        operation?.kind === "rebase"
+          ? {
+              ours: t("conflicts.sides.upstream"),
+              theirs: t("conflicts.sides.yourCommit"),
+            }
+          : {
+              ours: t("conflicts.sides.current"),
+              theirs: t("conflicts.sides.incoming"),
+            };
+      return [
+        {
+          label: t("conflicts.open"),
+          onSelect: () => {
+            openConflict(path, entry.path);
+          },
+        },
+        {
+          label: t("conflicts.takeFile", { side: names.ours }),
+          separatorBefore: true,
+          onSelect: () => void operationActions.take(path, entry.path, "ours"),
+        },
+        {
+          label: t("conflicts.takeFile", { side: names.theirs }),
+          onSelect: () =>
+            void operationActions.take(path, entry.path, "theirs"),
+        },
+        {
+          label: t("files.menu.copyPath"),
+          separatorBefore: true,
+          onSelect: () => {
+            staging.copyPath(path, entry.path);
+          },
+        },
+      ];
+    }
     const chosen = selected(group);
     if (chosen.length > 1 && chosen.some((e) => e.path === entry.path)) {
       return multiMenuItems(group, chosen);
@@ -514,7 +568,9 @@ export function WorkingTreePanel({
             }}
             onClick={
               group === "conflicted"
-                ? null
+                ? () => {
+                    openConflict(path, entry.path);
+                  }
                 : (event) => {
                     const modifiers = {
                       ctrl: event.ctrlKey || event.metaKey,

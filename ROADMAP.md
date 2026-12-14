@@ -30,9 +30,23 @@ Legend as in Phase 3.
 - [~] Settings (SET-5d, SET-5e): auto-fetch interval (default 1 minute, background,
       no password prompts, one failure message until a fetch succeeds) and remember
       tabs. Tests.
-- [ ] Merge and rebase, conflict resolution (MERGE-1..4, CONF-1..9, SET-5f).
+- [~] Merge and rebase, conflict resolution (MERGE-1, MERGE-2, MERGE-4, CONF-1..9):
+      branch and tag menus merge into or rebase the current branch (Git's own merge
+      message); a stop on conflicts shows a bar with Resolve, Continue (only once no
+      conflict is left), Skip and Abort (confirmed), also for operations started
+      outside the application; a Conflicts list with Resolve, take current / incoming;
+      a conflict editor with each block side by side (base when Git wrote it), use
+      current / incoming / both, an editable result, previous / next conflict, full
+      versions, and a warning before saving text that still has markers; after a file
+      is resolved the next one opens. In the window: merge with two conflicts, one
+      resolved with "use both", one with the incoming file, then Continue (merge commit
+      made, untracked file untouched). Tests on real Git.
+- [ ] Interactive rebase (MERGE-3, COMMIT-11) and `.orig` clean-up (SET-5f).
 - [ ] Proactive conflict detection with the merge target (CONF-10).
-- [ ] Cherry-pick, revert, reset, reword (COMMIT-3, COMMIT-5..9, COMMIT-11).
+- [~] Cherry-pick, revert, reset (COMMIT-5..9): commit menu, merge commits relative to
+      their first parent; reset soft / mixed / hard from a submenu, always confirmed,
+      hard in red with the consequences spelled out. In the window: hard reset, tag
+      creation. Reword (COMMIT-3) is still open.
 - [~] Stash (STASH-1..5): toolbar Stash (all changes, untracked included) and Pop
       (newest); a Stashes section in the left panel (click shows the stash's changes,
       double click applies, menu: apply, pop, delete with confirmation); stash one file

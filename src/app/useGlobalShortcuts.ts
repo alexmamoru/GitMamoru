@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { useConflicts } from "../stores/conflicts";
 import { useDiff } from "../stores/diff";
 import { activeTab, useTabs } from "../stores/tabs";
 import { allCommands, isEnabled } from "./commands";
@@ -47,6 +48,11 @@ function closeDiff(event: KeyboardEvent) {
     return;
   const tab = activeTab(useTabs.getState());
   if (!tab) return;
+  if (tab.ui.centre === "conflict" && useConflicts.getState().files[tab.path]) {
+    event.preventDefault();
+    useConflicts.getState().close(tab.path);
+    return;
+  }
   const diff = useDiff.getState();
   if (!diff.targets[tab.path]) return;
   event.preventDefault();

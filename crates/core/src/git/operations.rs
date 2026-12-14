@@ -1,0 +1,181 @@
+//! Operations that combine history (MERGE-1, MERGE-2, COMMIT-5..7): merge,
+//! rebase, cherry-pick, revert and reset, and continuing, skipping or
+//! aborting one that stopped on conflicts (CONF-6, CONF-9).
+//!
+//! Nothing here forces anything: Git refuses to overwrite local changes, and
+//! the UI confirms destructive steps (hard reset, abort) before calling.
+
+use std::path::Path;
+
+use serde::Deserialize;
+use ts_rs::TS;
+
+use super::repository::{Operation, inspect};
+use super::{Git, GitError, RunOptions, is_object_id};
+
+/// A branch, tag or commit to merge or rebase onto.
+fn validate_target(target: &str) -> Result<(), GitError> {
+    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| target.starts_with(p));
+    if (reference || is_object_id(target)) && !target.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        Ok(())
+    } else {
+        Err(GitError::InvalidInput("invalid branch or commit"))
+    }
+}
+
+fn validate_commit(oid: &str) -> Result<(), GitError> {
+    if is_object_id(oid) { Ok(()) } else { Err(GitError::InvalidInput("invalid commit id")) }
+}
+
+/// How a merge may record its result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum MergeMode {
+    /// Move the branch when possible, otherwise create a merge commit.
+    FastForward,
+    /// Always create a merge commit.
+    NoFastForward,
+    /// Refuse unless the branch can simply move forward.
+    FastForwardOnly,
+    /// Put the changes in the index without committing.
+    Squash,
+}
+
+/// Merges `target` into the current branch (MERGE-1). Conflicts leave the
+/// merge in progress (Git's `CONFLICT` message becomes `ErrorCode::Conflict`).
+pub fn merge(git: &Git, root: &Path, target: &str, mode: MergeMode) -> Result<(), GitError> {
+    validate_target(target)?;
+    let flag = match mode {
+        MergeMode::FastForward => "--ff",
+        MergeMode::NoFastForward => "--no-ff",
+        MergeMode::FastForwardOnly => "--ff-only",
+        MergeMode::Squash => "--squash",
+    };
+    // The target is passed as a full ref, so name it the way Git would for
+    // `git merge topic`, not "Merge branch 'refs/heads/topic'".
+    let message = merge_message(git, root, target)?;
+    git.run_with(
+        root,
+        ["merge", flag, "--no-edit", "--message", &message, "--end-of-options", target],
+        RunOptions::write(),
+    )?;
+    Ok(())
+}
+
+/// Git's default merge message for a target given as a full ref or commit id.
+fn merge_message(git: &Git, root: &Path, target: &str) -> Result<String, GitError> {
+    let what = if let Some(name) = target.strip_prefix("refs/heads/") {
+        format!("branch '{name}'")
+    } else if let Some(name) = target.strip_prefix("refs/remotes/") {
+        format!("remote-tracking branch '{name}'")
+    } else if let Some(name) = target.strip_prefix("refs/tags/") {
+        format!("tag '{name}'")
+    } else {
+        format!("commit '{target}'")
+    };
+    let head =
+        git.run_with(root, ["symbolic-ref", "--quiet", "--short", "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
+    let current = head.stdout_str()?.trim().to_owned();
+    // Like Git, the destination is left out for the usual default branches.
+    Ok(if current.is_empty() || current == "main" || current == "master" {
+        format!("Merge {what}")
+    } else {
+        format!("Merge {what} into {current}")
+    })
+}
+
+/// Replays the current branch on top of `onto` (MERGE-2, not interactive).
+pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<(), GitError> {
+    validate_target(onto)?;
+    git.run_with(root, ["rebase", "--end-of-options", onto], RunOptions::write())?;
+    Ok(())
+}
+
+/// Applies one commit on the current branch (COMMIT-5). A merge commit is
+/// applied relative to its first parent.
+pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<(), GitError> {
+    validate_commit(oid)?;
+    let mut args = vec!["cherry-pick"];
+    if merge_commit {
+        args.extend(["-m", "1"]);
+    }
+    args.extend(["--end-of-options", oid]);
+    git.run_with(root, args, RunOptions::write())?;
+    Ok(())
+}
+
+/// Adds a commit that undoes `oid` (COMMIT-6), with Git's default message.
+pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<(), GitError> {
+    validate_commit(oid)?;
+    let mut args = vec!["revert", "--no-edit"];
+    if merge_commit {
+        args.extend(["-m", "1"]);
+    }
+    args.extend(["--end-of-options", oid]);
+    git.run_with(root, args, RunOptions::write())?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ResetMode {
+    /// Move the branch only; changes stay staged.
+    Soft,
+    /// Move the branch and the index; changes stay in the working tree.
+    Mixed,
+    /// Move everything; uncommitted changes are lost (COMMIT-9: confirmed first).
+    Hard,
+}
+
+/// Moves the current branch to `oid` (COMMIT-7).
+pub fn reset(git: &Git, root: &Path, oid: &str, mode: ResetMode) -> Result<(), GitError> {
+    validate_commit(oid)?;
+    let flag = match mode {
+        ResetMode::Soft => "--soft",
+        ResetMode::Mixed => "--mixed",
+        ResetMode::Hard => "--hard",
+    };
+    // `oid` is checked to be hex, so it cannot be read as an option; `reset`
+    // does not accept `--end-of-options` before a commit with some modes.
+    git.run_with(root, ["reset", flag, oid, "--"], RunOptions::write())?;
+    Ok(())
+}
+
+/// What to do with an operation that stopped (CONF-6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Step {
+    Continue,
+    /// Leave out the current commit (rebase, cherry-pick, revert).
+    Skip,
+    /// Go back to the state before the operation; confirmed in the UI.
+    Abort,
+}
+
+/// Continues, skips or aborts the operation in progress, whichever it is,
+/// including one started outside the application (CONF-9).
+pub fn step(git: &Git, root: &Path, step: Step) -> Result<(), GitError> {
+    let operation = inspect(git, root)?.operation.ok_or(GitError::InvalidInput("no operation is in progress"))?;
+    let command = match operation {
+        Operation::Merge => "merge",
+        Operation::Rebase { .. } => "rebase",
+        Operation::CherryPick => "cherry-pick",
+        Operation::Revert => "revert",
+        Operation::ApplyMailbox => "am",
+        Operation::Bisect => return Err(GitError::InvalidInput("bisect is not handled here")),
+    };
+    let flag = match step {
+        Step::Continue => "--continue",
+        Step::Skip if command == "merge" => return Err(GitError::InvalidInput("a merge cannot skip")),
+        Step::Skip => "--skip",
+        Step::Abort => "--abort",
+    };
+    // Continuing writes a commit with the message Git prepared; accept it as
+    // is instead of opening an editor.
+    let env = [("GIT_EDITOR", "true".to_owned())];
+    git.run_with(root, [command, flag], RunOptions::write().env(&env))?;
+    Ok(())
+}

@@ -18,6 +18,10 @@ import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { beginDrag } from "../../utils/drag";
 import { activateRef, refMenuItems } from "../branches/refMenu";
 import { useTagDialogs } from "../../stores/tagDialogs";
+import { useOperationDialogs } from "../../stores/operationDialogs";
+import { operationActions } from "../../app/operationActions";
+import { useRepoState } from "../../stores/repoState";
+import type { ResetMode } from "../../types/generated/ResetMode";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
 import {
@@ -1000,6 +1004,60 @@ export function GraphView({
     else ensure(tab.path, index, index + 1);
   };
 
+  /** Cherry-pick, revert, rebase onto and reset, as in the reference (REF-8). */
+  const commitOperations = (row: GraphRow): MenuItem[] => {
+    const label = `${shortOid(row.oid)} ${row.subject}`;
+    const merge = row.parents.length > 1;
+    const head = info?.head;
+    const branch = head?.kind === "branch" ? head.name : null;
+    const isHead = head && head.kind !== "unborn" && head.oid === row.oid;
+    const busy = Boolean(
+      useRepoState.getState().repos[tab.path]?.snapshot?.info.operation,
+    );
+    const reset = (mode: ResetMode) => () => {
+      useOperationDialogs
+        .getState()
+        .open(tab.path, { kind: "reset", oid: row.oid, label, mode, branch });
+    };
+    const when = (ok: boolean, action: () => void) =>
+      ok && !busy ? action : undefined;
+    return [
+      {
+        label: t("graph.menu.cherryPick"),
+        separatorBefore: true,
+        onSelect: when(
+          !isHead,
+          () =>
+            void operationActions.cherryPick(tab.path, row.oid, label, merge),
+        ),
+      },
+      {
+        label: t("graph.menu.revert"),
+        onSelect: when(
+          true,
+          () => void operationActions.revert(tab.path, row.oid, label, merge),
+        ),
+      },
+      {
+        label: t("graph.menu.rebaseOnto", { branch: branch ?? "HEAD" }),
+        onSelect: when(
+          !isHead && branch !== null,
+          () => void operationActions.rebase(tab.path, row.oid, label),
+        ),
+      },
+      {
+        label: t("graph.menu.reset", { branch: branch ?? "HEAD" }),
+        children: busy
+          ? undefined
+          : (["soft", "mixed", "hard"] as const).map((mode) => ({
+              label: t(`operations.resetModes.${mode}`),
+              danger: mode === "hard",
+              onSelect: reset(mode),
+            })),
+      },
+    ];
+  };
+
   const menuItems = (row: GraphRow): MenuItem[] => [
     { label: t("graph.menu.copySha"), onSelect: () => void copy(row.oid) },
     {
@@ -1025,9 +1083,7 @@ export function GraphView({
         });
       },
     },
-    { label: t("graph.menu.cherryPick"), phase: 5, separatorBefore: true },
-    { label: t("graph.menu.revert"), phase: 5 },
-    { label: t("graph.menu.reset"), phase: 5 },
+    ...commitOperations(row),
     {
       label: t("graph.menu.createTag"),
       separatorBefore: true,

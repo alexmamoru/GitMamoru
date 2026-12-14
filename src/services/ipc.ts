@@ -9,6 +9,11 @@ import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
+import type { ConflictVersions } from "../types/generated/ConflictVersions";
+import type { MergeMode } from "../types/generated/MergeMode";
+import type { ResetMode } from "../types/generated/ResetMode";
+import type { Side } from "../types/generated/Side";
+import type { Step } from "../types/generated/Step";
 import type { TagRequest } from "../types/generated/TagRequest";
 import type { StashRequest } from "../types/generated/StashRequest";
 import type { AppError } from "../types/generated/AppError";
@@ -220,6 +225,22 @@ export const ipc = {
     call<number>("tag_push", { path, remote, name }),
   tagDeleteRemote: (path: string, remote: string, name: string) =>
     call<number>("tag_delete_remote", { path, remote, name }),
+  opMerge: (path: string, target: string, mode: MergeMode) =>
+    run("op_merge", { path, target, mode }),
+  opRebase: (path: string, onto: string) => run("op_rebase", { path, onto }),
+  opCherryPick: (path: string, oid: string, mergeCommit: boolean) =>
+    run("op_cherry_pick", { path, oid, mergeCommit }),
+  opRevert: (path: string, oid: string, mergeCommit: boolean) =>
+    run("op_revert", { path, oid, mergeCommit }),
+  opReset: (path: string, oid: string, mode: ResetMode) =>
+    run("op_reset", { path, oid, mode }),
+  opStep: (path: string, step: Step) => run("op_step", { path, step }),
+  conflictVersions: (path: string, file: string) =>
+    call<ConflictVersions>("conflict_versions", { path, file }),
+  conflictTake: (path: string, file: string, side: Side) =>
+    run("conflict_take", { path, file, side }),
+  conflictSave: (path: string, file: string, content: string) =>
+    run("conflict_save", { path, file, content }),
   ignoreAdd: (path: string, rule: IgnoreRule) =>
     call<string>("ignore_add", { path, rule }),
   fileDelete: (path: string, file: string) =>

@@ -22,6 +22,10 @@ import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
 import { StashDialogs } from "../stash/StashDialogs";
 import { TagDialogs } from "../tags/TagDialogs";
+import { ConflictView } from "../conflicts/ConflictView";
+import { OperationBanner } from "../conflicts/OperationBanner";
+import { OperationDialogs } from "../conflicts/OperationDialogs";
+import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
@@ -34,6 +38,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const snapshot = view?.snapshot ?? null;
   const graph = useGraph((state) => state.graphs[tab.path]);
   const diffTarget = useDiff((state) => state.targets[tab.path]);
+  const conflictFile = useConflicts((state) => state.files[tab.path]);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
 
@@ -102,6 +107,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
           {t("workspace.refreshFailed")} {t(`errors.${view.error.code}`)}
         </p>
       ) : null}
+      <OperationBanner path={tab.path} snapshot={snapshot} />
       {view?.watch === "partial" || view?.watch === "off" ? (
         <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">
           {t(`workspace.watch.${view.watch}`)}
@@ -131,6 +137,12 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         <main className="min-w-0 flex-1 bg-canvas">
           {tab.ui.centre === "overview" ? (
             <RepositoryOverview snapshot={snapshot} />
+          ) : tab.ui.centre === "conflict" && conflictFile ? (
+            <ConflictView
+              key={conflictFile}
+              path={tab.path}
+              file={conflictFile}
+            />
           ) : tab.ui.centre === "diff" && diffTarget ? (
             <DiffView
               key={`${diffTarget.source.kind}:${diffTarget.file}`}
@@ -184,6 +196,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       <SyncDialogs path={tab.path} />
       <StashDialogs path={tab.path} />
       <TagDialogs path={tab.path} />
+      <OperationDialogs path={tab.path} />
     </div>
   );
 }

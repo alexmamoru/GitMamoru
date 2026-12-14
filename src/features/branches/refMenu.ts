@@ -3,6 +3,7 @@ import { branchActions } from "../../app/branchActions";
 import { syncActions } from "../../app/syncActions";
 import { staging } from "../../app/stagingActions";
 import { tagActions } from "../../app/tagActions";
+import { operationActions } from "../../app/operationActions";
 import { useRepoState } from "../../stores/repoState";
 import { useTagDialogs } from "../../stores/tagDialogs";
 import type { MenuItem } from "../../components/ui/ContextMenu";
@@ -27,6 +28,34 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
   const activate = (ref: RefInfo) => {
     activateRef(path, ref);
   };
+  // Merge and rebase with the current branch, as in the reference.
+  const head = useRepoState.getState().repos[path]?.snapshot?.head;
+  const current = head?.kind === "branch" ? head.name : null;
+  const busy = Boolean(
+    useRepoState.getState().repos[path]?.snapshot?.info.operation,
+  );
+  const usable = current !== null && !info.isHead && !busy;
+  const combine: MenuItem[] = [
+    {
+      label: t("operations.menu.merge", {
+        source: info.name,
+        target: current ?? "HEAD",
+      }),
+      separatorBefore: true,
+      onSelect: usable
+        ? () => void operationActions.merge(path, info.fullName, info.name)
+        : undefined,
+    },
+    {
+      label: t("operations.menu.rebase", {
+        branch: current ?? "HEAD",
+        onto: info.name,
+      }),
+      onSelect: usable
+        ? () => void operationActions.rebase(path, info.fullName, info.name)
+        : undefined,
+    },
+  ];
   const createHere = {
     label: t("branches.menu.createHere"),
     onSelect: () => {
@@ -48,6 +77,7 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
             },
       },
       createHere,
+      ...combine,
       {
         label: t("sync.menu.push"),
         separatorBefore: true,
@@ -107,6 +137,7 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
         },
       },
       createHere,
+      ...combine,
       {
         label: t("sync.menu.deleteRemote"),
         separatorBefore: true,
@@ -133,6 +164,7 @@ export function refMenuItems(path: string, info: RefInfo): MenuItem[] {
       },
     },
     createHere,
+    ...combine,
     {
       label: t("tags.menu.details"),
       separatorBefore: true,

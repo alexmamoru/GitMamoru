@@ -1,0 +1,110 @@
+mod common;
+
+use std::fs;
+use std::path::Path;
+
+use common::{Sandbox, write};
+use gitmamoru_core::error::{AppError, ErrorCode};
+use gitmamoru_core::git::conflicts::{self, Side};
+use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
+use gitmamoru_core::git::repository::{Operation, inspect};
+
+fn rev(sandbox: &Sandbox, root: &Path, what: &str) -> String {
+    sandbox.sh(root, &["rev-parse", what]).trim().to_owned()
+}
+
+/// `main` and `topic` both change README.md, so merging them conflicts.
+fn diverged(sandbox: &Sandbox) -> std::path::PathBuf {
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "topic"]);
+    write(&root.join("README.md"), "topic\n");
+    write(&root.join("topic.txt"), "only on topic\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "topic change"]);
+    sandbox.sh(&root, &["switch", "-q", "-"]);
+    write(&root.join("README.md"), "main\n");
+    sandbox.sh(&root, &["commit", "-qam", "main change"]);
+    root
+}
+
+#[test]
+fn merge_conflict_resolved_by_taking_a_side_then_continued() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = diverged(&sandbox);
+
+    let error = AppError::from(operations::merge(&git, &root, "refs/heads/topic", MergeMode::FastForward).unwrap_err());
+    assert_eq!(error.code, ErrorCode::Conflict);
+    assert_eq!(inspect(&git, &root).unwrap().operation, Some(Operation::Merge));
+
+    let versions = conflicts::versions(&git, &root, "README.md").unwrap();
+    assert_eq!(versions.ours.as_deref(), Some("main\n"));
+    assert_eq!(versions.theirs.as_deref(), Some("topic\n"));
+    assert!(versions.base.is_some());
+    assert!(conflicts::has_markers(versions.merged.as_deref().unwrap()));
+
+    // Continuing with an unresolved file is refused.
+    assert!(operations::step(&git, &root, Step::Continue).is_err());
+
+    conflicts::take(&git, &root, "README.md", Side::Theirs).unwrap();
+    assert_eq!(fs::read_to_string(root.join("README.md")).unwrap(), "topic\n");
+    operations::step(&git, &root, Step::Continue).unwrap();
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+    assert_eq!(sandbox.sh(&root, &["rev-list", "--count", "--merges", "HEAD"]).trim(), "1");
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s"]).trim(), "Merge branch 'topic'");
+}
+
+#[test]
+fn a_conflict_resolved_by_editing_and_an_aborted_rebase() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = diverged(&sandbox);
+    let before = rev(&sandbox, &root, "HEAD");
+
+    assert!(operations::merge(&git, &root, "refs/heads/topic", MergeMode::NoFastForward).is_err());
+    conflicts::save(&git, &root, "README.md", "both\n").unwrap();
+    operations::step(&git, &root, Step::Continue).unwrap();
+    assert_eq!(fs::read_to_string(root.join("README.md")).unwrap(), "both\n");
+
+    // A rebase that conflicts, then aborted: back where it started.
+    sandbox.sh(&root, &["reset", "-q", "--hard", &before]);
+    assert!(operations::rebase(&git, &root, "refs/heads/topic").is_err());
+    assert!(matches!(inspect(&git, &root).unwrap().operation, Some(Operation::Rebase { .. })));
+    operations::step(&git, &root, Step::Abort).unwrap();
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+    assert_eq!(rev(&sandbox, &root, "HEAD"), before);
+}
+
+#[test]
+fn cherry_pick_revert_and_reset() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let start = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "-c", "topic"]);
+    write(&root.join("picked.txt"), "picked\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "pick me"]);
+    let picked = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "-"]);
+
+    operations::cherry_pick(&git, &root, &picked, false).unwrap();
+    assert!(root.join("picked.txt").exists());
+    let after_pick = rev(&sandbox, &root, "HEAD");
+
+    operations::revert(&git, &root, &after_pick, false).unwrap();
+    assert!(!root.join("picked.txt").exists());
+
+    // Soft keeps the changes staged, mixed keeps them in the working tree, hard drops them.
+    operations::reset(&git, &root, &after_pick, ResetMode::Hard).unwrap();
+    operations::reset(&git, &root, &start, ResetMode::Soft).unwrap();
+    assert!(sandbox.sh(&root, &["status", "--porcelain"]).contains("A  picked.txt"));
+    operations::reset(&git, &root, &start, ResetMode::Mixed).unwrap();
+    assert!(sandbox.sh(&root, &["status", "--porcelain"]).contains("?? picked.txt"));
+    operations::reset(&git, &root, &start, ResetMode::Hard).unwrap();
+    assert!(root.join("picked.txt").exists(), "hard reset keeps untracked files");
+    assert_eq!(rev(&sandbox, &root, "HEAD"), start);
+
+    assert!(operations::reset(&git, &root, "--hard", ResetMode::Soft).is_err());
+    assert!(operations::merge(&git, &root, "-x", MergeMode::FastForward).is_err());
+}

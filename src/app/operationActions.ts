@@ -1,0 +1,125 @@
+/** Merge, rebase, cherry-pick, revert, reset and the steps of a stopped operation. */
+import i18n from "../i18n";
+import { ipc, toAppError } from "../services/ipc";
+import {
+  notifySuccess,
+  notifyWarning,
+  reportError,
+} from "../stores/notifications";
+import { useRepoState } from "../stores/repoState";
+import type { MergeMode } from "../types/generated/MergeMode";
+import type { ResetMode } from "../types/generated/ResetMode";
+import type { Side } from "../types/generated/Side";
+import type { Step } from "../types/generated/Step";
+
+/**
+ * Runs an operation and reports it. A stop on conflicts is not an error: the
+ * operation waits for the conflicts to be resolved, and the user is told so.
+ */
+async function run(
+  path: string,
+  action: () => Promise<void>,
+  success: string,
+  failure: string,
+): Promise<boolean> {
+  try {
+    await action();
+    notifySuccess(success);
+    return true;
+  } catch (error) {
+    const appError = toAppError(error);
+    if (appError.code === "conflict")
+      notifyWarning(i18n.t("operations.stoppedOnConflicts"));
+    else reportError(appError, failure);
+    return false;
+  } finally {
+    void useRepoState.getState().refresh(path);
+  }
+}
+
+const current = (path: string) => {
+  const head = useRepoState.getState().repos[path]?.snapshot?.head;
+  return head?.kind === "branch" || head?.kind === "unborn"
+    ? head.name
+    : "HEAD";
+};
+
+export const operationActions = {
+  merge: (
+    path: string,
+    target: string,
+    label: string,
+    mode: MergeMode = "fastForward",
+  ) =>
+    run(
+      path,
+      () => ipc.opMerge(path, target, mode),
+      i18n.t("operations.merged", { source: label, target: current(path) }),
+      i18n.t("operations.failed.merge", { source: label }),
+    ),
+
+  rebase: (path: string, onto: string, label: string) => {
+    const branch = current(path);
+    return run(
+      path,
+      () => ipc.opRebase(path, onto),
+      i18n.t("operations.rebased", { branch, onto: label }),
+      i18n.t("operations.failed.rebase", { branch, onto: label }),
+    );
+  },
+
+  cherryPick: (
+    path: string,
+    oid: string,
+    label: string,
+    mergeCommit: boolean,
+  ) =>
+    run(
+      path,
+      () => ipc.opCherryPick(path, oid, mergeCommit),
+      i18n.t("operations.picked", { commit: label }),
+      i18n.t("operations.failed.cherryPick", { commit: label }),
+    ),
+
+  revert: (path: string, oid: string, label: string, mergeCommit: boolean) =>
+    run(
+      path,
+      () => ipc.opRevert(path, oid, mergeCommit),
+      i18n.t("operations.reverted", { commit: label }),
+      i18n.t("operations.failed.revert", { commit: label }),
+    ),
+
+  reset: (path: string, oid: string, label: string, mode: ResetMode) =>
+    run(
+      path,
+      () => ipc.opReset(path, oid, mode),
+      i18n.t("operations.reset", { branch: current(path), commit: label }),
+      i18n.t("operations.failed.reset"),
+    ),
+
+  step: (path: string, step: Step) =>
+    run(
+      path,
+      () => ipc.opStep(path, step),
+      i18n.t(`operations.steps.${step}`),
+      i18n.t(`operations.failed.${step}`),
+    ),
+
+  /** Keeps one side of a conflicted file and marks it resolved. */
+  take: (path: string, file: string, side: Side) =>
+    run(
+      path,
+      () => ipc.conflictTake(path, file, side),
+      i18n.t("conflicts.resolved", { file }),
+      i18n.t("conflicts.failed", { file }),
+    ),
+
+  /** Saves edited text of a conflicted file and marks it resolved. */
+  save: (path: string, file: string, content: string) =>
+    run(
+      path,
+      () => ipc.conflictSave(path, file, content),
+      i18n.t("conflicts.resolved", { file }),
+      i18n.t("conflicts.failed", { file }),
+    ),
+};
