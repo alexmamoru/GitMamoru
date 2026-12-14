@@ -31,7 +31,6 @@ import {
   BAND_SHARE,
   FULL_GUTTER,
   LANE_COLORS,
-  SELECTED_ALPHA,
   drawGraph,
   graphWidth,
   laneColor,
@@ -208,17 +207,14 @@ const Row = memo(function Row(props: RowProps) {
   const wip = row.kind === "workingTree";
   const color = laneColor(colors, row.color);
   // The selected row is highlighted in its lane colour across the text columns.
-  // Same colour and strength as the selected band in the graph, so the
-  // highlight runs unbroken from the commit to the end of the row.
-  const alpha = Math.round(SELECTED_ALPHA * 255)
-    .toString(16)
-    .padStart(2, "0");
-  const band = selected ? `${color}${alpha}` : "transparent";
+  // Behind the text the selection is a neutral colour, so text stays readable;
+  // the graph column shows the lane colour.
+  const band = selected ? "var(--gm-selection)" : "transparent";
   return (
     <div
       role="row"
       aria-selected={selected}
-      className={`group absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-accent/20" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
+      className={`group absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-selection" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
       style={
         columns.band || selected
           ? {

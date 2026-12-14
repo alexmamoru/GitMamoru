@@ -17,6 +17,8 @@
   --gm-accent-contrast: #0e1220;
   --gm-danger: #f0717a;
   --gm-success: #6fcf97;
+  /* Selected row behind text: neutral, so text stays readable. */
+  --gm-selection: #1f3552;
 }
 
 :root[data-theme="light"] {
@@ -31,6 +33,7 @@
   --gm-accent-contrast: #ffffff;
   --gm-danger: #c2303b;
   --gm-success: #1c7c46;
+  --gm-selection: #cfe0f6;
 }
 
 @theme inline {
@@ -44,6 +47,7 @@
   --color-accent-contrast: var(--gm-accent-contrast);
   --color-danger: var(--gm-danger);
   --color-success: var(--gm-success);
+  --color-selection: var(--gm-selection);
   --font-sans: "Inter", "Noto Sans", "Ubuntu", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace, monospace;
 }
