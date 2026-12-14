@@ -259,11 +259,12 @@
       "ignoreWhitespace": "Ignore whitespace changes"
     },
     "sync": {
-      "pullMode": "Toolbar Pull",
+      "pullMode": "Toolbar Pull button",
       "pullHints": {
         "merge": "Moves the branch forward when it can, otherwise creates a merge commit.",
         "fastForwardOnly": "Refuses when your branch and the remote have both moved.",
-        "rebase": "Replays your local commits on top of the remote ones."
+        "rebase": "Replays your local commits on top of the remote ones.",
+        "fetchAll": "Downloads new commits from every remote without changing your branches."
       },
       "fetch": "Fetch",
       "prune": "Remove remote-tracking branches deleted on the remote (--prune)",
@@ -590,7 +591,8 @@
       "push": "Push",
       "pull": "Pull",
       "deleteRemote": "Delete on remote…"
-    }
+    },
+    "pullDefaultHint": "Select the default pull/fetch operation run by the toolbar button"
   },
   "askpass": {
     "title": "Git needs your answer",

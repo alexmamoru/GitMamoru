@@ -4,6 +4,9 @@ import type { PullMode } from "../types/generated/PullMode";
 
 export type { PullMode };
 
+/** What the toolbar Pull button does: fetch everything or pull with a mode. */
+export type PullButton = "fetchAll" | PullMode;
+
 export type Theme = "dark" | "light";
 
 export interface Settings {
@@ -30,8 +33,10 @@ export interface Settings {
   diffIgnoreWhitespace: boolean;
   diffWordDiff: boolean;
   diffSyntax: boolean;
-  /** What Pull does in the toolbar. */
+  /** How Pull merges the remote work (toolbar and branch menus). */
   pullMode: PullMode;
+  /** The default action of the toolbar Pull button. */
+  pullButton: PullButton;
   /** Fetch removes remote-tracking branches deleted on the remote. */
   fetchPrune: boolean;
   /** Branch name proposed for new repositories; empty uses Git's default. */
@@ -104,6 +109,7 @@ export const DEFAULT_SETTINGS: Settings = {
   diffWordDiff: true,
   diffSyntax: true,
   pullMode: "merge",
+  pullButton: "merge",
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -193,6 +199,11 @@ const SCHEMA: {
   pullMode: {
     key: "sync.pull_mode",
     decode: (v) => (v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined),
+  },
+  pullButton: {
+    key: "sync.pull_button",
+    decode: (v) =>
+      v === "fetchAll" || v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined,
   },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
   defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },

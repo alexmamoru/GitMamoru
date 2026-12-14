@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { TextField } from "../../components/ui/TextField";
 import { useSettings } from "../../stores/settings";
-import type { PullMode } from "../../stores/settingsModel";
+import type { PullButton } from "../../stores/settingsModel";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -18,24 +18,24 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export function SyncSettings() {
   const { t } = useTranslation();
   const settings = useSettings();
-  const modes: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
+  const choices: PullButton[] = ["fetchAll", "merge", "fastForwardOnly", "rebase"];
   return (
     <>
       <Field label={t("settings.sync.pullMode")}>
         <div role="radiogroup" aria-label={t("settings.sync.pullMode")} className="flex flex-col gap-1.5">
-          {modes.map((mode) => (
+          {choices.map((mode) => (
             <label key={mode} className="flex items-start gap-2">
               <input
                 type="radio"
                 name="pull-mode"
                 className="mt-1"
-                checked={settings.pullMode === mode}
+                checked={settings.pullButton === mode}
                 onChange={() => {
-                  settings.update({ pullMode: mode });
+                  settings.update(mode === "fetchAll" ? { pullButton: mode } : { pullButton: mode, pullMode: mode });
                 }}
               />
               <span>
-                {t(`sync.pullModes.${mode}`)}
+                {mode === "fetchAll" ? t("sync.fetchAll") : t(`sync.pullModes.${mode}`)}
                 <span className="block text-xs text-muted">{t(`settings.sync.pullHints.${mode}`)}</span>
               </span>
             </label>

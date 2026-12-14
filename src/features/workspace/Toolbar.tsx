@@ -13,7 +13,7 @@ import {
   PanelRight,
   RefreshCw,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
@@ -27,8 +27,7 @@ import { headLabel, shortOid } from "../../utils/git";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { WORKING_TREE, useGraph } from "../../stores/graph";
 import { syncActions, syncRunning } from "../../app/syncActions";
-import { ContextMenu } from "../../components/ui/ContextMenu";
-import type { PullMode } from "../../stores/settingsModel";
+import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
 
 /** A Git action that is not implemented yet: visible, disabled, labelled with its phase. */
@@ -92,9 +91,104 @@ function Action({
   );
 }
 
-const PULL_MODES: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
+const PULL_CHOICES: PullButton[] = ["fetchAll", "merge", "fastForwardOnly", "rebase"];
 
-/** Pull with the configured mode; the arrow opens Fetch and the other modes. */
+function pullChoiceLabel(t: (key: string) => string, choice: PullButton): string {
+  return choice === "fetchAll" ? t("sync.fetchAll") : t(`sync.pullModes.${choice}`);
+}
+
+/** Runs the chosen default operation: fetch everything or pull with a mode. */
+function runPullButton(path: string, choice: PullButton) {
+  return choice === "fetchAll" ? syncActions.fetch(path) : syncActions.pull(path, choice);
+}
+
+/** Choosing the default action of the Pull button; it does not run anything. */
+function PullChoiceMenu({
+  anchor,
+  current,
+  onChoose,
+  onClose,
+}: {
+  anchor: DOMRect;
+  current: PullButton;
+  onChoose: (choice: PullButton) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>("[aria-checked=true]")?.focus();
+    const close = (event: Event) => {
+      if (event.target instanceof Node && ref.current?.contains(event.target)) return;
+      onClose();
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("blur", onClose);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("blur", onClose);
+    };
+  }, [onClose]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+    } else if (step !== 0 && buttons.length > 0) {
+      event.preventDefault();
+      buttons[(index + step + buttons.length) % buttons.length]?.focus();
+    }
+  };
+
+  const left = Math.max(8, Math.min(anchor.left - 40, window.innerWidth - 336));
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={t("sync.pullMenu")}
+      className="fixed z-50 w-80 rounded-md border border-subtle bg-raised py-2 shadow-xl"
+      style={{ left, top: anchor.bottom + 4 }}
+      onKeyDown={onKeyDown}
+    >
+      <p className="px-3 pb-2 text-xs text-muted">{t("sync.pullDefaultHint")}</p>
+      {PULL_CHOICES.map((choice) => {
+        const selected = choice === current;
+        return (
+          <button
+            key={choice}
+            type="button"
+            role="menuitemradio"
+            aria-checked={selected}
+            className={`flex h-8 w-full items-center gap-3 px-3 text-left focus:outline-none ${
+              selected
+                ? "bg-success/25 text-fg"
+                : "hover:bg-surface focus:bg-surface"
+            }`}
+            onClick={() => {
+              onChoose(choice);
+              onClose();
+            }}
+          >
+            <span
+              className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border ${
+                selected ? "border-fg" : "border-muted"
+              }`}
+            >
+              {selected ? <span className="size-1.5 rounded-full bg-fg" /> : null}
+            </span>
+            {pullChoiceLabel(t, choice)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Runs the default pull/fetch operation; the arrow chooses that operation. */
 function PullAction({
   path,
   busy,
@@ -105,13 +199,17 @@ function PullAction({
   behind: number;
 }) {
   const { t } = useTranslation();
-  const pullMode = useSettings((state) => state.pullMode);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const pullButton = useSettings((state) => state.pullButton);
+  const update = useSettings((state) => state.update);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const close = useCallback(() => {
+    setAnchor(null);
+  }, []);
   return (
     <div className="flex items-stretch">
       <Action
         label={t("toolbar.pull")}
-        title={t(`sync.pullModes.${pullMode}`)}
+        title={pullChoiceLabel(t, pullButton)}
         icon={
           busy ? (
             <Loader2 size={15} className="animate-spin" />
@@ -121,39 +219,29 @@ function PullAction({
         }
         count={behind}
         disabled={busy}
-        onClick={() => void syncActions.pull(path)}
+        onClick={() => void runPullButton(path, pullButton)}
       />
       <button
         type="button"
         aria-label={t("sync.pullMenu")}
         aria-haspopup="menu"
-        disabled={busy}
-        className="flex w-4 items-end justify-center rounded pb-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-50"
+        aria-expanded={anchor !== null}
+        className="flex w-4 items-end justify-center rounded pb-1.5 text-muted hover:bg-raised hover:text-fg"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          setMenu({ x: box.left - 60, y: box.bottom + 2 });
+          setAnchor((open) => (open ? null : box));
         }}
       >
         <ChevronDown size={12} />
       </button>
-      {menu ? (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          onClose={() => {
-            setMenu(null);
+      {anchor ? (
+        <PullChoiceMenu
+          anchor={anchor}
+          current={pullButton}
+          onClose={close}
+          onChoose={(choice) => {
+            update(choice === "fetchAll" ? { pullButton: choice } : { pullButton: choice, pullMode: choice });
           }}
-          items={[
-            {
-              label: t("sync.fetchAll"),
-              onSelect: () => void syncActions.fetch(path),
-            },
-            ...PULL_MODES.map((mode, index) => ({
-              label: `${t(`sync.pullModes.${mode}`)}${mode === pullMode ? " ✓" : ""}`,
-              separatorBefore: index === 0,
-              onSelect: () => void syncActions.pull(path, mode),
-            })),
-          ]}
         />
       ) : null}
     </div>

@@ -30,6 +30,7 @@ describe("decodeSettings", () => {
         "diff.word_diff": "false",
         "diff.syntax": "false",
         "sync.pull_mode": '"rebase"',
+        "sync.pull_button": '"fetchAll"',
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -54,6 +55,7 @@ describe("decodeSettings", () => {
       diffWordDiff: false,
       diffSyntax: false,
       pullMode: "rebase",
+      pullButton: "fetchAll",
       fetchPrune: false,
       defaultBranch: "trunk",
     });

@@ -1,4 +1,4 @@
-import { Cloud, GitBranch, Tag } from "lucide-react";
+import { Cloud, GitBranch, Pencil, Tag } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -269,14 +269,15 @@ const Row = memo(function Row(props: RowProps) {
                 {(
                   [
                     ["staged", "✓", "text-success"],
-                    ["unstaged", "✎", "text-accent"],
+                    ["unstaged", "✎", "text-warning"],
                     ["untracked", "+", "text-success"],
                   ] as const
                 )
                   .filter(([key]) => changes[key] > 0)
                   .map(([key, mark, color]) => (
-                    <span key={key} className={`mr-2 ${color}`}>
-                      {mark} {changes[key]}
+                    <span key={key} className={`mr-2 inline-flex items-center gap-1 ${color}`}>
+                      {key === "unstaged" ? <Pencil size={12} aria-hidden /> : mark}
+                      {changes[key]}
                     </span>
                   ))}
               </span>

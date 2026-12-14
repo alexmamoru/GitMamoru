@@ -303,7 +303,7 @@ function drawCompact(
       ctx.beginPath();
       if (row.kind === "workingTree" || row.parents.length > 1) {
         // Uncommitted changes and merge commits get a hollow node.
-        if (row.kind === "workingTree") ctx.setLineDash([2, 2]);
+        if (row.kind === "workingTree") ctx.setLineDash([3, 2]);
         ctx.arc(
           cx,
           cy,

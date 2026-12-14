@@ -57,6 +57,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   remove the upstream.
 - Fetch, pull (merge, fast-forward only or rebase) and push, with progress and cancel.
   A rejected push offers to pull, or to force push safely (`--force-with-lease`).
+- The arrow next to Pull chooses what the button does: fetch all, or pull
+  (fast-forward if possible, fast-forward only, rebase). The default is fast-forward if possible.
 - Remotes: add, edit, rename and remove; delete a branch on the remote.
 - Password, passphrase and host-key questions from Git and SSH are asked in a dialog;
   nothing typed there is stored.
