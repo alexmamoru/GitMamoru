@@ -6,7 +6,7 @@ tracks status and the acceptance criteria of the current phase.
 | Phase | Title | Status |
 | --- | --- | --- |
 | 0 | Architecture and UI design | Done, approved 2026-12-14 |
-| 1 | UI shell | Implemented, awaiting review |
+| 1 | UI shell | Done, approved 2026-12-14 |
 | 2 | Real Git foundation | Not started |
 | 3 | Real commit graph | Not started |
 | 4 | Daily Git workflow | Not started |
@@ -68,7 +68,7 @@ was read from screenshots.
 - [~] Not exercised by hand: Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Alt+B, Ctrl+Shift+H,
       keyboard resizing of panels, double-click reset, middle-click tab close, Escape
       in the palette. The logic behind the tab shortcuts is covered by store tests.
-- [ ] Review by the product owner.
+- [x] Reviewed and approved by the product owner (2026-12-14).
 
 ### Known limitations
 
