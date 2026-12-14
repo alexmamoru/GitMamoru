@@ -422,8 +422,8 @@
   "staging": {
     "stage": "Stage",
     "unstage": "Unstage",
-    "stageAll": "Stage all",
-    "unstageAll": "Unstage all",
+    "stageAll": "Stage all changes",
+    "unstageAll": "Unstage all changes",
     "discard": "Discard changes",
     "discardAll": "Discard all unstaged changes",
     "discardTitle_one": "Discard changes in {{count}} file?",
