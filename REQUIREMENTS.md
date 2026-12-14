@@ -288,9 +288,10 @@ styling: GitMamoru gets its own visual design (OV-13).
   create tag here; create annotated tag here.
 - REF-9. Excluded on purpose, although present in the reference: every AI action
   (OV-1), Agents, Cloud Patches, Teams, profiles.
-- REF-10. Present in the reference but absent from the brief, so not in scope until
-  decided (Q10): Undo/Redo of Git operations, embedded terminal, create patch from
-  commit, edit a file inside the application.
+- REF-10. Present in the reference but absent from the brief. Added to the scope by the
+  owner on 2026-12-14 (Q10): Undo/Redo of Git operations (UNDO-1..4), create patch from
+  commit (COMMIT-13), embedded terminal (TERM-1..3), edit a file inside the application
+  (EDIT-1..3).
 
 ---
 
@@ -385,6 +386,26 @@ One of the most important features. A real Git graph, not a simplified picture.
   reword through interactive rebase and belongs to Phase 5.
 - COMMIT-12. `[A]` Hooks run as Git runs them; hook output and hook failures are shown to
   the user. No silent `--no-verify`.
+- COMMIT-13. Create a patch file from one commit or a range (`git format-patch`), saved
+  where the user chooses; optionally copy the patch to the clipboard.
+
+### 8.1 Undo and Redo
+
+Decision 2026-12-14 (REF-10).
+
+- UNDO-1. Undo and Redo buttons in the toolbar (as in the reference) and shortcuts
+  (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y) outside text fields.
+- UNDO-2. Undo covers operations made in GitMamoru that Git can reverse exactly: commit,
+  amend, checkout, branch create / delete / rename, reset, merge, rebase, cherry-pick,
+  revert, discard of staged-only changes. It uses the reflog and recorded ref values,
+  never a guess. Operations that changed a remote (push, remote branch delete) and
+  discarded uncommitted work that Git never stored cannot be undone, and the button says
+  so in its tooltip.
+- UNDO-3. Before undoing, the button's tooltip names the operation and the result
+  ("Undo commit abc1234"). Undo refuses, with an explanation, when the repository has
+  changed since the operation (for example a new commit on top, or uncommitted changes
+  that would be overwritten).
+- UNDO-4. The history is per repository and kept for the session only.
 
 ---
 
@@ -421,6 +442,18 @@ One of the most important features. A real Git graph, not a simplified picture.
 - DIFF-10. Clear indication of staged versus unstaged changes.
 - DIFF-11. Large files do not freeze the interface (virtualised rendering, size limits
   with an explicit "load anyway" action, highlighting off the main thread).
+
+### 10.1 Editing Files
+
+Decision 2026-12-14 (REF-10).
+
+- EDIT-1. A text file of the working tree can be opened in an editor inside the
+  application (from the file list, the diff and file history), with syntax colours,
+  line numbers and search.
+- EDIT-2. Saving writes the file in place, keeping its line endings and encoding; a file
+  changed on disk since it was opened is not overwritten without a confirmation.
+- EDIT-3. Binary files, very large files and files outside the working tree cannot be
+  edited.
 
 ---
 
@@ -665,10 +698,10 @@ Mandatory.
 - PERF-8. No unnecessary API requests.
 - PERF-9. Repositories with very long histories remain usable.
 - PERF-10. Test with both small and large repositories.
-- PERF-11. `[A]` Proposed measurable targets, on a repository the size of the Linux
-  kernel (about 1.3 million commits): first graph rows visible within 2 seconds of
-  opening, scrolling at 60 fps, status refresh under 1 second in a warm cache. To be
-  confirmed (Q8).
+- PERF-11. Measurable targets, on a repository the size of the Linux kernel (about 1.3
+  million commits): first graph rows visible within 2 seconds of opening, scrolling at
+  60 fps, status refresh under 1 second in a warm cache. Confirmed by the owner on
+  2026-12-14 (Q8).
 
 ---
 
@@ -687,6 +720,19 @@ Mandatory.
 - SET-11. Application updates where supported.
 - SET-12. Command palette for frequently used actions.
 - SET-13. Interface language (see I18N).
+
+### 20.0 Embedded Terminal
+
+Decision 2026-12-14 (REF-10).
+
+- TERM-1. A terminal panel at the bottom of the repository view (toolbar button
+  "Terminal" and a shortcut), started in the repository root with the user's login
+  shell.
+- TERM-2. One terminal per repository tab; it survives switching tabs and closes with
+  the tab. Copy, paste, resize and scrollback work.
+- TERM-3. The terminal runs as the user with the user's environment; GitMamoru does not
+  inject credentials into it. After a command in the terminal, the repository view
+  refreshes as for any outside change.
 
 ### 20.1 Localisation
 
@@ -709,8 +755,9 @@ Decision 2026-12-14.
 
 Recommendations to be settled in Phase 0. None is binding until approved.
 
-- DEC-1. Minimum platforms: Ubuntu 22.04, Debian 12, Linux Mint 21. Tauri 2 needs
-  WebKitGTK 4.1, which older releases do not ship. Minimum Git follows from that: 2.34.
+- DEC-1. Decided (confirmed 2026-12-14). Minimum platforms: Ubuntu 22.04, Debian 12,
+  Linux Mint 21. Tauri 2 needs WebKitGTK 4.1, which older releases do not ship. Minimum
+  Git follows from that: 2.34.
 - DEC-2. Graph layout runs in Rust and is sent to the frontend as rows with lane and edge
   data; the frontend only draws. Drawing uses Canvas for lanes and edges with virtualised
   DOM rows for text. This keeps layout testable and off the UI thread.
@@ -890,7 +937,8 @@ stash, tags.
 
 Deliverable: a client supporting advanced Git workflows.
 
-Covers: MERGE-1..4, CONF-1..9, COMMIT-3, COMMIT-5..9, COMMIT-11, STASH-1..5, TAG-1..5.
+Covers: MERGE-1..4, CONF-1..9, COMMIT-3, COMMIT-5..9, COMMIT-11, COMMIT-13, STASH-1..5,
+TAG-1..5, UNDO-1..4.
 
 ### Phase 6: Advanced Repository Tools
 
@@ -903,7 +951,7 @@ improvements.
 Deliverable: a complete local Git management experience.
 
 Covers: WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
-DASH-2, DASH-3, TABS-3, TABS-4, TABS-6, SET-8, SET-10.
+DASH-2, DASH-3, TABS-3, TABS-4, TABS-6, SET-8, SET-10, TERM-1..3, EDIT-1..3.
 
 ### Phase 7: GitLab Integration
 
@@ -1095,15 +1143,17 @@ Answered:
 - Q4. Open source, GPL-3.0-or-later (OV-14).
 - Q6. Submodules and LFS: detection and display only (§5 scope note).
 - Q7. PAT is enough; no OAuth in the initial release (DEC-4).
+- Q8. Performance targets in PERF-11 confirmed (2026-12-14).
+- Q9. Minimum platforms in DEC-1 confirmed (2026-12-14).
+- Q10. All REF-10 features are in scope (2026-12-14): Undo/Redo and patches in Phase 5,
+  terminal and file editing in Phase 6.
+- Q11. Hosting and CI: GitHub, account `alexmamoru`, GitHub Actions (2026-12-14).
 
 Open:
 
 - Q5. Which self-hosted GitLab instance and which test accounts can be used in Phase 7,
   and what is the oldest GitLab version that must be supported? Deferred by the owner:
   ask again at the start of Phase 7.
-- Q8. Confirm or change the performance targets in PERF-11.
-- Q9. Confirm the minimum platforms in DEC-1.
-- Q10. Which of the reference features in REF-10 should be added to the scope?
 
 ---
 
@@ -1117,3 +1167,5 @@ Open:
 - 2026-12-14: Owner decisions: submodules and LFS detection only, GPL-3.0-or-later, no
   telemetry.
 - 2026-12-14: GRAPH-12a, how graph filters behave (Phase 3, pending review).
+- 2026-12-14: Owner decisions: Ukrainian interface language; PERF-11 and DEC-1 confirmed;
+  REF-10 features added (COMMIT-13, UNDO-1..4, TERM-1..3, EDIT-1..3); GitHub hosting.

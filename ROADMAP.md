@@ -81,9 +81,10 @@ sandbox data; repositories of the owner were not modified.
 ### Decisions to confirm
 
 - **Pull default** is "fast-forward if possible, otherwise merge" (Git's `--no-rebase`).
-  Rebase and fast-forward only are one click away in the Pull menu and in the settings.
+  The arrow next to Pull chooses what the button does (fetch all or one of the three pull
+  modes), as in the reference. Confirmed by the owner.
 - **Force push** is only offered after Git rejected a push, and always uses
-  `--force-with-lease`; there is no plain `--force`.
+  `--force-with-lease`; there is no plain `--force`. Explained to the owner, no objection.
 - **SET-5 "default branch behaviour"** is read as: the pull mode, fetch prune and the
   branch name proposed for new repositories.
 
@@ -147,11 +148,12 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
       their data changes. On the owner's repositories (one repository, 7 600
       commits, 39 lanes; another, 408 refs) in the nested display, the window
       settles about 0.3 s after 1 500 fast wheel steps.
-- [~] Freezes reported by the owner while scrolling could not be reproduced with
+- [x] Freezes reported by the owner while scrolling could not be reproduced with
       software rendering, with the old or the new code. The machine has an NVIDIA
       GTX 1650 with the proprietary driver, where WebKitGTK's DMABUF renderer is known to
       freeze; GitMamoru now turns that renderer off when it detects the NVIDIA driver
-      (`GITMAMORU_KEEP_DMABUF=1` keeps it). To be confirmed on the owner's display.
+      (`GITMAMORU_KEEP_DMABUF=1` keeps it). Confirmed by the owner on 2026-12-14: the
+      freezes are gone.
 - [x] Performance (PERF-2, PERF-9) on a generated repository of 300 000 commits
       (`scripts/make-large-repo.py`): first rows in about 0.13 s with a commit-graph
       file, 1.2 s without; all rows read in about 2 s; 79 MB in the application process.
