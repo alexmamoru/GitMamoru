@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
 import { clamp } from "../../stores/settingsModel";
+import { beginDrag } from "../../utils/drag";
 
 interface SplitHandleProps {
   /** Which panel the handle resizes; decides the drag direction. */
@@ -18,28 +19,54 @@ interface SplitHandleProps {
 const KEY_STEP = 16;
 
 /** Vertical divider that resizes the panel next to it by pointer or keyboard. */
-export function SplitHandle({ side, label, width, limits, defaultWidth, onPreview, onCommit }: SplitHandleProps) {
-  const drag = useRef<{ startX: number; startWidth: number; current: number } | null>(null);
+export function SplitHandle({
+  side,
+  label,
+  width,
+  limits,
+  defaultWidth,
+  onPreview,
+  onCommit,
+}: SplitHandleProps) {
+  const drag = useRef<{
+    startX: number;
+    startWidth: number;
+    current: number;
+  } | null>(null);
+  const endSelection = useRef<(() => void) | null>(null);
   const direction = side === "left" ? 1 : -1;
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    endSelection.current?.();
+    endSelection.current = beginDrag("col-resize");
     drag.current = { startX: event.clientX, startWidth: width, current: width };
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
-    state.current = clamp(state.startWidth + (event.clientX - state.startX) * direction, limits);
+    state.current = clamp(
+      state.startWidth + (event.clientX - state.startX) * direction,
+      limits,
+    );
     onPreview(state.current);
   };
   const endDrag = () => {
+    endSelection.current?.();
+    endSelection.current = null;
     const state = drag.current;
     drag.current = null;
     if (state && state.current !== state.startWidth) onCommit(state.current);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const delta = event.key === "ArrowRight" ? KEY_STEP : event.key === "ArrowLeft" ? -KEY_STEP : 0;
+    const delta =
+      event.key === "ArrowRight"
+        ? KEY_STEP
+        : event.key === "ArrowLeft"
+          ? -KEY_STEP
+          : 0;
     if (delta === 0) return;
     event.preventDefault();
     onCommit(clamp(width + delta * direction, limits));

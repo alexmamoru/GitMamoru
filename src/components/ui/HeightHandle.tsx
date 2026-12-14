@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
 import { clamp } from "../../stores/settingsModel";
+import { beginDrag } from "../../utils/drag";
 
 interface HeightHandleProps {
   label: string;
@@ -30,10 +31,14 @@ export function HeightHandle({
     start: number;
     current: number;
   } | null>(null);
+  const endSelection = useRef<(() => void) | null>(null);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    endSelection.current?.();
+    endSelection.current = beginDrag("row-resize");
     drag.current = { startY: event.clientY, start: height, current: height };
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -43,6 +48,8 @@ export function HeightHandle({
     onPreview(state.current);
   };
   const endDrag = () => {
+    endSelection.current?.();
+    endSelection.current = null;
     const state = drag.current;
     drag.current = null;
     if (state && state.current !== state.start) onCommit(state.current);

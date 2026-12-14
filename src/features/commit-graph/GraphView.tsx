@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
+import { beginDrag } from "../../utils/drag";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { toAppError } from "../../services/ipc";
 import {
@@ -395,6 +396,7 @@ function ColumnBoundaries({
     (boundary: Boundary) => (event: PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return;
       event.preventDefault();
+      const endSelection = beginDrag("col-resize");
       const startX = event.clientX;
       let current = boundary.width;
       const move = (e: globalThis.PointerEvent) => {
@@ -410,6 +412,7 @@ function ColumnBoundaries({
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
+        endSelection();
         onCommit(boundary.key, current);
       };
       window.addEventListener("pointermove", move);
