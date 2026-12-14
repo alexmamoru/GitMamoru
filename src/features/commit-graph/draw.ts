@@ -85,14 +85,14 @@ export interface DrawOptions {
   /** Width of the graph column in CSS pixels. */
   width: number;
   /**
-   * Empty strip at the right of the column, ending in a marker in the lane
-   * colour (full style); the graph is cut where the strip begins.
+   * Shaded strip at the right of the column, ending in a marker in the lane
+   * colour (full style). Commits are kept left of it.
    */
   gutter: number;
 }
 
 /** Gutter of the full style at 100 % zoom, marker included. */
-export const FULL_GUTTER = 20;
+export const FULL_GUTTER = 28;
 const MARKER_WIDTH = 3;
 
 /** Node centre: its lane, or against the right edge when that lane is cut off. */
@@ -343,35 +343,21 @@ function drawFull(
   const limit = options.width - options.gutter;
   const node = (lane: number) => nodeX(lane, w, limit, avatarRadius);
 
-  // Bands from the commit to the gutter, and the lane marker at the column edge.
+  const edge = options.width - (options.gutter > 0 ? MARKER_WIDTH : 0);
+
+  // Bands from the commit to the marker.
   rows.forEach((row, k) => {
     if (!row) return;
-    const color = laneColor(colors, row.color);
     ctx.globalAlpha = row.matched === false ? 0.04 : 0.14;
-    ctx.fillStyle = color;
+    ctx.fillStyle = laneColor(colors, row.color);
     ctx.fillRect(
       node(row.lane),
       k * h + 1,
-      Math.max(0, limit - node(row.lane)),
+      Math.max(0, edge - node(row.lane)),
       h - 2,
     );
-    if (options.gutter > 0) {
-      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
-      ctx.fillRect(
-        options.width - MARKER_WIDTH,
-        k * h + 1,
-        MARKER_WIDTH,
-        h - 2,
-      );
-    }
   });
   ctx.globalAlpha = 1;
-
-  // Lines stop at the gutter.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, limit, rows.length * h);
-  ctx.clip();
 
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
@@ -381,22 +367,34 @@ function drawFull(
     const mid = top + h / 2;
     const bottom = top + h;
     ctx.setLineDash(row.kind === "workingTree" ? [3, 3] : []);
-    for (const edge of row.edges) {
-      ctx.strokeStyle = laneColor(colors, edge.color);
+    for (const e of row.edges) {
+      ctx.strokeStyle = laneColor(colors, e.color);
       ctx.beginPath();
-      if (edge.kind === "through")
-        lineOut(ctx, x(edge.from), top, x(edge.to), bottom, corner);
-      else if (edge.kind === "in")
-        lineIn(ctx, x(edge.from), top, x(edge.to), mid, corner);
-      else lineOut(ctx, x(edge.from), mid, x(edge.to), bottom, corner);
+      if (e.kind === "through")
+        lineOut(ctx, x(e.from), top, x(e.to), bottom, corner);
+      else if (e.kind === "in")
+        lineIn(ctx, x(e.from), top, x(e.to), mid, corner);
+      else lineOut(ctx, x(e.from), mid, x(e.to), bottom, corner);
       ctx.stroke();
     }
   });
   ctx.setLineDash([]);
-  ctx.restore();
 
-  // Nodes on top of the lines.
-  withShadow(ctx, rows, options, () => {
+  // The shade over the right of the column: bands and lines fade into it.
+  if (options.gutter > 0) {
+    const shade = ctx.createLinearGradient(limit, 0, edge, 0);
+    shade.addColorStop(0, "rgba(0, 0, 0, 0)");
+    shade.addColorStop(1, "rgba(0, 0, 0, 0.75)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(limit, 0, edge - limit, rows.length * h);
+  }
+
+  // Nodes on top of the lines; with a gutter its shade already marks the cut.
+  const nodes = (draw: () => void) => {
+    if (options.gutter > 0) draw();
+    else withShadow(ctx, rows, options, draw);
+  };
+  nodes(() => {
     rows.forEach((row, k) => {
       if (!row) return;
       const cx = node(row.lane);
@@ -436,4 +434,15 @@ function drawFull(
       ctx.globalAlpha = 1;
     });
   });
+
+  // Lane markers last, so the shade does not dim them.
+  if (options.gutter > 0) {
+    rows.forEach((row, k) => {
+      if (!row) return;
+      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      ctx.fillStyle = laneColor(colors, row.color);
+      ctx.fillRect(edge, k * h + 1, MARKER_WIDTH, h - 2);
+    });
+    ctx.globalAlpha = 1;
+  }
 }

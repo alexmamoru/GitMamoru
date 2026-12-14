@@ -89,13 +89,15 @@ describe("graph geometry", () => {
     for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
   });
 
-  it("leaves an empty gutter with a lane-coloured marker at the column edge", () => {
+  it("shades the right of the column and ends rows with a lane-coloured marker", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [row({ edges: [{ from: 0, to: 0, color: 0, kind: "through" }] })], 0, options);
-    // Band up to the gutter, marker in the last 3 pixels, lines clipped to the gutter.
-    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},1,${String(180 - Math.round(laneX(0, 16)))},18)`);
-    expect(calls).toContain("fillRect(197,1,3,18)");
-    expect(calls).toContain("rect(0,0,180,20)");
+    // Band up to the marker, shade over the gutter, marker in the last 3 pixels, drawn last.
+    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},1,${String(197 - Math.round(laneX(0, 16)))},18)`);
+    expect(calls).toContain("createLinearGradient(180,0,197,0)");
+    expect(calls).toContain("fillRect(180,0,17,20)");
+    const marker = calls.lastIndexOf("fillRect(197,1,3,18)");
+    expect(marker).toBeGreaterThan(calls.indexOf("fillRect(180,0,17,20)"));
   });
 
   it("draws merge commits as small dots", () => {
@@ -115,8 +117,9 @@ describe("graph geometry", () => {
     expect(calls.find((c) => c.startsWith("arc("))).toMatch(new RegExp(`^arc\\(${String(x)},10,`));
     expect(calls.some((c) => c.startsWith("createLinearGradient"))).toBe(true);
 
+    // Without a gutter (compact style) the shadow appears only when lanes are cut.
     const { ctx: wide, calls: wideCalls } = recorder();
-    drawGraph(wide, [row({ lane: 0 })], 0, options);
+    drawGraph(wide, [row({ lane: 0 })], 0, { ...options, style: "compact", gutter: 0 });
     expect(wideCalls.some((c) => c.startsWith("createLinearGradient"))).toBe(false);
   });
 
