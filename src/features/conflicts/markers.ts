@@ -135,3 +135,91 @@ export function lineOf(text: string, offset: number): number {
     if (text[i] === "\n") count++;
   return count;
 }
+
+/** A merged file split into common text and conflict blocks, in order. */
+export type Segment =
+  { kind: "text"; text: string } | { kind: "conflict"; block: ConflictBlock };
+
+export function segments(text: string): Segment[] {
+  const out: Segment[] = [];
+  let at = 0;
+  for (const block of parseConflicts(text)) {
+    if (block.start > at)
+      out.push({ kind: "text", text: text.slice(at, block.start) });
+    out.push({ kind: "conflict", block });
+    at = block.end;
+  }
+  if (at < text.length) out.push({ kind: "text", text: text.slice(at) });
+  return out;
+}
+
+/** Which sides of a conflict go into the result; neither keeps the conflict. */
+export interface Pick {
+  ours: boolean;
+  theirs: boolean;
+}
+
+/** The text of one side: common parts and that side of every conflict. */
+export function sideText(
+  parts: readonly Segment[],
+  side: "ours" | "theirs",
+): string {
+  return parts
+    .map((part) => (part.kind === "text" ? part.text : part.block[side]))
+    .join("");
+}
+
+/**
+ * The result for the chosen sides. A conflict with no side chosen keeps its
+ * markers, so it is still visible and still counted as unresolved.
+ */
+export function composeResult(
+  parts: readonly Segment[],
+  picks: readonly Pick[],
+): string {
+  let conflict = 0;
+  return parts
+    .map((part) => {
+      if (part.kind === "text") return part.text;
+      const pick = picks[conflict++] ?? { ours: false, theirs: false };
+      const { block } = part;
+      if (pick.ours && pick.theirs) return joinSides(block.ours, block.theirs);
+      if (pick.ours) return block.ours;
+      if (pick.theirs) return block.theirs;
+      return `<<<<<<< ${block.oursLabel}\n${block.ours}${block.base !== null ? `||||||| base\n${block.base}` : ""}=======\n${block.theirs}>>>>>>> ${block.theirsLabel}\n`;
+    })
+    .join("");
+}
+
+function joinSides(first: string, second: string): string {
+  if (first === "" || first.endsWith("\n")) return first + second;
+  return `${first}\n${second}`;
+}
+
+/**
+ * Lines (0-based) where each conflict starts in a text made of `parts`, with
+ * the length in lines of what each conflict contributes. `contribution`
+ * gives the text a conflict adds.
+ */
+export function conflictLines(
+  parts: readonly Segment[],
+  contribution: (block: ConflictBlock, index: number) => string,
+): { start: number; count: number }[] {
+  const out: { start: number; count: number }[] = [];
+  let line = 0;
+  let conflict = 0;
+  const lineCount = (text: string) =>
+    (text.match(/\n/g)?.length ?? 0) +
+    (text !== "" && !text.endsWith("\n") ? 1 : 0);
+  for (const part of parts) {
+    if (part.kind === "text") {
+      line += lineCount(part.text);
+      continue;
+    }
+    const text = contribution(part.block, conflict++);
+    const count = lineCount(text);
+    out.push({ start: line, count });
+    line += count;
+  }
+  return out;
+}

@@ -1,4 +1,11 @@
-import { Archive, Cloud, GitBranch, Pencil, Tag } from "lucide-react";
+import {
+  Archive,
+  Cloud,
+  GitBranch,
+  Pencil,
+  Tag,
+  TriangleAlert,
+} from "lucide-react";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -316,6 +323,8 @@ interface RowProps {
   selected: boolean;
   /** The checked-out commit: its label is joined to the graph by a line. */
   head: boolean;
+  /** Shown instead of "uncommitted changes" while an operation waits on conflicts. */
+  notice: string | null;
   labels: Label[] | undefined;
   colors: readonly string[];
   columns: Columns;
@@ -443,10 +452,20 @@ const Row = memo(function Row(props: RowProps) {
         ) : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
+      {wip && props.notice ? (
+        // The conflict notice spans the text columns, as in the reference.
+        <div
+          className="absolute inset-y-0.5 right-0 flex items-center gap-1.5 rounded-sm bg-caution/85 px-2 font-medium text-canvas"
+          style={{ left: columns.refs + columns.graph }}
+        >
+          <TriangleAlert size={13} className="shrink-0" aria-hidden />
+          <span className="truncate">{props.notice}</span>
+        </div>
+      ) : null}
       <div
         className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""}`}
       >
-        {wip ? (
+        {wip && props.notice ? null : wip ? (
           <span
             className="italic text-muted"
             title={
@@ -870,6 +889,14 @@ export function GraphView({
       });
   };
   const selectedIndex = view?.selected?.index ?? null;
+  const conflictNotice = useRepoState((state) => {
+    const snapshot = state.repos[tab.path]?.snapshot;
+    const operation = snapshot?.info.operation;
+    if (!operation || !snapshot.changes?.conflicted) return null;
+    const branch =
+      snapshot.head.kind === "detached" ? "HEAD" : snapshot.head.name;
+    return t(`operations.conflictNotice.${operation.kind}`, { branch });
+  });
   const info = view?.info;
   const labels = useMemo(() => labelsByCommit(info), [info]);
   // The checked-out commit among the loaded rows, and the colour of the line
@@ -1387,6 +1414,7 @@ export function GraphView({
         height={rowHeight}
         selected={index === selectedIndex}
         head={index === headIndex}
+        notice={conflictNotice}
         labels={row ? labels.get(row.oid) : undefined}
         hint={row?.lineRef ? refsByName.get(row.lineRef) : undefined}
         colors={colors}

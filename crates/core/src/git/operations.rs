@@ -198,3 +198,21 @@ pub fn format_patch(git: &Git, root: &Path, oid: &str) -> Result<Vec<u8>, GitErr
     let output = git.run_with(root, ["format-patch", "-1", "--stdout", "--no-signature", oid], RunOptions::read())?;
     Ok(output.stdout)
 }
+
+/// The commit message Git prepared for the operation in progress (`MERGE_MSG`,
+/// or the message of the commit a rebase stopped at), without comment lines.
+/// `None` when there is none.
+pub fn prepared_message(git: &Git, root: &Path) -> Result<Option<String>, GitError> {
+    for name in ["MERGE_MSG", "rebase-merge/message"] {
+        let output = git.run_with(root, ["rev-parse", "--git-path", name], RunOptions::read())?;
+        let relative = output.stdout_str()?.trim().to_owned();
+        let file = root.join(&relative);
+        let Ok(text) = std::fs::read_to_string(&file) else { continue };
+        let message: Vec<&str> = text.lines().filter(|line| !line.starts_with('#')).collect();
+        let message = message.join("\n").trim().to_owned();
+        if !message.is_empty() {
+            return Ok(Some(message));
+        }
+    }
+    Ok(None)
+}

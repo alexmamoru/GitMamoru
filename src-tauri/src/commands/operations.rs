@@ -131,3 +131,16 @@ pub async fn patch_save(
     })
     .await
 }
+
+/// The message Git prepared for the operation in progress, if any.
+#[tauri::command]
+pub async fn op_message(state: State<'_, AppState>, path: String) -> Result<Option<String>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(operations::prepared_message(&git, &root)?)
+    })
+    .await
+}

@@ -78,7 +78,8 @@
     "groups": {
       "conflicted": "Conflicts",
       "unstaged": "Unstaged files",
-      "staged": "Staged files"
+      "staged": "Staged files",
+      "resolved": "Resolved files"
     },
     "truncated": "Showing {{shown}} of {{total}} changed files.",
     "titleDetached": "{{count}} file changes",
@@ -845,7 +846,16 @@
       "fastForward": "Fast-forward {{branch}} to {{target}}"
     },
     "fastForwarded": "{{branch}} fast-forwarded to {{target}}.",
-    "autostashKept": "Your local changes could not be put back without conflicts and are kept in the stash list. Apply that stash when ready."
+    "autostashKept": "Your local changes could not be put back without conflicts and are kept in the stash list. Apply that stash when ready.",
+    "conflictsDetected": "{{operation}}: conflicts detected",
+    "conflictNotice": {
+      "merge": "A file conflict was found when attempting to merge into {{branch}}",
+      "rebase": "A file conflict was found while rebasing {{branch}}",
+      "cherryPick": "A file conflict was found while cherry-picking onto {{branch}}",
+      "revert": "A file conflict was found while reverting on {{branch}}",
+      "applyMailbox": "A file conflict was found while applying patches to {{branch}}",
+      "bisect": "Bisect in progress on {{branch}}"
+    }
   },
   "conflicts": {
     "open": "Open conflict editor",
@@ -881,6 +891,19 @@
     "markersTitle": "Conflict markers are left",
     "markersText_one": "The result still has {{count}} conflict with its markers. Saving marks the file resolved anyway.",
     "markersText_other": "The result still has {{count}} conflicts with their markers. Saving marks the file resolved anyway.",
-    "saveAnyway": "Save anyway"
+    "saveAnyway": "Save anyway",
+    "include": "Use {{side}} in conflict {{index}}",
+    "paneCommit": "Commit {{oid}} on {{branch}}",
+    "count_one": "{{count}} conflict",
+    "count_other": "{{count}} conflicts",
+    "saveShort": "Save",
+    "output": "Output",
+    "editedHint": "Edited by hand: the check boxes are off.",
+    "resetOutput": "Reset output",
+    "position": "conflict {{index}} of {{total}}",
+    "markAllResolved": "Mark all resolved",
+    "markAllTitle_one": "Mark {{count}} file resolved?",
+    "markAllTitle_other": "Mark {{count}} files resolved?",
+    "markAllText": "The files are staged as they are now. Check that they no longer contain conflict markers."
   }
 }

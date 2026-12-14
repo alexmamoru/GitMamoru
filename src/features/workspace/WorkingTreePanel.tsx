@@ -1,5 +1,11 @@
-import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { type MouseEvent, type ReactNode, useCallback, useState } from "react";
+import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from "lucide-react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { staging } from "../../app/stagingActions";
@@ -9,6 +15,8 @@ import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { useStashDialogs } from "../../stores/stashDialogs";
 import { useConflicts } from "../../stores/conflicts";
 import { operationActions } from "../../app/operationActions";
+import { ipc } from "../../services/ipc";
+import { operationLabel } from "../../utils/git";
 import { IconButton } from "../../components/ui/IconButton";
 import type { Changes } from "../../types/generated/Changes";
 import type { StatusEntry } from "../../types/generated/StatusEntry";
@@ -196,11 +204,28 @@ export function WorkingTreePanel({
     entry: StatusEntry;
   } | null>(null);
   const [deleting, setDeleting] = useState<StatusEntry | null>(null);
+  const [markAll, setMarkAll] = useState(false);
   const openStash = useStashDialogs((state) => state.open);
   const openConflict = useConflicts((state) => state.open);
   const operation = useRepoState(
     (state) => state.repos[path]?.snapshot?.info.operation ?? null,
   );
+  /** First line of the message Git prepared, e.g. "Merge branch 'origin/prod' into test". */
+  const [operationTitle, setOperationTitle] = useState<string | null>(null);
+  const operationKind = operation?.kind ?? null;
+  useEffect(() => {
+    if (!operationKind) return;
+    let live = true;
+    ipc.opMessage(path).then(
+      (message) => {
+        if (live) setOperationTitle(message?.split("\n")[0] ?? null);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [path, operationKind]);
   /** Files chosen with Ctrl or Shift click; one list at a time. */
   const [selection, setSelection] = useState<{
     group: Group;
@@ -606,6 +631,21 @@ export function WorkingTreePanel({
 
   return (
     <div className="flex h-full flex-col">
+      {operation ? (
+        <div className="shrink-0 border-b border-caution bg-caution/10 px-3 py-2 text-center text-xs">
+          <p className="flex items-center justify-center gap-1.5 font-semibold text-fg">
+            <TriangleAlert size={14} className="text-caution" />
+            {conflicted.length > 0
+              ? t("operations.conflictsDetected", {
+                  operation: operationLabel(operation, t),
+                })
+              : operationLabel(operation, t)}
+          </p>
+          {operationTitle ? (
+            <p className="mt-0.5 truncate text-muted">{operationTitle}</p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex h-9 shrink-0 items-center gap-1 px-3">
         <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">
           {changes.total === 0
@@ -644,8 +684,17 @@ export function WorkingTreePanel({
             onToggle={() => {
               toggle("conflicted");
             }}
-            action={null}
-            grow={false}
+            action={
+              <Button
+                className="h-5 border border-caution bg-caution/15 px-1.5 text-[11px] text-fg hover:bg-caution/30"
+                onClick={() => {
+                  setMarkAll(true);
+                }}
+              >
+                {t("conflicts.markAllResolved")}
+              </Button>
+            }
+            grow
           >
             {list("conflicted", conflicted)}
           </Section>
@@ -672,7 +721,11 @@ export function WorkingTreePanel({
         </Section>
         <div className="h-2 shrink-0" aria-hidden />
         <Section
-          title={t("workingTree.groups.staged")}
+          title={
+            operation
+              ? t("workingTree.groups.resolved")
+              : t("workingTree.groups.staged")
+          }
           count={changes.staged}
           open={!folded.has("staged")}
           onToggle={() => {
@@ -729,6 +782,24 @@ export function WorkingTreePanel({
           items={menuItems(menu.group, menu.entry)}
           onClose={closeMenu}
         />
+      ) : null}
+      {markAll ? (
+        <ConfirmDialog
+          title={t("conflicts.markAllTitle", { count: conflicted.length })}
+          confirmLabel={t("conflicts.markAllResolved")}
+          onConfirm={() => {
+            setMarkAll(false);
+            void staging.stage(
+              path,
+              conflicted.map((entry) => entry.path),
+            );
+          }}
+          onCancel={() => {
+            setMarkAll(false);
+          }}
+        >
+          <p>{t("conflicts.markAllText")}</p>
+        </ConfirmDialog>
       ) : null}
       {deleting ? (
         <ConfirmDialog

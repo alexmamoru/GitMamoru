@@ -37,6 +37,10 @@ fn merge_conflict_resolved_by_taking_a_side_then_continued() {
     assert_eq!(error.code, ErrorCode::Conflict);
     assert_eq!(inspect(&git, &root).unwrap().operation, Some(Operation::Merge));
 
+    assert_eq!(
+        operations::prepared_message(&git, &root).unwrap().unwrap().lines().next(),
+        Some("Merge branch 'topic'")
+    );
     let versions = conflicts::versions(&git, &root, "README.md").unwrap();
     assert_eq!(versions.ours.as_deref(), Some("main\n"));
     assert_eq!(versions.theirs.as_deref(), Some("topic\n"));

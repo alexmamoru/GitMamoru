@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { lineOf, parseConflicts, resolveBlock } from "./markers";
+import {
+  composeResult,
+  conflictLines,
+  lineOf,
+  parseConflicts,
+  resolveBlock,
+  segments,
+  sideText,
+} from "./markers";
 
 const merged = [
   "keep\n",
@@ -72,5 +80,44 @@ describe("conflict markers", () => {
   it("handles a last line without a newline", () => {
     const blocks = parseConflicts("<<<<<<< a\nx\n=======\ny\n>>>>>>> b");
     expect(blocks[0]?.theirs).toBe("y\n");
+  });
+});
+
+describe("composing a result", () => {
+  const parts = segments(merged);
+  it("splits common text and conflicts", () => {
+    expect(parts.map((p) => p.kind)).toEqual([
+      "text",
+      "conflict",
+      "text",
+      "conflict",
+      "text",
+    ]);
+    expect(sideText(parts, "ours")).toBe("keep\nmine\nmiddle\na\nend\n");
+    expect(sideText(parts, "theirs")).toBe("keep\ntheirs\nmiddle\nb\nend\n");
+  });
+
+  it("uses the chosen sides and keeps markers where nothing is chosen", () => {
+    const result = composeResult(parts, [
+      { ours: true, theirs: true },
+      { ours: false, theirs: false },
+    ]);
+    expect(
+      result.startsWith("keep\nmine\ntheirs\nmiddle\n<<<<<<< HEAD\na\n"),
+    ).toBe(true);
+    expect(parseConflicts(result)).toHaveLength(1);
+    expect(
+      composeResult(parts, [
+        { ours: false, theirs: true },
+        { ours: true, theirs: false },
+      ]),
+    ).toBe("keep\ntheirs\nmiddle\na\nend\n");
+  });
+
+  it("finds where each conflict starts in a side", () => {
+    expect(conflictLines(parts, (b) => b.ours)).toEqual([
+      { start: 1, count: 1 },
+      { start: 3, count: 1 },
+    ]);
   });
 });

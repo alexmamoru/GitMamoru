@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/ui/Button";
@@ -39,6 +39,27 @@ export function CommitForm({
   const update = useCommitDrafts((state) => state.update);
   const clear = useCommitDrafts((state) => state.clear);
   const [busy, setBusy] = useState(false);
+  // While a merge, cherry-pick or revert waits, propose the message Git
+  // prepared, as the reference does; a message already typed is kept.
+  const operationKind = useRepoState(
+    (state) => state.repos[path]?.snapshot?.info.operation?.kind ?? null,
+  );
+  useEffect(() => {
+    if (!operationKind || operationKind === "bisect") return;
+    let live = true;
+    ipc.opMessage(path).then(
+      (message) => {
+        const draft = useCommitDrafts.getState().drafts[path];
+        if (live && message && !draft?.summary && !draft?.description) {
+          useCommitDrafts.getState().update(path, splitMessage(message));
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [path, operationKind]);
   const [error, setError] = useState<AppError | null>(null);
 
   /** Turning amend on fills in the last message, unless something was typed already. */

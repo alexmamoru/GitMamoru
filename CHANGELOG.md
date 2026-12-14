@@ -13,6 +13,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict view as in the reference: the current side (A) and the incoming side (B) as
+  whole files with every conflict highlighted and a check box per side, an editable
+  Output with line numbers and the chosen or unresolved conflicts highlighted, conflict
+  navigation across the three panes. During an operation the changes panel says
+  "conflicts detected" with Git's message, lists conflicted files with "Mark all
+  resolved" and staged files as "Resolved files", and the commit message is prefilled;
+  the graph shows "A file conflict was found…" in place of the uncommitted changes.
 - Merge and rebase stash local changes before and restore them after (`--autostash`);
   if they cannot be restored they stay in the stash list and the user is told.
 - Commit menu as in the reference: fast-forward, merge into or rebase onto the branch at
