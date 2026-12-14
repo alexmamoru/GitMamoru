@@ -96,7 +96,14 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
     let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
     if has(&["please tell me who you are", "author identity unknown", "empty ident name"]) {
         FailureKind::IdentityMissing
-    } else if has(&["would be overwritten by", "please commit your changes or stash them"]) {
+    } else if has(&[
+        "would be overwritten by",
+        "please commit your changes or stash them",
+        "please commit or stash them",
+        "you have unstaged changes",
+        "your index contains uncommitted changes",
+        "your local changes would be overwritten",
+    ]) {
         FailureKind::LocalChanges
     } else if has(&["is not fully merged"]) {
         FailureKind::NotMerged

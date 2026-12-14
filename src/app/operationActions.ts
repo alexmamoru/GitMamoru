@@ -37,6 +37,11 @@ async function run(
   }
 }
 
+/** Local changes were stashed for the operation but could not be put back. */
+function warnIfKept(kept: boolean) {
+  if (kept) notifyWarning(i18n.t("operations.autostashKept"));
+}
+
 const current = (path: string) => {
   const head = useRepoState.getState().repos[path]?.snapshot?.head;
   return head?.kind === "branch" || head?.kind === "unborn"
@@ -53,7 +58,7 @@ export const operationActions = {
   ) =>
     run(
       path,
-      () => ipc.opMerge(path, target, mode),
+      () => ipc.opMerge(path, target, mode).then(warnIfKept),
       i18n.t("operations.merged", { source: label, target: current(path) }),
       i18n.t("operations.failed.merge", { source: label }),
     ),
@@ -62,7 +67,7 @@ export const operationActions = {
   fastForward: (path: string, target: string, label: string) =>
     run(
       path,
-      () => ipc.opMerge(path, target, "fastForwardOnly"),
+      () => ipc.opMerge(path, target, "fastForwardOnly").then(warnIfKept),
       i18n.t("operations.fastForwarded", {
         branch: current(path),
         target: label,
@@ -77,7 +82,7 @@ export const operationActions = {
     const branch = current(path);
     return run(
       path,
-      () => ipc.opRebase(path, onto),
+      () => ipc.opRebase(path, onto).then(warnIfKept),
       i18n.t("operations.rebased", { branch, onto: label }),
       i18n.t("operations.failed.rebase", { branch, onto: label }),
     );

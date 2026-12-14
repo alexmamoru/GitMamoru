@@ -122,3 +122,30 @@ fn a_patch_of_one_commit() {
     assert!(patch.contains("+patched"));
     assert!(operations::format_patch(&git, &root, "--all").is_err());
 }
+
+#[test]
+fn merge_and_rebase_keep_local_changes() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "topic"]);
+    write(&root.join("topic.txt"), "topic\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "topic"]);
+    sandbox.sh(&root, &["switch", "-q", "-"]);
+    write(&root.join("other.txt"), "main\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "main"]);
+
+    // An unstaged change in a tracked file, and a staged one.
+    write(&root.join("README.md"), "work in progress\n");
+    assert!(!operations::rebase(&git, &root, "refs/heads/topic").unwrap());
+    assert_eq!(fs::read_to_string(root.join("README.md")).unwrap(), "work in progress\n");
+    assert!(root.join("topic.txt").exists());
+
+    sandbox.sh(&root, &["switch", "-q", "topic"]);
+    write(&root.join("README.md"), "still working\n");
+    assert!(!operations::merge(&git, &root, "refs/heads/main", MergeMode::FastForward).unwrap());
+    assert_eq!(fs::read_to_string(root.join("README.md")).unwrap(), "still working\n");
+    assert!(sandbox.sh(&root, &["stash", "list"]).trim().is_empty(), "the auto stash is applied and dropped");
+}

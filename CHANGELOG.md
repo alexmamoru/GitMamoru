@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Merge and rebase stash local changes before and restore them after (`--autostash`);
+  if they cannot be restored they stay in the stash list and the user is told.
 - Commit menu as in the reference: fast-forward, merge into or rebase onto the branch at
   that commit, Checkout submenu, delete the branch or tag, copy branch name, copy links
   to the branch and the commit on GitHub or GitLab, create a patch file from the commit.

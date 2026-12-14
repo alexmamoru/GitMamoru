@@ -349,7 +349,7 @@
     "auth_failed": "Authentication failed. Check your SSH key or Git credential helper.",
     "network": "The remote could not be reached.",
     "identity_missing": "Your name and email for commits are not set.",
-    "local_changes": "Uncommitted changes would be overwritten. Commit them first (stashing arrives in phase 5).",
+    "local_changes": "Uncommitted changes would be overwritten. Commit them or stash them first.",
     "not_merged": "The branch has commits that are not merged.",
     "rejected": "The remote has commits that are not here yet.",
     "conflict": "The operation stopped on conflicts."
@@ -844,7 +844,8 @@
       "rebase": "Rebase {{branch}} onto {{onto}}",
       "fastForward": "Fast-forward {{branch}} to {{target}}"
     },
-    "fastForwarded": "{{branch}} fast-forwarded to {{target}}."
+    "fastForwarded": "{{branch}} fast-forwarded to {{target}}.",
+    "autostashKept": "Your local changes could not be put back without conflicts and are kept in the stash list. Apply that stash when ready."
   },
   "conflicts": {
     "open": "Open conflict editor",

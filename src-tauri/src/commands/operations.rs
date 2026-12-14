@@ -14,12 +14,12 @@ pub async fn op_merge(
     path: String,
     target: String,
     mode: MergeMode,
-) -> Result<(), AppError> {
+) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(operations::merge(git, root, &target, mode)?)).await
 }
 
 #[tauri::command]
-pub async fn op_rebase(state: State<'_, AppState>, path: String, onto: String) -> Result<(), AppError> {
+pub async fn op_rebase(state: State<'_, AppState>, path: String, onto: String) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(operations::rebase(git, root, &onto)?)).await
 }
 

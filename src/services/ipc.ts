@@ -225,9 +225,11 @@ export const ipc = {
     call<number>("tag_push", { path, remote, name }),
   tagDeleteRemote: (path: string, remote: string, name: string) =>
     call<number>("tag_delete_remote", { path, remote, name }),
+  /** Resolves to true when local changes could not be restored and stay in a stash. */
   opMerge: (path: string, target: string, mode: MergeMode) =>
-    run("op_merge", { path, target, mode }),
-  opRebase: (path: string, onto: string) => run("op_rebase", { path, onto }),
+    call<boolean>("op_merge", { path, target, mode }),
+  opRebase: (path: string, onto: string) =>
+    call<boolean>("op_rebase", { path, onto }),
   opCherryPick: (path: string, oid: string, mergeCommit: boolean) =>
     run("op_cherry_pick", { path, oid, mergeCommit }),
   opRevert: (path: string, oid: string, mergeCommit: boolean) =>

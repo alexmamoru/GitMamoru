@@ -42,9 +42,17 @@ pub enum MergeMode {
     Squash,
 }
 
+/// Whether Git could not put the automatically stashed local changes back:
+/// they stay in the stash list ("Applying autostash resulted in conflicts").
+fn autostash_kept(stderr: &str) -> bool {
+    stderr.to_ascii_lowercase().contains("autostash resulted in conflicts")
+}
+
 /// Merges `target` into the current branch (MERGE-1). Conflicts leave the
 /// merge in progress (Git's `CONFLICT` message becomes `ErrorCode::Conflict`).
-pub fn merge(git: &Git, root: &Path, target: &str, mode: MergeMode) -> Result<(), GitError> {
+/// Returns `true` when the local changes could not be restored and were kept
+/// in a stash.
+pub fn merge(git: &Git, root: &Path, target: &str, mode: MergeMode) -> Result<bool, GitError> {
     validate_target(target)?;
     let flag = match mode {
         MergeMode::FastForward => "--ff",
@@ -55,12 +63,14 @@ pub fn merge(git: &Git, root: &Path, target: &str, mode: MergeMode) -> Result<()
     // The target is passed as a full ref, so name it the way Git would for
     // `git merge topic`, not "Merge branch 'refs/heads/topic'".
     let message = merge_message(git, root, target)?;
-    git.run_with(
+    let output = git.run_with(
         root,
-        ["merge", flag, "--no-edit", "--message", &message, "--end-of-options", target],
+        // Local changes are stashed before and restored after, as the reference
+        // does ("Auto stash before merge"); Git keeps the stash if they conflict.
+        ["merge", flag, "--autostash", "--no-edit", "--message", &message, "--end-of-options", target],
         RunOptions::write(),
     )?;
-    Ok(())
+    Ok(autostash_kept(&output.stderr))
 }
 
 /// Git's default merge message for a target given as a full ref or commit id.
@@ -86,10 +96,11 @@ fn merge_message(git: &Git, root: &Path, target: &str) -> Result<String, GitErro
 }
 
 /// Replays the current branch on top of `onto` (MERGE-2, not interactive).
-pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<(), GitError> {
+/// Returns `true` like [`merge`] when local changes stayed in a stash.
+pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<bool, GitError> {
     validate_target(onto)?;
-    git.run_with(root, ["rebase", "--end-of-options", onto], RunOptions::write())?;
-    Ok(())
+    let output = git.run_with(root, ["rebase", "--autostash", "--end-of-options", onto], RunOptions::write())?;
+    Ok(autostash_kept(&output.stderr))
 }
 
 /// Applies one commit on the current branch (COMMIT-5). A merge commit is
