@@ -1,10 +1,11 @@
 import { ChevronDown, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { staging } from "../../app/stagingActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { IconButton } from "../../components/ui/IconButton";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import type { Changes } from "../../types/generated/Changes";
@@ -62,6 +63,7 @@ interface RowProps {
   indent: number;
   /** Show only the file name; the folder is shown by the tree. */
   nameOnly: boolean;
+  onMenu: (x: number, y: number) => void;
 }
 
 function EntryRow({
@@ -72,6 +74,7 @@ function EntryRow({
   current,
   indent,
   nameOnly,
+  onMenu,
 }: RowProps) {
   const [directory, file] = splitPath(entry.path);
   const title = entry.origPath
@@ -85,6 +88,10 @@ function EntryRow({
       data-row="file"
       tabIndex={-1}
       onClick={open ?? undefined}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onMenu(event.clientX, event.clientY);
+      }}
     >
       <ChangeIcon mark={markFor(group, entry)} />
       <span className="min-w-0 flex-1 truncate">
@@ -168,6 +175,16 @@ export function WorkingTreePanel({
   const previewSettings = useSettings((state) => state.preview);
   const head = useRepoState((state) => state.repos[path]?.snapshot?.head);
   const [folded, setFolded] = useState<ReadonlySet<Group>>(new Set());
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    group: Group;
+    entry: StatusEntry;
+  } | null>(null);
+  const [deleting, setDeleting] = useState<StatusEntry | null>(null);
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+  }, []);
 
   if (!changes) {
     return <p className="p-4 text-muted">{t("workingTree.bare")}</p>;
@@ -271,6 +288,94 @@ export function WorkingTreePanel({
     );
   };
 
+  /** The file menu, as in the reference. */
+  const menuItems = (group: Group, entry: StatusEntry): MenuItem[] => {
+    const [directory, name] = splitPath(entry.path);
+    const dot = name.lastIndexOf(".");
+    const extension = dot > 0 ? name.slice(dot + 1) : "";
+    const folder = directory.replace(/\/$/, "");
+    const exists =
+      (group === "staged"
+        ? entry.worktree
+        : (entry.worktree ?? entry.index)) !== "deleted";
+    const ignore: MenuItem[] = [
+      {
+        label: t("files.menu.ignoreFile", { name }),
+        onSelect: () =>
+          void staging.ignore(path, { kind: "file", path: entry.path }),
+      },
+    ];
+    if (extension) {
+      ignore.push({
+        label: t("files.menu.ignoreExtension", { extension }),
+        onSelect: () =>
+          void staging.ignore(path, { kind: "extension", extension }),
+      });
+    }
+    if (folder) {
+      ignore.push({
+        label: t("files.menu.ignoreFolder", { folder: `${folder}/` }),
+        onSelect: () =>
+          void staging.ignore(path, { kind: "folder", path: folder }),
+      });
+    }
+    const items: MenuItem[] = [
+      group === "staged"
+        ? {
+            label: t("staging.unstage"),
+            onSelect: () => void staging.unstage(path, [entry.path]),
+          }
+        : {
+            label: t("staging.stage"),
+            onSelect: () => void staging.stage(path, [entry.path]),
+          },
+    ];
+    if (group === "unstaged") {
+      items.push({
+        label: t("staging.discard"),
+        danger: true,
+        onSelect: () => {
+          setDiscarding({ files: [entry] });
+        },
+      });
+    }
+    if (entry.untracked)
+      items.push({ label: t("files.menu.ignore"), children: ignore });
+    items.push(
+      { label: t("files.menu.stashFile"), phase: 5 },
+      {
+        label: t("files.menu.open"),
+        separatorBefore: true,
+        onSelect: exists
+          ? () => void staging.open(path, entry.path, false)
+          : undefined,
+      },
+      {
+        label: t("files.menu.showInFolder"),
+        onSelect: () => void staging.open(path, entry.path, true),
+      },
+      {
+        label: t("files.menu.copyPath"),
+        separatorBefore: true,
+        onSelect: () => {
+          staging.copyPath(path, entry.path);
+        },
+      },
+      { label: t("files.menu.createPatch"), phase: 5 },
+      { label: t("files.menu.edit"), phase: 6, separatorBefore: true },
+      {
+        label: t("files.menu.delete"),
+        danger: true,
+        onSelect: exists
+          ? () => {
+              setDeleting(entry);
+            }
+          : undefined,
+      },
+    );
+    return items;
+  };
+
   const list = (group: Group, entries: StatusEntry[]) => {
     const source: DiffSource =
       group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
@@ -294,6 +399,9 @@ export function WorkingTreePanel({
             current={
               target?.file === entry.path && sameSource(target.source, source)
             }
+            onMenu={(x, y) => {
+              setMenu({ x, y, group, entry });
+            }}
             open={
               group === "conflicted"
                 ? null
@@ -428,6 +536,45 @@ export function WorkingTreePanel({
         canAmend={canAmend}
         height={commitHeight}
       />
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems(menu.group, menu.entry)}
+          onClose={closeMenu}
+        />
+      ) : null}
+      {deleting ? (
+        <ConfirmDialog
+          title={t("files.menu.deleteTitle", {
+            name: splitPath(deleting.path)[1],
+          })}
+          confirmLabel={t("files.menu.deleteConfirm")}
+          danger
+          busy={busy}
+          onConfirm={() => {
+            setBusy(true);
+            void staging.remove(path, deleting.path).finally(() => {
+              setBusy(false);
+              setDeleting(null);
+            });
+          }}
+          onCancel={() => {
+            setDeleting(null);
+          }}
+        >
+          <p>
+            {t(
+              deleting.untracked
+                ? "files.menu.deleteUntracked"
+                : "files.menu.deleteTracked",
+            )}
+          </p>
+          <p className="mt-2 break-all font-mono text-xs text-muted">
+            {deleting.path}
+          </p>
+        </ConfirmDialog>
+      ) : null}
       {discarding ? (
         <ConfirmDialog
           title={t("staging.discardTitle", { count: discarding.files.length })}

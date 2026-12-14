@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
+import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { CommitDetails } from "../types/generated/CommitDetails";
@@ -71,11 +72,23 @@ function isAppError(value: unknown): value is AppError {
 /** Converts anything thrown by `invoke` into an `AppError`. */
 export function toAppError(thrown: unknown): AppError {
   if (isAppError(thrown)) return { ...thrown, detail: thrown.detail ?? null };
-  const detail = thrown instanceof Error ? thrown.message : typeof thrown === "string" ? thrown : null;
-  return { code: "internal", message: "Unexpected error while calling the backend.", detail };
+  const detail =
+    thrown instanceof Error
+      ? thrown.message
+      : typeof thrown === "string"
+        ? thrown
+        : null;
+  return {
+    code: "internal",
+    message: "Unexpected error while calling the backend.",
+    detail,
+  };
 }
 
-async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+async function call<T>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
   try {
     return await invoke<T>(command, args);
   } catch (thrown) {
@@ -85,7 +98,10 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
   }
 }
 
-async function run(command: string, args?: Record<string, unknown>): Promise<void> {
+async function run(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<void> {
   await call<null>(command, args);
 }
 
@@ -94,15 +110,19 @@ export const ipc = {
   /** All stored settings as `key -> JSON text`. */
   settingsLoad: () => call<Record<string, string>>("settings_load"),
   /** Stores `value`, which must be JSON text, under `key`. */
-  settingsSet: (key: string, value: string) => run("settings_set", { key, value }),
+  settingsSet: (key: string, value: string) =>
+    run("settings_set", { key, value }),
   localesLoadUser: () => call<UserLocales>("locales_load_user"),
 
   gitInfo: () => call<GitInfo>("git_info"),
   /** `null` uses `git` from PATH. */
-  gitConfigure: (executable: string | null) => call<GitInfo>("git_configure", { executable }),
+  gitConfigure: (executable: string | null) =>
+    call<GitInfo>("git_configure", { executable }),
   /** Identity in a repository, or the global one for `null`. */
-  identityGet: (path: string | null) => call<Identity>("identity_get", { path }),
-  identitySet: (path: string | null, name: string, email: string) => run("identity_set", { path, name, email }),
+  identityGet: (path: string | null) =>
+    call<Identity>("identity_get", { path }),
+  identitySet: (path: string | null, name: string, email: string) =>
+    run("identity_set", { path, name, email }),
 
   reposList: () => call<RepositoryRecord[]>("repos_list"),
   reposForget: (id: number) => run("repos_forget", { id }),
@@ -120,62 +140,100 @@ export const ipc = {
   taskCancel: (id: number) => call<boolean>("task_cancel", { id }),
   tasksRunning: () => call<TaskSnapshot[]>("tasks_running"),
 
-  tabsSave: (ids: number[], active: number | null) => run("tabs_save", { ids, active }),
+  tabsSave: (ids: number[], active: number | null) =>
+    run("tabs_save", { ids, active }),
   tabsLoad: () => call<OpenTab[]>("tabs_load"),
   watchStart: (path: string) => call<WatchStatus>("watch_start", { path }),
   watchStop: (path: string) => run("watch_stop", { path }),
 
-  graphOpen: (path: string, query: GraphQuery) => call<GraphOpened>("graph_open", { path, query }),
-  graphRows: (session: number, start: number, end: number) => call<GraphPage>("graph_rows", { session, start, end }),
+  graphOpen: (path: string, query: GraphQuery) =>
+    call<GraphOpened>("graph_open", { path, query }),
+  graphRows: (session: number, start: number, end: number) =>
+    call<GraphPage>("graph_rows", { session, start, end }),
   /** Next (or previous) row matching the filter after `from`. */
   graphFind: (session: number, from: number | null, forward: boolean) =>
     call<number | null>("graph_find", { session, from, forward }),
-  graphLocate: (session: number, oid: string) => call<number | null>("graph_locate", { session, oid }),
+  graphLocate: (session: number, oid: string) =>
+    call<number | null>("graph_locate", { session, oid }),
   graphClose: (session: number) => run("graph_close", { session }),
-  commitDetails: (path: string, oid: string) => call<CommitDetails>("commit_details", { path, oid }),
+  commitDetails: (path: string, oid: string) =>
+    call<CommitDetails>("commit_details", { path, oid }),
 
-  branchCreate: (path: string, name: string, start: string | null, checkout: boolean) =>
-    run("branch_create", { path, name, start, checkout }),
-  branchCheckout: (path: string, name: string) => run("branch_checkout", { path, name }),
+  branchCreate: (
+    path: string,
+    name: string,
+    start: string | null,
+    checkout: boolean,
+  ) => run("branch_create", { path, name, start, checkout }),
+  branchCheckout: (path: string, name: string) =>
+    run("branch_checkout", { path, name }),
   /** Creates `local` tracking `remoteBranch` (e.g. `origin/x`) and switches to it. */
   branchCheckoutRemote: (path: string, remoteBranch: string, local: string) =>
     run("branch_checkout_remote", { path, remoteBranch, local }),
-  branchCheckoutDetached: (path: string, oid: string) => run("branch_checkout_detached", { path, oid }),
-  branchRename: (path: string, old: string, newName: string) => run("branch_rename", { path, old, new: newName }),
-  branchDelete: (path: string, name: string, force: boolean) => run("branch_delete", { path, name, force }),
+  branchCheckoutDetached: (path: string, oid: string) =>
+    run("branch_checkout_detached", { path, oid }),
+  branchRename: (path: string, old: string, newName: string) =>
+    run("branch_rename", { path, old, new: newName }),
+  branchDelete: (path: string, name: string, force: boolean) =>
+    run("branch_delete", { path, name, force }),
   branchSetUpstream: (path: string, branch: string, upstream: string | null) =>
     run("branch_set_upstream", { path, branch, upstream }),
-  diffFile: (path: string, request: DiffRequest) => call<FileDiff>("diff_file", { path, request }),
+  diffFile: (path: string, request: DiffRequest) =>
+    call<FileDiff>("diff_file", { path, request }),
   /** Stages (unstaged diff) or unstages (staged diff) the selected lines. */
-  diffApply: (path: string, request: DiffRequest, fingerprint: string, selection: HunkSelection[]) =>
-    run("diff_apply", { path, request, fingerprint, selection }),
+  diffApply: (
+    path: string,
+    request: DiffRequest,
+    fingerprint: string,
+    selection: HunkSelection[],
+  ) => run("diff_apply", { path, request, fingerprint, selection }),
   fileImage: (path: string, file: string, version: FileVersion) =>
     call<ImageData | null>("file_image", { path, file, version }),
-  stagePaths: (path: string, files: string[]) => run("stage_paths", { path, files }),
-  unstagePaths: (path: string, files: string[]) => run("unstage_paths", { path, files }),
+  stagePaths: (path: string, files: string[]) =>
+    run("stage_paths", { path, files }),
+  unstagePaths: (path: string, files: string[]) =>
+    run("unstage_paths", { path, files }),
   stageAll: (path: string) => run("stage_all", { path }),
   unstageAll: (path: string) => run("unstage_all", { path }),
   /** Throws away unstaged changes; ask the user first. */
-  discardPaths: (path: string, files: string[]) => run("discard_paths", { path, files }),
+  discardPaths: (path: string, files: string[]) =>
+    run("discard_paths", { path, files }),
+  ignoreAdd: (path: string, rule: IgnoreRule) =>
+    call<string>("ignore_add", { path, rule }),
+  fileDelete: (path: string, file: string) =>
+    run("file_delete", { path, file }),
+  fileOpen: (path: string, file: string, folder: boolean) =>
+    run("file_open", { path, file, folder }),
   commitCreate: (path: string, message: string, amend: boolean) =>
     call<CommitResult>("commit_create", { path, message, amend }),
-  commitLastMessage: (path: string) => call<string | null>("commit_last_message", { path }),
+  commitLastMessage: (path: string) =>
+    call<string | null>("commit_last_message", { path }),
 
   /** Starts a fetch task of one remote, or of all of them for `null`; returns the task id. */
-  remoteFetch: (path: string, remote: string | null, prune: boolean, interactive = true) =>
-    call<number>("remote_fetch", { path, remote, prune, interactive }),
-  remotePull: (path: string, mode: PullMode) => call<number>("remote_pull", { path, mode }),
-  remotePush: (path: string, request: PushRequest) => call<number>("remote_push", { path, request }),
+  remoteFetch: (
+    path: string,
+    remote: string | null,
+    prune: boolean,
+    interactive = true,
+  ) => call<number>("remote_fetch", { path, remote, prune, interactive }),
+  remotePull: (path: string, mode: PullMode) =>
+    call<number>("remote_pull", { path, mode }),
+  remotePush: (path: string, request: PushRequest) =>
+    call<number>("remote_push", { path, request }),
   remoteBranchDelete: (path: string, remote: string, branch: string) =>
     call<number>("remote_branch_delete", { path, remote, branch }),
-  remoteAdd: (path: string, name: string, url: string) => run("remote_add", { path, name, url }),
+  remoteAdd: (path: string, name: string, url: string) =>
+    run("remote_add", { path, name, url }),
   /** `push`: sets the push URL; an empty push URL removes it. */
   remoteSetUrl: (path: string, name: string, url: string, push: boolean) =>
     run("remote_set_url", { path, name, url, push }),
-  remoteRename: (path: string, old: string, newName: string) => run("remote_rename", { path, old, new: newName }),
-  remoteRemove: (path: string, name: string) => run("remote_remove", { path, name }),
+  remoteRename: (path: string, old: string, newName: string) =>
+    run("remote_rename", { path, old, new: newName }),
+  remoteRemove: (path: string, name: string) =>
+    run("remote_remove", { path, name }),
   /** Answers a Git or SSH prompt; `null` cancels it. */
-  askpassAnswer: (id: number, answer: string | null) => run("askpass_answer", { id, answer }),
+  askpassAnswer: (id: number, answer: string | null) =>
+    run("askpass_answer", { id, answer }),
 
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>
@@ -187,7 +245,9 @@ export const events = {
     listen<TaskSnapshot>("task-updated", (event) => {
       handler(event.payload);
     }),
-  onAskpassRequest: (handler: (request: AskpassRequest) => void): Promise<UnlistenFn> =>
+  onAskpassRequest: (
+    handler: (request: AskpassRequest) => void,
+  ): Promise<UnlistenFn> =>
     listen<AskpassRequest>("askpass-request", (event) => {
       handler(event.payload);
     }),
@@ -195,7 +255,9 @@ export const events = {
     listen<number>("askpass-closed", (event) => {
       handler(event.payload);
     }),
-  onRepoChanged: (handler: (change: RepoChanged) => void): Promise<UnlistenFn> =>
+  onRepoChanged: (
+    handler: (change: RepoChanged) => void,
+  ): Promise<UnlistenFn> =>
     listen<RepoChanged>("repo-changed", (event) => {
       handler(event.payload);
     }),

@@ -1,4 +1,5 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { ChevronRight } from "lucide-react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { PhaseBadge } from "./PhaseBadge";
 
@@ -8,6 +9,10 @@ export interface MenuItem {
   /** Phase that implements the action; the item is shown disabled until then. */
   phase?: number;
   separatorBefore?: boolean;
+  /** Items of a submenu, opened by hovering, clicking or Right. */
+  children?: MenuItem[];
+  /** Shown in the danger colour, e.g. delete. */
+  danger?: boolean;
 }
 
 interface ContextMenuProps {
@@ -17,14 +22,137 @@ interface ContextMenuProps {
   onClose: () => void;
 }
 
+const MENU_WIDTH = 260;
+const ROW_HEIGHT = 30;
+
+function buttons(container: HTMLElement | null): HTMLButtonElement[] {
+  // Only the buttons of this level, not those of an open submenu.
+  return [
+    ...(container?.querySelectorAll<HTMLButtonElement>(
+      ":scope > div > button:not(:disabled)",
+    ) ?? []),
+  ];
+}
+
+function MenuList({
+  items,
+  onClose,
+  onBack,
+  autoFocus,
+}: {
+  items: MenuItem[];
+  onClose: () => void;
+  /** Closes this submenu and returns to the parent (Left). */
+  onBack?: () => void;
+  autoFocus: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<{ index: number; focus: boolean } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (autoFocus) buttons(ref.current)[0]?.focus();
+  }, [autoFocus]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const list = buttons(ref.current);
+    const current = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (current === -1) return; // The key belongs to an open submenu.
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const index = Number(list[current]?.dataset.index);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+    } else if (event.key === "ArrowLeft" && onBack) {
+      event.preventDefault();
+      event.stopPropagation();
+      onBack();
+    } else if (event.key === "ArrowRight" && items[index]?.children) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen({ index, focus: true });
+    } else if (step !== 0 && list.length > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      list[(current + step + list.length) % list.length]?.focus();
+    }
+  };
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      className="min-w-56 rounded-md border border-subtle bg-raised py-1 shadow-xl"
+      onKeyDown={onKeyDown}
+    >
+      {items.map((item, index) => {
+        const enabled = Boolean(item.onSelect ?? item.children);
+        return (
+          <div
+            key={item.label}
+            className="relative"
+            onMouseEnter={() => {
+              setOpen(item.children ? { index, focus: false } : null);
+            }}
+          >
+            {item.separatorBefore ? (
+              <div className="my-1 border-t border-subtle" />
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              data-index={index}
+              aria-haspopup={item.children ? "menu" : undefined}
+              aria-expanded={item.children ? open?.index === index : undefined}
+              disabled={!enabled}
+              className={`flex h-7 w-full items-center gap-2 px-3 text-left hover:bg-surface focus:bg-surface focus:outline-none disabled:text-muted disabled:hover:bg-transparent ${item.danger ? "text-danger" : ""}`}
+              onClick={() => {
+                if (item.children) {
+                  setOpen({ index, focus: true });
+                  return;
+                }
+                onClose();
+                item.onSelect?.();
+              }}
+            >
+              <span className="flex-1">{item.label}</span>
+              {item.phase !== undefined ? (
+                <PhaseBadge phase={item.phase} />
+              ) : null}
+              {item.children ? (
+                <ChevronRight size={13} className="text-muted" />
+              ) : null}
+            </button>
+            {item.children && open?.index === index ? (
+              <div className="absolute left-full top-0 z-10 -mt-1 ml-0.5">
+                <MenuList
+                  items={item.children}
+                  onClose={onClose}
+                  autoFocus={open.focus}
+                  onBack={() => {
+                    setOpen(null);
+                    buttons(ref.current)[index]?.focus();
+                  }}
+                />
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** A small menu at the pointer. Escape, a click elsewhere or scrolling closes it. */
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     const close = (event: Event) => {
-      if (event.target instanceof Node && ref.current?.contains(event.target)) return;
+      if (event.target instanceof Node && ref.current?.contains(event.target))
+        return;
       onClose();
     };
     window.addEventListener("pointerdown", close, true);
@@ -37,49 +165,24 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
     };
   }, [onClose]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
-    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-    } else if (step !== 0 && buttons.length > 0) {
-      event.preventDefault();
-      buttons[(current + step + buttons.length) % buttons.length]?.focus();
-    }
-  };
-
-  // Keep the menu inside the window.
-  const left = Math.min(x, window.innerWidth - 260);
-  const top = Math.min(y, window.innerHeight - items.length * 30 - 16);
+  // Keep the menu inside the window; a submenu needs room on the right.
+  const nested = items.some((item) => item.children);
+  const left = Math.max(
+    4,
+    Math.min(x, window.innerWidth - MENU_WIDTH * (nested ? 2 : 1)),
+  );
+  const separators = items.filter((item) => item.separatorBefore).length;
+  const top = Math.max(
+    4,
+    Math.min(
+      y,
+      window.innerHeight - items.length * ROW_HEIGHT - separators * 9 - 16,
+    ),
+  );
 
   return (
-    <div
-      ref={ref}
-      role="menu"
-      className="fixed z-50 min-w-56 rounded-md border border-subtle bg-raised py-1 shadow-xl"
-      style={{ left, top }}
-      onKeyDown={onKeyDown}
-    >
-      {items.map((item) => (
-        <div key={item.label}>
-          {item.separatorBefore ? <div className="my-1 border-t border-subtle" /> : null}
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!item.onSelect}
-            className="flex h-7 w-full items-center gap-2 px-3 text-left hover:bg-surface focus:bg-surface focus:outline-none disabled:text-muted disabled:hover:bg-transparent"
-            onClick={() => {
-              onClose();
-              item.onSelect?.();
-            }}
-          >
-            <span className="flex-1">{item.label}</span>
-            {item.phase !== undefined ? <PhaseBadge phase={item.phase} /> : null}
-          </button>
-        </div>
-      ))}
+    <div ref={ref} className="fixed z-50" style={{ left, top }}>
+      <MenuList items={items} onClose={onClose} autoFocus />
     </div>
   );
 }

@@ -1,10 +1,15 @@
 /** Staging, discarding and committing, with refresh and error reporting. */
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { reportError } from "../stores/notifications";
+import { notifyInfo, reportError } from "../stores/notifications";
+import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import { useRepoState } from "../stores/repoState";
 
-async function run(path: string, action: () => Promise<void>, failure: string): Promise<boolean> {
+async function run(
+  path: string,
+  action: () => Promise<void>,
+  failure: string,
+): Promise<boolean> {
   try {
     await action();
     return true;
@@ -18,9 +23,44 @@ async function run(path: string, action: () => Promise<void>, failure: string): 
 }
 
 export const staging = {
-  stage: (path: string, files: string[]) => run(path, () => ipc.stagePaths(path, files), "staging.failed.stage"),
-  unstage: (path: string, files: string[]) => run(path, () => ipc.unstagePaths(path, files), "staging.failed.unstage"),
-  stageAll: (path: string) => run(path, () => ipc.stageAll(path), "staging.failed.stage"),
-  unstageAll: (path: string) => run(path, () => ipc.unstageAll(path), "staging.failed.unstage"),
-  discard: (path: string, files: string[]) => run(path, () => ipc.discardPaths(path, files), "staging.failed.discard"),
+  stage: (path: string, files: string[]) =>
+    run(path, () => ipc.stagePaths(path, files), "staging.failed.stage"),
+  unstage: (path: string, files: string[]) =>
+    run(path, () => ipc.unstagePaths(path, files), "staging.failed.unstage"),
+  stageAll: (path: string) =>
+    run(path, () => ipc.stageAll(path), "staging.failed.stage"),
+  unstageAll: (path: string) =>
+    run(path, () => ipc.unstageAll(path), "staging.failed.unstage"),
+  discard: (path: string, files: string[]) =>
+    run(path, () => ipc.discardPaths(path, files), "staging.failed.discard"),
+  ignore: (path: string, rule: IgnoreRule) =>
+    run(
+      path,
+      async () => {
+        const line = await ipc.ignoreAdd(path, rule);
+        notifyInfo(i18n.t("files.menu.ignored", { line }));
+      },
+      "files.menu.failed.ignore",
+    ),
+  remove: (path: string, file: string) =>
+    run(path, () => ipc.fileDelete(path, file), "files.menu.failed.delete"),
+  /** Opens the file with the default application, or shows its folder. */
+  open: async (path: string, file: string, folder: boolean) => {
+    try {
+      await ipc.fileOpen(path, file, folder);
+    } catch (error) {
+      reportError(toAppError(error), i18n.t("files.menu.failed.open"));
+    }
+  },
+  copyPath: (path: string, file: string) => {
+    const full = `${path.replace(/\/+$/, "")}/${file}`;
+    navigator.clipboard.writeText(full).then(
+      () => {
+        notifyInfo(i18n.t("files.menu.copied"));
+      },
+      () => {
+        notifyInfo(full);
+      },
+    );
+  },
 };

@@ -9,6 +9,7 @@ pub mod commit;
 pub mod config;
 pub mod detect;
 pub mod diff;
+pub mod files;
 pub mod graph;
 pub mod init;
 pub mod log;

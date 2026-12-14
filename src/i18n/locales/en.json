@@ -620,6 +620,30 @@
       "path": "Path",
       "tree": "Tree"
     },
-    "list": "Changed files"
+    "list": "Changed files",
+    "menu": {
+      "ignore": "Ignore",
+      "ignoreFile": "Ignore \"{{name}}\"",
+      "ignoreExtension": "Ignore all \"*.{{extension}}\" files",
+      "ignoreFolder": "Ignore folder \"{{folder}}\"",
+      "ignored": "Added to .gitignore: {{line}}",
+      "stashFile": "Stash file",
+      "open": "Open file",
+      "showInFolder": "Show in folder",
+      "copyPath": "Copy file path",
+      "copied": "File path copied.",
+      "createPatch": "Create patch from file changes",
+      "edit": "Edit file",
+      "delete": "Delete file…",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteConfirm": "Delete file",
+      "deleteUntracked": "The file is not tracked by Git, so it cannot be restored from the repository.",
+      "deleteTracked": "The file is removed from the working tree. Its last committed version stays in the repository; uncommitted changes to it are lost.",
+      "failed": {
+        "ignore": "Could not update .gitignore.",
+        "delete": "Could not delete the file.",
+        "open": "Could not open the file."
+      }
+    }
   }
 }
