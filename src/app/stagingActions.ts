@@ -53,13 +53,19 @@ export const staging = {
     }
   },
   copyPath: (path: string, file: string) => {
-    const full = `${path.replace(/\/+$/, "")}/${file}`;
-    navigator.clipboard.writeText(full).then(
+    staging.copyText(
+      `${path.replace(/\/+$/, "")}/${file}`,
+      i18n.t("files.menu.copied"),
+    );
+  },
+  /** Copies text; if the clipboard is unavailable, shows the text to copy by hand. */
+  copyText: (text: string, done: string) => {
+    navigator.clipboard.writeText(text).then(
       () => {
-        notifyInfo(i18n.t("files.menu.copied"));
+        notifyInfo(done);
       },
       () => {
-        notifyInfo(full);
+        notifyInfo(text);
       },
     );
   },

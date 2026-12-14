@@ -643,7 +643,9 @@
         "ignore": "Could not update .gitignore.",
         "delete": "Could not delete the file.",
         "open": "Could not open the file."
-      }
+      },
+      "copyName": "Copy file name",
+      "copiedName": "File name copied."
     }
   }
 }

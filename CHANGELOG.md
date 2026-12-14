@@ -15,7 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 - The window opens maximised.
 - File context menu in the changes panel: stage or unstage, discard, ignore (file,
-  extension or folder, added to `.gitignore`), open, show in folder, copy path, delete;
+  extension or folder, added to `.gitignore`), open, show in folder, copy path or name, delete;
   stash, patch and edit are shown with their phase. Context menus support submenus.
 - Changes panel as in the reference: untracked files are listed with the unstaged ones;
   "Unstaged files" and "Staged files" are always shown, fold, share the height and

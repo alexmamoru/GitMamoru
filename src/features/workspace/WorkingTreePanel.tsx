@@ -361,6 +361,12 @@ export function WorkingTreePanel({
           staging.copyPath(path, entry.path);
         },
       },
+      {
+        label: t("files.menu.copyName"),
+        onSelect: () => {
+          staging.copyText(name, t("files.menu.copiedName"));
+        },
+      },
       { label: t("files.menu.createPatch"), phase: 5 },
       { label: t("files.menu.edit"), phase: 6, separatorBefore: true },
       {
