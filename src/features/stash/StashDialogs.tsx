@@ -119,11 +119,75 @@ function DropStash({
   );
 }
 
-/** The stash dialog open for this repository, if any. */
+/** The stash dialog open for this repository, if any. Stashing files asks in a bar instead. */
 export function StashDialogs({ path }: { path: string }) {
   const dialog = useStashDialogs((state) => state.dialogs[path]);
   if (!dialog) return null;
-  if (dialog.kind === "create")
-    return <CreateStash path={path} paths={dialog.paths} />;
+  if (dialog.kind === "create") {
+    return dialog.paths.length > 0 ? null : (
+      <CreateStash path={path} paths={dialog.paths} />
+    );
+  }
   return <DropStash path={path} dialog={dialog} />;
+}
+
+/**
+ * Asks, in a bar above the graph as in the reference, before stashing some
+ * files: their staged and unstaged changes go into a new stash.
+ */
+export function StashFilesBar({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const dialog = useStashDialogs((state) => state.dialogs[path]);
+  const close = useStashDialogs((state) => state.close);
+  const [busy, setBusy] = useState(false);
+  if (dialog?.kind !== "create" || dialog.paths.length === 0) return null;
+  const { paths } = dialog;
+  const stash = () => {
+    setBusy(true);
+    void stashActions
+      .push(path, { message: null, includeUntracked: true, paths })
+      .finally(() => {
+        setBusy(false);
+        close(path);
+      });
+  };
+  return (
+    <div
+      role="alertdialog"
+      aria-label={t("stash.bar.label")}
+      className="flex shrink-0 flex-wrap items-center justify-center gap-3 border-b border-accent bg-accent/15 px-3 py-1.5 text-xs"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          close(path);
+        }
+      }}
+    >
+      <span className="text-fg">
+        {paths.length === 1
+          ? t("stash.bar.one", { file: paths[0] })
+          : t("stash.bar.many", { count: paths.length })}
+      </span>
+      <Button
+        variant="danger"
+        className="h-6"
+        disabled={busy}
+        autoFocus
+        onClick={stash}
+      >
+        {paths.length === 1
+          ? t("stash.bar.stashFile")
+          : t("stash.bar.stashFiles", { count: paths.length })}
+      </Button>
+      <Button
+        className="h-6 border border-subtle"
+        disabled={busy}
+        onClick={() => {
+          close(path);
+        }}
+      >
+        {t("common.cancel")}
+      </Button>
+    </div>
+  );
 }

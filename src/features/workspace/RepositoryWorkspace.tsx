@@ -20,7 +20,7 @@ import type { RepoTab } from "../../stores/tabs";
 import { RefsPanel } from "./RefsPanel";
 import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
-import { StashDialogs } from "../stash/StashDialogs";
+import { StashDialogs, StashFilesBar } from "../stash/StashDialogs";
 import { TagDialogs } from "../tags/TagDialogs";
 import { ConflictView } from "../conflicts/ConflictView";
 import { OperationBanner } from "../conflicts/OperationBanner";
@@ -108,6 +108,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         </p>
       ) : null}
       <OperationBanner path={tab.path} snapshot={snapshot} />
+      <StashFilesBar path={tab.path} />
       {view?.watch === "partial" || view?.watch === "off" ? (
         <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">
           {t(`workspace.watch.${view.watch}`)}

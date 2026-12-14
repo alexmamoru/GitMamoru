@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Stashing a file or a selection asks in a bar above the graph, as in the reference.
 - Stashes appear in the graph above the commit they were made on, each in its own lane
   with a dotted line to that commit and a box icon; double click applies, right click
   opens the stash menu.

@@ -718,6 +718,15 @@
       "untracked": "Include untracked files",
       "allChanges": "All local changes are saved in the stash and removed from the working tree.",
       "submit": "Stash"
+    },
+    "bar": {
+      "label": "Stash files",
+      "one": "This will stash all staged and unstaged changes in \"{{file}}\". Are you sure you want to stash all changes in the file?",
+      "many_one": "This will stash all staged and unstaged changes in {{count}} file. Continue?",
+      "many_other": "This will stash all staged and unstaged changes in {{count}} files. Continue?",
+      "stashFile": "Stash file",
+      "stashFiles_one": "Stash {{count}} file",
+      "stashFiles_other": "Stash {{count}} files"
     }
   },
   "tags": {
