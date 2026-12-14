@@ -24,7 +24,7 @@ import type { GraphInfo } from "../../types/generated/GraphInfo";
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { shortOid } from "../../utils/git";
-import { LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor } from "./draw";
+import { FULL_GUTTER, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor } from "./draw";
 import { GraphFilters } from "./GraphFilters";
 
 const OVERSCAN = 12;
@@ -128,8 +128,8 @@ const Row = memo(function Row(props: RowProps) {
   const dim = row.matched === false;
   const wip = row.kind === "workingTree";
   const color = laneColor(colors, row.color);
-  // The band of the commit's lane continues behind the text columns.
-  const band = selected ? `${color}55` : dim || !columns.band ? "transparent" : `${color}1c`;
+  // The selected row is highlighted in its lane colour across the text columns.
+  const band = selected ? `${color}40` : "transparent";
   return (
     <div
       role="row"
@@ -157,7 +157,7 @@ const Row = memo(function Row(props: RowProps) {
         {labels ? <Labels labels={labels} color={color} /> : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
-      <div className="min-w-0 flex-1 truncate pr-3">
+      <div className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""}`}>
         {wip ? (
           <span
             className="italic text-muted"
@@ -276,7 +276,7 @@ function Header({ columns, resize }: { columns: Columns; resize: ResizeProps }) 
       <div className={cell} style={{ width: columns.graph }}>
         {t("graph.columns.graph")}
       </div>
-      <div className="min-w-0 flex-1 truncate pr-3">{t("graph.columns.message")}</div>
+      <div className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""}`}>{t("graph.columns.message")}</div>
       {columns.showAuthor ? (
         <div className={cell} style={{ width: columns.author }}>
           {t("graph.columns.author")}
@@ -369,7 +369,8 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
   const last = Math.min(total, Math.ceil((scrollTop + viewport) / rowHeight) + OVERSCAN);
   // The graph column fits its lanes, but leaves room for the other columns;
   // a width chosen by dragging the header edge wins.
-  const needed = graphWidth(view?.width ?? 1, laneWidth);
+  const gutter = graphStyle === "full" ? scaled(FULL_GUTTER) : 0;
+  const needed = graphWidth(view?.width ?? 1, laneWidth) + gutter;
   const widths = {
     refs: scaled(BASE.refs),
     author: scaled(BASE.author),
@@ -452,8 +453,9 @@ export function GraphView({ tab, changes }: { tab: RepoTab; changes: Changes | n
       avatars: graphAvatars,
       pixelRatio: ratio,
       width: columns.graph,
+      gutter,
     });
-  }, [view, first, last, rowHeight, laneWidth, colors, columns.graph, selectedIndex, theme, graphAvatars, graphStyle]);
+  }, [view, first, last, rowHeight, laneWidth, colors, columns.graph, selectedIndex, theme, graphAvatars, graphStyle, gutter]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
   useEffect(() => {

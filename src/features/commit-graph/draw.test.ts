@@ -51,6 +51,7 @@ const options: DrawOptions = {
   avatars: "initials",
   pixelRatio: 1,
   width: 200,
+  gutter: 20,
 };
 
 describe("graph geometry", () => {
@@ -88,6 +89,15 @@ describe("graph geometry", () => {
     for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
   });
 
+  it("leaves an empty gutter with a lane-coloured marker at the column edge", () => {
+    const { ctx, calls } = recorder();
+    drawGraph(ctx, [row({ edges: [{ from: 0, to: 0, color: 0, kind: "through" }] })], 0, options);
+    // Band up to the gutter, marker in the last 3 pixels, lines clipped to the gutter.
+    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},1,${String(180 - Math.round(laneX(0, 16)))},18)`);
+    expect(calls).toContain("fillRect(197,1,3,18)");
+    expect(calls).toContain("rect(0,0,180,20)");
+  });
+
   it("draws merge commits as small dots", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [row({ parents: ["b", "c"] })], 0, options);
@@ -97,7 +107,7 @@ describe("graph geometry", () => {
 
   it("keeps commits of cut-off lanes at the column edge and shades the edge", () => {
     const { ctx, calls } = recorder();
-    const narrow = { ...options, width: 60 };
+    const narrow = { ...options, width: 80 };
     drawGraph(ctx, [row({ lane: 9 })], 0, narrow);
     const radius = Math.max(5, Math.round(20 * 0.36));
     const x = Math.round(nodeX(9, 16, 60, radius));

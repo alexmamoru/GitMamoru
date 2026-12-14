@@ -82,9 +82,18 @@ export interface DrawOptions {
   avatars: AvatarStyle;
   /** Canvas pixels per CSS pixel, for sharp avatars. */
   pixelRatio: number;
-  /** Width of the graph column in CSS pixels; the graph is cut there. */
+  /** Width of the graph column in CSS pixels. */
   width: number;
+  /**
+   * Empty strip at the right of the column, ending in a marker in the lane
+   * colour (full style); the graph is cut where the strip begins.
+   */
+  gutter: number;
 }
+
+/** Gutter of the full style at 100 % zoom, marker included. */
+export const FULL_GUTTER = 20;
+const MARKER_WIDTH = 3;
 
 /** Node centre: its lane, or against the right edge when that lane is cut off. */
 export function nodeX(
@@ -243,8 +252,9 @@ function withShadow(
   options: DrawOptions,
   drawNodes: () => void,
 ) {
-  if (overflows(rows, options.laneWidth, options.width)) {
-    drawEdgeShadow(ctx, options.width, rows.length * options.rowHeight);
+  const limit = options.width - options.gutter;
+  if (overflows(rows, options.laneWidth, limit)) {
+    drawEdgeShadow(ctx, limit, rows.length * options.rowHeight);
   }
   drawNodes();
 }
@@ -329,21 +339,39 @@ function drawFull(
   const x = (lane: number) => laneX(lane, w);
 
   const avatarRadius = Math.max(5, Math.round(h * 0.36));
-  const node = (lane: number) => nodeX(lane, w, options.width, avatarRadius);
+  // The graph ends where the empty gutter begins.
+  const limit = options.width - options.gutter;
+  const node = (lane: number) => nodeX(lane, w, limit, avatarRadius);
 
-  // Bands behind everything else, from the commit to the column edge.
+  // Bands from the commit to the gutter, and the lane marker at the column edge.
   rows.forEach((row, k) => {
     if (!row) return;
+    const color = laneColor(colors, row.color);
     ctx.globalAlpha = row.matched === false ? 0.04 : 0.14;
-    ctx.fillStyle = laneColor(colors, row.color);
+    ctx.fillStyle = color;
     ctx.fillRect(
       node(row.lane),
       k * h + 1,
-      options.width - node(row.lane),
+      Math.max(0, limit - node(row.lane)),
       h - 2,
     );
+    if (options.gutter > 0) {
+      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      ctx.fillRect(
+        options.width - MARKER_WIDTH,
+        k * h + 1,
+        MARKER_WIDTH,
+        h - 2,
+      );
+    }
   });
   ctx.globalAlpha = 1;
+
+  // Lines stop at the gutter.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, limit, rows.length * h);
+  ctx.clip();
 
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
@@ -365,6 +393,7 @@ function drawFull(
     }
   });
   ctx.setLineDash([]);
+  ctx.restore();
 
   // Nodes on top of the lines.
   withShadow(ctx, rows, options, () => {
