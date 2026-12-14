@@ -6,8 +6,13 @@ mod state;
 
 use std::path::{Path, PathBuf};
 
-use gitmamoru_core::app::{DATABASE_FILE, EVENT_TASK_UPDATED, GIT_EXECUTABLE_SETTING};
+use std::time::Duration;
+
+use gitmamoru_core::app::{
+    DATABASE_FILE, EVENT_ASKPASS_CLOSED, EVENT_ASKPASS_REQUEST, EVENT_TASK_UPDATED, GIT_EXECUTABLE_SETTING,
+};
 use gitmamoru_core::error::AppError;
+use gitmamoru_core::git::askpass;
 use gitmamoru_core::store::Store;
 use gitmamoru_core::tasks::TaskManager;
 use tauri::{Emitter, Manager};
@@ -26,6 +31,35 @@ fn configured_git(store: &Result<Store, AppError>) -> Option<PathBuf> {
     value.map(PathBuf::from)
 }
 
+/// How long a Git prompt waits for the user before the command gives up.
+const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Serves Git and SSH prompts: each becomes an `askpass-request` event and
+/// waits for `askpass_answer`. Without the socket, remote commands still run
+/// with SSH keys and credential helpers; prompts then simply fail.
+fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let Ok(executable) = std::env::current_exe() else { return };
+    let handle = handle.clone();
+    let prompts = state.prompts.clone();
+    let served = askpass::serve(&runtime, executable, move |request| {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let id = request.id;
+        prompts.lock().insert(id, sender);
+        let _ = handle.emit(EVENT_ASKPASS_REQUEST, request);
+        let answer = receiver.recv_timeout(PROMPT_TIMEOUT).ok().flatten();
+        prompts.lock().remove(&id);
+        let _ = handle.emit(EVENT_ASKPASS_CLOSED, id);
+        answer
+    });
+    match served {
+        Ok(env) => {
+            let _ = state.askpass.set(env);
+        }
+        Err(err) => eprintln!("askpass is unavailable: {err}"),
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -37,7 +71,9 @@ pub fn run() {
                 // Only fails while the window is closing.
                 let _ = handle.emit(EVENT_TASK_UPDATED, snapshot);
             });
-            app.manage(AppState::new(store, git, tasks));
+            let state = AppState::new(store, git, tasks);
+            start_askpass(app.handle(), &state);
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -87,6 +123,15 @@ pub fn run() {
             commands::staging::discard_paths,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
+            commands::sync::remote_fetch,
+            commands::sync::remote_pull,
+            commands::sync::remote_push,
+            commands::sync::remote_branch_delete,
+            commands::sync::remote_add,
+            commands::sync::remote_set_url,
+            commands::sync::remote_rename,
+            commands::sync::remote_remove,
+            commands::sync::askpass_answer,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GitMamoru");

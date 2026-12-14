@@ -22,6 +22,9 @@ import type { GraphQuery } from "../types/generated/GraphQuery";
 import type { HunkSelection } from "../types/generated/HunkSelection";
 import type { Identity } from "../types/generated/Identity";
 import type { ImageData } from "../types/generated/ImageData";
+import type { AskpassRequest } from "../types/generated/AskpassRequest";
+import type { PullMode } from "../types/generated/PullMode";
+import type { PushRequest } from "../types/generated/PushRequest";
 import type { OpenTab } from "../types/generated/OpenTab";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
 import type { Remote } from "../types/generated/Remote";
@@ -51,6 +54,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   identity_missing: true,
   local_changes: true,
   not_merged: true,
+  rejected: true,
+  conflict: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -156,6 +161,22 @@ export const ipc = {
     call<CommitResult>("commit_create", { path, message, amend }),
   commitLastMessage: (path: string) => call<string | null>("commit_last_message", { path }),
 
+  /** Starts a fetch task of one remote, or of all of them for `null`; returns the task id. */
+  remoteFetch: (path: string, remote: string | null, prune: boolean) =>
+    call<number>("remote_fetch", { path, remote, prune }),
+  remotePull: (path: string, mode: PullMode) => call<number>("remote_pull", { path, mode }),
+  remotePush: (path: string, request: PushRequest) => call<number>("remote_push", { path, request }),
+  remoteBranchDelete: (path: string, remote: string, branch: string) =>
+    call<number>("remote_branch_delete", { path, remote, branch }),
+  remoteAdd: (path: string, name: string, url: string) => run("remote_add", { path, name, url }),
+  /** `push`: sets the push URL; an empty push URL removes it. */
+  remoteSetUrl: (path: string, name: string, url: string, push: boolean) =>
+    run("remote_set_url", { path, name, url, push }),
+  remoteRename: (path: string, old: string, newName: string) => run("remote_rename", { path, old, new: newName }),
+  remoteRemove: (path: string, name: string) => run("remote_remove", { path, name }),
+  /** Answers a Git or SSH prompt; `null` cancels it. */
+  askpassAnswer: (id: number, answer: string | null) => run("askpass_answer", { id, answer }),
+
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>
     call<string | null>("pick_directory", { title, directory }),
@@ -164,6 +185,14 @@ export const ipc = {
 export const events = {
   onTaskUpdated: (handler: (task: TaskSnapshot) => void): Promise<UnlistenFn> =>
     listen<TaskSnapshot>("task-updated", (event) => {
+      handler(event.payload);
+    }),
+  onAskpassRequest: (handler: (request: AskpassRequest) => void): Promise<UnlistenFn> =>
+    listen<AskpassRequest>("askpass-request", (event) => {
+      handler(event.payload);
+    }),
+  onAskpassClosed: (handler: (id: number) => void): Promise<UnlistenFn> =>
+    listen<number>("askpass-closed", (event) => {
       handler(event.payload);
     }),
   onRepoChanged: (handler: (change: RepoChanged) => void): Promise<UnlistenFn> =>

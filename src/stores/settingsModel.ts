@@ -1,5 +1,9 @@
 /** Typed application settings and their mapping to the backend key/value table. */
 
+import type { PullMode } from "../types/generated/PullMode";
+
+export type { PullMode };
+
 export type Theme = "dark" | "light";
 
 export interface Settings {
@@ -26,7 +30,14 @@ export interface Settings {
   diffIgnoreWhitespace: boolean;
   diffWordDiff: boolean;
   diffSyntax: boolean;
+  /** What Pull does in the toolbar. */
+  pullMode: PullMode;
+  /** Fetch removes remote-tracking branches deleted on the remote. */
+  fetchPrune: boolean;
+  /** Branch name proposed for new repositories; empty uses Git's default. */
+  defaultBranch: string;
 }
+
 
 export type DiffLayout = "unified" | "split";
 
@@ -92,6 +103,9 @@ export const DEFAULT_SETTINGS: Settings = {
   diffIgnoreWhitespace: false,
   diffWordDiff: true,
   diffSyntax: true,
+  pullMode: "merge",
+  fetchPrune: true,
+  defaultBranch: "",
 };
 
 export function clamp(
@@ -176,6 +190,12 @@ const SCHEMA: {
   diffIgnoreWhitespace: { key: "diff.ignore_whitespace", decode: bool },
   diffWordDiff: { key: "diff.word_diff", decode: bool },
   diffSyntax: { key: "diff.syntax", decode: bool },
+  pullMode: {
+    key: "sync.pull_mode",
+    decode: (v) => (v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined),
+  },
+  fetchPrune: { key: "sync.fetch_prune", decode: bool },
+  defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },
 };
 
 export function storageKey(name: keyof Settings): string {

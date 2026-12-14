@@ -7,6 +7,7 @@ pub mod locales;
 pub mod repositories;
 pub mod settings;
 pub mod staging;
+pub mod sync;
 pub mod system;
 
 use std::path::PathBuf;

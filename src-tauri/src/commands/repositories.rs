@@ -135,11 +135,12 @@ pub async fn repo_clone(
         let request = CloneRequest { url, directory: absolute_path(&directory)?, branch };
         clone::validate(&git, &request)?;
         let locks = state.locks.clone();
+        let askpass = state.askpass.clone();
         let target = request.directory.to_string_lossy().into_owned();
         Ok(state.tasks.start(TaskKind::Clone, target, move |ctx| {
             let _guard = locks.write(&request.directory);
             let mut report = |progress| ctx.progress(progress);
-            Ok(clone::clone(&git, &request, &ctx.cancel, &mut report)?)
+            Ok(clone::clone(&git, &request, &ctx.cancel, &mut report, askpass.get())?)
         }))
     })
     .await

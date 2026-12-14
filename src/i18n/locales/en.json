@@ -177,7 +177,10 @@
     "cancelling": "Cancelling…",
     "cloneDone": "Cloned into {{path}}.",
     "cloneFailed": "Cloning into {{path}} failed.",
-    "cloneCancelled": "Cloning into {{path}} was cancelled."
+    "cloneCancelled": "Cloning into {{path}} was cancelled.",
+    "fetch": "Fetching {{name}}",
+    "pull": "Pulling {{name}}",
+    "push": "Pushing {{name}}"
   },
   "settings": {
     "title": "Settings",
@@ -187,7 +190,8 @@
       "shortcuts": "Keyboard shortcuts",
       "planned": "Planned settings",
       "graph": "Commit graph",
-      "diff": "Diff"
+      "diff": "Diff",
+      "sync": "Pull and push"
     },
     "theme": {
       "label": "Theme",
@@ -220,7 +224,6 @@
     "planned": {
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
-        "defaultBranch": "Default branch behaviour",
         "customShortcuts": "Custom keyboard shortcuts",
         "notifications": "Notifications",
         "gitlab": "GitLab accounts and instances",
@@ -254,6 +257,19 @@
       "wordDiff": "Highlight changed words",
       "syntax": "Syntax colours",
       "ignoreWhitespace": "Ignore whitespace changes"
+    },
+    "sync": {
+      "pullMode": "Toolbar Pull",
+      "pullHints": {
+        "merge": "Moves the branch forward when it can, otherwise creates a merge commit.",
+        "fastForwardOnly": "Refuses when your branch and the remote have both moved.",
+        "rebase": "Replays your local commits on top of the remote ones."
+      },
+      "fetch": "Fetch",
+      "prune": "Remove remote-tracking branches deleted on the remote (--prune)",
+      "defaultBranchTitle": "Default branch",
+      "defaultBranch": "Branch name for new repositories",
+      "defaultBranchHint": "Proposed when creating a repository. Empty uses Git's setting."
     }
   },
   "commands": {
@@ -317,7 +333,9 @@
     "network": "The remote could not be reached.",
     "identity_missing": "Your name and email for commits are not set.",
     "local_changes": "Uncommitted changes would be overwritten. Commit them first (stashing arrives in phase 5).",
-    "not_merged": "The branch has commits that are not merged."
+    "not_merged": "The branch has commits that are not merged.",
+    "rejected": "The remote has commits that are not here yet.",
+    "conflict": "The operation stopped on conflicts."
   },
   "graph": {
     "title": "Commit graph",
@@ -507,5 +525,76 @@
       "checkout": "Switching branches failed.",
       "upstream": "The upstream could not be changed."
     }
+  },
+  "sync": {
+    "busy": "A fetch, pull or push of this repository is already running.",
+    "noUpstream": "The current branch has no upstream. Push it first, or set its upstream.",
+    "detached": "HEAD is detached: switch to a branch to push.",
+    "noRemotes": "This repository has no remote. Add one in the left panel.",
+    "pushed": "Pushed {{branch}} to {{target}}.",
+    "done": {
+      "fetch": "Fetched {{name}}.",
+      "pull": "Pulled {{name}}.",
+      "push": "Pushed {{name}}."
+    },
+    "cancelled": "The operation was cancelled.",
+    "failed": {
+      "fetch": "Fetch of {{name}} failed.",
+      "pull": "Pull of {{name}} failed.",
+      "push": "Push of {{name}} failed."
+    },
+    "pullMenu": "Fetch and pull options",
+    "fetchAll": "Fetch all remotes",
+    "pullModes": {
+      "merge": "Pull (fast-forward if possible)",
+      "fastForwardOnly": "Pull (fast-forward only)",
+      "rebase": "Pull (rebase)"
+    },
+    "pushDialog": {
+      "title": "Push {{branch}}",
+      "text": "The branch has no upstream yet. Choose where to push it.",
+      "remote": "Remote",
+      "branch": "Branch on the remote",
+      "track": "Set as upstream of the local branch"
+    },
+    "rejected": {
+      "title": "The push to {{target}} was rejected",
+      "text": "The remote branch has commits that are not in your branch. Pull them first, then push again.",
+      "forceText": "Force push overwrites the remote branch, discarding those commits. It is refused if the remote changed again since your last fetch (--force-with-lease).",
+      "force": "Force push",
+      "pull": "Pull"
+    },
+    "remote": {
+      "addTitle": "Add a remote",
+      "editTitle": "Edit remote {{name}}",
+      "name": "Name",
+      "url": "URL",
+      "pushUrl": "Push URL (optional)",
+      "pushUrlHint": "Only when pushing goes elsewhere than fetching. Empty uses the URL above.",
+      "add": "Add",
+      "added": "Remote {{name}} added.",
+      "removeTitle": "Remove remote {{name}}?",
+      "remove": "Remove",
+      "removeText": "The remote and its remote-tracking branches are removed from this repository. Nothing changes on the server, and local branches stay."
+    },
+    "deleteRemote": {
+      "title": "Delete {{name}} on the remote?",
+      "confirm": "Delete on remote",
+      "text": "The branch is deleted on {{remote}} for everyone. Local branches stay."
+    },
+    "menu": {
+      "fetch": "Fetch",
+      "edit": "Edit…",
+      "remove": "Remove…",
+      "add": "Add remote…",
+      "push": "Push",
+      "pull": "Pull",
+      "deleteRemote": "Delete on remote…"
+    }
+  },
+  "askpass": {
+    "title": "Git needs your answer",
+    "submit": "OK",
+    "hint": "Sent to Git only, never stored by GitMamoru. To remember credentials, use an SSH agent or a Git credential helper."
   }
 }

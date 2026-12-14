@@ -50,6 +50,7 @@ pub fn clone(
     request: &CloneRequest,
     cancel: &CancelToken,
     on_progress: &mut dyn FnMut(Progress),
+    askpass: Option<&super::askpass::AskpassEnv>,
 ) -> Result<(), GitError> {
     validate(git, request)?;
     let parent = request.directory.parent().ok_or(GitError::InvalidInput("cannot clone into /"))?;
@@ -64,7 +65,9 @@ pub fn clone(
     args.push(request.directory.as_os_str().to_owned());
 
     // The `ext::` transport runs arbitrary commands; never allow it.
-    let options = RunOptions::write().config(&[("protocol.ext.allow", "never")]).cancel(cancel).progress(on_progress);
+    let env = askpass.map(super::askpass::AskpassEnv::vars).unwrap_or_default();
+    let options =
+        RunOptions::write().config(&[("protocol.ext.allow", "never")]).env(&env).cancel(cancel).progress(on_progress);
     git.run_with(parent, args, options)?;
     Ok(())
 }

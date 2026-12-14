@@ -1,0 +1,137 @@
+/** Fetch, pull and push started from the toolbar and menus, and their results. */
+import i18n from "../i18n";
+import { ipc, toAppError } from "../services/ipc";
+import { useGraph } from "../stores/graph";
+import { notifyInfo, reportError } from "../stores/notifications";
+import { useRepoState } from "../stores/repoState";
+import { useSettings } from "../stores/settings";
+import type { PullMode } from "../stores/settingsModel";
+import { useSyncDialogs } from "../stores/syncDialogs";
+import { useTasks } from "../stores/tasks";
+import type { PushRequest } from "../types/generated/PushRequest";
+import type { Remote } from "../types/generated/Remote";
+import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
+
+const SYNC_KINDS = new Set<TaskSnapshot["kind"]>(["fetch", "pull", "push"]);
+
+/** The last push started per repository, to offer a forced retry when it is rejected. */
+const lastPush = new Map<string, PushRequest>();
+
+/** Whether a fetch, pull or push of this repository is running. */
+export function syncRunning(running: Record<number, TaskSnapshot | undefined>, path: string): boolean {
+  return Object.values(running).some((task) => task?.target === path && SYNC_KINDS.has(task.kind));
+}
+
+/** Splits `origin/feature` into the remote and the branch, knowing the remote names. */
+export function splitRemoteBranch(name: string, remotes: Remote[]): { remote: string; branch: string } | null {
+  const remote = remotes
+    .map((r) => r.name)
+    .filter((r) => name.startsWith(`${r}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return remote ? { remote, branch: name.slice(remote.length + 1) } : null;
+}
+
+async function start(path: string, task: () => Promise<number>) {
+  if (syncRunning(useTasks.getState().running, path)) {
+    notifyInfo(i18n.t("sync.busy"));
+    return;
+  }
+  try {
+    await task();
+  } catch (error) {
+    reportError(toAppError(error));
+  }
+}
+
+function pushRequest(path: string, request: PushRequest) {
+  lastPush.set(path, request);
+  return start(path, () => ipc.remotePush(path, request));
+}
+
+export const syncActions = {
+  /** Fetches one remote, or all of them. */
+  fetch: (path: string, remote: string | null = null) =>
+    start(path, () => ipc.remoteFetch(path, remote, useSettings.getState().fetchPrune)),
+
+  pull: (path: string, mode: PullMode = useSettings.getState().pullMode) => {
+    const snapshot = useRepoState.getState().repos[path]?.snapshot;
+    if (snapshot && !snapshot.upstream) {
+      notifyInfo(i18n.t("sync.noUpstream"));
+      return Promise.resolve();
+    }
+    return start(path, () => ipc.remotePull(path, mode));
+  },
+
+  /** Pushes `branch` (the current one by default) to its upstream, or asks where to. */
+  push: (path: string, branch?: string) => {
+    const view = useRepoState.getState().repos[path];
+    const head = view?.snapshot?.head;
+    const name = branch ?? (head?.kind === "branch" ? head.name : null);
+    if (!name) {
+      notifyInfo(i18n.t("sync.detached"));
+      return Promise.resolve();
+    }
+    const remotes = view?.remotes ?? [];
+    if (remotes.length === 0) {
+      notifyInfo(i18n.t("sync.noRemotes"));
+      return Promise.resolve();
+    }
+    const refs = useGraph.getState().graphs[path]?.info?.refs ?? [];
+    const local = refs.find((r) => r.kind === "local" && r.name === name);
+    const current = head?.kind === "branch" && head.name === name;
+    const upstream = current ? view?.snapshot?.upstream : null;
+    const upstreamName = current ? upstream?.name : local?.upstream;
+    const gone = current ? upstream?.gone : local?.upstreamGone;
+    const target = upstreamName && !gone ? splitRemoteBranch(upstreamName, remotes) : null;
+    if (!target) {
+      useSyncDialogs.getState().open(path, { kind: "push", branch: name });
+      return Promise.resolve();
+    }
+    return pushRequest(path, {
+      remote: target.remote,
+      branch: name,
+      remoteBranch: target.branch,
+      setUpstream: false,
+      force: false,
+    });
+  },
+
+  pushRequest,
+
+  deleteRemoteBranch: (path: string, remote: string, branch: string) =>
+    start(path, () => ipc.remoteBranchDelete(path, remote, branch)),
+};
+
+/** Reports the end of a fetch, pull or push. Returns `false` for other tasks. */
+export function handleSyncTask(task: TaskSnapshot): boolean {
+  if (!SYNC_KINDS.has(task.kind)) return false;
+  if (task.state === "running") return true;
+  const path = task.target;
+  const name = path.split("/").pop() ?? path;
+  void useRepoState.getState().refresh(path);
+  if (task.state === "succeeded") {
+    if (task.kind === "push") {
+      const request = lastPush.get(path);
+      notifyInfo(
+        request
+          ? i18n.t("sync.pushed", {
+              branch: request.branch,
+              target: `${request.remote}/${request.remoteBranch ?? request.branch}`,
+            })
+          : i18n.t("sync.done.push", { name }),
+      );
+    } else {
+      notifyInfo(i18n.t(`sync.done.${task.kind}`, { name }));
+    }
+  } else if (task.state === "cancelled") {
+    notifyInfo(i18n.t("sync.cancelled"));
+  } else if (task.error) {
+    const request = lastPush.get(path);
+    if (task.kind === "push" && task.error.code === "rejected" && request && !request.force) {
+      useSyncDialogs.getState().open(path, { kind: "rejected", request });
+    } else {
+      reportError(task.error, i18n.t(`sync.failed.${task.kind}`, { name }));
+    }
+  }
+  return true;
+}

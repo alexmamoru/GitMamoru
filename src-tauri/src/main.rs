@@ -19,6 +19,11 @@ fn configure_webkit() {
 }
 
 fn main() {
+    // Started by Git or SSH as the askpass program: answer the prompt and exit.
+    if std::env::var_os(gitmamoru_core::git::askpass::SOCKET_VAR).is_some() {
+        let prompt = std::env::args().nth(1).unwrap_or_default();
+        std::process::exit(gitmamoru_core::git::askpass::client(&prompt));
+    }
     configure_webkit();
     gitmamoru_lib::run()
 }

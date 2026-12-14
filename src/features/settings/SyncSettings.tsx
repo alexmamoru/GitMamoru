@@ -1,0 +1,71 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import { TextField } from "../../components/ui/TextField";
+import { useSettings } from "../../stores/settings";
+import type { PullMode } from "../../stores/settingsModel";
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 border-b border-subtle py-4">
+      <span className="font-medium">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Pull, fetch and default branch preferences (SET-5). */
+export function SyncSettings() {
+  const { t } = useTranslation();
+  const settings = useSettings();
+  const modes: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
+  return (
+    <>
+      <Field label={t("settings.sync.pullMode")}>
+        <div role="radiogroup" aria-label={t("settings.sync.pullMode")} className="flex flex-col gap-1.5">
+          {modes.map((mode) => (
+            <label key={mode} className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="pull-mode"
+                className="mt-1"
+                checked={settings.pullMode === mode}
+                onChange={() => {
+                  settings.update({ pullMode: mode });
+                }}
+              />
+              <span>
+                {t(`sync.pullModes.${mode}`)}
+                <span className="block text-xs text-muted">{t(`settings.sync.pullHints.${mode}`)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field label={t("settings.sync.fetch")}>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={settings.fetchPrune}
+            onChange={(event) => {
+              settings.update({ fetchPrune: event.target.checked });
+            }}
+          />
+          {t("settings.sync.prune")}
+        </label>
+      </Field>
+      <Field label={t("settings.sync.defaultBranchTitle")}>
+        <TextField
+          label={t("settings.sync.defaultBranch")}
+          value={settings.defaultBranch}
+          onChange={(value) => {
+            settings.update({ defaultBranch: value });
+          }}
+          monospace
+          placeholder={t("dialogs.init.branchPlaceholder")}
+          hint={t("settings.sync.defaultBranchHint")}
+        />
+      </Field>
+    </>
+  );
+}

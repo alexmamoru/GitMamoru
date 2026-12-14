@@ -10,6 +10,8 @@ import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
 import { activeTab, useTabs } from "../stores/tabs";
+import { handleSyncTask } from "./syncActions";
+import { useAskpass } from "../stores/askpass";
 import { useTasks } from "../stores/tasks";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
@@ -126,10 +128,28 @@ export function persistTabs() {
   });
 }
 
+/**
+ * A cancelled task kills its Git process, and with it the prompt's client;
+ * the backend only notices on its timeout. Close the prompts at once when no
+ * task that could have asked is left.
+ */
+function dropOrphanPrompts() {
+  const { queue, remove } = useAskpass.getState();
+  if (queue.length === 0) return;
+  if (Object.values(useTasks.getState().running).some((task) => task !== undefined)) return;
+  for (const request of queue) {
+    remove(request.id);
+    ipc.askpassAnswer(request.id, null).catch(() => {
+      // The prompt already ended on the backend.
+    });
+  }
+}
+
 /** Reacts to background task updates. */
 export function handleTaskUpdate(task: TaskSnapshot) {
   useTasks.getState().apply(task);
-  // Clone is the only kind of task so far.
+  dropOrphanPrompts();
+  if (handleSyncTask(task)) return;
   if (task.state === "succeeded") {
     notifyInfo(i18n.t("tasks.cloneDone", { path: task.target }));
     void openRepository(task.target);

@@ -29,6 +29,10 @@ pub const GIT_EXECUTABLE_SETTING: &str = "git.executable";
 pub const EVENT_TASK_UPDATED: &str = "task-updated";
 /// Event sent when a watched repository changed on disk. Payload: `RepoChanged`.
 pub const EVENT_REPO_CHANGED: &str = "repo-changed";
+/// Event sent when Git or SSH asks the user something. Payload: `AskpassRequest`.
+pub const EVENT_ASKPASS_REQUEST: &str = "askpass-request";
+/// Event sent when a prompt is no longer waiting (answered or timed out). Payload: the id.
+pub const EVENT_ASKPASS_CLOSED: &str = "askpass-closed";
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]

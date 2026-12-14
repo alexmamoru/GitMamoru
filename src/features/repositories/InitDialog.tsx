@@ -15,7 +15,8 @@ function InitForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const defaultDirectory = useSettings((state) => state.defaultDirectory);
   const [directory, setDirectory] = useState(defaultDirectory ? `${defaultDirectory.replace(/\/+$/, "")}/` : "");
-  const [branch, setBranch] = useState("");
+  const defaultBranch = useSettings((state) => state.defaultBranch);
+  const [branch, setBranch] = useState(defaultBranch);
   const [error, setError] = useState<AppError | null>(null);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);

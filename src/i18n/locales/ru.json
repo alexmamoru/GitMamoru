@@ -179,7 +179,10 @@
     "cancelling": "Отмена…",
     "cloneDone": "Клонировано в {{path}}.",
     "cloneFailed": "Не удалось клонировать в {{path}}.",
-    "cloneCancelled": "Клонирование в {{path}} отменено."
+    "cloneCancelled": "Клонирование в {{path}} отменено.",
+    "fetch": "Fetch {{name}}",
+    "pull": "Pull {{name}}",
+    "push": "Push {{name}}"
   },
   "settings": {
     "title": "Настройки",
@@ -189,7 +192,8 @@
       "shortcuts": "Горячие клавиши",
       "planned": "Запланированные настройки",
       "graph": "Граф коммитов",
-      "diff": "Diff"
+      "diff": "Diff",
+      "sync": "Pull и push"
     },
     "theme": {
       "label": "Тема",
@@ -222,7 +226,6 @@
     "planned": {
       "intro": "Эти настройки появятся вместе с функциями, к которым они относятся.",
       "items": {
-        "defaultBranch": "Поведение ветки по умолчанию",
         "customShortcuts": "Свои горячие клавиши",
         "notifications": "Уведомления",
         "gitlab": "Аккаунты и серверы GitLab",
@@ -256,6 +259,19 @@
       "wordDiff": "Подсвечивать изменённые слова",
       "syntax": "Подсветка синтаксиса",
       "ignoreWhitespace": "Игнорировать изменения в пробелах"
+    },
+    "sync": {
+      "pullMode": "Pull в панели инструментов",
+      "pullHints": {
+        "merge": "Сдвигает ветку вперёд, если можно, иначе создаёт merge-коммит.",
+        "fastForwardOnly": "Отказывает, если изменились и ваша ветка, и remote.",
+        "rebase": "Переносит ваши локальные коммиты поверх удалённых."
+      },
+      "fetch": "Fetch",
+      "prune": "Удалять remote-tracking ветки, удалённые на remote (--prune)",
+      "defaultBranchTitle": "Ветка по умолчанию",
+      "defaultBranch": "Имя ветки для новых репозиториев",
+      "defaultBranchHint": "Подставляется при создании репозитория. Пусто — настройка Git."
     }
   },
   "commands": {
@@ -319,7 +335,9 @@
     "network": "Не удалось связаться с удалённым репозиторием.",
     "identity_missing": "Не указаны имя и email для коммитов.",
     "local_changes": "Незакоммиченные изменения были бы перезаписаны. Сначала закоммитьте их (stash появится в фазе 5).",
-    "not_merged": "В ветке есть неслитые коммиты."
+    "not_merged": "В ветке есть неслитые коммиты.",
+    "rejected": "На remote есть коммиты, которых здесь ещё нет.",
+    "conflict": "Операция остановилась на конфликтах."
   },
   "graph": {
     "title": "Граф коммитов",
@@ -529,5 +547,76 @@
       "checkout": "Не удалось переключить ветку.",
       "upstream": "Не удалось изменить upstream."
     }
+  },
+  "sync": {
+    "busy": "Fetch, pull или push этого репозитория уже выполняется.",
+    "noUpstream": "У текущей ветки нет upstream. Сначала отправьте её (push) или задайте upstream.",
+    "detached": "HEAD отсоединён: переключитесь на ветку, чтобы отправить изменения.",
+    "noRemotes": "У репозитория нет remote. Добавьте его в левой панели.",
+    "pushed": "{{branch}} отправлена в {{target}}.",
+    "done": {
+      "fetch": "Fetch {{name}} выполнен.",
+      "pull": "Pull {{name}} выполнен.",
+      "push": "Push {{name}} выполнен."
+    },
+    "cancelled": "Операция отменена.",
+    "failed": {
+      "fetch": "Fetch {{name}} не удался.",
+      "pull": "Pull {{name}} не удался.",
+      "push": "Push {{name}} не удался."
+    },
+    "pullMenu": "Варианты fetch и pull",
+    "fetchAll": "Fetch всех remotes",
+    "pullModes": {
+      "merge": "Pull (fast-forward, если возможно)",
+      "fastForwardOnly": "Pull (только fast-forward)",
+      "rebase": "Pull (rebase)"
+    },
+    "pushDialog": {
+      "title": "Push {{branch}}",
+      "text": "У ветки ещё нет upstream. Выберите, куда её отправить.",
+      "remote": "Remote",
+      "branch": "Ветка на remote",
+      "track": "Сделать upstream локальной ветки"
+    },
+    "rejected": {
+      "title": "Push в {{target}} отклонён",
+      "text": "На удалённой ветке есть коммиты, которых нет у вас. Сначала заберите их (pull), потом повторите push.",
+      "forceText": "Force push перезапишет удалённую ветку, и эти коммиты пропадут. Он будет отклонён, если remote снова изменился после вашего последнего fetch (--force-with-lease).",
+      "force": "Force push",
+      "pull": "Pull"
+    },
+    "remote": {
+      "addTitle": "Добавить remote",
+      "editTitle": "Изменить remote {{name}}",
+      "name": "Имя",
+      "url": "URL",
+      "pushUrl": "URL для push (необязательно)",
+      "pushUrlHint": "Только если push идёт не туда, откуда fetch. Пусто — используется URL выше.",
+      "add": "Добавить",
+      "added": "Remote {{name}} добавлен.",
+      "removeTitle": "Удалить remote {{name}}?",
+      "remove": "Удалить",
+      "removeText": "Remote и его remote-tracking ветки будут удалены из этого репозитория. На сервере ничего не изменится, локальные ветки останутся."
+    },
+    "deleteRemote": {
+      "title": "Удалить {{name}} на remote?",
+      "confirm": "Удалить на remote",
+      "text": "Ветка будет удалена на {{remote}} для всех. Локальные ветки останутся."
+    },
+    "menu": {
+      "fetch": "Fetch",
+      "edit": "Изменить…",
+      "remove": "Удалить…",
+      "add": "Добавить remote…",
+      "push": "Push",
+      "pull": "Pull",
+      "deleteRemote": "Удалить на remote…"
+    }
+  },
+  "askpass": {
+    "title": "Git просит ответ",
+    "submit": "OK",
+    "hint": "Передаётся только Git, GitMamoru ничего не сохраняет. Чтобы не вводить повторно, используйте SSH-агент или Git credential helper."
   }
 }

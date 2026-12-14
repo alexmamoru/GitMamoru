@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CloneDialog } from "../features/repositories/CloneDialog";
 import { Dashboard } from "../features/repositories/Dashboard";
 import { InitDialog } from "../features/repositories/InitDialog";
+import { AskpassDialog } from "../features/sync/AskpassDialog";
 import { SettingsView } from "../features/settings/SettingsView";
 import { RepositoryWorkspace } from "../features/workspace/RepositoryWorkspace";
 import { toAppError } from "../services/ipc";
@@ -37,6 +38,7 @@ function Shell() {
       <CommandPalette />
       <CloneDialog />
       <InitDialog />
+      <AskpassDialog />
       <Toasts />
     </div>
   );

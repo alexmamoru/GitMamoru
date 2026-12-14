@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, mpsc};
 
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::Git;
+use gitmamoru_core::git::askpass::AskpassEnv;
 use gitmamoru_core::git::detect::{self, GitInfo};
 use gitmamoru_core::git::session::GraphSession;
 use gitmamoru_core::git::watch::RepoWatch;
@@ -28,6 +29,10 @@ pub struct AppState {
     pub locks: Arc<RepoLocks>,
     pub watches: Arc<Mutex<HashMap<String, RepoWatch>>>,
     pub graphs: Arc<Mutex<GraphSessions>>,
+    /// Environment of remote commands; unset when the askpass socket could not be created.
+    pub askpass: Arc<OnceLock<AskpassEnv>>,
+    /// Prompts waiting for the user, by id.
+    pub prompts: Arc<Mutex<HashMap<u32, mpsc::Sender<Option<String>>>>>,
 }
 
 /// Open commit graphs, at most one per repository.
@@ -75,6 +80,8 @@ impl AppState {
             locks: Arc::default(),
             watches: Arc::default(),
             graphs: Arc::default(),
+            askpass: Arc::default(),
+            prompts: Arc::default(),
         }
     }
 

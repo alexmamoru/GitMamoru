@@ -75,11 +75,26 @@ pub struct RunOptions<'a> {
     pub on_progress: Option<&'a mut dyn FnMut(Progress)>,
     /// Bytes written to the command's stdin (otherwise stdin is empty).
     pub input: Option<&'a [u8]>,
+    /// Extra environment, e.g. the askpass variables of remote commands.
+    pub env: &'a [(&'a str, String)],
 }
 
 impl<'a> RunOptions<'a> {
     pub fn read() -> Self {
-        Self { access: Access::Read, ok_codes: &[0], config: &[], cancel: None, on_progress: None, input: None }
+        Self {
+            access: Access::Read,
+            ok_codes: &[0],
+            config: &[],
+            cancel: None,
+            on_progress: None,
+            input: None,
+            env: &[],
+        }
+    }
+
+    pub fn env(mut self, env: &'a [(&'a str, String)]) -> Self {
+        self.env = env;
+        self
     }
 
     pub fn input(mut self, input: &'a [u8]) -> Self {
@@ -173,7 +188,7 @@ impl Git {
             return Err(GitError::PathNotFound(cwd.to_path_buf()));
         }
 
-        let mut child = self.spawn(cwd, &args, options.config, options.access, options.input.is_some())?;
+        let mut child = self.spawn(cwd, &args, options.config, options.access, options.input.is_some(), options.env)?;
         if let (Some(input), Some(mut stdin)) = (options.input, child.stdin.take()) {
             let input = input.to_vec();
             // Written on its own thread so a large input cannot block on a full output pipe.
@@ -211,6 +226,7 @@ impl Git {
         config: &[(&str, &str)],
         access: Access,
         piped_stdin: bool,
+        env: &[(&str, String)],
     ) -> Result<Child, GitError> {
         let mut command = match &self.setsid {
             Some(setsid) => {
@@ -226,6 +242,9 @@ impl Git {
         let stdin = if piped_stdin { Stdio::piped() } else { Stdio::null() };
         command.args(args).current_dir(cwd).stdin(stdin).stdout(Stdio::piped()).stderr(Stdio::piped());
         self.apply_env(&mut command, access);
+        for (key, value) in env {
+            command.env(key, value);
+        }
         command.spawn().map_err(|err| match err.kind() {
             io::ErrorKind::NotFound => GitError::NotFound(self.executable.clone()),
             _ => GitError::Spawn(err),
@@ -244,7 +263,7 @@ impl Git {
         if !cwd.is_dir() {
             return Err(GitError::PathNotFound(cwd.to_path_buf()));
         }
-        let mut child = self.spawn(cwd, &args, &[], Access::Read, false)?;
+        let mut child = self.spawn(cwd, &args, &[], Access::Read, false, &[])?;
         let stdout = child.stdout.take().ok_or(GitError::Unexpected("stdout is not captured"))?;
         let stderr = child.stderr.take().ok_or(GitError::Unexpected("stderr is not captured"))?;
         let stderr = thread::spawn(move || collect_stderr(stderr, None));

@@ -1,6 +1,7 @@
 //! Layer A: the local Git core. Everything here works without a network and
 //! without any provider. Only `runner` starts the `git` executable.
 
+pub mod askpass;
 pub mod blob;
 pub mod branches;
 pub mod clone;
@@ -19,6 +20,7 @@ pub mod runner;
 pub mod session;
 pub mod staging;
 pub mod status;
+pub mod sync;
 pub mod watch;
 
 use std::io;
@@ -77,6 +79,10 @@ pub enum FailureKind {
     LocalChanges,
     /// The branch has commits that are not merged anywhere.
     NotMerged,
+    /// The remote has commits the push would overwrite.
+    Rejected,
+    /// A merge or rebase stopped on conflicts.
+    Conflict,
     Other,
 }
 
@@ -89,6 +95,10 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
         FailureKind::LocalChanges
     } else if has(&["is not fully merged"]) {
         FailureKind::NotMerged
+    } else if has(&["[rejected]", "non-fast-forward", "updates were rejected", "stale info"]) {
+        FailureKind::Rejected
+    } else if has(&["conflict (", "automatic merge failed", "could not apply", "resolve all conflicts"]) {
+        FailureKind::Conflict
     } else if has(&["detected dubious ownership"]) {
         FailureKind::UnsafeRepository
     } else if has(&["not a git repository"]) {
@@ -141,6 +151,8 @@ mod tests {
             ),
             ("fatal: unable to access 'https://h/': Could not resolve host: h", FailureKind::Network),
             ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
+            (" ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs", FailureKind::Rejected),
+            ("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed", FailureKind::Conflict),
             ("*** Please tell me who you are.\n\nRun\n  git config --global user.email", FailureKind::IdentityMissing),
         ];
         for (stderr, kind) in cases {

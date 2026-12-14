@@ -30,9 +30,15 @@ fn clones_with_progress_and_branch() {
     let dest = sandbox.path("copy");
     let mut phases = Vec::new();
     let url = format!("file://{}", origin.display());
-    clone(&git, &request(url, dest.clone(), Some("feature")), &CancelToken::new(), &mut |p| {
-        phases.push(p.phase);
-    })
+    clone(
+        &git,
+        &request(url, dest.clone(), Some("feature")),
+        &CancelToken::new(),
+        &mut |p| {
+            phases.push(p.phase);
+        },
+        None,
+    )
     .unwrap();
     assert!(!phases.is_empty(), "no progress reported");
     let snap = repository::snapshot(&git, &dest, 10).unwrap();
@@ -46,7 +52,7 @@ fn refuses_bad_requests_before_running() {
     let origin = sandbox.repo("origin");
     let url = format!("file://{}", origin.display());
     let code =
-        |req: CloneRequest| AppError::from(clone(&git, &req, &CancelToken::new(), &mut |_| {}).unwrap_err()).code;
+        |req: CloneRequest| AppError::from(clone(&git, &req, &CancelToken::new(), &mut |_| {}, None).unwrap_err()).code;
 
     let occupied = sandbox.path("occupied");
     write(&occupied.join("file"), "x");
@@ -65,7 +71,7 @@ fn a_missing_remote_is_reported() {
     let sandbox = Sandbox::new();
     let git = sandbox.git();
     let url = format!("file://{}", sandbox.path("nothing").display());
-    let err = clone(&git, &request(url, sandbox.path("c"), None), &CancelToken::new(), &mut |_| {}).unwrap_err();
+    let err = clone(&git, &request(url, sandbox.path("c"), None), &CancelToken::new(), &mut |_| {}, None).unwrap_err();
     let err = AppError::from(err);
     assert!(matches!(err.code, ErrorCode::GitFailed | ErrorCode::Network), "{err:?}");
     assert!(err.detail.unwrap().starts_with("git clone:"));

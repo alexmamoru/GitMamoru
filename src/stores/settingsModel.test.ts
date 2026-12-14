@@ -29,6 +29,9 @@ describe("decodeSettings", () => {
         "diff.ignore_whitespace": "true",
         "diff.word_diff": "false",
         "diff.syntax": "false",
+        "sync.pull_mode": '"rebase"',
+        "sync.fetch_prune": "false",
+        "repo.default_branch": '" trunk "',
       }),
     ).toEqual({
       theme: "light",
@@ -50,6 +53,9 @@ describe("decodeSettings", () => {
       diffIgnoreWhitespace: true,
       diffWordDiff: false,
       diffSyntax: false,
+      pullMode: "rebase",
+      fetchPrune: false,
+      defaultBranch: "trunk",
     });
   });
 

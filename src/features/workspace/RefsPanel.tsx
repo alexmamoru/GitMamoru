@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Cloud,
   GitBranch,
+  Plus,
   Search,
   Tag,
 } from "lucide-react";
@@ -11,6 +12,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { branchActions } from "../../app/branchActions";
+import { syncActions } from "../../app/syncActions";
+import { useSyncDialogs } from "../../stores/syncDialogs";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useBranchDialogs } from "../../stores/branchDialogs";
@@ -131,12 +134,40 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     (state) => state.graphs[tab.path]?.selected?.key,
   );
   /** The chosen branch stays highlighted while its commit is the selected one. */
-  const [menu, setMenu] = useState<{
-    x: number;
-    y: number;
-    info: RefInfo;
-  } | null>(null);
+  const [menu, setMenu] = useState<
+    | { x: number; y: number; info: RefInfo }
+    | { x: number; y: number; remote: string }
+    | null
+  >(null);
   const openDialog = useBranchDialogs((state) => state.open);
+  const openSync = useSyncDialogs((state) => state.open);
+
+  const remoteMenu = (remote: string): MenuItem[] => [
+    {
+      label: t("sync.menu.fetch"),
+      onSelect: () => void syncActions.fetch(tab.path, remote),
+    },
+    {
+      label: t("sync.menu.edit"),
+      separatorBefore: true,
+      onSelect: () => {
+        openSync(tab.path, { kind: "remote", name: remote });
+      },
+    },
+    {
+      label: t("sync.menu.remove"),
+      onSelect: () => {
+        openSync(tab.path, { kind: "removeRemote", name: remote });
+      },
+    },
+    {
+      label: t("sync.menu.add"),
+      separatorBefore: true,
+      onSelect: () => {
+        openSync(tab.path, { kind: "remote", name: null });
+      },
+    },
+  ];
 
   const activate = (info: RefInfo) => {
     if (info.kind === "local" && !info.isHead)
@@ -167,6 +198,18 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
               },
         },
         createHere,
+        {
+          label: t("sync.menu.push"),
+          separatorBefore: true,
+          onSelect: () => void syncActions.push(tab.path, info.name),
+        },
+        {
+          label: t("sync.menu.pull"),
+          onSelect:
+            info.isHead && info.upstream
+              ? () => void syncActions.pull(tab.path)
+              : undefined,
+        },
         {
           label: t("branches.menu.rename"),
           separatorBefore: true,
@@ -214,6 +257,20 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           },
         },
         createHere,
+        {
+          label: t("sync.menu.deleteRemote"),
+          separatorBefore: true,
+          onSelect: info.remote
+            ? () => {
+                const remote = info.remote ?? "";
+                openSync(tab.path, {
+                  kind: "deleteRemoteBranch",
+                  remote,
+                  branch: info.name.slice(remote.length + 1),
+                });
+              }
+            : undefined,
+        },
       ];
     }
     return [
@@ -248,41 +305,65 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const remoteContent = () => {
     const names = remotes?.map((r) => r.name) ?? [];
     const branches = of("remote");
+    const add = (
+      <button
+        type="button"
+        className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted hover:text-fg"
+        onClick={() => {
+          openSync(tab.path, { kind: "remote", name: null });
+        }}
+      >
+        <Plus size={12} />
+        {t("sync.menu.add")}
+      </button>
+    );
     if (names.length === 0)
       return (
-        <p className="px-7 pb-2 text-xs text-muted">
-          {t("workspace.noRemotes")}
-        </p>
+        <div className="pb-2">
+          <p className="px-7 pb-1 text-xs text-muted">
+            {t("workspace.noRemotes")}
+          </p>
+          {add}
+        </div>
       );
     return (
-      <ul className="pb-1">
-        {names.map((remote) => {
-          const own = branches.filter((b) => b.remote === remote);
-          return (
-            <li key={remote}>
-              <div
-                className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted"
-                title={remotes?.find((r) => r.name === remote)?.fetchUrl ?? ""}
-              >
-                <Cloud size={12} />
-                <span className="truncate">{remote}</span>
-              </div>
-              <ul>
-                {own.map((ref) => (
-                  <RefItem
-                    key={ref.fullName}
-                    path={tab.path}
-                    entry={ref}
-                    label={ref.name.slice(remote.length + 1)}
-                    indent={44}
-                    {...itemProps(ref)}
-                  />
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
+      <>
+        <ul className="pb-1">
+          {names.map((remote) => {
+            const own = branches.filter((b) => b.remote === remote);
+            return (
+              <li key={remote}>
+                <div
+                  className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted hover:bg-raised"
+                  title={
+                    remotes?.find((r) => r.name === remote)?.fetchUrl ?? ""
+                  }
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenu({ x: event.clientX, y: event.clientY, remote });
+                  }}
+                >
+                  <Cloud size={12} />
+                  <span className="truncate">{remote}</span>
+                </div>
+                <ul>
+                  {own.map((ref) => (
+                    <RefItem
+                      key={ref.fullName}
+                      path={tab.path}
+                      entry={ref}
+                      label={ref.name.slice(remote.length + 1)}
+                      indent={44}
+                      {...itemProps(ref)}
+                    />
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+        {add}
+      </>
     );
   };
 
@@ -380,7 +461,9 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={menuItems(menu.info)}
+          items={
+            "remote" in menu ? remoteMenu(menu.remote) : menuItems(menu.info)
+          }
           onClose={() => {
             setMenu(null);
           }}

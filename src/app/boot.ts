@@ -7,6 +7,7 @@ import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
 import { useTasks } from "../stores/tasks";
 import { useUi } from "../stores/ui";
+import { useAskpass } from "../stores/askpass";
 import { handleTaskUpdate, persistTabs, refreshActiveRepository, restoreTabs } from "./repositoryActions";
 
 let started: Promise<void> | null = null;
@@ -31,6 +32,12 @@ async function start(): Promise<void> {
   await Promise.all([useGit.getState().load(), useRepositories.getState().load()]);
 
   await events.onTaskUpdated(handleTaskUpdate);
+  await events.onAskpassRequest((request) => {
+    useAskpass.getState().add(request);
+  });
+  await events.onAskpassClosed((id) => {
+    useAskpass.getState().remove(id);
+  });
   await events.onRepoChanged(({ path }) => {
     if (useRepoState.getState().repos[path]) void useRepoState.getState().refresh(path);
   });

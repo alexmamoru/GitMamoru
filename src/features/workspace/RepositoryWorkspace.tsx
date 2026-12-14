@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SplitHandle } from "../../components/ui/SplitHandle";
 import { CommitDetails } from "../commit-graph/CommitDetails";
+import { SyncDialogs } from "../sync/SyncDialogs";
 import { BranchDialogs } from "../branches/BranchDialogs";
 import { DiffView } from "../diff/DiffView";
 import { useDiff } from "../../stores/diff";
@@ -178,6 +179,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         ) : null}
       </div>
       <BranchDialogs path={tab.path} />
+      <SyncDialogs path={tab.path} />
     </div>
   );
 }

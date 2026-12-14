@@ -24,6 +24,9 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 #[ts(export)]
 pub enum TaskKind {
     Clone,
+    Fetch,
+    Pull,
+    Push,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

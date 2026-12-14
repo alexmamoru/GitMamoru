@@ -38,6 +38,8 @@ pub enum ErrorCode {
     IdentityMissing,
     LocalChanges,
     NotMerged,
+    Rejected,
+    Conflict,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -116,6 +118,8 @@ impl From<GitError> for AppError {
                 FailureKind::IdentityMissing => (C::IdentityMissing, "The author name or email is not set."),
                 FailureKind::LocalChanges => (C::LocalChanges, "Uncommitted changes would be overwritten."),
                 FailureKind::NotMerged => (C::NotMerged, "The branch is not fully merged."),
+                FailureKind::Rejected => (C::Rejected, "The remote has changes that are not here yet."),
+                FailureKind::Conflict => (C::Conflict, "The operation stopped on conflicts."),
                 FailureKind::Other => (C::GitFailed, "The Git command failed."),
             },
         };

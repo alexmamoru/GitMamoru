@@ -1,8 +1,10 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  ChevronDown,
   ChevronRight,
   Command,
+  Loader2,
   Info,
   GitBranchPlus,
   PackageMinus,
@@ -11,7 +13,7 @@ import {
   PanelRight,
   RefreshCw,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
@@ -24,6 +26,10 @@ import type { RepositorySnapshot } from "../../types/generated/RepositorySnapsho
 import { headLabel, shortOid } from "../../utils/git";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { WORKING_TREE, useGraph } from "../../stores/graph";
+import { syncActions, syncRunning } from "../../app/syncActions";
+import { ContextMenu } from "../../components/ui/ContextMenu";
+import type { PullMode } from "../../stores/settingsModel";
+import { useTasks } from "../../stores/tasks";
 
 /** A Git action that is not implemented yet: visible, disabled, labelled with its phase. */
 function PlannedAction({
@@ -56,22 +62,101 @@ function Action({
   icon,
   onClick,
   disabled,
+  title,
+  count,
 }: {
   label: string;
   icon: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  title?: string;
+  /** Commits waiting to be pulled or pushed, shown next to the icon. */
+  count?: number;
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
+      title={title}
       className="flex h-9 flex-col items-center justify-center gap-0.5 rounded px-2 text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
       onClick={onClick}
     >
       <span className="text-[11px]">{label}</span>
-      {icon}
+      <span className="flex items-center gap-1">
+        {icon}
+        {count ? (
+          <span className="text-[10px] leading-none text-accent">{count}</span>
+        ) : null}
+      </span>
     </button>
+  );
+}
+
+const PULL_MODES: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
+
+/** Pull with the configured mode; the arrow opens Fetch and the other modes. */
+function PullAction({
+  path,
+  busy,
+  behind,
+}: {
+  path: string;
+  busy: boolean;
+  behind: number;
+}) {
+  const { t } = useTranslation();
+  const pullMode = useSettings((state) => state.pullMode);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <div className="flex items-stretch">
+      <Action
+        label={t("toolbar.pull")}
+        title={t(`sync.pullModes.${pullMode}`)}
+        icon={
+          busy ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <ArrowDownToLine size={15} />
+          )
+        }
+        count={behind}
+        disabled={busy}
+        onClick={() => void syncActions.pull(path)}
+      />
+      <button
+        type="button"
+        aria-label={t("sync.pullMenu")}
+        aria-haspopup="menu"
+        disabled={busy}
+        className="flex w-4 items-end justify-center rounded pb-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-50"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setMenu({ x: box.left - 60, y: box.bottom + 2 });
+        }}
+      >
+        <ChevronDown size={12} />
+      </button>
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => {
+            setMenu(null);
+          }}
+          items={[
+            {
+              label: t("sync.fetchAll"),
+              onSelect: () => void syncActions.fetch(path),
+            },
+            ...PULL_MODES.map((mode, index) => ({
+              label: `${t(`sync.pullModes.${mode}`)}${mode === pullMode ? " ✓" : ""}`,
+              separatorBefore: index === 0,
+              onSelect: () => void syncActions.pull(path, mode),
+            })),
+          ]}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -112,6 +197,8 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
   const refresh = useRepoState((state) => state.refresh);
   const setCentre = useTabs((state) => state.setCentre);
   const overview = tab.ui.centre === "overview";
+  const busy = useTasks((state) => syncRunning(state.running, tab.path));
+  const upstream = view?.snapshot?.upstream;
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2">
@@ -132,15 +219,17 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
       </div>
       <div className="mx-auto flex items-center gap-1">
-        <PlannedAction
-          label={t("toolbar.pull")}
-          phase={4}
-          icon={<ArrowDownToLine size={15} />}
+        <PullAction
+          path={tab.path}
+          busy={busy}
+          behind={upstream?.behind ?? 0}
         />
-        <PlannedAction
+        <Action
           label={t("toolbar.push")}
-          phase={4}
           icon={<ArrowUpFromLine size={15} />}
+          count={upstream?.ahead ?? 0}
+          disabled={busy}
+          onClick={() => void syncActions.push(tab.path)}
         />
         <Action
           label={t("toolbar.branch")}

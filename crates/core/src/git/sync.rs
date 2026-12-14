@@ -1,0 +1,180 @@
+//! Fetch, pull and push (BR-4, REMOTE-2, REMOTE-4..8) and remote editing
+//! (REMOTE-1). Transport credentials are Git's own (SSH agent, credential
+//! helpers); prompts go through askpass when an `AskpassEnv` is given.
+
+use std::path::Path;
+
+use serde::Deserialize;
+use ts_rs::TS;
+
+use super::askpass::AskpassEnv;
+use super::init::validate_branch_name;
+use super::progress::Progress;
+use super::{CancelToken, Git, GitError, RunOptions};
+
+/// Accepts names Git allows for remotes, refusing anything that looks like an option.
+pub fn validate_remote_name(git: &Git, name: &str) -> Result<(), GitError> {
+    if name.is_empty() || name.starts_with('-') || name.contains('/') && name.ends_with('/') {
+        return Err(GitError::InvalidInput("invalid remote name"));
+    }
+    let check = git.run_with(
+        Path::new("/"),
+        ["check-ref-format", &format!("refs/remotes/{name}/x")],
+        RunOptions::read().ok_codes(&[0, 1]),
+    )?;
+    if check.code == 0 { Ok(()) } else { Err(GitError::InvalidInput("invalid remote name")) }
+}
+
+fn validate_url(url: &str) -> Result<&str, GitError> {
+    let url = url.trim();
+    if url.is_empty() || url.starts_with('-') || url.chars().any(char::is_control) {
+        Err(GitError::InvalidInput("invalid remote URL"))
+    } else {
+        Ok(url)
+    }
+}
+
+pub fn add_remote(git: &Git, root: &Path, name: &str, url: &str) -> Result<(), GitError> {
+    validate_remote_name(git, name)?;
+    let url = validate_url(url)?;
+    git.run_with(root, ["remote", "add", "--", name, url], RunOptions::write())?;
+    Ok(())
+}
+
+/// Changes the fetch URL, or the push URL (`push`; empty removes it).
+pub fn set_remote_url(git: &Git, root: &Path, name: &str, url: &str, push: bool) -> Result<(), GitError> {
+    validate_remote_name(git, name)?;
+    if push && url.trim().is_empty() {
+        let key = format!("remote.{name}.pushurl");
+        git.run_with(root, ["config", "--unset-all", &key], RunOptions::write().ok_codes(&[0, 5]))?;
+        return Ok(());
+    }
+    let url = validate_url(url)?;
+    let mut args = vec!["remote", "set-url"];
+    if push {
+        args.push("--push");
+    }
+    args.extend(["--", name, url]);
+    git.run_with(root, args, RunOptions::write())?;
+    Ok(())
+}
+
+pub fn rename_remote(git: &Git, root: &Path, old: &str, new: &str) -> Result<(), GitError> {
+    validate_remote_name(git, old)?;
+    validate_remote_name(git, new)?;
+    git.run_with(root, ["remote", "rename", "--", old, new], RunOptions::write())?;
+    Ok(())
+}
+
+/// Removes the remote and its remote-tracking branches. Local branches stay.
+pub fn remove_remote(git: &Git, root: &Path, name: &str) -> Result<(), GitError> {
+    validate_remote_name(git, name)?;
+    git.run_with(root, ["remote", "remove", "--", name], RunOptions::write())?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum PullMode {
+    /// Fast-forward when possible, otherwise a merge commit.
+    Merge,
+    /// Only fast-forward; refuse when the branches diverged.
+    FastForwardOnly,
+    /// Replay local commits on top of the remote ones.
+    Rebase,
+}
+
+/// What a running remote command needs from the task it runs in.
+pub struct RemoteRun<'a> {
+    pub askpass: Option<&'a AskpassEnv>,
+    pub cancel: &'a CancelToken,
+    pub on_progress: &'a mut dyn FnMut(Progress),
+}
+
+fn run_remote(git: &Git, root: &Path, args: Vec<String>, run: RemoteRun<'_>) -> Result<(), GitError> {
+    let env = run.askpass.map(AskpassEnv::vars).unwrap_or_default();
+    let options = RunOptions::write()
+        .config(&[("protocol.ext.allow", "never")])
+        .env(&env)
+        .cancel(run.cancel)
+        .progress(run.on_progress);
+    git.run_with(root, args, options)?;
+    Ok(())
+}
+
+/// Fetches one remote, or all of them (`None`), with tags; `prune` removes
+/// remote-tracking branches deleted on the remote.
+pub fn fetch(git: &Git, root: &Path, remote: Option<&str>, prune: bool, run: RemoteRun<'_>) -> Result<(), GitError> {
+    let mut args = vec!["fetch".to_owned(), "--progress".into(), "--tags".into()];
+    if prune {
+        args.push("--prune".into());
+    }
+    match remote {
+        Some(name) => {
+            validate_remote_name(git, name)?;
+            args.extend(["--".into(), name.to_owned()]);
+        }
+        None => args.push("--all".into()),
+    }
+    run_remote(git, root, args, run)
+}
+
+/// Pulls the upstream of the current branch.
+pub fn pull(git: &Git, root: &Path, mode: PullMode, run: RemoteRun<'_>) -> Result<(), GitError> {
+    let flag = match mode {
+        PullMode::Merge => "--no-rebase --no-edit",
+        PullMode::FastForwardOnly => "--ff-only",
+        PullMode::Rebase => "--rebase",
+    };
+    let mut args = vec!["pull".to_owned(), "--progress".into()];
+    args.extend(flag.split(' ').map(str::to_owned));
+    run_remote(git, root, args, run)
+}
+
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PushRequest {
+    pub remote: String,
+    /// Local branch to push.
+    pub branch: String,
+    /// Branch name on the remote; the same name when `None`.
+    pub remote_branch: Option<String>,
+    /// Make the pushed branch the upstream of the local one.
+    pub set_upstream: bool,
+    /// Overwrite the remote branch, but only if it is still where it was last
+    /// fetched (`--force-with-lease`). Needs the user's explicit confirmation.
+    pub force: bool,
+}
+
+pub fn push(git: &Git, root: &Path, request: &PushRequest, run: RemoteRun<'_>) -> Result<(), GitError> {
+    validate_remote_name(git, &request.remote)?;
+    validate_branch_name(git, &request.branch)?;
+    let target = request.remote_branch.as_deref().unwrap_or(&request.branch);
+    validate_branch_name(git, target)?;
+    let mut args = vec!["push".to_owned(), "--progress".into()];
+    if request.set_upstream {
+        args.push("--set-upstream".into());
+    }
+    if request.force {
+        args.push("--force-with-lease".into());
+    }
+    args.extend(["--".into(), request.remote.clone(), format!("refs/heads/{}:refs/heads/{target}", request.branch)]);
+    run_remote(git, root, args, run)
+}
+
+/// Deletes a branch on the remote.
+pub fn delete_remote_branch(
+    git: &Git,
+    root: &Path,
+    remote: &str,
+    branch: &str,
+    run: RemoteRun<'_>,
+) -> Result<(), GitError> {
+    validate_remote_name(git, remote)?;
+    validate_branch_name(git, branch)?;
+    let args =
+        vec!["push".to_owned(), "--progress".into(), "--".into(), remote.to_owned(), format!(":refs/heads/{branch}")];
+    run_remote(git, root, args, run)
+}
