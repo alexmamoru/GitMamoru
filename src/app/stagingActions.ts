@@ -1,7 +1,11 @@
 /** Staging, discarding and committing, with refresh and error reporting. */
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { notifyInfo, reportError } from "../stores/notifications";
+import {
+  notifyInfo,
+  notifySuccess,
+  reportError,
+} from "../stores/notifications";
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import { useRepoState } from "../stores/repoState";
 
@@ -38,7 +42,7 @@ export const staging = {
       path,
       async () => {
         const line = await ipc.ignoreAdd(path, rule);
-        notifyInfo(i18n.t("files.menu.ignored", { line }));
+        notifySuccess(i18n.t("files.menu.ignored", { line }));
       },
       "files.menu.failed.ignore",
     ),
@@ -62,7 +66,7 @@ export const staging = {
   copyText: (text: string, done: string) => {
     navigator.clipboard.writeText(text).then(
       () => {
-        notifyInfo(done);
+        notifySuccess(done);
       },
       () => {
         notifyInfo(text);

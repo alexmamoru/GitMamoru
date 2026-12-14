@@ -13,6 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Notices appear in the bottom-left corner above the status bar, styled by kind: red
+  errors with an icon (stay until dismissed), green success, orange warnings, neutral
+  information.
 - The window opens maximised.
 - File context menu in the changes panel: stage or unstage, discard, ignore (file,
   extension or folder, added to `.gitignore`), open, show in folder, copy path or name, delete;

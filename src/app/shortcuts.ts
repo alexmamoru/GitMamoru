@@ -28,7 +28,10 @@ function keyName(code: string): string {
   return CODE_NAMES[code] ?? code;
 }
 
-export function matchesShortcut(event: KeyEventLike, shortcut: string): boolean {
+export function matchesShortcut(
+  event: KeyEventLike,
+  shortcut: string,
+): boolean {
   const parts = shortcut.split("+");
   const key = parts.pop();
   const has = (modifier: string) => parts.includes(modifier);

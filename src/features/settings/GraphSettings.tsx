@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import { useSettings } from "../../stores/settings";
 import { Button } from "../../components/ui/Button";
-import { type AvatarStyle, type GraphStyle, nextZoom } from "../../stores/settingsModel";
+import {
+  type AvatarStyle,
+  type GraphStyle,
+  nextZoom,
+} from "../../stores/settingsModel";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -29,7 +33,11 @@ export function GraphSettings() {
   return (
     <>
       <Field label={t("settings.graph.style")}>
-        <div role="radiogroup" aria-label={t("settings.graph.style")} className="flex gap-2">
+        <div
+          role="radiogroup"
+          aria-label={t("settings.graph.style")}
+          className="flex gap-2"
+        >
           {styles.map((style) => (
             <label
               key={style}
@@ -48,31 +56,39 @@ export function GraphSettings() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-muted">{t(`settings.graph.styleHints.${settings.graphStyle}`)}</p>
+        <p className="text-xs text-muted">
+          {t(`settings.graph.styleHints.${settings.graphStyle}`)}
+        </p>
       </Field>
       {settings.graphStyle === "full" ? (
-      <Field label={t("settings.graph.avatars")}>
-        <div role="radiogroup" aria-label={t("settings.graph.avatars")} className="flex gap-2">
-          {avatars.map((style) => (
-            <label
-              key={style}
-              className="flex h-7 cursor-default items-center rounded border border-subtle px-2.5 has-checked:border-accent has-checked:text-accent"
-            >
-              <input
-                type="radio"
-                name="graph-avatars"
-                className="sr-only"
-                checked={settings.graphAvatars === style}
-                onChange={() => {
-                  settings.update({ graphAvatars: style });
-                }}
-              />
-              {t(`settings.graph.avatarStyles.${style}`)}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted">{t("settings.graph.avatarsHint")}</p>
-      </Field>
+        <Field label={t("settings.graph.avatars")}>
+          <div
+            role="radiogroup"
+            aria-label={t("settings.graph.avatars")}
+            className="flex gap-2"
+          >
+            {avatars.map((style) => (
+              <label
+                key={style}
+                className="flex h-7 cursor-default items-center rounded border border-subtle px-2.5 has-checked:border-accent has-checked:text-accent"
+              >
+                <input
+                  type="radio"
+                  name="graph-avatars"
+                  className="sr-only"
+                  checked={settings.graphAvatars === style}
+                  onChange={() => {
+                    settings.update({ graphAvatars: style });
+                  }}
+                />
+                {t(`settings.graph.avatarStyles.${style}`)}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            {t("settings.graph.avatarsHint")}
+          </p>
+        </Field>
       ) : null}
       <Field label={t("settings.graph.zoom")}>
         <div className="flex items-center gap-2">
@@ -85,7 +101,9 @@ export function GraphSettings() {
           >
             −
           </Button>
-          <span className="w-12 text-center tabular-nums">{Math.round(settings.graphZoom * 100)} %</span>
+          <span className="w-12 text-center tabular-nums">
+            {Math.round(settings.graphZoom * 100)} %
+          </span>
           <Button
             className="border border-subtle"
             aria-label={t("commands.items.zoomIn")}
@@ -120,7 +138,9 @@ export function GraphSettings() {
             {t(`graph.columns.${name}`)}
           </label>
         ))}
-        <p className="text-xs text-muted">{t("settings.graph.columnWidthHint")}</p>
+        <p className="text-xs text-muted">
+          {t("settings.graph.columnWidthHint")}
+        </p>
       </Field>
     </>
   );

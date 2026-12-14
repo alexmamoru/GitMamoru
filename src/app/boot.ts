@@ -1,7 +1,7 @@
 import i18n, { registerUserLocales } from "../i18n";
 import { events, ipc, toAppError } from "../services/ipc";
 import { useGit } from "../stores/git";
-import { notifyInfo, reportError } from "../stores/notifications";
+import { notifyWarning, reportError } from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
@@ -9,14 +9,22 @@ import { useTasks } from "../stores/tasks";
 import { useUi } from "../stores/ui";
 import { useAskpass } from "../stores/askpass";
 import { startAutoFetch } from "./autoFetch";
-import { handleTaskUpdate, persistTabs, refreshActiveRepository, restoreTabs } from "./repositoryActions";
+import {
+  handleTaskUpdate,
+  persistTabs,
+  refreshActiveRepository,
+  restoreTabs,
+} from "./repositoryActions";
 
 let started: Promise<void> | null = null;
 
 async function start(): Promise<void> {
   // Settings are required: without the database the application cannot keep
   // any state, so a failure here is fatal and rejects. Translations are optional.
-  const [stored, locales] = await Promise.all([ipc.settingsLoad(), ipc.localesLoadUser().catch(toAppError)]);
+  const [stored, locales] = await Promise.all([
+    ipc.settingsLoad(),
+    ipc.localesLoadUser().catch(toAppError),
+  ]);
 
   const ignored: string[] = [];
   if ("files" in locales) {
@@ -27,10 +35,19 @@ async function start(): Promise<void> {
   useSettings.getState().hydrate(stored);
 
   // Reported after settings are applied so the messages use the chosen language.
-  if (!("files" in locales)) reportError(locales, i18n.t("notifications.localesFailed"));
-  if (ignored.length > 0) notifyInfo(i18n.t("notifications.localesSkipped", { files: ignored.sort().join(", ") }));
+  if (!("files" in locales))
+    reportError(locales, i18n.t("notifications.localesFailed"));
+  if (ignored.length > 0)
+    notifyWarning(
+      i18n.t("notifications.localesSkipped", {
+        files: ignored.sort().join(", "),
+      }),
+    );
 
-  await Promise.all([useGit.getState().load(), useRepositories.getState().load()]);
+  await Promise.all([
+    useGit.getState().load(),
+    useRepositories.getState().load(),
+  ]);
 
   await events.onTaskUpdated(handleTaskUpdate);
   await events.onAskpassRequest((request) => {
@@ -40,7 +57,8 @@ async function start(): Promise<void> {
     useAskpass.getState().remove(id);
   });
   await events.onRepoChanged(({ path }) => {
-    if (useRepoState.getState().repos[path]) void useRepoState.getState().refresh(path);
+    if (useRepoState.getState().repos[path])
+      void useRepoState.getState().refresh(path);
   });
   // Catches changes the watcher cannot see, e.g. in unwatched directories.
   window.addEventListener("focus", refreshActiveRepository);

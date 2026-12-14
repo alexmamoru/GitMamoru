@@ -29,18 +29,34 @@ export function dateProblem(value: string): boolean {
 export function toFilter(draft: Draft): CommitFilter {
   const value = (s: string) => (s.trim() === "" ? null : s.trim());
   const date = (s: string) => (dateProblem(s) ? null : value(s));
-  return { author: value(draft.author), text: value(draft.text), since: date(draft.since), until: date(draft.until) };
+  return {
+    author: value(draft.author),
+    text: value(draft.text),
+    since: date(draft.since),
+    until: date(draft.until),
+  };
 }
 
 function sameFilter(a: CommitFilter, b: CommitFilter) {
-  return a.author === b.author && a.text === b.text && a.since === b.since && a.until === b.until;
+  return (
+    a.author === b.author &&
+    a.text === b.text &&
+    a.since === b.since &&
+    a.until === b.until
+  );
 }
 
 const inputClass =
   "h-7 min-w-0 rounded border border-subtle bg-raised px-2 text-xs text-fg outline-none placeholder:text-muted focus:border-accent";
 
 /** Branch selection limits the graph; author, text and dates mark matching commits (GRAPH-12, GRAPH-13). */
-export function GraphFilters({ path, view }: { path: string; view: GraphView }) {
+export function GraphFilters({
+  path,
+  view,
+}: {
+  path: string;
+  view: GraphView;
+}) {
   const { t } = useTranslation();
   const open = useGraph((state) => state.open);
   const revealMatch = useGraph((state) => state.revealMatch);
@@ -59,7 +75,11 @@ export function GraphFilters({ path, view }: { path: string; view: GraphView }) 
     const filter = toFilter(draft);
     if (sameFilter(filter, query.filter)) return;
     const timer = setTimeout(() => {
-      void open(path, { ...query, filter, flat: query.flat && !sameFilter(filter, EMPTY_FILTER) });
+      void open(path, {
+        ...query,
+        filter,
+        flat: query.flat && !sameFilter(filter, EMPTY_FILTER),
+      });
     }, DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
@@ -98,7 +118,10 @@ export function GraphFilters({ path, view }: { path: string; view: GraphView }) 
         className={`${inputClass} max-w-52`}
         value={query.refs?.[0] ?? ""}
         onChange={(event) => {
-          void open(path, { ...query, refs: event.target.value ? [event.target.value] : null });
+          void open(path, {
+            ...query,
+            refs: event.target.value ? [event.target.value] : null,
+          });
         }}
       >
         <option value="">{t("graph.filter.allBranches")}</option>
@@ -161,14 +184,28 @@ export function GraphFilters({ path, view }: { path: string; view: GraphView }) 
             {t("graph.filter.onlyMatching")}
           </label>
           {!query.flat && matchCount !== null && matchCount !== undefined ? (
-            <span className="text-xs text-muted">{t("graph.filter.matches", { count: matchCount })}</span>
+            <span className="text-xs text-muted">
+              {t("graph.filter.matches", { count: matchCount })}
+            </span>
           ) : null}
           {!query.flat ? (
             <>
-              <IconButton label={`${t("graph.filter.previous")} (Shift+F3)`} className="size-6" onClick={() => { step(false); }}>
+              <IconButton
+                label={`${t("graph.filter.previous")} (Shift+F3)`}
+                className="size-6"
+                onClick={() => {
+                  step(false);
+                }}
+              >
                 <ChevronUp size={14} />
               </IconButton>
-              <IconButton label={`${t("graph.filter.next")} (F3)`} className="size-6" onClick={() => { step(true); }}>
+              <IconButton
+                label={`${t("graph.filter.next")} (F3)`}
+                className="size-6"
+                onClick={() => {
+                  step(true);
+                }}
+              >
                 <ChevronDown size={14} />
               </IconButton>
             </>

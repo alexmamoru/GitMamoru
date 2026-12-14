@@ -49,7 +49,9 @@ function Prompt({ request }: { request: AskpassRequest }) {
     >
       <div className="flex gap-3">
         <KeyRound size={18} className="mt-0.5 shrink-0 text-accent" />
-        <p className="min-w-0 select-text whitespace-pre-wrap break-words font-mono text-xs">{prompt}</p>
+        <p className="min-w-0 select-text whitespace-pre-wrap break-words font-mono text-xs">
+          {prompt}
+        </p>
       </div>
       <input
         type={request.secret ? "password" : "text"}

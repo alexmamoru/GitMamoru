@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { tabsSave } = vi.hoisted(() => ({ tabsSave: vi.fn(() => Promise.resolve()) }));
+const { tabsSave } = vi.hoisted(() => ({
+  tabsSave: vi.fn(() => Promise.resolve()),
+}));
 vi.mock(import("../services/ipc"), async (original) => ({
   ...(await original()),
   ipc: { ...(await original()).ipc, tabsSave },

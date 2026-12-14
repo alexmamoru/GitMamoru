@@ -26,7 +26,11 @@ export function DiffSettings() {
   return (
     <>
       <Field label={t("settings.diff.layout")}>
-        <div role="radiogroup" aria-label={t("settings.diff.layout")} className="flex gap-2">
+        <div
+          role="radiogroup"
+          aria-label={t("settings.diff.layout")}
+          className="flex gap-2"
+        >
           {layouts.map((layout) => (
             <label
               key={layout}

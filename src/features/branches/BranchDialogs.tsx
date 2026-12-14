@@ -11,7 +11,7 @@ import {
   useBranchDialogs,
 } from "../../stores/branchDialogs";
 import { useGraph } from "../../stores/graph";
-import { notifyInfo } from "../../stores/notifications";
+import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import { shortOid } from "../../utils/git";
@@ -33,7 +33,7 @@ function useSubmit(path: string) {
       .then(
         () => {
           close(path);
-          if (success) notifyInfo(success);
+          if (success) notifySuccess(success);
         },
         (thrown: unknown) => {
           setError(toAppError(thrown));

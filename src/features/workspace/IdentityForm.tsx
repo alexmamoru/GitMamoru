@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
 import { ipc, toAppError } from "../../services/ipc";
-import { notifyInfo } from "../../stores/notifications";
+import { notifySuccess } from "../../stores/notifications";
 import type { AppError } from "../../types/generated/AppError";
 import type { Identity } from "../../types/generated/Identity";
 
@@ -43,7 +43,9 @@ export function IdentityForm({ path }: IdentityFormProps) {
   }, [path, scope]);
 
   const inherited = (value: Identity["name"]) =>
-    value && value.scope !== scope ? t("identity.inherited", { value: value.value, scope: value.scope }) : undefined;
+    value && value.scope !== scope
+      ? t("identity.inherited", { value: value.value, scope: value.scope })
+      : undefined;
 
   const save = () => {
     setBusy(true);
@@ -54,7 +56,7 @@ export function IdentityForm({ path }: IdentityFormProps) {
       .then(
         (saved) => {
           setIdentity(saved);
-          notifyInfo(t("identity.saved"));
+          notifySuccess(t("identity.saved"));
         },
         (thrown: unknown) => {
           setError(toAppError(thrown));
@@ -96,7 +98,11 @@ export function IdentityForm({ path }: IdentityFormProps) {
         </p>
       ) : null}
       <div>
-        <Button type="submit" variant="primary" disabled={busy || identity === null}>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={busy || identity === null}
+        >
           {t("common.save")}
         </Button>
       </div>

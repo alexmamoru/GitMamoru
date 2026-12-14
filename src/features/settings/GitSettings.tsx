@@ -40,27 +40,34 @@ function Executable() {
   const apply = (executable: string | null) => {
     setBusy(true);
     setError(null);
-    configure(executable).then(
-      () => {
-        setPath("");
-        // The session could not be restored at start without Git.
-        void restoreTabs();
-      },
-      (thrown: unknown) => {
-        setError(toAppError(thrown));
-      },
-    ).finally(() => {
-      setBusy(false);
-    });
+    configure(executable)
+      .then(
+        () => {
+          setPath("");
+          // The session could not be restored at start without Git.
+          void restoreTabs();
+        },
+        (thrown: unknown) => {
+          setError(toAppError(thrown));
+        },
+      )
+      .finally(() => {
+        setBusy(false);
+      });
   };
 
   return (
     <Field label={t("settings.git.executable")}>
       {state.status === "ready" ? (
         <p className="select-text text-xs text-muted">
-          {t("settings.git.current", { path: state.info.executable, version: state.info.version })}
+          {t("settings.git.current", {
+            path: state.info.executable,
+            version: state.info.version,
+          })}
           {" · "}
-          {state.info.lfsVersion ? t("settings.git.lfs", { version: state.info.lfsVersion }) : t("settings.git.noLfs")}
+          {state.info.lfsVersion
+            ? t("settings.git.lfs", { version: state.info.lfsVersion })
+            : t("settings.git.noLfs")}
         </p>
       ) : state.status === "error" ? (
         <ErrorText error={state.error} />
@@ -74,10 +81,22 @@ function Executable() {
         monospace
         addon={
           <>
-            <Button className="border border-subtle" disabled={busy || path.trim() === ""} onClick={() => { apply(path); }}>
+            <Button
+              className="border border-subtle"
+              disabled={busy || path.trim() === ""}
+              onClick={() => {
+                apply(path);
+              }}
+            >
               {t("settings.git.apply")}
             </Button>
-            <Button className="border border-subtle" disabled={busy} onClick={() => { apply(null); }}>
+            <Button
+              className="border border-subtle"
+              disabled={busy}
+              onClick={() => {
+                apply(null);
+              }}
+            >
               {t("settings.git.usePath")}
             </Button>
           </>
@@ -93,9 +112,14 @@ function DefaultDirectory() {
   const { defaultDirectory, update } = useSettings();
   const [value, setValue] = useState(defaultDirectory ?? "");
   const trimmed = value.trim();
-  const problem = trimmed === "" || trimmed.startsWith("/") ? null : t("dialogs.directoryRequired");
+  const problem =
+    trimmed === "" || trimmed.startsWith("/")
+      ? null
+      : t("dialogs.directoryRequired");
   const save = (directory: string) => {
-    update({ defaultDirectory: directory.trim() === "" ? null : directory.trim() });
+    update({
+      defaultDirectory: directory.trim() === "" ? null : directory.trim(),
+    });
   };
   const browse = useBrowse((picked) => {
     setValue(picked);
@@ -113,13 +137,22 @@ function DefaultDirectory() {
         monospace
         addon={
           <>
-            <Button className="border border-subtle" onClick={() => { browse(t("settings.git.defaultDirectory"), defaultDirectory); }}>
+            <Button
+              className="border border-subtle"
+              onClick={() => {
+                browse(t("settings.git.defaultDirectory"), defaultDirectory);
+              }}
+            >
               {t("dialogs.browse")}
             </Button>
             <Button
               className="border border-subtle"
-              disabled={problem !== null || trimmed === (defaultDirectory ?? "")}
-              onClick={() => { save(value); }}
+              disabled={
+                problem !== null || trimmed === (defaultDirectory ?? "")
+              }
+              onClick={() => {
+                save(value);
+              }}
             >
               {t("common.save")}
             </Button>
@@ -138,7 +171,11 @@ export function GitSettings() {
     <>
       <Executable />
       <Field label={t("settings.git.identity")}>
-        {ready ? <IdentityForm path={null} /> : <p className="text-muted">{t("git.unavailable")}</p>}
+        {ready ? (
+          <IdentityForm path={null} />
+        ) : (
+          <p className="text-muted">{t("git.unavailable")}</p>
+        )}
       </Field>
       <DefaultDirectory />
     </>

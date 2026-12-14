@@ -2,14 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock(import("../services/ipc"), async (original) => ({
   ...(await original()),
-  ipc: { ...(await original()).ipc, settingsSet: vi.fn(() => Promise.resolve()) },
+  ipc: {
+    ...(await original()).ipc,
+    settingsSet: vi.fn(() => Promise.resolve()),
+  },
 }));
 
 import en from "../i18n/locales/en.json";
 import { allCommands, filterCommands } from "./commands";
 
 const lookup = (key: string): unknown =>
-  key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], en);
+  key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      en,
+    );
 
 describe("command list", () => {
   const commands = allCommands();
@@ -20,17 +28,25 @@ describe("command list", () => {
   });
 
   it("has unique shortcuts", () => {
-    const shortcuts = commands.flatMap((c) => [...(c.shortcut ? [c.shortcut] : []), ...(c.alternatives ?? [])]);
+    const shortcuts = commands.flatMap((c) => [
+      ...(c.shortcut ? [c.shortcut] : []),
+      ...(c.alternatives ?? []),
+    ]);
     expect(new Set(shortcuts).size).toBe(shortcuts.length);
   });
 
   it("has a translated title for every command", () => {
-    for (const command of commands) expect(typeof lookup(command.titleKey), command.id).toBe("string");
+    for (const command of commands)
+      expect(typeof lookup(command.titleKey), command.id).toBe("string");
   });
 });
 
 describe("filterCommands", () => {
-  const items = [{ title: "Open settings" }, { title: "Close tab" }, { title: "Открыть настройки" }];
+  const items = [
+    { title: "Open settings" },
+    { title: "Close tab" },
+    { title: "Открыть настройки" },
+  ];
 
   it("returns everything for an empty query", () => {
     expect(filterCommands(items, "  ")).toEqual(items);

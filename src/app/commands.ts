@@ -11,7 +11,11 @@ import { useSettings } from "../stores/settings";
 import { nextZoom } from "../stores/settingsModel";
 import { activeTab, useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
-import { closeTab, pickAndOpenRepository, refreshActiveRepository } from "./repositoryActions";
+import {
+  closeTab,
+  pickAndOpenRepository,
+  refreshActiveRepository,
+} from "./repositoryActions";
 
 export interface Command {
   id: string;
@@ -31,12 +35,16 @@ const hasGit = () => gitReady(useGit.getState());
 
 function activeGraph() {
   const tab = activeTab(tabs());
-  return tab ? { path: tab.path, view: useGraph.getState().graphs[tab.path] } : null;
+  return tab
+    ? { path: tab.path, view: useGraph.getState().graphs[tab.path] }
+    : null;
 }
 
 function hasFilter(): boolean {
   const filter = activeGraph()?.view?.query.filter;
-  return Boolean(filter && (filter.author ?? filter.text ?? filter.since ?? filter.until));
+  return Boolean(
+    filter && (filter.author ?? filter.text ?? filter.since ?? filter.until),
+  );
 }
 
 function graphVisible(): boolean {
@@ -50,9 +58,12 @@ function zoom(direction: 1 | -1 | 0) {
 function revealMatch(forward: boolean) {
   const graph = activeGraph();
   if (!graph) return;
-  void useGraph.getState().revealMatch(graph.path, forward).then((found) => {
-    if (!found) notifyInfo(i18n.t("graph.filter.noMoreMatches"));
-  });
+  void useGraph
+    .getState()
+    .revealMatch(graph.path, forward)
+    .then((found) => {
+      if (!found) notifyInfo(i18n.t("graph.filter.noMoreMatches"));
+    });
 }
 
 const COMMANDS: Command[] = [
@@ -157,7 +168,11 @@ const COMMANDS: Command[] = [
     enabled: () => activeTab(tabs()) !== undefined,
     run: () => {
       const tab = activeTab(tabs());
-      if (tab) tabs().setCentre(tab.id, tab.ui.centre === "graph" ? "overview" : "graph");
+      if (tab)
+        tabs().setCentre(
+          tab.id,
+          tab.ui.centre === "graph" ? "overview" : "graph",
+        );
     },
   },
   {
@@ -224,7 +239,9 @@ const COMMANDS: Command[] = [
     id: "theme.toggle",
     titleKey: "commands.items.toggleTheme",
     run: () => {
-      settings().update({ theme: settings().theme === "dark" ? "light" : "dark" });
+      settings().update({
+        theme: settings().theme === "dark" ? "light" : "dark",
+      });
     },
   },
 ];
@@ -241,7 +258,10 @@ export function isEnabled(command: Command): boolean {
  * Commands whose translated title contains every word of the query, in the
  * given order of the command list.
  */
-export function filterCommands<T extends { title: string }>(commands: readonly T[], query: string): T[] {
+export function filterCommands<T extends { title: string }>(
+  commands: readonly T[],
+  query: string,
+): T[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return commands.filter((command) => {
     const title = command.title.toLocaleLowerCase();

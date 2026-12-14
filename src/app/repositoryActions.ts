@@ -4,7 +4,12 @@
  */
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { notifyInfo, reportError } from "../stores/notifications";
+import {
+  notifyInfo,
+  notifySuccess,
+  notifyWarning,
+  reportError,
+} from "../stores/notifications";
 import { useGraph } from "../stores/graph";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
@@ -19,7 +24,9 @@ import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
 function startWatching(path: string) {
   ipc.watchStart(path).then(
     (status) => {
-      useRepoState.getState().setWatch(path, status.partial ? "partial" : "full");
+      useRepoState
+        .getState()
+        .setWatch(path, status.partial ? "partial" : "full");
     },
     () => {
       // Not fatal: the tab still works and offers a manual refresh.
@@ -33,7 +40,12 @@ function adopt({ record, snapshot }: OpenedRepository, activate = true) {
   useRepositories.getState().remember(record, snapshot);
   const known = useRepoState.getState().repos[record.path] !== undefined;
   useRepoState.getState().put(record.path, snapshot);
-  useTabs.getState().open({ repoId: record.id, path: record.path, name: record.name }, activate);
+  useTabs
+    .getState()
+    .open(
+      { repoId: record.id, path: record.path, name: record.name },
+      activate,
+    );
   if (!known) startWatching(record.path);
   void useRepoState.getState().refresh(record.path);
 }
@@ -52,14 +64,20 @@ export async function openRepository(path: string): Promise<boolean> {
 /** Lets the user pick a folder and opens the repository in it. */
 export async function pickAndOpenRepository() {
   try {
-    const path = await ipc.pickDirectory(i18n.t("dialogs.open.title"), useSettings.getState().defaultDirectory);
+    const path = await ipc.pickDirectory(
+      i18n.t("dialogs.open.title"),
+      useSettings.getState().defaultDirectory,
+    );
     if (path) await openRepository(path);
   } catch (error) {
     reportError(toAppError(error));
   }
 }
 
-export async function initRepository(directory: string, initialBranch: string | null) {
+export async function initRepository(
+  directory: string,
+  initialBranch: string | null,
+) {
   adopt(await ipc.repoInit(directory, initialBranch));
 }
 
@@ -102,9 +120,14 @@ export async function restoreTabs() {
       failed.push(tab.repository.name);
     }
   }
-  const activeTabId = useTabs.getState().tabs.find((t) => t.path === active)?.id;
+  const activeTabId = useTabs
+    .getState()
+    .tabs.find((t) => t.path === active)?.id;
   if (activeTabId) useTabs.getState().activate(activeTabId);
-  if (failed.length > 0) notifyInfo(i18n.t("repositories.restoreFailed", { names: failed.join(", ") }));
+  if (failed.length > 0)
+    notifyWarning(
+      i18n.t("repositories.restoreFailed", { names: failed.join(", ") }),
+    );
 }
 
 /** Saves the open tabs whenever they change, so the next start restores them. */
@@ -113,18 +136,22 @@ export function persistTabs() {
   return useTabs.subscribe((state, previous) => {
     // A view change without tabs (e.g. visiting the dashboard while Git is
     // unavailable) must not overwrite the saved session with an empty one.
-    const changed = state.tabs !== previous.tabs || (state.view !== previous.view && state.tabs.length > 0);
+    const changed =
+      state.tabs !== previous.tabs ||
+      (state.view !== previous.view && state.tabs.length > 0);
     if (!changed) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       const { tabs } = useTabs.getState();
       const current = activeTab(useTabs.getState());
-      ipc.tabsSave(
-        tabs.map((tab) => tab.repoId),
-        current?.repoId ?? null,
-      ).catch((error: unknown) => {
-        reportError(toAppError(error), i18n.t("notifications.saveFailed"));
-      });
+      ipc
+        .tabsSave(
+          tabs.map((tab) => tab.repoId),
+          current?.repoId ?? null,
+        )
+        .catch((error: unknown) => {
+          reportError(toAppError(error), i18n.t("notifications.saveFailed"));
+        });
     }, 300);
   });
 }
@@ -137,7 +164,12 @@ export function persistTabs() {
 function dropOrphanPrompts() {
   const { queue, remove } = useAskpass.getState();
   if (queue.length === 0) return;
-  if (Object.values(useTasks.getState().running).some((task) => task !== undefined)) return;
+  if (
+    Object.values(useTasks.getState().running).some(
+      (task) => task !== undefined,
+    )
+  )
+    return;
   for (const request of queue) {
     remove(request.id);
     ipc.askpassAnswer(request.id, null).catch(() => {
@@ -152,7 +184,7 @@ export function handleTaskUpdate(task: TaskSnapshot) {
   dropOrphanPrompts();
   if (handleSyncTask(task)) return;
   if (task.state === "succeeded") {
-    notifyInfo(i18n.t("tasks.cloneDone", { path: task.target }));
+    notifySuccess(i18n.t("tasks.cloneDone", { path: task.target }));
     void openRepository(task.target);
   } else if (task.state === "cancelled") {
     notifyInfo(i18n.t("tasks.cloneCancelled", { path: task.target }));

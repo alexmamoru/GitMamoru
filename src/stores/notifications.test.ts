@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useNotifications } from "./notifications";
 
-const push = (kind: "info" | "error", text: string) => {
+const push = (kind: "info" | "error" | "success" | "warning", text: string) => {
   useNotifications.getState().push({ kind, text, detail: null });
 };
 const texts = () => useNotifications.getState().items.map((n) => n.text);
@@ -21,6 +21,15 @@ describe("notifications", () => {
     push("error", "e");
     vi.advanceTimersByTime(10_000);
     expect(texts()).toEqual(["e"]);
+  });
+
+  it("success and warnings go away on their own, warnings later", () => {
+    push("success", "s");
+    push("warning", "w");
+    vi.advanceTimersByTime(5_000);
+    expect(texts()).toEqual(["w"]);
+    vi.advanceTimersByTime(5_000);
+    expect(texts()).toEqual([]);
   });
 
   it("keeps only the newest information notices", () => {

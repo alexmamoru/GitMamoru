@@ -14,7 +14,9 @@ import { useBrowse } from "./useBrowse";
 function InitForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const defaultDirectory = useSettings((state) => state.defaultDirectory);
-  const [directory, setDirectory] = useState(defaultDirectory ? `${defaultDirectory.replace(/\/+$/, "")}/` : "");
+  const [directory, setDirectory] = useState(
+    defaultDirectory ? `${defaultDirectory.replace(/\/+$/, "")}/` : "",
+  );
   const defaultBranch = useSettings((state) => state.defaultBranch);
   const [branch, setBranch] = useState(defaultBranch);
   const [error, setError] = useState<AppError | null>(null);
@@ -23,17 +25,23 @@ function InitForm({ onClose }: { onClose: () => void }) {
   const browse = useBrowse(setDirectory);
 
   const trimmed = directory.trim().replace(/(.)\/+$/, "$1");
-  const problem = trimmed.startsWith("/") && trimmed !== "/" ? null : t("dialogs.directoryRequired");
+  const problem =
+    trimmed.startsWith("/") && trimmed !== "/"
+      ? null
+      : t("dialogs.directoryRequired");
 
   const submit = () => {
     setSubmitted(true);
     if (problem || busy) return;
     setBusy(true);
     setError(null);
-    initRepository(trimmed, branch.trim() || null).then(onClose, (thrown: unknown) => {
-      setError(toAppError(thrown));
-      setBusy(false);
-    });
+    initRepository(trimmed, branch.trim() || null).then(
+      onClose,
+      (thrown: unknown) => {
+        setError(toAppError(thrown));
+        setBusy(false);
+      },
+    );
   };
 
   return (
@@ -42,11 +50,19 @@ function InitForm({ onClose }: { onClose: () => void }) {
       title={t("dialogs.init.title")}
       onClose={onClose}
       onSubmit={submit}
-      error={error ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}` : null}
+      error={
+        error
+          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          : null
+      }
       footer={
         <>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={busy || (submitted && problem !== null)}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || (submitted && problem !== null)}
+          >
             {t("dialogs.init.submit")}
           </Button>
         </>
@@ -61,7 +77,12 @@ function InitForm({ onClose }: { onClose: () => void }) {
         autoFocus
         monospace
         addon={
-          <Button className="border border-subtle" onClick={() => { browse(t("dialogs.init.directory"), trimmed || defaultDirectory); }}>
+          <Button
+            className="border border-subtle"
+            onClick={() => {
+              browse(t("dialogs.init.directory"), trimmed || defaultDirectory);
+            }}
+          >
             {t("dialogs.browse")}
           </Button>
         }

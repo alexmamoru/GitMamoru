@@ -13,7 +13,14 @@ import {
   PanelRight,
   RefreshCw,
 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
@@ -91,15 +98,27 @@ function Action({
   );
 }
 
-const PULL_CHOICES: PullButton[] = ["fetchAll", "merge", "fastForwardOnly", "rebase"];
+const PULL_CHOICES: PullButton[] = [
+  "fetchAll",
+  "merge",
+  "fastForwardOnly",
+  "rebase",
+];
 
-function pullChoiceLabel(t: (key: string) => string, choice: PullButton): string {
-  return choice === "fetchAll" ? t("sync.fetchAll") : t(`sync.pullModes.${choice}`);
+function pullChoiceLabel(
+  t: (key: string) => string,
+  choice: PullButton,
+): string {
+  return choice === "fetchAll"
+    ? t("sync.fetchAll")
+    : t(`sync.pullModes.${choice}`);
 }
 
 /** Runs the chosen default operation: fetch everything or pull with a mode. */
 function runPullButton(path: string, choice: PullButton) {
-  return choice === "fetchAll" ? syncActions.fetch(path) : syncActions.pull(path, choice);
+  return choice === "fetchAll"
+    ? syncActions.fetch(path)
+    : syncActions.pull(path, choice);
 }
 
 /** Choosing the default action of the Pull button; it does not run anything. */
@@ -118,9 +137,12 @@ function PullChoiceMenu({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>("[aria-checked=true]")?.focus();
+    ref.current
+      ?.querySelector<HTMLButtonElement>("[aria-checked=true]")
+      ?.focus();
     const close = (event: Event) => {
-      if (event.target instanceof Node && ref.current?.contains(event.target)) return;
+      if (event.target instanceof Node && ref.current?.contains(event.target))
+        return;
       onClose();
     };
     window.addEventListener("pointerdown", close, true);
@@ -132,9 +154,12 @@ function PullChoiceMenu({
   }, [onClose]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    const buttons = [
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? []),
+    ];
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (event.key === "Escape") {
       event.preventDefault();
       onClose();
@@ -154,7 +179,9 @@ function PullChoiceMenu({
       style={{ left, top: anchor.bottom + 4 }}
       onKeyDown={onKeyDown}
     >
-      <p className="px-3 pb-2 text-xs text-muted">{t("sync.pullDefaultHint")}</p>
+      <p className="px-3 pb-2 text-xs text-muted">
+        {t("sync.pullDefaultHint")}
+      </p>
       {PULL_CHOICES.map((choice) => {
         const selected = choice === current;
         return (
@@ -178,7 +205,9 @@ function PullChoiceMenu({
                 selected ? "border-fg" : "border-muted"
               }`}
             >
-              {selected ? <span className="size-1.5 rounded-full bg-fg" /> : null}
+              {selected ? (
+                <span className="size-1.5 rounded-full bg-fg" />
+              ) : null}
             </span>
             {pullChoiceLabel(t, choice)}
           </button>
@@ -240,7 +269,11 @@ function PullAction({
           current={pullButton}
           onClose={close}
           onChoose={(choice) => {
-            update(choice === "fetchAll" ? { pullButton: choice } : { pullButton: choice, pullMode: choice });
+            update(
+              choice === "fetchAll"
+                ? { pullButton: choice }
+                : { pullButton: choice, pullMode: choice },
+            );
           }}
         />
       ) : null}

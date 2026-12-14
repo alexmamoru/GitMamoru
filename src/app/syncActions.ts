@@ -2,7 +2,12 @@
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { useGraph } from "../stores/graph";
-import { notifyInfo, reportError } from "../stores/notifications";
+import {
+  notifyInfo,
+  notifySuccess,
+  notifyWarning,
+  reportError,
+} from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
 import { useSettings } from "../stores/settings";
 import type { PullMode } from "../stores/settingsModel";
@@ -78,7 +83,7 @@ export function splitRemoteBranch(
 
 async function start(path: string, task: () => Promise<number>) {
   if (syncRunning(useTasks.getState().running, path)) {
-    notifyInfo(i18n.t("sync.busy"));
+    notifyWarning(i18n.t("sync.busy"));
     return;
   }
   try {
@@ -124,7 +129,7 @@ export const syncActions = {
   pull: (path: string, mode: PullMode = useSettings.getState().pullMode) => {
     const snapshot = useRepoState.getState().repos[path]?.snapshot;
     if (snapshot && !snapshot.upstream) {
-      notifyInfo(i18n.t("sync.noUpstream"));
+      notifyWarning(i18n.t("sync.noUpstream"));
       return Promise.resolve();
     }
     if (snapshot?.head.kind === "branch" && snapshot.upstream) {
@@ -145,12 +150,12 @@ export const syncActions = {
     const head = view?.snapshot?.head;
     const name = branch ?? (head?.kind === "branch" ? head.name : null);
     if (!name) {
-      notifyInfo(i18n.t("sync.detached"));
+      notifyWarning(i18n.t("sync.detached"));
       return Promise.resolve();
     }
     const remotes = view?.remotes ?? [];
     if (remotes.length === 0) {
-      notifyInfo(i18n.t("sync.noRemotes"));
+      notifyWarning(i18n.t("sync.noRemotes"));
       return Promise.resolve();
     }
     const refs = useGraph.getState().graphs[path]?.info?.refs ?? [];
@@ -191,7 +196,7 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     const before = lastPull.get(path);
     void refreshed.then(() => {
       const head = useRepoState.getState().repos[path]?.snapshot?.head;
-      notifyInfo(
+      notifySuccess(
         pullMessage(
           before,
           head && head.kind !== "unborn" ? head.oid : null,
@@ -203,11 +208,15 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     if (task.state === "succeeded") backgroundFailed.delete(path);
     else if (task.error && !backgroundFailed.has(path)) {
       backgroundFailed.add(path);
-      reportError(task.error, i18n.t("sync.autoFetchFailed", { name }));
+      // A background fetch was not asked for: a warning that goes away, not an error.
+      notifyWarning(
+        i18n.t("sync.autoFetchFailed", { name }),
+        i18n.t(`errors.${task.error.code}`),
+      );
     }
   } else if (task.state === "succeeded" && task.kind === "fetch") {
     const remote = lastFetch.get(path);
-    notifyInfo(
+    notifySuccess(
       remote
         ? i18n.t("sync.fetched", { remote })
         : i18n.t("sync.fetchedAll", { name }),
@@ -215,7 +224,7 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   } else if (task.state === "succeeded") {
     if (task.kind === "push") {
       const request = lastPush.get(path);
-      notifyInfo(
+      notifySuccess(
         request
           ? i18n.t("sync.pushed", {
               branch: request.branch,
@@ -224,7 +233,7 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
           : i18n.t("sync.done.push", { name }),
       );
     } else {
-      notifyInfo(i18n.t(`sync.done.${task.kind}`, { name }));
+      notifySuccess(i18n.t(`sync.done.${task.kind}`, { name }));
     }
   } else if (task.state === "cancelled") {
     notifyInfo(i18n.t("sync.cancelled"));

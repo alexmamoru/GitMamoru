@@ -8,7 +8,11 @@ import { ipc, toAppError } from "../../services/ipc";
 import { useSettings } from "../../stores/settings";
 import { useUi } from "../../stores/ui";
 import type { AppError } from "../../types/generated/AppError";
-import { folderNameProblem, joinPath, repoNameFromUrl } from "../../utils/paths";
+import {
+  folderNameProblem,
+  joinPath,
+  repoNameFromUrl,
+} from "../../utils/paths";
 import { useBrowse } from "./useBrowse";
 
 function CloneForm({ onClose }: { onClose: () => void }) {
@@ -27,7 +31,9 @@ function CloneForm({ onClose }: { onClose: () => void }) {
   const folder = nameEdited ? name : repoNameFromUrl(url);
   const problems = {
     url: url.trim() === "" ? t("dialogs.clone.urlRequired") : null,
-    parent: parent.trim().startsWith("/") ? null : t("dialogs.directoryRequired"),
+    parent: parent.trim().startsWith("/")
+      ? null
+      : t("dialogs.directoryRequired"),
     name: folderNameProblem(folder) ? t("dialogs.clone.nameInvalid") : null,
   };
   const valid = !problems.url && !problems.parent && !problems.name;
@@ -37,16 +43,22 @@ function CloneForm({ onClose }: { onClose: () => void }) {
     if (!valid || busy) return;
     setBusy(true);
     setError(null);
-    ipc.repoClone(url.trim(), joinPath(parent.trim(), folder), branch.trim() || null).then(
-      () => {
-        // Progress continues in the status bar.
-        onClose();
-      },
-      (thrown: unknown) => {
-        setError(toAppError(thrown));
-        setBusy(false);
-      },
-    );
+    ipc
+      .repoClone(
+        url.trim(),
+        joinPath(parent.trim(), folder),
+        branch.trim() || null,
+      )
+      .then(
+        () => {
+          // Progress continues in the status bar.
+          onClose();
+        },
+        (thrown: unknown) => {
+          setError(toAppError(thrown));
+          setBusy(false);
+        },
+      );
   };
 
   return (
@@ -55,11 +67,19 @@ function CloneForm({ onClose }: { onClose: () => void }) {
       title={t("dialogs.clone.title")}
       onClose={onClose}
       onSubmit={submit}
-      error={error ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}` : null}
+      error={
+        error
+          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          : null
+      }
       footer={
         <>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={busy || (submitted && !valid)}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || (submitted && !valid)}
+          >
             {t("dialogs.clone.submit")}
           </Button>
         </>
@@ -83,7 +103,12 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         problem={submitted ? problems.parent : null}
         monospace
         addon={
-          <Button className="border border-subtle" onClick={() => { browse(t("dialogs.clone.parent"), parent || defaultDirectory); }}>
+          <Button
+            className="border border-subtle"
+            onClick={() => {
+              browse(t("dialogs.clone.parent"), parent || defaultDirectory);
+            }}
+          >
             {t("dialogs.browse")}
           </Button>
         }

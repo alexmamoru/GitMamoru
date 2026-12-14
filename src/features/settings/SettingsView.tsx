@@ -12,7 +12,15 @@ import { useSettings } from "../../stores/settings";
 import type { Theme } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
 
-const SECTIONS = ["appearance", "git", "sync", "graph", "diff", "shortcuts", "planned"] as const;
+const SECTIONS = [
+  "appearance",
+  "git",
+  "sync",
+  "graph",
+  "diff",
+  "shortcuts",
+  "planned",
+] as const;
 type SettingsSection = (typeof SECTIONS)[number];
 
 /** Settings that depend on features of later phases, with the phase that adds them. */
@@ -23,7 +31,15 @@ const PLANNED: { key: string; phase: number }[] = [
   { key: "updates", phase: 9 },
 ];
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5 border-b border-subtle py-4">
       <span className="font-medium">{label}</span>
@@ -42,7 +58,11 @@ function Appearance() {
   return (
     <>
       <Field label={t("settings.theme.label")}>
-        <div role="radiogroup" aria-label={t("settings.theme.label")} className="flex gap-2">
+        <div
+          role="radiogroup"
+          aria-label={t("settings.theme.label")}
+          className="flex gap-2"
+        >
           {themes.map((option) => (
             <label
               key={option}
@@ -62,7 +82,11 @@ function Appearance() {
       </Field>
       <Field
         label={t("settings.language.label")}
-        hint={localesDirectory ? t("settings.language.hint", { directory: localesDirectory }) : undefined}
+        hint={
+          localesDirectory
+            ? t("settings.language.hint", { directory: localesDirectory })
+            : undefined
+        }
       >
         <select
           aria-label={t("settings.language.label")}
@@ -93,8 +117,12 @@ function Shortcuts() {
       <table className="w-full text-left">
         <thead className="text-xs uppercase tracking-wide text-muted">
           <tr>
-            <th className="py-1.5 font-medium">{t("settings.shortcuts.command")}</th>
-            <th className="py-1.5 font-medium">{t("settings.shortcuts.shortcut")}</th>
+            <th className="py-1.5 font-medium">
+              {t("settings.shortcuts.command")}
+            </th>
+            <th className="py-1.5 font-medium">
+              {t("settings.shortcuts.shortcut")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -102,7 +130,9 @@ function Shortcuts() {
             <tr key={command.id} className="border-t border-subtle">
               <td className="py-1.5">{t(command.titleKey)}</td>
               <td className="py-1.5">
-                <kbd className="font-mono text-xs text-muted">{command.shortcut}</kbd>
+                <kbd className="font-mono text-xs text-muted">
+                  {command.shortcut}
+                </kbd>
               </td>
             </tr>
           ))}
@@ -119,7 +149,10 @@ function Planned() {
       <p className="py-3 text-muted">{t("settings.planned.intro")}</p>
       <ul>
         {PLANNED.map(({ key, phase }) => (
-          <li key={key} className="flex items-center gap-2 border-t border-subtle py-2">
+          <li
+            key={key}
+            className="flex items-center gap-2 border-t border-subtle py-2"
+          >
             <span className="flex-1">{t(`settings.planned.items.${key}`)}</span>
             <PhaseBadge phase={phase} />
           </li>
@@ -146,8 +179,13 @@ export function SettingsView() {
 
   return (
     <div className="flex h-full">
-      <nav aria-label={t("settings.title")} className="w-56 shrink-0 border-r border-subtle bg-surface p-2">
-        <h1 className="px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted">{t("settings.title")}</h1>
+      <nav
+        aria-label={t("settings.title")}
+        className="w-56 shrink-0 border-r border-subtle bg-surface p-2"
+      >
+        <h1 className="px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
+          {t("settings.title")}
+        </h1>
         {SECTIONS.map((id) => (
           <button
             key={id}
@@ -162,7 +200,9 @@ export function SettingsView() {
       </nav>
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl p-6">
-          <h2 className="text-lg font-semibold">{t(`settings.sections.${section}`)}</h2>
+          <h2 className="text-lg font-semibold">
+            {t(`settings.sections.${section}`)}
+          </h2>
           <Content />
         </div>
       </div>

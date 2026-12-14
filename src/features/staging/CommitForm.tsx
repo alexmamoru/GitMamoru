@@ -9,7 +9,7 @@ import {
   splitMessage,
   useCommitDrafts,
 } from "../../stores/commitDrafts";
-import { notifyInfo } from "../../stores/notifications";
+import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { useTabs } from "../../stores/tabs";
 import type { AppError } from "../../types/generated/AppError";
@@ -74,7 +74,7 @@ export function CommitForm({
       .then(
         (result) => {
           clear(path);
-          notifyInfo(
+          notifySuccess(
             t(draft.amend ? "commit.amended" : "commit.created", {
               oid: shortOid(result.oid),
             }),

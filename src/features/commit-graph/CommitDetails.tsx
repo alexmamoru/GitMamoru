@@ -6,7 +6,11 @@ import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { useDiff } from "../../stores/diff";
 import { useGraph } from "../../stores/graph";
-import { notifyInfo, reportError } from "../../stores/notifications";
+import {
+  notifyInfo,
+  notifySuccess,
+  reportError,
+} from "../../stores/notifications";
 import type { AppError } from "../../types/generated/AppError";
 import type { CommitDetails as Details } from "../../types/generated/CommitDetails";
 import type { Signature } from "../../types/generated/Signature";
@@ -103,7 +107,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   const copySha = () => {
     navigator.clipboard.writeText(details.oid).then(
       () => {
-        notifyInfo(t("details.copied"));
+        notifySuccess(t("details.copied"));
       },
       (error: unknown) => {
         reportError(toAppError(error));

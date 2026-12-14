@@ -7,7 +7,7 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
 import { ipc, toAppError } from "../../services/ipc";
-import { notifyInfo } from "../../stores/notifications";
+import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { type SyncDialog, useSyncDialogs } from "../../stores/syncDialogs";
 import type { AppError } from "../../types/generated/AppError";
@@ -24,12 +24,20 @@ function useClose(path: string) {
   };
 }
 
-function PushTarget({ path, dialog }: { path: string; dialog: Extract<SyncDialog, { kind: "push" }> }) {
+function PushTarget({
+  path,
+  dialog,
+}: {
+  path: string;
+  dialog: Extract<SyncDialog, { kind: "push" }>;
+}) {
   const { t } = useTranslation();
   const close = useClose(path);
   const remotes = useRepoState((state) => state.repos[path]?.remotes) ?? [];
   const names = remotes.map((r) => r.name);
-  const [remote, setRemote] = useState(names.includes("origin") ? "origin" : (names[0] ?? ""));
+  const [remote, setRemote] = useState(
+    names.includes("origin") ? "origin" : (names[0] ?? ""),
+  );
   const [target, setTarget] = useState(dialog.branch);
   const [track, setTrack] = useState(true);
   const valid = remote !== "" && target.trim() !== "";
@@ -75,7 +83,13 @@ function PushTarget({ path, dialog }: { path: string; dialog: Extract<SyncDialog
           ))}
         </select>
       </label>
-      <TextField label={t("sync.pushDialog.branch")} value={target} onChange={setTarget} monospace autoFocus />
+      <TextField
+        label={t("sync.pushDialog.branch")}
+        value={target}
+        onChange={setTarget}
+        monospace
+        autoFocus
+      />
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -90,7 +104,13 @@ function PushTarget({ path, dialog }: { path: string; dialog: Extract<SyncDialog
   );
 }
 
-function Rejected({ path, dialog }: { path: string; dialog: Extract<SyncDialog, { kind: "rejected" }> }) {
+function Rejected({
+  path,
+  dialog,
+}: {
+  path: string;
+  dialog: Extract<SyncDialog, { kind: "rejected" }>;
+}) {
   const { t } = useTranslation();
   const close = useClose(path);
   const target = `${dialog.request.remote}/${dialog.request.remoteBranch ?? dialog.request.branch}`;
@@ -110,7 +130,10 @@ function Rejected({ path, dialog }: { path: string; dialog: Extract<SyncDialog, 
             variant="danger"
             onClick={() => {
               close();
-              void syncActions.pushRequest(path, { ...dialog.request, force: true });
+              void syncActions.pushRequest(path, {
+                ...dialog.request,
+                force: true,
+              });
             }}
           >
             {t("sync.rejected.force")}
@@ -127,12 +150,22 @@ function Rejected({ path, dialog }: { path: string; dialog: Extract<SyncDialog, 
   );
 }
 
-function EditRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog, { kind: "remote" }> }) {
+function EditRemote({
+  path,
+  dialog,
+}: {
+  path: string;
+  dialog: Extract<SyncDialog, { kind: "remote" }>;
+}) {
   const { t } = useTranslation();
   const close = useClose(path);
-  const existing = useRepoState((state) => state.repos[path]?.remotes?.find((r) => r.name === dialog.name));
+  const existing = useRepoState((state) =>
+    state.repos[path]?.remotes?.find((r) => r.name === dialog.name),
+  );
   const initial = {
-    name: dialog.name ?? (useRepoState.getState().repos[path]?.remotes?.length ? "" : "origin"),
+    name:
+      dialog.name ??
+      (useRepoState.getState().repos[path]?.remotes?.length ? "" : "origin"),
     url: existing?.fetchUrl ?? "",
     pushUrl: existing?.pushUrl ?? "",
   };
@@ -149,18 +182,25 @@ function EditRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog
     if (adding) {
       await ipc.remoteAdd(path, newName, url.trim());
     } else {
-      if (dialog.name !== null && newName !== dialog.name) await ipc.remoteRename(path, dialog.name, newName);
+      if (dialog.name !== null && newName !== dialog.name)
+        await ipc.remoteRename(path, dialog.name, newName);
       // URLs are shown with credentials masked: only write the ones the user changed.
-      if (url !== initial.url) await ipc.remoteSetUrl(path, newName, url.trim(), false);
+      if (url !== initial.url)
+        await ipc.remoteSetUrl(path, newName, url.trim(), false);
     }
-    if (pushUrl !== initial.pushUrl) await ipc.remoteSetUrl(path, newName, pushUrl.trim(), true);
+    if (pushUrl !== initial.pushUrl)
+      await ipc.remoteSetUrl(path, newName, pushUrl.trim(), true);
     return newName;
   };
 
   return (
     <Dialog
       open
-      title={adding ? t("sync.remote.addTitle") : t("sync.remote.editTitle", { name: dialog.name })}
+      title={
+        adding
+          ? t("sync.remote.addTitle")
+          : t("sync.remote.editTitle", { name: dialog.name })
+      }
       onClose={close}
       onSubmit={() => {
         if (!valid) return;
@@ -171,7 +211,7 @@ function EditRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog
             (saved) => {
               close();
               if (adding) {
-                notifyInfo(t("sync.remote.added", { name: saved }));
+                notifySuccess(t("sync.remote.added", { name: saved }));
                 void syncActions.fetch(path, saved);
               }
             },
@@ -194,7 +234,13 @@ function EditRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog
         </>
       }
     >
-      <TextField label={t("sync.remote.name")} value={name} onChange={setName} monospace autoFocus={adding} />
+      <TextField
+        label={t("sync.remote.name")}
+        value={name}
+        onChange={setName}
+        monospace
+        autoFocus={adding}
+      />
       <TextField
         label={t("sync.remote.url")}
         value={url}
@@ -213,7 +259,13 @@ function EditRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog
   );
 }
 
-function RemoveRemote({ path, dialog }: { path: string; dialog: Extract<SyncDialog, { kind: "removeRemote" }> }) {
+function RemoveRemote({
+  path,
+  dialog,
+}: {
+  path: string;
+  dialog: Extract<SyncDialog, { kind: "removeRemote" }>;
+}) {
   const { t } = useTranslation();
   const close = useClose(path);
   const [busy, setBusy] = useState(false);
@@ -255,7 +307,9 @@ function DeleteRemoteBranch({
   const close = useClose(path);
   return (
     <ConfirmDialog
-      title={t("sync.deleteRemote.title", { name: `${dialog.remote}/${dialog.branch}` })}
+      title={t("sync.deleteRemote.title", {
+        name: `${dialog.remote}/${dialog.branch}`,
+      })}
       confirmLabel={t("sync.deleteRemote.confirm")}
       danger
       onCancel={close}
