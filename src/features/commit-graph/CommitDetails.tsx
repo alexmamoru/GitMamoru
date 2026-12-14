@@ -12,6 +12,9 @@ import type { CommitDetails as Details } from "../../types/generated/CommitDetai
 import type { Signature } from "../../types/generated/Signature";
 import { CHANGE_LETTER, shortOid } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
+import { treeOrder } from "../../utils/fileTree";
+import { FileList, FileViewToggle } from "../../components/files/FileList";
+import { useSettings } from "../../stores/settings";
 import { formatDateTime } from "../../utils/time";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
@@ -44,6 +47,7 @@ function Person({ label, person }: { label: string; person: Signature }) {
 /** Right panel for a selected commit: message, people, parents and changed files. */
 export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   const { t } = useTranslation();
+  const view = useSettings((state) => state.fileListView);
   const revealCommit = useGraph((state) => state.revealCommit);
   const openDiff = useDiff((state) => state.open);
   const target = useDiff((state) => state.targets[path]);
@@ -162,37 +166,46 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
             ? t("details.filesMerge", { count: details.filesTotal })
             : t("details.files", { count: details.filesTotal })}
         </span>
+        <FileViewToggle />
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto pb-2">
-        {details.files.map((file) => {
-          const [directory, name] = splitPath(file.path);
-          return (
-            <li
-              key={file.path}
-              className={`flex h-6 cursor-default items-center gap-2 px-3 text-xs ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
-              title={
-                file.origPath ? `${file.origPath} → ${file.path}` : file.path
-              }
-              onClick={() => {
-                openDiff(path, {
-                  file: file.path,
-                  source: { kind: "commit", oid: details.oid },
-                  siblings: details.files.map((f) => f.path),
-                });
-              }}
-            >
-              <span className="w-3 shrink-0 text-center font-mono font-semibold text-accent">
-                {CHANGE_LETTER[file.kind]}
-              </span>
-              <span className="min-w-0 truncate">
-                <span>{name}</span>
-                {directory ? (
-                  <span className="ml-1.5 text-muted">{directory}</span>
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
+        <FileList
+          items={details.files}
+          view={view}
+          renderFile={(file, indent) => {
+            const [directory, name] = splitPath(file.path);
+            return (
+              <li
+                key={file.path}
+                style={{ paddingLeft: indent }}
+                className={`flex h-6 cursor-default items-center gap-2 pr-3 text-xs ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
+                title={
+                  file.origPath ? `${file.origPath} → ${file.path}` : file.path
+                }
+                onClick={() => {
+                  openDiff(path, {
+                    file: file.path,
+                    source: { kind: "commit", oid: details.oid },
+                    siblings: (view === "tree"
+                      ? treeOrder(details.files)
+                      : details.files
+                    ).map((f) => f.path),
+                  });
+                }}
+              >
+                <span className="w-3 shrink-0 text-center font-mono font-semibold text-accent">
+                  {CHANGE_LETTER[file.kind]}
+                </span>
+                <span className="min-w-0 truncate">
+                  <span>{name}</span>
+                  {directory && view !== "tree" ? (
+                    <span className="ml-1.5 text-muted">{directory}</span>
+                  ) : null}
+                </span>
+              </li>
+            );
+          }}
+        />
         {details.files.length < details.filesTotal ? (
           <li className="px-3 pt-2 text-xs text-muted">
             {t("workingTree.truncated", {

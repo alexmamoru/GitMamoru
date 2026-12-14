@@ -31,6 +31,7 @@ describe("decodeSettings", () => {
         "diff.syntax": "false",
         "sync.pull_mode": '"rebase"',
         "sync.pull_button": '"fetchAll"',
+        "files.view": '"path"',
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -56,6 +57,7 @@ describe("decodeSettings", () => {
       diffSyntax: false,
       pullMode: "rebase",
       pullButton: "fetchAll",
+      fileListView: "path",
       fetchPrune: false,
       defaultBranch: "trunk",
     });

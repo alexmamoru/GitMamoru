@@ -65,7 +65,7 @@
     }
   },
   "workingTree": {
-    "title": "Working tree",
+    "title": "{{count}} file changes on {{branch}}",
     "bare": "A bare repository has no working tree.",
     "clean": "No changes in the working tree.",
     "groups": {
@@ -74,7 +74,9 @@
       "untracked": "Untracked",
       "staged": "Staged"
     },
-    "truncated": "Showing {{shown}} of {{total}} changed files."
+    "truncated": "Showing {{shown}} of {{total}} changed files.",
+    "titleDetached": "{{count}} file changes",
+    "titleNone": "Uncommitted changes"
   },
   "repository": {
     "title": "Repository",
@@ -421,7 +423,10 @@
       "stage": "Staging failed.",
       "unstage": "Unstaging failed.",
       "discard": "Discarding failed."
-    }
+    },
+    "stageFolder": "Stage folder",
+    "unstageFolder": "Unstage folder",
+    "discardFolder": "Discard folder changes"
   },
   "commit": {
     "amend": "Amend the last commit",
@@ -598,5 +603,12 @@
     "title": "Git needs your answer",
     "submit": "OK",
     "hint": "Sent to Git only, never stored by GitMamoru. To remember credentials, use an SSH agent or a Git credential helper."
+  },
+  "files": {
+    "view": {
+      "label": "File list view",
+      "path": "Path",
+      "tree": "Tree"
+    }
   }
 }

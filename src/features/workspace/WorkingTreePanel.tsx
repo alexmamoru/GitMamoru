@@ -12,6 +12,10 @@ import type { StatusEntry } from "../../types/generated/StatusEntry";
 import { CHANGE_LETTER } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
+import { FileList, FileViewToggle } from "../../components/files/FileList";
+import { useRepoState } from "../../stores/repoState";
+import { useSettings } from "../../stores/settings";
+import { treeOrder } from "../../utils/fileTree";
 import { sameSource, useDiff } from "../../stores/diff";
 import type { DiffSource } from "../../types/generated/DiffSource";
 
@@ -61,9 +65,20 @@ interface RowProps {
   actions: ReactNode;
   open: (() => void) | null;
   current: boolean;
+  indent: number;
+  /** Show only the file name; the folder is shown by the tree. */
+  nameOnly: boolean;
 }
 
-function EntryRow({ group, entry, actions, open, current }: RowProps) {
+function EntryRow({
+  group,
+  entry,
+  actions,
+  open,
+  current,
+  indent,
+  nameOnly,
+}: RowProps) {
   const [directory, file] = splitPath(entry.path);
   const letter = letterFor(group, entry);
   const title = entry.origPath
@@ -71,7 +86,8 @@ function EntryRow({ group, entry, actions, open, current }: RowProps) {
     : entry.path;
   return (
     <li
-      className={`group flex h-6 cursor-default items-center gap-2 px-3 text-xs ${current ? "bg-selection" : "hover:bg-raised"}`}
+      className={`group flex h-6 cursor-default items-center gap-2 pr-3 text-xs ${current ? "bg-selection" : "hover:bg-raised"}`}
+      style={{ paddingLeft: indent }}
       title={title}
       onClick={open ?? undefined}
     >
@@ -82,7 +98,7 @@ function EntryRow({ group, entry, actions, open, current }: RowProps) {
       </span>
       <span className="min-w-0 flex-1 truncate">
         <span className="text-fg">{file}</span>
-        {directory ? (
+        {directory && !nameOnly ? (
           <span className="ml-1.5 text-muted">{directory}</span>
         ) : null}
       </span>
@@ -110,6 +126,8 @@ export function WorkingTreePanel({
   const target = useDiff((state) => state.targets[path]);
   const openDiff = useDiff((state) => state.open);
   const [busy, setBusy] = useState(false);
+  const view = useSettings((state) => state.fileListView);
+  const head = useRepoState((state) => state.repos[path]?.snapshot?.head);
 
   if (!changes) {
     return <p className="p-4 text-muted">{t("workingTree.bare")}</p>;
@@ -117,6 +135,8 @@ export function WorkingTreePanel({
   const truncated = changes.entries.length < changes.total;
   const of = (group: Group) =>
     changes.entries.filter((entry) => inGroup(group, entry));
+  const ordered = (files: StatusEntry[]) =>
+    view === "tree" ? treeOrder(files) : files;
   const unstagedFiles = [...of("unstaged"), ...of("untracked")];
 
   const confirmDiscard = () => {
@@ -175,6 +195,54 @@ export function WorkingTreePanel({
     );
   };
 
+  const folderActionsFor = (group: Group) => {
+    if (group === "conflicted") return undefined;
+    if (group === "staged") {
+      return (files: StatusEntry[]) => (
+        <IconButton
+          label={t("staging.unstageFolder")}
+          className="size-5"
+          onClick={(event) => {
+            event.stopPropagation();
+            void staging.unstage(
+              path,
+              files.map((f) => f.path),
+            );
+          }}
+        >
+          <Minus size={13} />
+        </IconButton>
+      );
+    }
+    return (files: StatusEntry[]) => (
+      <>
+        <IconButton
+          label={t("staging.discardFolder")}
+          className="size-5 hover:text-danger"
+          onClick={(event) => {
+            event.stopPropagation();
+            setDiscarding({ files });
+          }}
+        >
+          <Trash2 size={12} />
+        </IconButton>
+        <IconButton
+          label={t("staging.stageFolder")}
+          className="size-5"
+          onClick={(event) => {
+            event.stopPropagation();
+            void staging.stage(
+              path,
+              files.map((f) => f.path),
+            );
+          }}
+        >
+          <Plus size={13} />
+        </IconButton>
+      </>
+    );
+  };
+
   const section = (
     group: Group,
     title: string,
@@ -191,32 +259,45 @@ export function WorkingTreePanel({
           {action}
         </h3>
         <ul>
-          {entries.map((entry) => {
-            const source: DiffSource =
-              group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
-            const siblings = (
-              group === "staged" ? of("staged") : unstagedFiles
-            ).map((e) => e.path);
-            return (
-              <EntryRow
-                key={`${group}:${entry.path}`}
-                group={group}
-                entry={entry}
-                actions={actionsFor(group, entry)}
-                current={
-                  target?.file === entry.path &&
-                  sameSource(target.source, source)
-                }
-                open={
-                  group === "conflicted"
-                    ? null
-                    : () => {
-                        openDiff(path, { file: entry.path, source, siblings });
-                      }
-                }
-              />
-            );
-          })}
+          <FileList
+            items={entries}
+            view={view}
+            folderActions={folderActionsFor(group)}
+            renderFile={(entry, indent) => {
+              const source: DiffSource =
+                group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
+              const siblings = (
+                group === "staged"
+                  ? ordered(of("staged"))
+                  : [...ordered(of("unstaged")), ...ordered(of("untracked"))]
+              ).map((e) => e.path);
+              return (
+                <EntryRow
+                  key={`${group}:${entry.path}`}
+                  group={group}
+                  entry={entry}
+                  indent={indent}
+                  nameOnly={view === "tree"}
+                  actions={actionsFor(group, entry)}
+                  current={
+                    target?.file === entry.path &&
+                    sameSource(target.source, source)
+                  }
+                  open={
+                    group === "conflicted"
+                      ? null
+                      : () => {
+                          openDiff(path, {
+                            file: entry.path,
+                            source,
+                            siblings,
+                          });
+                        }
+                  }
+                />
+              );
+            }}
+          />
         </ul>
       </section>
     );
@@ -228,9 +309,17 @@ export function WorkingTreePanel({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-subtle px-3">
-        <h2 className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted">
-          {t("workingTree.title")}
+        <h2 className="min-w-0 flex-1 truncate text-xs font-semibold text-muted">
+          {changes.total === 0
+            ? t("workingTree.titleNone")
+            : head?.kind === "branch"
+              ? t("workingTree.title", {
+                  count: changes.total,
+                  branch: head.name,
+                })
+              : t("workingTree.titleDetached", { count: changes.total })}
         </h2>
+        <FileViewToggle />
         <IconButton
           label={t("staging.discardAll")}
           className="hover:text-danger"

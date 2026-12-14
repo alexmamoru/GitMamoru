@@ -4,6 +4,9 @@ import type { PullMode } from "../types/generated/PullMode";
 
 export type { PullMode };
 
+/** How lists of changed files are shown. */
+export type FileListView = "path" | "tree";
+
 /** What the toolbar Pull button does: fetch everything or pull with a mode. */
 export type PullButton = "fetchAll" | PullMode;
 
@@ -41,6 +44,8 @@ export interface Settings {
   fetchPrune: boolean;
   /** Branch name proposed for new repositories; empty uses Git's default. */
   defaultBranch: string;
+  /** Changed files as full paths or as a folder tree. */
+  fileListView: FileListView;
 }
 
 
@@ -110,6 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   diffSyntax: true,
   pullMode: "merge",
   pullButton: "merge",
+  fileListView: "tree",
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -205,6 +211,7 @@ const SCHEMA: {
     decode: (v) =>
       v === "fetchAll" || v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined,
   },
+  fileListView: { key: "files.view", decode: (v) => (v === "path" || v === "tree" ? v : undefined) },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
   defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },
 };
