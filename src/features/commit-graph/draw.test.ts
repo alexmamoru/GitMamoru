@@ -94,11 +94,21 @@ describe("graph geometry", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [row({ edges: [{ from: 0, to: 0, color: 0, kind: "through" }] })], 0, options);
     // Band up to the marker, shade over the gutter, marker in the last 3 pixels, drawn last.
-    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},1,${String(197 - Math.round(laneX(0, 16)))},18)`);
+    // Unselected bands are thinner than the row (80 % of 20 px, centred).
+    expect(calls).toContain(`fillRect(${String(Math.round(laneX(0, 16)))},2,${String(197 - Math.round(laneX(0, 16)))},16)`);
     expect(calls).toContain("createLinearGradient(180,0,197,0)");
     expect(calls).toContain("fillRect(180,0,17,20)");
     const marker = calls.lastIndexOf("fillRect(197,1,3,18)");
     expect(marker).toBeGreaterThan(calls.indexOf("fillRect(180,0,17,20)"));
+  });
+
+  it("highlights the selected row with a full-height, stronger band", () => {
+    const { ctx, calls } = recorder();
+    drawGraph(ctx, [row({}), row({})], 0, { ...options, selectedIndex: 1 });
+    expect(calls).toContain("globalAlpha=0.45");
+    const x0 = Math.round(laneX(0, 16));
+    expect(calls).toContain(`fillRect(${String(x0)},21,${String(197 - x0)},18)`);
+    expect(calls).toContain(`fillRect(${String(x0)},2,${String(197 - x0)},16)`);
   });
 
   it("draws merge commits as small dots", () => {

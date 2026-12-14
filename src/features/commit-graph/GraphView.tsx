@@ -24,7 +24,7 @@ import type { GraphInfo } from "../../types/generated/GraphInfo";
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { shortOid } from "../../utils/git";
-import { FULL_GUTTER, LANE_COLORS, drawGraph, graphWidth, laneColor, laneWidthFor } from "./draw";
+import { FULL_GUTTER, LANE_COLORS, SELECTED_ALPHA, drawGraph, graphWidth, laneColor, laneWidthFor } from "./draw";
 import { GraphFilters } from "./GraphFilters";
 
 const OVERSCAN = 12;
@@ -142,7 +142,10 @@ const Row = memo(function Row(props: RowProps) {
   const wip = row.kind === "workingTree";
   const color = laneColor(colors, row.color);
   // The selected row is highlighted in its lane colour across the text columns.
-  const band = selected ? `${color}40` : "transparent";
+  // Same colour and strength as the selected band in the graph, so the
+  // highlight runs unbroken from the commit to the end of the row.
+  const alpha = Math.round(SELECTED_ALPHA * 255).toString(16).padStart(2, "0");
+  const band = selected ? `${color}${alpha}` : "transparent";
   return (
     <div
       role="row"
