@@ -8,7 +8,7 @@ tracks status and the acceptance criteria of the current phase.
 | 0 | Architecture and UI design | Done, approved 2026-12-14 |
 | 1 | UI shell | Done, approved 2026-12-14 |
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
-| 3 | Real commit graph | Implemented, awaiting review |
+| 3 | Real commit graph | Done, approved 2026-12-14 |
 | 4 | Daily Git workflow | Not started |
 | 5 | Advanced Git operations | Not started |
 | 6 | Advanced repository tools | Not started |
@@ -80,7 +80,7 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
       `pnpm typecheck`, `pnpm lint`, `pnpm test` (79), `pnpm build`.
 - [~] Not checked on a real repository of Linux-kernel size; the generated one has 8
       branches, so wide graphs (hundreds of parallel lines) are covered by unit tests only.
-- [ ] Review by the product owner.
+- [x] Reviewed and approved by the product owner (2026-12-14), including GRAPH-12a.
 
 ### Decisions to confirm
 

@@ -345,7 +345,7 @@ One of the most important features. A real Git graph, not a simplified picture.
 - GRAPH-12. Filter by branch, author, commit message, date range, tag, file path, and
   commit type where detectable.
 - GRAPH-13. Filters are composable.
-- GRAPH-12a. Decided in Phase 3 (pending review): author, message and date filters
+- GRAPH-12a. Decided in Phase 3, approved 2026-12-14: author, message and date filters
   mark matching commits and dim the others, because Git does not rewrite parents for
   them and hiding commits would break the graph. An "only matching" mode lists the
   matches without graph lines. The branch filter limits the graph itself.
