@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../types/generated/GraphRow";
-import { MAX_PAGES, PAGE_SIZE, type GraphView, graphRow, withPage } from "./graph";
+import {
+  MAX_PAGES,
+  PAGE_SIZE,
+  type GraphView,
+  graphRow,
+  withPage,
+} from "./graph";
 
 const rows = (page: number) => [{ subject: `p${String(page)}` } as GraphRow];
 
@@ -15,7 +21,8 @@ describe("graph page cache", () => {
 
   it("keeps at most MAX_PAGES, dropping the pages farthest from the new one", () => {
     let pages = new Map<number, readonly GraphRow[]>();
-    for (let page = 0; page < MAX_PAGES; page++) pages = withPage(pages, page, rows(page));
+    for (let page = 0; page < MAX_PAGES; page++)
+      pages = withPage(pages, page, rows(page));
     pages = withPage(pages, MAX_PAGES, rows(MAX_PAGES));
     expect(pages.size).toBe(MAX_PAGES);
     expect(pages.has(0)).toBe(false);

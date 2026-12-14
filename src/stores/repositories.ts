@@ -36,7 +36,10 @@ export const useRepositories = create<RepositoriesState>((set, get) => ({
   remember: (record, snapshot) => {
     set((state) => ({
       records: [record, ...state.records.filter((r) => r.id !== record.id)],
-      summaries: { ...state.summaries, [record.path]: { status: "ready", snapshot } },
+      summaries: {
+        ...state.summaries,
+        [record.path]: { status: "ready", snapshot },
+      },
     }));
   },
   forget: async (id) => {
@@ -54,7 +57,10 @@ export const useRepositories = create<RepositoriesState>((set, get) => ({
     const worker = async () => {
       for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
         try {
-          setSummary(path, { status: "ready", snapshot: await ipc.repoSnapshot(path, 0) });
+          setSummary(path, {
+            status: "ready",
+            snapshot: await ipc.repoSnapshot(path, 0),
+          });
         } catch (error) {
           setSummary(path, { status: "error", error: toAppError(error) });
         }

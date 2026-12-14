@@ -10,7 +10,10 @@ import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
 
-type Backend = { state: "loading" } | { state: "ready"; info: AppInfo } | { state: "failed"; error: AppError };
+type Backend =
+  | { state: "loading" }
+  | { state: "ready"; info: AppInfo }
+  | { state: "failed"; error: AppError };
 
 function TaskItem({ task }: { task: TaskSnapshot }) {
   const { t } = useTranslation();
@@ -22,7 +25,11 @@ function TaskItem({ task }: { task: TaskSnapshot }) {
     });
   };
   return (
-    <div className="flex min-w-0 items-center gap-2" role="status" title={task.target}>
+    <div
+      className="flex min-w-0 items-center gap-2"
+      role="status"
+      title={task.target}
+    >
       <Loader2 size={13} className="shrink-0 animate-spin text-accent" />
       <span className="truncate">{t(`tasks.${task.kind}`, { name })}</span>
       {task.cancelling ? (
@@ -34,11 +41,22 @@ function TaskItem({ task }: { task: TaskSnapshot }) {
         </span>
       ) : null}
       {percent !== null ? (
-        <span className="h-1.5 w-24 shrink-0 overflow-hidden rounded bg-raised" aria-hidden>
-          <span className="block h-full bg-accent" style={{ width: `${String(percent)}%` }} />
+        <span
+          className="h-1.5 w-24 shrink-0 overflow-hidden rounded bg-raised"
+          aria-hidden
+        >
+          <span
+            className="block h-full bg-accent"
+            style={{ width: `${String(percent)}%` }}
+          />
         </span>
       ) : null}
-      <IconButton label={t("tasks.cancel")} className="size-5" disabled={task.cancelling} onClick={cancel}>
+      <IconButton
+        label={t("tasks.cancel")}
+        className="size-5"
+        disabled={task.cancelling}
+        onClick={cancel}
+      >
         <X size={12} />
       </IconButton>
     </div>
@@ -56,7 +74,8 @@ export function StatusBar() {
     let cancelled = false;
     ipc.appInfo().then(
       (info) => !cancelled && setBackend({ state: "ready", info }),
-      (error: unknown) => !cancelled && setBackend({ state: "failed", error: toAppError(error) }),
+      (error: unknown) =>
+        !cancelled && setBackend({ state: "failed", error: toAppError(error) }),
     );
     return () => {
       cancelled = true;
@@ -70,10 +89,20 @@ export function StatusBar() {
           <TaskItem key={task.id} task={task} />
         ))}
       </div>
-      {backend.state === "loading" ? <span className="text-muted">{t("status.connecting")}</span> : null}
-      {backend.state === "ready" ? <span className="text-muted">{t("status.version", { ...backend.info })}</span> : null}
+      {backend.state === "loading" ? (
+        <span className="text-muted">{t("status.connecting")}</span>
+      ) : null}
+      {backend.state === "ready" ? (
+        <span className="text-muted">
+          {t("status.version", { ...backend.info })}
+        </span>
+      ) : null}
       {backend.state === "failed" ? (
-        <span className="text-danger" role="alert" title={backend.error.detail ?? undefined}>
+        <span
+          className="text-danger"
+          role="alert"
+          title={backend.error.detail ?? undefined}
+        >
           {t("status.backendUnavailable")}: {t(`errors.${backend.error.code}`)}
         </span>
       ) : null}

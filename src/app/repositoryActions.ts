@@ -15,6 +15,7 @@ import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
 import { activeTab, useTabs } from "../stores/tabs";
+import { useUi } from "../stores/ui";
 import { handleSyncTask } from "./syncActions";
 import { useAskpass } from "../stores/askpass";
 import { useTasks } from "../stores/tasks";
@@ -82,6 +83,13 @@ export async function initRepository(
 }
 
 /** Closes a tab and stops watching its repository. */
+/** Closes a tab after asking, unless the user turned the question off. */
+export function requestCloseTab(tabId: string) {
+  if (useSettings.getState().confirmCloseTab)
+    useUi.getState().setClosingTab(tabId);
+  else closeTab(tabId);
+}
+
 export function closeTab(tabId: string) {
   const tab = useTabs.getState().tabs.find((t) => t.id === tabId);
   useTabs.getState().close(tabId);

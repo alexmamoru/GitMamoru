@@ -13,6 +13,7 @@ import { boot } from "./boot";
 import { CommandPalette } from "./CommandPalette";
 import { FatalError } from "./FatalError";
 import { StatusBar } from "./StatusBar";
+import { CloseTabDialog } from "./CloseTabDialog";
 import { TabStrip } from "./TabStrip";
 import { Toasts } from "./Toasts";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
@@ -39,6 +40,7 @@ function Shell() {
       <CloneDialog />
       <InitDialog />
       <AskpassDialog />
+      <CloseTabDialog />
       <Toasts />
     </div>
   );

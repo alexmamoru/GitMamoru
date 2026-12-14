@@ -1,4 +1,10 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { useUi } from "../stores/ui";
@@ -40,10 +46,13 @@ export function CommandPalette() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (step !== 0 && matches.length > 0) {
       event.preventDefault();
-      setSelected((current) => (current + step + matches.length) % matches.length);
+      setSelected(
+        (current) => (current + step + matches.length) % matches.length,
+      );
     } else if (event.key === "Enter") {
       event.preventDefault();
       run(selected);
@@ -56,7 +65,9 @@ export function CommandPalette() {
       aria-label={t("commands.palette.title")}
       className="m-0 mx-auto mt-24 w-[36rem] max-w-[90vw] rounded-lg border border-subtle bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/40"
       onClose={() => setPaletteOpen(false)}
-      onClick={(event) => event.target === dialog.current && setPaletteOpen(false)}
+      onClick={(event) =>
+        event.target === dialog.current && setPaletteOpen(false)
+      }
       onKeyDown={onKeyDown}
     >
       <input
@@ -64,7 +75,11 @@ export function CommandPalette() {
         role="combobox"
         aria-expanded="true"
         aria-controls="command-palette-list"
-        aria-activedescendant={matches[selected] ? `command-${matches[selected].command.id}` : undefined}
+        aria-activedescendant={
+          matches[selected]
+            ? `command-${matches[selected].command.id}`
+            : undefined
+        }
         className="h-10 w-full border-b border-subtle bg-transparent px-3 text-sm outline-none placeholder:text-muted"
         placeholder={t("commands.palette.placeholder")}
         value={query}
@@ -73,7 +88,11 @@ export function CommandPalette() {
           setSelected(0);
         }}
       />
-      <ul id="command-palette-list" role="listbox" className="max-h-80 overflow-y-auto p-1">
+      <ul
+        id="command-palette-list"
+        role="listbox"
+        className="max-h-80 overflow-y-auto p-1"
+      >
         {matches.map(({ command, title }, index) => (
           <li
             key={command.id}
@@ -85,10 +104,18 @@ export function CommandPalette() {
             onClick={() => run(index)}
           >
             <span className="truncate">{title}</span>
-            {command.shortcut ? <kbd className="ml-auto font-mono text-xs text-muted">{command.shortcut}</kbd> : null}
+            {command.shortcut ? (
+              <kbd className="ml-auto font-mono text-xs text-muted">
+                {command.shortcut}
+              </kbd>
+            ) : null}
           </li>
         ))}
-        {matches.length === 0 ? <li className="px-2 py-3 text-center text-muted">{t("commands.palette.empty")}</li> : null}
+        {matches.length === 0 ? (
+          <li className="px-2 py-3 text-center text-muted">
+            {t("commands.palette.empty")}
+          </li>
+        ) : null}
       </ul>
     </dialog>
   );

@@ -52,11 +52,12 @@ export interface Settings {
   rememberTabs: boolean;
   /** Height of the commit message area, in pixels. */
   commitHeight: number;
+  /** Ask before closing a repository tab. */
+  confirmCloseTab: boolean;
 }
 
 /** Allowed range of the auto-fetch interval, in minutes. */
 export const AUTO_FETCH = { min: 0, max: 60 } as const;
-
 
 export type DiffLayout = "unified" | "split";
 
@@ -130,6 +131,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoFetchMinutes: 1,
   rememberTabs: true,
   commitHeight: 230,
+  confirmCloseTab: true,
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -212,29 +214,55 @@ const SCHEMA: {
           )
         : undefined,
   },
-  diffLayout: { key: "diff.layout", decode: (v) => (v === "unified" || v === "split" ? v : undefined) },
+  diffLayout: {
+    key: "diff.layout",
+    decode: (v) => (v === "unified" || v === "split" ? v : undefined),
+  },
   diffIgnoreWhitespace: { key: "diff.ignore_whitespace", decode: bool },
   diffWordDiff: { key: "diff.word_diff", decode: bool },
   diffSyntax: { key: "diff.syntax", decode: bool },
   pullMode: {
     key: "sync.pull_mode",
-    decode: (v) => (v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined),
+    decode: (v) =>
+      v === "merge" || v === "fastForwardOnly" || v === "rebase"
+        ? v
+        : undefined,
   },
   pullButton: {
     key: "sync.pull_button",
     decode: (v) =>
-      v === "fetchAll" || v === "merge" || v === "fastForwardOnly" || v === "rebase" ? v : undefined,
+      v === "fetchAll" ||
+      v === "merge" ||
+      v === "fastForwardOnly" ||
+      v === "rebase"
+        ? v
+        : undefined,
   },
-  fileListView: { key: "files.view", decode: (v) => (v === "path" || v === "tree" ? v : undefined) },
+  fileListView: {
+    key: "files.view",
+    decode: (v) => (v === "path" || v === "tree" ? v : undefined),
+  },
   autoFetchMinutes: {
     key: "sync.auto_fetch_minutes",
     decode: (v) =>
-      typeof v === "number" && Number.isInteger(v) && v >= AUTO_FETCH.min && v <= AUTO_FETCH.max ? v : undefined,
+      typeof v === "number" &&
+      Number.isInteger(v) &&
+      v >= AUTO_FETCH.min &&
+      v <= AUTO_FETCH.max
+        ? v
+        : undefined,
   },
   rememberTabs: { key: "tabs.remember", decode: bool },
-  commitHeight: { key: "layout.commit_height", decode: width(PANEL_LIMITS.commit) },
+  confirmCloseTab: { key: "tabs.confirm_close", decode: bool },
+  commitHeight: {
+    key: "layout.commit_height",
+    decode: width(PANEL_LIMITS.commit),
+  },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
-  defaultBranch: { key: "repo.default_branch", decode: (v) => (typeof v === "string" ? v.trim() : undefined) },
+  defaultBranch: {
+    key: "repo.default_branch",
+    decode: (v) => (typeof v === "string" ? v.trim() : undefined),
+  },
 };
 
 export function storageKey(name: keyof Settings): string {

@@ -3,7 +3,12 @@ import { create } from "zustand";
 import i18n, { isAvailableLanguage } from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { reportError } from "./notifications";
-import { DEFAULT_SETTINGS, type Settings, decodeSettings, storageKey } from "./settingsModel";
+import {
+  DEFAULT_SETTINGS,
+  type Settings,
+  decodeSettings,
+  storageKey,
+} from "./settingsModel";
 
 interface SettingsState extends Settings {
   /** Replaces all settings with the stored ones. Called once at start. */
@@ -16,7 +21,9 @@ interface SettingsState extends Settings {
 
 function applyAppearance({ theme, language }: Settings) {
   // A stored language whose translation file has been removed falls back to English.
-  const effective = isAvailableLanguage(language) ? language : DEFAULT_SETTINGS.language;
+  const effective = isAvailableLanguage(language)
+    ? language
+    : DEFAULT_SETTINGS.language;
   document.documentElement.dataset.theme = theme;
   document.documentElement.lang = effective;
   if (i18n.language !== effective) void i18n.changeLanguage(effective);

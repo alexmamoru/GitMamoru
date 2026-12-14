@@ -12,7 +12,9 @@ interface AskpassState {
 export const useAskpass = create<AskpassState>((set) => ({
   queue: [],
   add: (request) => {
-    set((state) => ({ queue: [...state.queue.filter((r) => r.id !== request.id), request] }));
+    set((state) => ({
+      queue: [...state.queue.filter((r) => r.id !== request.id), request],
+    }));
   },
   remove: (id) => {
     set((state) => ({ queue: state.queue.filter((r) => r.id !== id) }));

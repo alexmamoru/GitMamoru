@@ -7,7 +7,11 @@ export interface CommitDraft {
   amend: boolean;
 }
 
-export const EMPTY_DRAFT: CommitDraft = { summary: "", description: "", amend: false };
+export const EMPTY_DRAFT: CommitDraft = {
+  summary: "",
+  description: "",
+  amend: false,
+};
 
 interface CommitDraftsState {
   drafts: Record<string, CommitDraft | undefined>;
@@ -18,7 +22,12 @@ interface CommitDraftsState {
 export const useCommitDrafts = create<CommitDraftsState>((set) => ({
   drafts: {},
   update: (path, change) => {
-    set((state) => ({ drafts: { ...state.drafts, [path]: { ...(state.drafts[path] ?? EMPTY_DRAFT), ...change } } }));
+    set((state) => ({
+      drafts: {
+        ...state.drafts,
+        [path]: { ...(state.drafts[path] ?? EMPTY_DRAFT), ...change },
+      },
+    }));
   },
   clear: (path) => {
     set((state) => ({ drafts: { ...state.drafts, [path]: EMPTY_DRAFT } }));
@@ -33,7 +42,9 @@ export function commitMessage(draft: CommitDraft): string {
 }
 
 /** Splits a commit message into summary and description. */
-export function splitMessage(message: string): Pick<CommitDraft, "summary" | "description"> {
+export function splitMessage(
+  message: string,
+): Pick<CommitDraft, "summary" | "description"> {
   const [summary = "", ...rest] = message.split("\n");
   return { summary, description: rest.join("\n").trim() };
 }

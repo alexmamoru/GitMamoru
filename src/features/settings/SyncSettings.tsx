@@ -107,6 +107,16 @@ export function SyncSettings() {
           />
           {t("settings.sync.rememberTabs")}
         </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={settings.confirmCloseTab}
+            onChange={(event) => {
+              settings.update({ confirmCloseTab: event.target.checked });
+            }}
+          />
+          {t("settings.sync.confirmCloseTab")}
+        </label>
       </Field>
       <Field label={t("settings.sync.defaultBranchTitle")}>
         <TextField

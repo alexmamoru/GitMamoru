@@ -6,7 +6,10 @@ import type { AppError } from "../types/generated/AppError";
 export function FatalError({ error }: { error: AppError }) {
   const { t } = useTranslation();
   return (
-    <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+    <div
+      role="alert"
+      className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
+    >
       <h1 className="text-lg font-semibold text-danger">{t("fatal.title")}</h1>
       <p className="max-w-xl text-fg">{t(`errors.${error.code}`)}</p>
       {error.detail ? (

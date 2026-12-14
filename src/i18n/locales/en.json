@@ -14,7 +14,13 @@
     "list": "Open repositories",
     "add": "Open another repository",
     "close": "Close {{name}}",
-    "settings": "Settings"
+    "settings": "Settings",
+    "confirmClose": {
+      "title": "Close {{name}}?",
+      "text": "The tab closes; the repository and its files are not changed. You can open it again from the repository list.",
+      "confirm": "Close tab",
+      "dontAsk": "Don't ask again"
+    }
   },
   "dashboard": {
     "title": "Repositories",
@@ -276,7 +282,8 @@
       "autoFetch": "Fetch open repositories every (minutes)",
       "autoFetchHint": "0 turns it off. Runs in the background without asking for passwords; use an SSH agent or a credential helper for remotes that need one.",
       "tabs": "Tabs",
-      "rememberTabs": "Reopen the repository tabs of the last session at start"
+      "rememberTabs": "Reopen the repository tabs of the last session at start",
+      "confirmCloseTab": "Ask before closing a repository tab"
     }
   },
   "commands": {

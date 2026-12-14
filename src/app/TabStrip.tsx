@@ -5,14 +5,15 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "../components/ui/IconButton";
 import { type RepoTab, useTabs } from "../stores/tabs";
 import { beginDrag } from "../utils/drag";
-import { closeTab } from "./repositoryActions";
+import { requestCloseTab } from "./repositoryActions";
 
 /** Pixels the pointer moves before a press on a tab becomes a drag. */
 const DRAG_THRESHOLD = 5;
 
 /**
- * Dragging a tab moves it among the others: it changes places with a
- * neighbour once the pointer passes the middle of that neighbour.
+ * Dragging a tab: the tab follows the pointer, lifted above the others, and
+ * changes places with a neighbour once the pointer passes that neighbour's
+ * middle. The new order is saved with the session.
  */
 function useTabDrag(tabId: string) {
   const move = useTabs((state) => state.move);
@@ -21,35 +22,61 @@ function useTabDrag(tabId: string) {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest("button"))
       return;
+    // No text selection and no native drag from a press on a tab.
+    event.preventDefault();
     const element = event.currentTarget;
     const list = element.parentElement;
     if (!list) return;
     const startX = event.clientX;
+    const grab = startX - element.getBoundingClientRect().left;
+    let shift = 0;
+    let pointerX = startX;
+    let frame: number | null = null;
     dragged.current = false;
     let endSelection: (() => void) | null = null;
 
+    // Places the tab under the pointer, from where the layout puts it now.
+    const follow = () => {
+      frame = null;
+      const natural = element.getBoundingClientRect().left - shift;
+      const box = list.getBoundingClientRect();
+      const width = element.offsetWidth;
+      const left = Math.max(
+        box.left,
+        Math.min(pointerX - grab, box.right - width),
+      );
+      shift = left - natural;
+      element.style.transform = `translateX(${String(shift)}px)`;
+    };
+
     const onMove = (e: globalThis.PointerEvent) => {
+      pointerX = e.clientX;
       if (!dragged.current) {
         if (Math.abs(e.clientX - startX) < DRAG_THRESHOLD) return;
         dragged.current = true;
         endSelection = beginDrag("grabbing");
         element.dataset.dragging = "true";
       }
-      const others = [...list.querySelectorAll<HTMLElement>("[role=tab]")];
-      const from = others.indexOf(element);
-      // The first tab whose middle lies right of the pointer takes our place.
-      let to = others.findIndex((tab) => {
+      const tabs = [...list.querySelectorAll<HTMLElement>("[role=tab]")];
+      const from = tabs.indexOf(element);
+      // The first other tab whose middle lies right of the pointer takes our place.
+      let to = tabs.findIndex((tab) => {
+        if (tab === element) return false;
         const box = tab.getBoundingClientRect();
         return e.clientX < box.left + box.width / 2;
       });
-      if (to === -1) to = others.length - 1;
+      if (to === -1) to = tabs.length - 1;
       else if (to > from) to -= 1;
       if (to !== from) move(tabId, to);
+      // After a move React re-orders the tabs; follow once the layout is updated.
+      if (frame === null) frame = requestAnimationFrame(follow);
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      if (frame !== null) cancelAnimationFrame(frame);
+      element.style.transform = "";
       delete element.dataset.dragging;
       endSelection?.();
     };
@@ -79,7 +106,7 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
       aria-selected={active}
       tabIndex={active ? 0 : -1}
       title={tab.path}
-      className={`group flex h-full max-w-72 shrink-0 cursor-default touch-none items-center gap-1.5 border-r border-subtle pl-3 pr-1 data-[dragging=true]:z-10 data-[dragging=true]:bg-raised data-[dragging=true]:shadow-lg ${active ? "bg-canvas text-fg" : "text-muted hover:bg-raised hover:text-fg"}`}
+      className={`group relative flex h-full max-w-72 shrink-0 cursor-default touch-none select-none items-center gap-1.5 border-r border-t-2 border-r-subtle pl-3 pr-1 data-[dragging=true]:z-20 data-[dragging=true]:cursor-grabbing data-[dragging=true]:rounded-t data-[dragging=true]:border-t-accent data-[dragging=true]:bg-raised data-[dragging=true]:text-fg data-[dragging=true]:opacity-95 data-[dragging=true]:shadow-[0_6px_18px_rgba(0,0,0,0.55)] ${active ? "border-t-accent bg-canvas text-fg" : "border-t-transparent text-muted hover:bg-raised hover:text-fg"}`}
       onPointerDown={(event) => {
         // A tab is active as soon as it is pressed, also when it is dragged.
         if (event.button === 0) activate(tab.id);
@@ -89,7 +116,7 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
         if (!drag.wasDragged()) activate(tab.id);
       }}
       onAuxClick={(event) => {
-        if (event.button === 1) closeTab(tab.id);
+        if (event.button === 1) requestCloseTab(tab.id);
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") activate(tab.id);
@@ -99,10 +126,10 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
       <span className="truncate">{tab.name}</span>
       <IconButton
         label={t("tabs.close", { name: tab.name })}
-        className={`size-5 ${active ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+        className="size-5 shrink-0 opacity-70 hover:opacity-100"
         onClick={(event) => {
           event.stopPropagation();
-          closeTab(tab.id);
+          requestCloseTab(tab.id);
         }}
       >
         <X size={12} />

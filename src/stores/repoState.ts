@@ -16,7 +16,13 @@ export interface RepoView {
   watch: "pending" | "full" | "partial" | "off";
 }
 
-const EMPTY: RepoView = { snapshot: null, remotes: null, error: null, refreshing: false, watch: "pending" };
+const EMPTY: RepoView = {
+  snapshot: null,
+  remotes: null,
+  error: null,
+  refreshing: false,
+  watch: "pending",
+};
 
 interface RepoStateStore {
   repos: Record<string, RepoView | undefined>;
@@ -32,7 +38,12 @@ const inFlight = new Map<string, { again: boolean }>();
 
 export const useRepoState = create<RepoStateStore>((set, get) => {
   const patch = (path: string, change: Partial<RepoView>) => {
-    set((state) => ({ repos: { ...state.repos, [path]: { ...(state.repos[path] ?? EMPTY), ...change } } }));
+    set((state) => ({
+      repos: {
+        ...state.repos,
+        [path]: { ...(state.repos[path] ?? EMPTY), ...change },
+      },
+    }));
   };
 
   return {
@@ -57,9 +68,13 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
         while (again) {
           marker.again = false;
           try {
-            const [snapshot, remotes] = await Promise.all([ipc.repoSnapshot(path), ipc.repoRemotes(path)]);
+            const [snapshot, remotes] = await Promise.all([
+              ipc.repoSnapshot(path),
+              ipc.repoRemotes(path),
+            ]);
             // The tab may have been closed meanwhile.
-            if (get().repos[path]) patch(path, { snapshot, remotes, error: null });
+            if (get().repos[path])
+              patch(path, { snapshot, remotes, error: null });
           } catch (error) {
             if (get().repos[path]) patch(path, { error: toAppError(error) });
           }
@@ -72,7 +87,11 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
       }
     },
     drop: (path) => {
-      set((state) => ({ repos: Object.fromEntries(Object.entries(state.repos).filter(([key]) => key !== path)) }));
+      set((state) => ({
+        repos: Object.fromEntries(
+          Object.entries(state.repos).filter(([key]) => key !== path),
+        ),
+      }));
     },
   };
 });

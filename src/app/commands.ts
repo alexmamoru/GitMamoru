@@ -12,7 +12,7 @@ import { nextZoom } from "../stores/settingsModel";
 import { activeTab, useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
 import {
-  closeTab,
+  requestCloseTab,
   pickAndOpenRepository,
   refreshActiveRepository,
 } from "./repositoryActions";
@@ -198,7 +198,7 @@ const COMMANDS: Command[] = [
     enabled: () => activeTab(tabs()) !== undefined,
     run: () => {
       const tab = activeTab(tabs());
-      if (tab) closeTab(tab.id);
+      if (tab) requestCloseTab(tab.id);
     },
   },
   {

@@ -4,7 +4,10 @@ import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { GitInfo } from "../types/generated/GitInfo";
 
-export type GitState = { status: "loading" } | { status: "ready"; info: GitInfo } | { status: "error"; error: AppError };
+export type GitState =
+  | { status: "loading" }
+  | { status: "ready"; info: GitInfo }
+  | { status: "error"; error: AppError };
 
 interface GitStore {
   state: GitState;

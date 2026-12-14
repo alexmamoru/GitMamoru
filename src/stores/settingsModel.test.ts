@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SETTINGS, PANEL_LIMITS, clamp, decodeSettings, nextZoom } from "./settingsModel";
+import {
+  DEFAULT_SETTINGS,
+  PANEL_LIMITS,
+  clamp,
+  decodeSettings,
+  nextZoom,
+} from "./settingsModel";
 
 describe("decodeSettings", () => {
   it("returns defaults for an empty store", () => {
@@ -35,6 +41,7 @@ describe("decodeSettings", () => {
         "sync.auto_fetch_minutes": "15",
         "tabs.remember": "false",
         "layout.commit_height": "9999",
+        "tabs.confirm_close": "false",
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -64,6 +71,7 @@ describe("decodeSettings", () => {
       autoFetchMinutes: 15,
       rememberTabs: false,
       commitHeight: 700,
+      confirmCloseTab: false,
       fetchPrune: false,
       defaultBranch: "trunk",
     });
@@ -82,7 +90,10 @@ describe("decodeSettings", () => {
   });
 
   it("clamps panel widths to their limits", () => {
-    const settings = decodeSettings({ "layout.left_width": "5", "layout.right_width": "99999" });
+    const settings = decodeSettings({
+      "layout.left_width": "5",
+      "layout.right_width": "99999",
+    });
     expect(settings.leftWidth).toBe(PANEL_LIMITS.left.min);
     expect(settings.rightWidth).toBe(PANEL_LIMITS.right.max);
   });

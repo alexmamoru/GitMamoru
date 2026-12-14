@@ -9,6 +9,9 @@ interface UiState {
   searchFocus: number;
   /** Where user-supplied translation files are read from; known after start. */
   localesDirectory: string | null;
+  /** Tab waiting for the user to confirm that it should close. */
+  closingTab: string | null;
+  setClosingTab: (tabId: string | null) => void;
   setPaletteOpen: (open: boolean) => void;
   focusSearch: () => void;
   openDialog: (dialog: DialogId | null) => void;
@@ -21,6 +24,10 @@ export const useUi = create<UiState>((set) => ({
   dialog: null,
   searchFocus: 0,
   localesDirectory: null,
+  closingTab: null,
+  setClosingTab: (closingTab) => {
+    set({ closingTab });
+  },
   setPaletteOpen: (paletteOpen) => {
     set({ paletteOpen });
   },
