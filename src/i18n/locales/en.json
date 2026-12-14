@@ -1,0 +1,39 @@
+{
+  "app": {
+    "name": "GitMamoru"
+  },
+  "shell": {
+    "noRepository": {
+      "title": "No repository is open",
+      "description": "Opening, cloning and creating repositories arrives in Phase 2."
+    },
+    "regions": {
+      "tabs": "Repository tabs",
+      "toolbar": "Toolbar",
+      "refs": "Branches and remotes",
+      "details": "Commit details and working tree"
+    }
+  },
+  "settings": {
+    "theme": {
+      "switchToLight": "Switch to light theme",
+      "switchToDark": "Switch to dark theme",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": {
+      "label": "Interface language"
+    }
+  },
+  "status": {
+    "connecting": "Connecting to the backend…",
+    "backend": "{{name}} {{version}} · database schema {{schemaVersion}}",
+    "backendUnavailable": "Backend unavailable"
+  },
+  "errors": {
+    "internal": "An internal error occurred.",
+    "invalid_input": "The request was not valid.",
+    "io": "A file operation failed.",
+    "database": "The application database could not be read or written."
+  }
+}

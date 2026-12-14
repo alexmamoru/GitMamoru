@@ -1,0 +1,1111 @@
+# Requirements: Native Linux Git Desktop Client
+
+This file is the single source of truth for product requirements. It is a restructured
+version of the original product brief: every original requirement is kept, each one has
+a stable ID, and ambiguities found during analysis are resolved or listed as open
+questions.
+
+How to use this file:
+
+- Before a phase: read the phase section (§24) and every requirement group it references.
+- During work: cite requirement IDs (for example `GRAPH-4`) in commits, tests and reports.
+- After a phase: walk the referenced IDs one by one and check them against the Definition
+  of Done (§26). Record phase status in `ROADMAP.md`, not here.
+- Change requirements only on an explicit product decision. Log each change in §30.
+
+Legend:
+
+- `[A]` marks an addition or interpretation that was not in the original brief. Items
+  marked `[A]` are proposals until the product owner confirms them (see §28, §29).
+- "where practical / where supported / where permitted" means the feature may be reduced
+  or deferred, but the reduction must be reported as a known limitation, never hidden.
+
+---
+
+## 0. Priority Order
+
+When two requirements conflict, the higher one wins:
+
+1. User data safety (working tree, index, refs, stashes, credentials).
+2. Correctness of Git behaviour and of what the UI claims.
+3. No fake functionality (§25).
+4. Phase scope and phase gates (§24).
+5. Performance on large repositories.
+6. Visual polish.
+
+---
+
+## 1. Product Overview
+
+A modern, professional desktop Git client for Linux, inspired by the usability and visual
+quality of the reference. It provides a full graphical interface for managing local Git
+repositories, performing Git operations, reviewing changes, visualising commit history and
+interacting with GitLab. It is a real product for daily professional work.
+
+- OV-1. No AI features of any kind: no assistants, no AI-generated commit messages, no AI
+  integrations.
+- OV-2. Powerful and intuitive graphical Git interface.
+- OV-3. All essential and advanced Git operations.
+- OV-4. Reliable with large repositories and complex histories.
+- OV-5. Multiple repositories and multiple open repository tabs.
+- OV-6. Visual commit graph with accurate branch and merge representation.
+- OV-7. GitLab.com and self-hosted GitLab integration.
+- OV-8. All local Git functionality works offline.
+- OV-9. Optimised specifically for Linux desktop environments.
+- OV-10. Clean, maintainable, extensible architecture.
+- OV-11. Suitable for production use.
+- OV-12. Linux only: Linux Mint, Ubuntu, Debian and compatible distributions. No Windows
+  or macOS support, and no code paths written for them.
+- OV-13. Do not copy any other product's branding, name, logo or proprietary assets. The product
+  has its own name, icon, colour palette and visual identity.
+- OV-14. Product name: **GitMamoru**. The project is open source under GPL-3.0-or-later.
+  Every dependency must have a GPL-compatible licence.
+- OV-15. No telemetry, no crash reporting, no analytics. The only network traffic is to
+  Git remotes, configured GitLab instances and the update check.
+
+---
+
+## 2. Technology Stack
+
+### 2.1 Fixed choices
+
+- STACK-1. Desktop shell: Tauri 2 with a Rust backend.
+- STACK-2. Frontend: React, TypeScript (strict mode), Vite, Tailwind CSS.
+- STACK-3. Frontend state: Zustand.
+- STACK-4. Local storage: SQLite, for application data only (metadata, preferences,
+  repository configuration, recent repositories, favourites, groups and similar).
+- STACK-5. SQLite never stores Git repository data. Git is the source of truth; anything
+  derived from Git and cached must be invalidated correctly (PERF-6).
+- STACK-6. Git access: the native `git` executable, driven from the Rust backend. No
+  reimplementation of Git behaviour, no shell.
+
+### 2.2 Git process execution
+
+- EXEC-1. Run Git with structured argument vectors only.
+- EXEC-2. Never build a shell command by concatenating user-controlled strings; never
+  spawn through a shell.
+- EXEC-3. Capture stdout and stderr separately.
+- EXEC-4. Handle exit codes correctly; a non-zero exit is an error unless the command
+  documents otherwise (for example `git diff --exit-code`).
+- EXEC-5. Support cancellation of long-running operations where it is safe.
+- EXEC-6. Report progress for long-running tasks.
+- EXEC-7. Handle Git configuration, environment variables and credentials securely.
+- EXEC-8. Never block the UI thread.
+- EXEC-9. Serialise conflicting operations on the same repository.
+- EXEC-10. `[A]` One runner module is the only place that spawns `git`. It sets a
+  controlled environment: `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C` for parsed output,
+  `GIT_OPTIONAL_LOCKS=0` for background reads, and an askpass helper for credential and
+  passphrase prompts.
+- EXEC-11. `[A]` Parse machine formats only: `-z` / NUL-separated output,
+  `status --porcelain=v2`, `for-each-ref --format`, `log --format` with explicit
+  separators, `blame --porcelain`. Never parse human-oriented or localised output.
+- EXEC-12. `[A]` Put `--` before path arguments and reject ref or path values that start
+  with `-`, so user input can never be read as an option.
+- EXEC-13. `[A]` Read-only commands may run concurrently; commands that write to the
+  index, refs or working tree take a per-repository exclusive lock.
+
+### 2.3 Graph rendering
+
+- RENDER-1. Use SVG or Canvas for the commit graph.
+- RENDER-2. Virtualise large histories; render only visible rows where possible.
+- RENDER-3. Smooth scrolling and selection.
+- RENDER-4. Graph layout is independent of the React component tree (a pure module with
+  its own tests).
+- RENDER-5. Lane allocation is a proper algorithm based on real parent relationships.
+
+### 2.4 Packaging
+
+- PKG-1. AppImage.
+- PKG-2. DEB.
+- PKG-3. Flatpak (optional).
+- PKG-4. Correct integration with Linux desktop environments (desktop entry, icon,
+  theme awareness, file dialogs, notifications).
+
+---
+
+## 3. Architecture
+
+Three clearly separated layers.
+
+### 3.1 Layer A: Local Git Core
+
+The foundation. Works with no GitLab account and no network.
+
+- ARCH-A1. Responsibilities: repository discovery and management, repository inspection,
+  Git commands and operations, branch and tag management, commit graph generation, diff
+  generation, staging and unstaging, merge and rebase, conflict resolution, stash,
+  worktrees, file history, blame, branch comparison, generic remote operations.
+- ARCH-A2. Never depends on GitLab API availability, and never imports provider code.
+
+### 3.2 Layer B: GitLab Integration
+
+- ARCH-B1. GitLab is the only external provider in the initial product: GitLab.com and
+  self-hosted instances.
+- ARCH-B2. It is an optional extension of the Local Git Core.
+- ARCH-B3. A GitLab API failure never breaks local Git functionality.
+- ARCH-B4. Provider-specific logic is separated from generic Git operations.
+
+### 3.3 Layer C: Future Provider Extension
+
+- ARCH-C1. The architecture allows adding providers later (GitHub, Bitbucket, Gitea,
+  Forgejo, Azure DevOps).
+- ARCH-C2. Do not implement any of them in the initial release and do not spend time on
+  them.
+- ARCH-C3. Create only the abstractions needed for future providers, without compromising
+  the GitLab implementation. The product is GitLab-first.
+- ARCH-C4. `[A]` The provider interface is shaped by what GitLab actually needs. Do not
+  add methods, capability flags or generic types for hypothetical providers.
+
+### 3.4 Principles
+
+- ARCH-P1. Clear separation of responsibilities; modular, maintainable code.
+- ARCH-P2. Strong typing on both sides.
+- ARCH-P3. Dependency inversion where appropriate.
+- ARCH-P4. Explicit interfaces between frontend and backend.
+- ARCH-P5. Centralised error handling.
+- ARCH-P6. Secure credential management.
+- ARCH-P7. Testable services.
+- ARCH-P8. No unnecessary abstraction layers.
+- ARCH-P9. No duplicated Git command logic.
+- ARCH-P10. `[A]` Frontend/backend types are generated from the Rust definitions (or
+  checked against them in CI) so the two sides cannot drift.
+- ARCH-P11. `[A]` One error type crosses the IPC boundary, with a stable machine-readable
+  code, a user-facing message, and optional Git stderr detail with secrets removed.
+
+### 3.5 Suggested structure
+
+Adapt when necessary; preserve the layer separation.
+
+```text
+src/
+  app/
+  components/
+  features/
+    repositories/  commit-graph/  branches/  commits/  staging/  diff/
+    merge/  rebase/  stash/  worktrees/  file-history/  blame/
+    branch-comparison/  gitlab/
+  stores/  hooks/  services/  types/  utils/
+
+src-tauri/
+  src/
+    commands/
+    git/
+      repository/  branches/  commits/  graph/  diff/  staging/  merge/
+      rebase/  stash/  worktrees/  history/  blame/  remotes/
+    providers/
+      mod.rs
+      gitlab/
+    database/
+    security/
+    tasks/
+    errors/
+```
+
+---
+
+## 4. Interface and User Experience
+
+Professional, modern, clean, information-dense, developer-oriented.
+
+### 4.1 Layout
+
+- UI-1. Main navigation sidebar.
+- UI-2. Repository selector and repository tabs.
+- UI-3. Main workspace.
+- UI-4. Commit graph and commit details.
+- UI-5. Changes and file inspection panels.
+- UI-6. Contextual action menus.
+- UI-7. Status and operation progress area.
+
+### 4.2 Visual and interaction requirements
+
+- UI-8. Dark and light themes.
+- UI-9. Resizable panels.
+- UI-10. Responsive desktop layout.
+- UI-11. Consistent spacing and typography; clear visual hierarchy; good contrast.
+- UI-12. Keyboard-first navigation and keyboard shortcuts.
+- UI-13. Context menus and tooltips.
+- UI-14. Command palette.
+- UI-15. Loading, empty and error states for every data view.
+- UI-16. Confirmation dialogs for destructive operations.
+- UI-17. No placeholder controls that look functional but do nothing. Every visible
+  action either works or is explicitly marked as unavailable during development.
+
+### 4.3 Repository tabs
+
+- TABS-1. Multiple repositories open at the same time, one tab each.
+- TABS-2. Each tab keeps independent UI state.
+- TABS-3. Switching tabs does not lose staging state or UI selections.
+- TABS-4. A background operation never corrupts another repository's state.
+- TABS-5. Open and close tabs.
+- TABS-6. Warn before closing a tab with an operation that needs attention (running
+  task, merge or rebase in progress, unresolved conflicts).
+
+### 4.4 Repository dashboard
+
+- DASH-1. Recent repositories.
+- DASH-2. Favourite repositories.
+- DASH-3. Repository groups.
+- DASH-4. Repository path, current branch, working tree status, last commit.
+- DASH-5. Repository search and quick opening.
+- DASH-6. Clone repository action.
+- DASH-7. Remove a repository from the dashboard without deleting local files.
+
+### 4.5 Layout reference
+
+The product owner supplied screenshots of their current client on 2026-12-14 as the
+reference for workflow and information layout. They define what goes where and which
+actions are reachable from where. They do not define colours, icons, fonts or exact
+styling: GitMamoru gets its own visual design (OV-13).
+
+- REF-1. Top: repository tab strip with an add button and an overflow list. Below it a
+  toolbar with repository selector, branch selector, and the actions Pull (with a mode
+  menu), Push, Branch, Stash, Pop, plus search.
+- REF-2. Left panel: a filter field and collapsible sections with counters: Local
+  branches, Remote branches (grouped by remote), Worktrees, Merge Requests, Issues.
+  The current branch is marked; branches show ahead/behind counts. The panel collapses
+  to an icon rail.
+- REF-3. Centre: the graph as a table with resizable, configurable columns: Branch/Tag,
+  Graph, Commit message, Date/time, SHA. Ref labels show whether a ref is local, remote
+  or both. The subject is followed by the dimmed beginning of the body on the same row.
+- REF-4. A working-tree row sits above HEAD with counts of changed files. Other
+  worktrees with uncommitted changes get their own row attached to their HEAD commit.
+- REF-5. Right panel for a selected commit: message, author, date, parent hashes,
+  change counts, changed files as a flat path list or a tree, and a "view all files"
+  toggle. A banner offers to switch to working-directory changes when there are any.
+- REF-6. Right panel for the working tree: Unstaged and Staged file lists with stage
+  all / unstage all, discard all (confirmed), and the commit form: amend checkbox,
+  summary with a length counter, description, commit options, commit button.
+- REF-7. Opening a file replaces the graph in the centre with the diff view. Its header
+  has: file path, staged/unstaged switch, File view / Diff view, Blame, History,
+  previous/next hunk, unified / split layout, whitespace toggle, word wrap, and per-hunk
+  actions (stage, unstage, discard hunk).
+- REF-8. Commit context menu: checkout this commit; create worktree from this commit;
+  create branch here; cherry-pick; rebase current branch onto this commit; reset current
+  branch to this commit (soft / mixed / hard); revert; interactive rebase of the
+  commit's descendants; edit commit message; drop commit; move commit up / down; copy
+  SHA; copy link to the commit on the remote; compare commit against working directory;
+  create tag here; create annotated tag here.
+- REF-9. Excluded on purpose, although present in the reference: every AI action
+  (OV-1), Agents, Cloud Patches, Teams, profiles.
+- REF-10. Present in the reference but absent from the brief, so not in scope until
+  decided (Q10): Undo/Redo of Git operations, embedded terminal, create patch from
+  commit, edit a file inside the application.
+
+---
+
+## 5. Repository Management
+
+- REPO-1. Open an existing repository.
+- REPO-2. Clone a repository.
+- REPO-3. Initialise a repository.
+- REPO-4. Detect invalid repository paths.
+- REPO-5. Detect bare repositories.
+- REPO-6. Detect detached HEAD.
+- REPO-7. Detect shallow repositories.
+- REPO-8. Detect submodules.
+- REPO-9. Detect Git LFS where available.
+- REPO-10. Display repository information.
+- REPO-11. Manage local and remote configuration.
+- REPO-12. Manage Git user name and email.
+- REPO-13. Display Git configuration.
+- REPO-14. Repository-specific settings.
+- REPO-15. Repository operations never silently modify or delete user data.
+
+Scope note (decided 2026-12-14): submodules and LFS are detection and display only.
+Operations on them (update, init, LFS pull, lock) are out of scope.
+
+---
+
+## 6. Commit Graph
+
+One of the most important features. A real Git graph, not a simplified picture.
+
+- GRAPH-1. Show commit history with author, committer, date, message and hash.
+- GRAPH-2. Show local branches, remote branches, tags and HEAD.
+- GRAPH-3. Show merge commits.
+- GRAPH-4. Select commits, branches and tags.
+- GRAPH-5. Scrolling; zoom where useful.
+- GRAPH-6. Large repositories through virtualisation.
+
+### 6.1 Correctness
+
+- GRAPH-7. Lane allocation is based on actual parent relationships.
+- GRAPH-8. Correctly represents: linear history, diverged branches, merge commits,
+  octopus merges, rebased history, detached HEAD, several refs on one commit, complex
+  histories with many active lanes.
+- GRAPH-9. No algorithm that assumes one parent per commit.
+- GRAPH-10. Rendering stays stable when filters change or history is refreshed (the same
+  input gives the same layout; a refresh does not reshuffle lanes or lose the selection).
+- GRAPH-11. `[A]` History is loaded incrementally (paged or streamed). Layout must work
+  on a prefix of history and extend without recomputing what is already laid out.
+
+### 6.2 Filtering
+
+- GRAPH-12. Filter by branch, author, commit message, date range, tag, file path, and
+  commit type where detectable.
+- GRAPH-13. Filters are composable.
+- GRAPH-14. `[A]` "Commit type" means: merge vs non-merge, and the Conventional Commits
+  prefix (`feat`, `fix`, ...) when the subject has one.
+
+---
+
+## 7. Branch Management
+
+- BR-1. Create, rename, delete, checkout.
+- BR-2. Create a branch from a selected commit.
+- BR-3. Track a remote branch; set and unset upstream.
+- BR-4. Push, pull, fetch.
+- BR-5. Compare branches.
+- BR-6. Show ahead/behind and divergence.
+- BR-7. Prevent unsafe actions; explain clearly when Git rejects an operation.
+- BR-8. `[A]` Deleting an unmerged branch, force-pushing, and checking out over local
+  changes each need an explicit confirmation that states the consequence. Force push uses
+  `--force-with-lease`.
+
+---
+
+## 8. Commit Management
+
+- COMMIT-1. Create a commit.
+- COMMIT-2. Amend the last commit.
+- COMMIT-3. Edit a commit message.
+- COMMIT-4. Sign commits when signing is configured.
+- COMMIT-5. Cherry-pick.
+- COMMIT-6. Revert.
+- COMMIT-7. Reset to a commit: soft, mixed, hard.
+- COMMIT-8. Destructive operations show a confirmation that explains the consequences.
+- COMMIT-9. Never run a hard reset without explicit user confirmation.
+- COMMIT-10. Show operation results and errors clearly.
+- COMMIT-11. `[A]` Editing the message of HEAD is an amend; editing an older commit is a
+  reword through interactive rebase and belongs to Phase 5.
+- COMMIT-12. `[A]` Hooks run as Git runs them; hook output and hook failures are shown to
+  the user. No silent `--no-verify`.
+
+---
+
+## 9. Staging and Working Tree
+
+- STAGE-1. Show modified, added, deleted, renamed and untracked files.
+- STAGE-2. Stage and unstage individual files.
+- STAGE-3. Stage all and unstage all.
+- STAGE-4. Discard changes, with confirmation.
+- STAGE-5. Open a file's diff.
+- STAGE-6. Partial staging: stage and unstage individual hunks.
+- STAGE-7. Partial staging: stage and unstage individual lines where technically
+  supported.
+- STAGE-8. Handle files with complex changes correctly.
+- STAGE-9. Partial staging never modifies the user's working files. Use Git's patch and
+  index mechanisms (build a patch, `git apply --cached`, reverse for unstage).
+- STAGE-10. `[A]` Edge cases to cover explicitly: files without a trailing newline, CRLF
+  files, mode-only changes, renames with edits, binary files, paths with spaces, unicode
+  or newlines, conflicted files, intent-to-add files.
+
+---
+
+## 10. Diff Viewer
+
+- DIFF-1. Side-by-side and unified views.
+- DIFF-2. Syntax highlighting.
+- DIFF-3. Word-level diff.
+- DIFF-4. Hunk navigation and file navigation.
+- DIFF-5. Expand and collapse unchanged sections.
+- DIFF-6. Binary file detection.
+- DIFF-7. Image diff where practical.
+- DIFF-8. Rename detection.
+- DIFF-9. Added and deleted line indicators.
+- DIFF-10. Clear indication of staged versus unstaged changes.
+- DIFF-11. Large files do not freeze the interface (virtualised rendering, size limits
+  with an explicit "load anyway" action, highlighting off the main thread).
+
+---
+
+## 11. Merge and Rebase
+
+- MERGE-1. Merge branches.
+- MERGE-2. Rebase branches; continue, abort, and skip a commit where supported.
+- MERGE-3. Interactive rebase: squash, reorder, edit, drop (and reword, see COMMIT-11).
+- MERGE-4. Graphical conflict resolution interface.
+
+### 11.1 Conflict resolution
+
+- CONF-1. Show base, ours and theirs versions.
+- CONF-2. Manual editing.
+- CONF-3. Side-by-side comparison.
+- CONF-4. Conflict navigation.
+- CONF-5. Mark as resolved.
+- CONF-6. Continue the merge or rebase; abort the operation.
+- CONF-7. Never overwrite a conflicted file without explicit user action.
+- CONF-8. Preserve user changes during conflict resolution.
+- CONF-9. `[A]` The application recognises an in-progress merge, rebase, cherry-pick or
+  revert when a repository is opened (including one started outside the application) and
+  offers continue or abort. Aborting is a confirmed action.
+
+---
+
+## 12. Stash and Tags
+
+- STASH-1. Create a stash, with an optional message.
+- STASH-2. Include untracked files where supported.
+- STASH-3. List, apply, pop, drop.
+- STASH-4. Show a stash's diff.
+- STASH-5. `[A]` Drop needs confirmation. A pop that conflicts keeps the stash, as Git
+  does, and the UI says so.
+
+- TAG-1. Create lightweight and annotated tags.
+- TAG-2. Delete a tag.
+- TAG-3. Push a tag; fetch tags.
+- TAG-4. Show tag information.
+- TAG-5. Checkout a tag (results in detached HEAD; the UI says so).
+
+---
+
+## 13. Worktree Manager
+
+- WT-1. List worktrees with path, associated branch and status.
+- WT-2. Create a worktree: from an existing branch, or with a new branch.
+- WT-3. Remove a worktree.
+- WT-4. Open a worktree in a new application tab.
+- WT-5. Respect Git's worktree restrictions (a branch checked out in one worktree cannot
+  be checked out in another).
+- WT-6. Never allow accidental deletion of uncommitted work (no silent `--force`).
+
+---
+
+## 14. File History and Blame
+
+- HIST-1. Show a file's commit history with author, date and message.
+- HIST-2. Follow renames.
+- HIST-3. Open a historical version of the file.
+- HIST-4. Compare two historical versions.
+- HIST-5. Open the related commit in the graph.
+
+- BLAME-1. Line-by-line authorship with hash, author, date and message.
+- BLAME-2. Navigate to the corresponding commit.
+- BLAME-3. Show the relevant historical diff.
+- BLAME-4. Handle renamed files and large files correctly.
+
+---
+
+## 15. Branch Comparison
+
+- CMP-1. Compare any two branches, including local against remote.
+- CMP-2. Compare a branch against a selected commit.
+- CMP-3. Show ahead and behind commits.
+- CMP-4. Show changed files, file diffs and commit differences.
+- CMP-5. Compare tags where appropriate.
+
+---
+
+## 16. Generic Remote Operations
+
+Part of the Local Git Core. No dependency on GitLab.
+
+- REMOTE-1. List, add, edit, remove remotes.
+- REMOTE-2. Fetch, pull, push, set upstream.
+- REMOTE-3. Show remote branches and tracking status.
+- REMOTE-4. Handle authentication errors.
+- REMOTE-5. Use the configured Git transport and credential mechanisms (SSH agent, SSH
+  keys, credential helpers).
+- REMOTE-6. GitLab API credentials and Git transport credentials are separate concerns.
+- REMOTE-7. Ordinary Git remotes work when no GitLab account is configured.
+- REMOTE-8. `[A]` When Git or SSH needs a username, password, passphrase or host-key
+  confirmation, the application shows its own prompt through an askpass helper. Nothing
+  typed there is logged or stored by the application; storing is left to the user's Git
+  credential helper.
+
+---
+
+## 17. GitLab Integration
+
+The only provider in the initial release: GitLab.com and self-hosted instances.
+
+### 17.1 Accounts
+
+- GL-ACC-1. Add and remove accounts.
+- GL-ACC-2. Multiple accounts and multiple instances.
+- GL-ACC-3. Configure the instance URL.
+- GL-ACC-4. Authenticate with a Personal Access Token.
+- GL-ACC-5. OAuth 2.0 where practical and supported. Decision 2026-12-14: not in the
+  initial release; Personal Access Token is sufficient.
+- GL-ACC-6. Validate credentials.
+- GL-ACC-7. Show account information.
+- GL-ACC-8. Handle token expiration and revocation.
+
+### 17.2 Credential security
+
+- GL-SEC-1. Never store tokens in plaintext.
+- GL-SEC-2. Use Linux Secret Service / libsecret or another appropriate secure store.
+- GL-SEC-3. Never store tokens in SQLite.
+- GL-SEC-4. Never expose tokens to frontend logs.
+- GL-SEC-5. Never include tokens in error messages.
+- GL-SEC-6. API authentication is separate from Git transport authentication.
+- GL-SEC-7. Disconnecting an account removes its stored credentials.
+- GL-SEC-8. `[A]` Tokens stay in the Rust backend. The frontend receives account
+  metadata only and never the token value, not even masked.
+- GL-SEC-9. `[A]` If no Secret Service is available, the application says so and offers
+  a session-only token held in memory. It never falls back to a file.
+
+### 17.3 Projects
+
+- GL-PROJ-1. List and search projects.
+- GL-PROJ-2. List groups and browse subgroups.
+- GL-PROJ-3. Show project details and project URL.
+- GL-PROJ-4. Clone a project.
+- GL-PROJ-5. Associate a local repository with a GitLab project.
+- GL-PROJ-6. Show project branches and tags.
+- GL-PROJ-7. Show project members where permissions allow.
+
+### 17.4 Merge requests
+
+- GL-MR-1. List, filter and search.
+- GL-MR-2. Create and edit.
+- GL-MR-3. Assign users; add reviewers where supported; add labels.
+- GL-MR-4. Show source and target branches.
+- GL-MR-5. Show changes and diffs, commits, approvals.
+- GL-MR-6. Approve where permitted.
+- GL-MR-7. Merge where permitted.
+- GL-MR-8. Close; reopen where permitted.
+
+### 17.5 Code review
+
+- GL-CR-1. Show merge request discussions.
+- GL-CR-2. Add general comments and inline comments.
+- GL-CR-3. Reply to discussions.
+- GL-CR-4. Resolve discussions; reopen where supported.
+- GL-CR-5. Show review status and approvals.
+
+### 17.6 Issues
+
+- GL-ISS-1. List and search.
+- GL-ISS-2. Create, edit, close, reopen.
+- GL-ISS-3. Assign users; manage labels.
+- GL-ISS-4. Add comments.
+- GL-ISS-5. Show issue details.
+
+### 17.7 CI/CD
+
+- GL-CI-1. Show pipelines, their status and history.
+- GL-CI-2. Show jobs and job status.
+- GL-CI-3. View job logs.
+- GL-CI-4. Trigger pipelines where permitted.
+- GL-CI-5. Retry and cancel jobs where permitted.
+
+### 17.8 Releases
+
+- GL-REL-1. List releases and show release details.
+- GL-REL-2. Create releases where permitted.
+- GL-REL-3. Show release assets and associated tags.
+
+### 17.9 API behaviour
+
+- GL-API-1. REST is the primary integration; GraphQL only where it gives a clear
+  advantage.
+- GL-API-2. Pagination.
+- GL-API-3. Rate limits.
+- GL-API-4. Permission errors.
+- GL-API-5. Features missing on older self-hosted versions.
+- GL-API-6. Network failures.
+- GL-API-7. Expired tokens.
+- GL-API-8. Clear error messages.
+- GL-API-9. Local Git operations are never blocked when GitLab is unavailable.
+- GL-API-10. GitLab API logic lives only in the GitLab provider module. No GitLab calls
+  in generic Git services or in UI components.
+- GL-API-11. `[A]` Actions the current user may not perform are disabled with the reason
+  shown, based on the permissions GitLab reports, rather than failing after a click.
+
+---
+
+## 18. Security and Reliability
+
+Mandatory.
+
+- SEC-1. Secure token storage.
+- SEC-2. Input validation.
+- SEC-3. Safe process execution; no shell command injection.
+- SEC-4. Safe file path handling.
+- SEC-5. Explicit confirmation for destructive operations.
+- SEC-6. Protection against accidental data loss.
+- SEC-7. Centralised error handling.
+- SEC-8. Operation cancellation where safe.
+- SEC-9. Background task management.
+- SEC-10. Repository operation locking.
+- SEC-11. Crash-safe application state.
+- SEC-12. Logging without secrets.
+- SEC-13. Clear operation status.
+- SEC-14. Never silently discard user changes.
+- SEC-15. Never silently ignore Git errors.
+- SEC-16. Never report success before Git or the relevant API confirms it.
+- SEC-17. `[A]` Tauri capabilities and CSP are restricted to what the application uses.
+  No remote content is loaded into the webview; text from GitLab (Markdown, job logs) is
+  sanitised before rendering.
+- SEC-18. `[A]` Cancelling never leaves a repository half-written by the application.
+  Operations that cannot be interrupted safely are not cancellable and the UI says so.
+- SEC-19. `[A]` Opening a repository does not run code from it. Repository-controlled
+  configuration that executes commands (`core.fsmonitor`, `core.sshCommand`, hooks, diff
+  and filter drivers) is a known Git risk; Git's own `safe.directory` check is respected
+  and never bypassed by the application.
+
+---
+
+## 19. Performance
+
+- PERF-1. Git operations run in the background; frontend communication is asynchronous.
+- PERF-2. Virtualised commit graph.
+- PERF-3. Virtualised file lists.
+- PERF-4. Efficient diff rendering.
+- PERF-5. No unnecessary full repository refreshes.
+- PERF-6. Cache derived metadata where appropriate; invalidate correctly after Git
+  operations.
+- PERF-7. No excessive Git process creation.
+- PERF-8. No unnecessary API requests.
+- PERF-9. Repositories with very long histories remain usable.
+- PERF-10. Test with both small and large repositories.
+- PERF-11. `[A]` Proposed measurable targets, on a repository the size of the Linux
+  kernel (about 1.3 million commits): first graph rows visible within 2 seconds of
+  opening, scrolling at 60 fps, status refresh under 1 second in a warm cache. To be
+  confirmed (Q8).
+
+---
+
+## 20. Settings and Developer Experience
+
+- SET-1. Theme.
+- SET-2. Default repository directory.
+- SET-3. Default Git executable.
+- SET-4. Git user name and email.
+- SET-5. Default branch behaviour.
+- SET-6. Diff preferences.
+- SET-7. Graph preferences.
+- SET-8. Keyboard shortcuts; configurable where practical.
+- SET-9. GitLab accounts and instances.
+- SET-10. Notifications.
+- SET-11. Application updates where supported.
+- SET-12. Command palette for frequently used actions.
+- SET-13. Interface language (see I18N).
+
+### 20.1 Localisation
+
+Decision 2026-12-14.
+
+- I18N-1. The interface ships in English and Russian.
+- I18N-2. A user can add another language by supplying a translation file, without
+  rebuilding the application. The file format and its location are documented.
+- I18N-3. No user-visible string is hard-coded in components; all go through the
+  translation layer from Phase 1 on. English is the fallback for missing keys.
+- I18N-4. Git output and GitLab content are shown as received and are not translated.
+  Parsing never depends on the interface language (EXEC-11).
+- I18N-5. A user-supplied translation file is treated as untrusted text: it cannot
+  inject markup or scripts.
+
+---
+
+## 21. Engineering Decisions Proposed During Analysis `[A]`
+
+Recommendations to be settled in Phase 0. None is binding until approved.
+
+- DEC-1. Minimum platforms: Ubuntu 22.04, Debian 12, Linux Mint 21. Tauri 2 needs
+  WebKitGTK 4.1, which older releases do not ship. Minimum Git follows from that: 2.34.
+- DEC-2. Graph layout runs in Rust and is sent to the frontend as rows with lane and edge
+  data; the frontend only draws. Drawing uses Canvas for lanes and edges with virtualised
+  DOM rows for text. This keeps layout testable and off the UI thread.
+- DEC-3. Secret storage through the Secret Service D-Bus API (GNOME Keyring, KWallet).
+- DEC-4. Decided: authentication is by Personal Access Token only. OAuth is out of the
+  initial release; the account model must not prevent adding it later.
+- DEC-5. A file-system watcher on the repository refreshes status and refs when the
+  repository changes outside the application, debounced, and using only read commands
+  that take no optional locks.
+- DEC-6. Interactive rebase is driven by supplying the todo list through
+  `GIT_SEQUENCE_EDITOR`, and message edits through `GIT_EDITOR`, both pointing at a
+  helper of the application. No terminal editor is launched.
+- DEC-7. Application files follow the XDG Base Directory specification: database in the
+  data directory, settings in the config directory, logs in the state directory.
+- DEC-8. Updates: AppImage through the Tauri updater with signed artefacts; DEB updated
+  by installing a newer package; Flatpak through its own mechanism.
+- DEC-9. Decided: English and Russian, extensible by file (I18N-1..5).
+- DEC-10. Decided: no telemetry (OV-15).
+
+---
+
+## 22. Testing Rules `[A]`
+
+- TEST-1. Tests never touch a real user repository. Every Git test builds its own
+  repository in a temporary directory, with `HOME`, `XDG_CONFIG_HOME` and
+  `GIT_CONFIG_GLOBAL` redirected so the user's Git configuration is neither read nor
+  written.
+- TEST-2. Manual verification of destructive operations uses throwaway repositories.
+- TEST-3. Fixture repositories are created by scripts, so each scenario in Phase 8 is
+  reproducible: octopus merge, criss-cross merge, long linear history, many parallel
+  branches, renames, conflicts, detached HEAD, shallow clone, bare repository, worktrees.
+- TEST-4. The graph layout has golden tests: fixed input history, expected lanes and
+  edges.
+- TEST-5. GitLab provider tests run against recorded HTTP responses. Live verification
+  against GitLab.com and a self-hosted instance needs accounts supplied by the product
+  owner (Q5) and never runs against production projects without permission.
+- TEST-6. Standing checks for every phase: `cargo fmt --check`, `cargo clippy` with
+  warnings denied, `cargo test`, `tsc --noEmit`, lint, frontend unit tests, and a full
+  `tauri build`.
+
+---
+
+## 23. Development Process
+
+Development is strictly incremental. Do not generate the whole application in one step,
+and do not implement every feature at once. Each phase produces a working, testable
+result.
+
+Before starting a phase:
+
+1. Review the current project structure.
+2. Understand the existing architecture and completed functionality.
+3. Identify dependencies.
+4. Define the implementation scope.
+5. Define acceptance criteria (written into `ROADMAP.md`, citing requirement IDs).
+6. Identify risks.
+
+After completing a phase:
+
+1. Build the application.
+2. Run the relevant tests.
+3. Fix compilation and runtime errors.
+4. Verify the functionality manually where possible.
+5. Update documentation.
+6. Report what was implemented.
+7. Report known limitations.
+8. Identify the next phase.
+
+Rules:
+
+- PROC-1. Never claim a phase is complete when its functionality is partial.
+- PROC-2. Do not start the next phase until the current one is reviewed and approved by
+  the product owner.
+- PROC-3. `[A]` A phase report separates three things: verified by an automated test,
+  verified by hand (with what was done), and not verified.
+- PROC-4. `[A]` Version control for this project: work on branches created without
+  upstream tracking; no pushes and no commits to `main`, `master` or `prod` unless the
+  product owner asks.
+- PROC-5. `[A]` Documentation and code comments are written in English.
+
+---
+
+## 24. Phases
+
+Each phase lists the requirement groups it must satisfy. Lines marked `[A]` settle where
+an item belongs when the original brief left it unassigned or assigned it twice.
+
+### Phase 0: Architecture and UI Design
+
+Tasks: initialise the project; configure Tauri 2, Rust, React, TypeScript, Vite, Tailwind
+CSS and Zustand; define frontend/backend communication, error handling, repository data
+models, provider interfaces, the SQLite schema and secure credential storage; design the
+main layout; define navigation, themes and reusable UI components.
+
+Deliverable: a documented architecture and a running application skeleton.
+
+The first response for Phase 0 must contain, before any implementation:
+
+1. Proposed project architecture.
+2. Proposed directory structure.
+3. Main frontend modules.
+4. Main Rust backend modules.
+5. GitLab provider abstraction.
+6. Database schema proposal.
+7. Secure credential storage strategy.
+8. Initial UI layout proposal.
+9. Dependency list.
+10. Architectural risks and technical decisions.
+11. Phase 0 implementation checklist.
+
+Explain important trade-offs briefly. Phase 0 needs review and approval before Phase 1.
+
+Covers: STACK, EXEC (design only), ARCH, DEC, and the open questions in §29.
+
+### Phase 1: UI Shell
+
+Main window, sidebar, repository dashboard, repository tabs, main workspace, empty
+states, settings, theme switching, command palette structure, navigation, resizable
+panels.
+
+- Development fixtures only where necessary, clearly identified as development-only, and
+  never presented as real repository data.
+- `[A]` Fixtures are excluded from release builds at compile time and are removed once
+  Phase 2 provides real data.
+- `[A]` Controls whose backend arrives in a later phase are hidden or marked unavailable
+  (UI-17). This applies to favourites and groups (Phase 6), Git-related settings
+  (Phase 2) and GitLab settings (Phase 7).
+
+Deliverable: a complete navigable UI shell.
+
+Covers: UI-1..17, REF-1..9 (layout), TABS-1, TABS-2, TABS-5, DASH (layout), SET-1,
+SET-12 (structure), SET-13, I18N-1..5.
+
+### Phase 2: Real Git Foundation
+
+Git executable detection, repository discovery, open, initialise, clone, repository
+metadata, current branch, working tree status, local configuration, remote listing,
+background operation infrastructure.
+
+All displayed repository data comes from real Git operations.
+
+Deliverable: an application that opens and inspects real Git repositories.
+
+Covers: EXEC-1..13, REPO-1..15, REMOTE-1 (list only), DASH-1, DASH-4..7, SET-2..4,
+SEC-3, SEC-9, SEC-10, CONF-9 (detection only), DEC-5.
+
+### Phase 3: Real Commit Graph
+
+History retrieval, commit metadata, parent relationships, branch and tag references,
+HEAD, lane allocation, merge representation, rendering, virtualisation, filters.
+
+- `[A]` Filters in this phase: branch, author, message, date range, composable
+  (GRAPH-13). Tag, file path and commit type filters arrive in Phase 6 as "advanced graph
+  filtering".
+
+Deliverable: an accurate, interactive commit graph.
+
+Covers: GRAPH-1..11, GRAPH-12 (partly), GRAPH-13, RENDER-1..5, PERF-2, PERF-9, SET-7.
+
+### Phase 4: Daily Git Workflow
+
+File status, staging, unstaging, partial staging, diff viewer, commit creation, amend,
+branch creation, checkout, rename, delete, push, pull, fetch, remote management.
+
+- `[A]` Also here: upstream tracking, set and unset upstream, ahead/behind (BR-3, BR-6),
+  commit signing (COMMIT-4), authentication prompts (REMOTE-8).
+
+Deliverable: a functional daily Git client.
+
+Covers: STAGE-1..10, DIFF-1..11, COMMIT-1, COMMIT-2, COMMIT-4, COMMIT-10, COMMIT-12,
+BR-1..4, BR-6..8, REMOTE-1..8, PERF-3, PERF-4, SET-5, SET-6.
+
+### Phase 5: Advanced Git Operations
+
+Merge, rebase, interactive rebase, cherry-pick, revert, reset, conflict resolution,
+stash, tags.
+
+Deliverable: a client supporting advanced Git workflows.
+
+Covers: MERGE-1..4, CONF-1..9, COMMIT-3, COMMIT-5..9, COMMIT-11, STASH-1..5, TAG-1..5.
+
+### Phase 6: Advanced Repository Tools
+
+Worktree manager, file history, rename detection, blame, branch comparison, advanced
+graph filtering, repository groups, repository favourites, multiple repository tab
+improvements.
+
+- `[A]` Also here: configurable keyboard shortcuts (SET-8) and notifications (SET-10).
+
+Deliverable: a complete local Git management experience.
+
+Covers: WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
+DASH-2, DASH-3, TABS-3, TABS-4, TABS-6, SET-8, SET-10.
+
+### Phase 7: GitLab Integration
+
+In this order:
+
+1. Instance configuration.
+2. Secure credential storage.
+3. Authentication.
+4. Account management.
+5. Project listing and search.
+6. Repository association.
+7. Merge request listing and details.
+8. Merge request creation and management.
+9. Code review and discussions.
+10. Issues.
+11. CI/CD pipelines and jobs.
+12. Releases.
+
+Test against both GitLab.com and a self-hosted instance.
+
+Deliverable: a fully functional GitLab integration.
+
+Covers: all GL-* groups, ARCH-B, ARCH-C, SET-9.
+
+### Phase 8: Testing and Stabilisation
+
+Unit, integration, backend, frontend, UI workflow, security, performance and Linux
+environment testing.
+
+Scenarios that must be covered: large repositories; complex histories; multiple merge
+parents; diverged branches; detached HEAD; renamed files; partial staging; merge
+conflicts; rebase conflicts; worktrees; multiple open tabs; interrupted operations;
+invalid repository paths; missing Git executable; network failures; GitLab API rate
+limits; expired GitLab tokens; self-hosted GitLab; different GitLab permissions.
+
+Tests are written in every phase (§26). This phase closes gaps; it is not where testing
+starts.
+
+Deliverable: a stable application with no known critical or high-priority defects.
+
+Covers: SEC-1..19, PERF-1..11, TEST-1..6.
+
+### Phase 9: Linux Production Release
+
+AppImage, DEB, optional Flatpak, application icon, desktop entry, application metadata,
+versioning, release notes, installation instructions, update strategy, uninstallation
+instructions.
+
+Verify installation and execution on Linux Mint, Ubuntu and Debian.
+
+Deliverable: a production-ready Linux desktop application.
+
+Covers: PKG-1..4, SET-11, DEC-8.
+
+### Phase 10: Future Provider Integrations
+
+Only after the application is stable and the GitLab integration is complete. Candidates:
+GitHub, Bitbucket, Gitea, Forgejo, Azure DevOps.
+
+Do not start this phase automatically. Wait for an explicit product decision.
+
+---
+
+## 25. Mandatory Development Rules
+
+### No fake functionality
+
+- RULE-1. No non-functional buttons.
+- RULE-2. No fake success notifications.
+- RULE-3. No mock data in production.
+- RULE-4. No simulated Git operations.
+- RULE-5. Never pretend an API operation succeeded.
+- RULE-6. No unfinished functionality hidden behind misleading UI. An unimplemented
+  feature is hidden or clearly marked as unavailable during development.
+
+### No shortcuts in the Git implementation
+
+- RULE-7. Use real Git behaviour.
+- RULE-8. Respect the user's working tree and the Git index.
+- RULE-9. Handle merge and rebase states, detached HEAD, multiple parents and unusual
+  repository states.
+- RULE-10. Preserve user data; test destructive operations carefully.
+
+### Code quality
+
+- RULE-11. TypeScript strict mode; consistent Rust types and error handling.
+- RULE-12. Reasonably small components; business logic separated from UI.
+- RULE-13. No duplicated code, no giant service files, no unnecessary dependencies.
+- RULE-14. Document important architectural decisions.
+- RULE-15. Meaningful tests.
+- RULE-16. Follow the established conventions of each language and framework.
+
+### Documentation
+
+- RULE-17. Maintain `README.md`, `ARCHITECTURE.md`, `DEVELOPMENT.md`, `ROADMAP.md`,
+  `CHANGELOG.md`, documentation for important Git workflows, documentation for GitLab
+  authentication and configuration, and Linux build and packaging instructions.
+- RULE-18. Update documentation when architecture or behaviour changes.
+
+### Repository safety
+
+- RULE-19. Never delete or overwrite user repository data without explicit confirmation.
+- RULE-20. Never silently discard uncommitted changes.
+- RULE-21. Never run destructive Git commands automatically.
+- RULE-22. Never assume a repository is safe to modify because it opened successfully.
+
+Destructive commands, for the purpose of these rules `[A]`: `reset --hard`,
+`checkout`/`restore` that overwrites changes, `clean`, `branch -D`, `push --force*`,
+`stash drop`/`clear`, `worktree remove --force`, `rebase` (rewrites history), `tag -d`,
+remote branch or tag deletion, and aborting an operation with resolved work in it.
+
+---
+
+## 26. Definition of Done
+
+A feature is complete only when:
+
+1. Its backend implementation exists.
+2. Its frontend interface is connected to the backend.
+3. It handles success and failure cases.
+4. It handles relevant edge cases.
+5. It has appropriate tests.
+6. It does not introduce regressions.
+7. Its UI behaviour is verified.
+8. Its documentation is updated where necessary.
+
+A phase is complete only when all its acceptance criteria are satisfied.
+
+The application is production-ready only when:
+
+- Core local Git functionality works reliably.
+- The commit graph correctly represents real Git history.
+- Daily and advanced Git workflows work.
+- GitLab integration works with GitLab.com and self-hosted instances.
+- Credentials are stored securely.
+- Large repositories remain usable.
+- No critical or high-priority known defects remain.
+- Linux packages install and run correctly.
+- No production mock data or non-functional controls remain.
+
+---
+
+## 27. Development Environment Notes
+
+State of the development machine when this file was written (2026-12-14):
+
+- Linux Mint 22.3, Git 2.43.0, Node.js 22.
+- Rust 1.100 was installed with `rustup` on 2026-12-14.
+- The Tauri 2 system packages are not installed (list in `DEVELOPMENT.md`). They need
+  `sudo`, so the owner installs them. Until then the Tauri shell cannot be compiled.
+- The project directory is not yet a Git repository.
+
+---
+
+## 28. Gaps Found in the Original Brief
+
+Things the brief did not specify and that affect the design. Each has a proposed answer
+elsewhere in this file.
+
+| Gap | Proposal |
+| --- | --- |
+| Credential and passphrase prompts for SSH/HTTPS remotes | REMOTE-8 |
+| Reacting to changes made outside the application | DEC-5 |
+| How interactive rebase is driven without a terminal editor | DEC-6 |
+| Operations already in progress when a repository is opened | CONF-9 |
+| Git hooks | COMMIT-12 |
+| Behaviour without a Secret Service | GL-SEC-9 |
+| Minimum distribution and Git versions | DEC-1 |
+| Phase for items the brief lists but never schedules | `[A]` lines in §24 |
+| Dashboard favourites and groups appear in Phase 1 UI but are built in Phase 6 | §24, Phase 1 |
+| "Graph filters" (Phase 3) versus "advanced graph filtering" (Phase 6) | §24, Phase 3 |
+| Meaning of "commit type" | GRAPH-14 |
+| Measurable performance targets | PERF-11 |
+| Depth of submodule and LFS support | REPO scope note |
+| Webview hardening and untrusted repository configuration | SEC-17, SEC-19 |
+| How tests avoid the developer's own repositories and Git config | TEST-1 |
+
+---
+
+## 29. Open Questions for the Product Owner
+
+Answered:
+
+- Q1. Name: GitMamoru (OV-14). Still open: the application identifier in reverse-DNS
+  form, which needs a domain or account the owner controls (for example
+  `io.github.<account>.GitMamoru`), and the icon.
+- Q2. English and Russian, plus languages added by file (I18N).
+- Q3. No telemetry (OV-15).
+- Q4. Open source, GPL-3.0-or-later (OV-14).
+- Q6. Submodules and LFS: detection and display only (§5 scope note).
+- Q7. PAT is enough; no OAuth in the initial release (DEC-4).
+
+Open:
+
+- Q5. Which self-hosted GitLab instance and which test accounts can be used in Phase 7,
+  and what is the oldest GitLab version that must be supported? Deferred by the owner:
+  ask again at the start of Phase 7.
+- Q8. Confirm or change the performance targets in PERF-11.
+- Q9. Confirm the minimum platforms in DEC-1.
+- Q10. Which of the reference features in REF-10 should be added to the scope?
+
+---
+
+## 30. Change Log of This File
+
+- 2026-12-14: Created from the original product brief. Added requirement IDs, the
+  priority order, the items marked `[A]`, phase-to-requirement mapping, and §27–§29.
+- 2026-12-14: Owner decisions recorded: name GitMamoru, open source, English + Russian
+  with file-based extra languages (I18N), PAT only (no OAuth). Added the layout
+  reference from the owner's screenshots (§4.5) and Q10.

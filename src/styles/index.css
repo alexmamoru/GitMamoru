@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/*
+ * Theme tokens. Components use the semantic colour utilities defined in @theme
+ * (bg-surface, text-muted, border-subtle, ...) and never raw colour values, so
+ * a theme is fully described by the variables below.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --gm-canvas: #131419;
+  --gm-surface: #1a1c22;
+  --gm-raised: #23262e;
+  --gm-border: #30343e;
+  --gm-text: #e3e6ec;
+  --gm-muted: #949ba8;
+  --gm-accent: #7c9cff;
+  --gm-accent-contrast: #0e1220;
+  --gm-danger: #f0717a;
+  --gm-success: #6fcf97;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --gm-canvas: #eef0f4;
+  --gm-surface: #ffffff;
+  --gm-raised: #f4f5f8;
+  --gm-border: #d5d9e1;
+  --gm-text: #1b1e26;
+  --gm-muted: #5a6372;
+  --gm-accent: #3053d4;
+  --gm-accent-contrast: #ffffff;
+  --gm-danger: #c2303b;
+  --gm-success: #1c7c46;
+}
+
+@theme inline {
+  --color-canvas: var(--gm-canvas);
+  --color-surface: var(--gm-surface);
+  --color-raised: var(--gm-raised);
+  --color-subtle: var(--gm-border);
+  --color-fg: var(--gm-text);
+  --color-muted: var(--gm-muted);
+  --color-accent: var(--gm-accent);
+  --color-accent-contrast: var(--gm-accent-contrast);
+  --color-danger: var(--gm-danger);
+  --color-success: var(--gm-success);
+  --font-sans: "Inter", "Noto Sans", "Ubuntu", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--gm-canvas);
+  color: var(--gm-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  /* Desktop application: no page scroll, no text selection on chrome. */
+  overflow: hidden;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gm-accent);
+  outline-offset: 1px;
+}

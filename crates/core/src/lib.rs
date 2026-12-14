@@ -1,0 +1,9 @@
+//! GitMamoru application core.
+//!
+//! This crate holds all application logic and has no dependency on Tauri, so it
+//! builds and tests without a webview. See `ARCHITECTURE.md` for the module map
+//! and the dependency rules between modules.
+
+pub mod app;
+pub mod error;
+pub mod store;

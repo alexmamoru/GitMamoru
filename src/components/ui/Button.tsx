@@ -1,0 +1,22 @@
+import type { ButtonHTMLAttributes } from "react";
+
+type Variant = "primary" | "ghost";
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+}
+
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-accent text-accent-contrast hover:brightness-110",
+  ghost: "text-fg hover:bg-raised",
+};
+
+export function Button({ variant = "ghost", className = "", type = "button", ...rest }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      {...rest}
+    />
+  );
+}
