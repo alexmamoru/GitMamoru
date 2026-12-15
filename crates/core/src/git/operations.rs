@@ -216,3 +216,69 @@ pub fn prepared_message(git: &Git, root: &Path) -> Result<Option<String>, GitErr
     }
     Ok(None)
 }
+
+/// Whether a commit is already on a remote-tracking branch: rewriting it then
+/// needs a force push, which the UI says before rewording.
+pub fn is_published(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError> {
+    validate_commit(oid)?;
+    let output =
+        git.run_with(root, ["branch", "--remotes", "--contains", oid, "--format=%(refname)"], RunOptions::read())?;
+    Ok(!output.stdout_str()?.trim().is_empty())
+}
+
+/// Changes the message of a commit (COMMIT-3, COMMIT-11). The last commit is
+/// amended with its message only (staged changes are not added); an older one
+/// is reworded by a rebase that stops at it. That rebase is refused when the
+/// commit is not on the current branch or merges follow it, as replaying
+/// merges could change history in ways the user did not ask for.
+pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), GitError> {
+    validate_commit(oid)?;
+    let message = message.trim();
+    if message.is_empty() || message.contains('\0') {
+        return Err(GitError::InvalidInput("the commit message is empty"));
+    }
+    if inspect(git, root)?.operation.is_some() {
+        return Err(GitError::InvalidInput("finish the operation in progress first"));
+    }
+    let amend = |git: &Git| {
+        git.run_with(
+            root,
+            ["commit", "--amend", "--only", "--allow-empty", "--file=-"],
+            RunOptions::write().input(message.as_bytes()),
+        )
+        .map(|_| ())
+    };
+    let head = git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim().to_owned();
+    let full = git.run(root, ["rev-parse", "--verify", &format!("{oid}^{{commit}}")])?.stdout_str()?.trim().to_owned();
+    if full == head {
+        return amend(git);
+    }
+    // An ancestor of HEAD on the current branch, with no merge after it.
+    let ancestor =
+        git.run_with(root, ["merge-base", "--is-ancestor", &full, "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
+    if ancestor.code != 0 {
+        return Err(GitError::InvalidInput("the commit is not on the current branch"));
+    }
+    let merges = git.run(root, ["rev-list", "--merges", &format!("{full}^!"), &format!("{full}..HEAD")])?;
+    if !merges.stdout_str()?.trim().is_empty() {
+        return Err(GitError::InvalidInput("merge commits follow this commit; reword it with an interactive rebase"));
+    }
+    let parent = git.run_with(
+        root,
+        ["rev-parse", "--verify", "--quiet", &format!("{full}^")],
+        RunOptions::read().ok_codes(&[0, 1]),
+    )?;
+    let base = parent.stdout_str()?.trim().to_owned();
+    let mut args = vec!["rebase", "--interactive", "--autostash"];
+    if base.is_empty() {
+        args.push("--root");
+    } else {
+        args.extend(["--end-of-options", &base]);
+    }
+    // The first picked commit is the one to reword: stop there.
+    let env = [("GIT_SEQUENCE_EDITOR", "sed -i -e '1s/^pick /edit /'".to_owned()), ("GIT_EDITOR", "true".to_owned())];
+    git.run_with(root, args, RunOptions::write().env(&env))?;
+    amend(git)?;
+    git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env))?;
+    Ok(())
+}

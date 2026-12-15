@@ -144,3 +144,22 @@ pub async fn op_message(state: State<'_, AppState>, path: String) -> Result<Opti
     })
     .await
 }
+
+/// Whether a commit is on a remote branch already (rewording it needs a force push).
+#[tauri::command]
+pub async fn op_is_published(state: State<'_, AppState>, path: String, oid: String) -> Result<bool, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(operations::is_published(&git, &root, &oid)?)
+    })
+    .await
+}
+
+/// Changes the message of a commit.
+#[tauri::command]
+pub async fn op_reword(state: State<'_, AppState>, path: String, oid: String, message: String) -> Result<(), AppError> {
+    write(&state, path, move |git, root| Ok(operations::reword(git, root, &oid, &message)?)).await
+}

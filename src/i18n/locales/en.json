@@ -408,7 +408,8 @@
       "copyBranchLink": "Copy link to branch: {{name}}",
       "copyCommitLink": "Copy link to this commit on remote: {{remote}}",
       "createPatch": "Create patch from commit…",
-      "compareWorkingTree": "Compare commit against working directory"
+      "compareWorkingTree": "Compare commit against working directory",
+      "reword": "Edit commit message…"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width",
     "stashRow": "A stash: double click applies it, right click for more",
@@ -861,7 +862,14 @@
       "stash": "A file conflict was found when applying a stash to {{branch}}"
     },
     "stashConflicts": "Conflicts detected",
-    "stashConflictsHint": "They come from applying a stash. Resolve them, mark them resolved, then delete the stash if it is no longer needed."
+    "stashConflictsHint": "They come from applying a stash. Resolve them, mark them resolved, then delete the stash if it is no longer needed.",
+    "reworded": "Commit message changed.",
+    "rewordDialog": {
+      "title": "Edit message of {{commit}}",
+      "submit": "Save message",
+      "hint": "Commits after it get new ids. Staged changes are not added to the commit.",
+      "published": "This commit is already on a remote branch: after this change pushing needs a force push, and others who have the commit will see a different history."
+    }
   },
   "conflicts": {
     "open": "Open conflict editor",

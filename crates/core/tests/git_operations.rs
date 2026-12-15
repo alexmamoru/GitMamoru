@@ -153,3 +153,36 @@ fn merge_and_rebase_keep_local_changes() {
     assert_eq!(fs::read_to_string(root.join("README.md")).unwrap(), "still working\n");
     assert!(sandbox.sh(&root, &["stash", "list"]).trim().is_empty(), "the auto stash is applied and dropped");
 }
+
+#[test]
+fn reword_the_last_and_an_older_commit() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("b.txt"), "b\n");
+    sandbox.sh(&root, &["add", "b.txt"]);
+    sandbox.sh(&root, &["commit", "-qm", "second"]);
+    write(&root.join("c.txt"), "c\n");
+    sandbox.sh(&root, &["add", "c.txt"]);
+    sandbox.sh(&root, &["commit", "-qm", "third"]);
+    // A staged change must not slip into the amended commit.
+    write(&root.join("staged.txt"), "s\n");
+    sandbox.sh(&root, &["add", "staged.txt"]);
+
+    let head = rev(&sandbox, &root, "HEAD");
+    operations::reword(&git, &root, &head, "third, reworded\n\nwith a body").unwrap();
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s"]).trim(), "third, reworded");
+    assert!(!sandbox.sh(&root, &["show", "--stat", "HEAD"]).contains("staged.txt"));
+
+    let second = rev(&sandbox, &root, "HEAD~1");
+    operations::reword(&git, &root, &second, "second, reworded").unwrap();
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s", "HEAD~1"]).trim(), "second, reworded");
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s"]).trim(), "third, reworded");
+    assert!(sandbox.sh(&root, &["status", "--porcelain"]).contains("A  staged.txt"), "the staged change is kept");
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+
+    let initial = rev(&sandbox, &root, "HEAD~2");
+    operations::reword(&git, &root, &initial, "root, reworded").unwrap();
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s", "HEAD~2"]).trim(), "root, reworded");
+    assert!(operations::reword(&git, &root, &initial, "  ").is_err());
+}

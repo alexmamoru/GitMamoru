@@ -237,6 +237,10 @@ export const ipc = {
     run("op_revert", { path, oid, mergeCommit }),
   opReset: (path: string, oid: string, mode: ResetMode) =>
     run("op_reset", { path, oid, mode }),
+  opIsPublished: (path: string, oid: string) =>
+    call<boolean>("op_is_published", { path, oid }),
+  opReword: (path: string, oid: string, message: string) =>
+    run("op_reword", { path, oid, message }),
   opMessage: (path: string) => call<string | null>("op_message", { path }),
   opStep: (path: string, step: Step) => run("op_step", { path, step }),
   /** Saves the patch of a commit; returns the file, or null when cancelled. */

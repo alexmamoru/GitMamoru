@@ -1,8 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { operationActions } from "../../app/operationActions";
+import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { Dialog } from "../../components/ui/Dialog";
+import { TextField } from "../../components/ui/TextField";
+import { ipc, toAppError } from "../../services/ipc";
+import { notifySuccess } from "../../stores/notifications";
+import { useRepoState } from "../../stores/repoState";
+import type { AppError } from "../../types/generated/AppError";
 import { useOperationDialogs } from "../../stores/operationDialogs";
 
 /** Confirmations before a reset or an abort (COMMIT-8, COMMIT-9, CONF-9). */
@@ -16,6 +23,11 @@ export function OperationDialogs({ path }: { path: string }) {
     setBusy(false);
     close(path);
   };
+  if (dialog.kind === "reword") {
+    return (
+      <Reword path={path} oid={dialog.oid} label={dialog.label} onDone={done} />
+    );
+  }
   if (dialog.kind === "abort") {
     return (
       <ConfirmDialog
@@ -59,5 +71,122 @@ export function OperationDialogs({ path }: { path: string }) {
         </p>
       ) : null}
     </ConfirmDialog>
+  );
+}
+
+/** Edits a commit's message (COMMIT-3, COMMIT-11). */
+function Reword({
+  path,
+  oid,
+  label,
+  onDone,
+}: {
+  path: string;
+  oid: string;
+  label: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [summary, setSummary] = useState("");
+  const [description, setDescription] = useState("");
+  const [published, setPublished] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([
+      ipc.commitDetails(path, oid),
+      ipc.opIsPublished(path, oid),
+    ]).then(
+      ([details, onRemote]) => {
+        if (!live) return;
+        const [first = "", ...rest] = details.message.split("\n");
+        setSummary(first);
+        setDescription(rest.join("\n").trim());
+        setPublished(onRemote);
+        setLoaded(true);
+      },
+      (thrown: unknown) => {
+        if (live) setError(toAppError(thrown));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [path, oid]);
+  const submit = () => {
+    if (!summary.trim()) return;
+    setBusy(true);
+    setError(null);
+    const message = description.trim()
+      ? `${summary.trim()}\n\n${description.trim()}`
+      : summary.trim();
+    ipc
+      .opReword(path, oid, message)
+      .then(
+        () => {
+          notifySuccess(t("operations.reworded"));
+          onDone();
+        },
+        (thrown: unknown) => {
+          setError(toAppError(thrown));
+        },
+      )
+      .finally(() => {
+        setBusy(false);
+        void useRepoState.getState().refresh(path);
+      });
+  };
+  return (
+    <Dialog
+      open
+      title={t("operations.rewordDialog.title", { commit: label })}
+      onClose={onDone}
+      onSubmit={submit}
+      error={
+        error
+          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          : null
+      }
+      footer={
+        <>
+          <Button onClick={onDone}>{t("common.cancel")}</Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || !loaded || !summary.trim()}
+          >
+            {t("operations.rewordDialog.submit")}
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label={t("commit.summary")}
+        value={summary}
+        onChange={setSummary}
+        autoFocus
+      />
+      <label className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-muted">
+          {t("commit.description")}
+        </span>
+        <textarea
+          rows={6}
+          className="resize-y rounded border border-subtle bg-raised p-2 text-fg outline-none focus:border-accent"
+          value={description}
+          onChange={(event) => {
+            setDescription(event.target.value);
+          }}
+        />
+      </label>
+      <p className="text-xs text-muted">{t("operations.rewordDialog.hint")}</p>
+      {published ? (
+        <p className="text-xs text-caution">
+          {t("operations.rewordDialog.published")}
+        </p>
+      ) : null}
+    </Dialog>
   );
 }

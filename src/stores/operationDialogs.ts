@@ -4,6 +4,7 @@ import type { ResetMode } from "../types/generated/ResetMode";
 
 /** Confirmations of history operations. */
 export type OperationDialog =
+  | { kind: "reword"; oid: string; label: string }
   | {
       kind: "reset";
       oid: string;

@@ -1399,6 +1399,14 @@ export function GraphView({
             })),
       },
       {
+        label: t("graph.menu.reword"),
+        onSelect: when(row.kind === "commit", () => {
+          useOperationDialogs
+            .getState()
+            .open(tab.path, { kind: "reword", oid: row.oid, label });
+        }),
+      },
+      {
         label: t("graph.menu.revert"),
         onSelect: when(
           true,
