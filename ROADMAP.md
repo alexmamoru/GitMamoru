@@ -107,7 +107,7 @@ Legend as in Phase 3.
       half as long again); errors always stay until closed. In the window: Ctrl+R for
       Refresh, Ctrl+P refused. Tests.
 - [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (257),
-      `pnpm typecheck`, `pnpm lint`, `pnpm test` (135).
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (136).
 - [ ] Reviewed and approved by the product owner.
 
 ## Phase 5
