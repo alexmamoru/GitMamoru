@@ -159,3 +159,18 @@ mod tests {
         }
     }
 }
+
+/// Fast-forwards the local branch `branch`, not checked out here, to the
+/// commit of the local branch `to` (as the reference's "Fast-forward prod to
+/// <current>"). Git refuses anything but a fast-forward, and a branch checked
+/// out in another worktree.
+pub fn fast_forward_branch(git: &Git, root: &Path, branch: &str, to: &str) -> Result<(), GitError> {
+    validate_branch_name(git, branch)?;
+    validate_branch_name(git, to)?;
+    if branch == to {
+        return Err(GitError::InvalidInput("a branch cannot be fast-forwarded to itself"));
+    }
+    let refspec = format!("refs/heads/{to}:refs/heads/{branch}");
+    git.run_with(root, ["fetch", "--quiet", "--no-write-fetch-head", ".", &refspec], RunOptions::write())?;
+    Ok(())
+}

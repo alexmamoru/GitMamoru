@@ -256,11 +256,14 @@ export function LabelPicker({
 function MergeRequestForm({
   path,
   source: initialSource,
+  target: initialTarget = null,
   existing,
   onClose,
 }: {
   path: string;
   source: string | null;
+  /** Into which branch, when the menu it came from says (the branch clicked). */
+  target?: string | null;
   existing: MergeRequestDetails | null;
   onClose: () => void;
 }) {
@@ -296,7 +299,9 @@ function MergeRequestForm({
     : (["main", "master", "develop"].find((name) =>
         remoteBranches.includes(name),
       ) ?? defaultBranch);
-  const [target, setTarget] = useState(existing?.targetBranch ?? startTarget);
+  const [target, setTarget] = useState(
+    existing?.targetBranch ?? initialTarget ?? startTarget,
+  );
   const startTitle =
     existing?.title ?? (source === current && lastCommit ? lastCommit : source);
   const [title, setTitle] = useState(
@@ -617,6 +622,7 @@ export function MergeRequestDialogs({ path }: { path: string }) {
       <MergeRequestForm
         path={path}
         source={dialog.source}
+        target={dialog.target ?? null}
         existing={null}
         onClose={close}
       />

@@ -1,7 +1,10 @@
 /**
  * The merge request item of branch and commit menus, as in the reference:
- * "Push and start a merge request", or "Open merge request !n" when the
- * branch already has an open one (GL-MR-2).
+ * from the checked-out branch into the branch clicked ("Start a merge
+ * request to prod from feature"), or from the branch itself into the default
+ * one when it is the checked-out branch; "Push … and start" when the source
+ * is not on the remote yet; "Open merge request !n" when it already has an
+ * open one into that branch (GL-MR-2).
  */
 import { pushForRequest, useMrDialogs } from "../../app/mergeRequestActions";
 import type { MenuItem } from "../../components/ui/ContextMenu";
@@ -12,17 +15,25 @@ import { useMergeRequests } from "../../stores/mergeRequests";
 
 export function mergeRequestItem(
   path: string,
-  branch: string | null,
+  clicked: string | null,
+  current: string | null,
 ): MenuItem {
   const t = i18n.t.bind(i18n);
   const link = useGitlab.getState().repos[path]?.link;
-  if (!branch || !link)
+  // Into the branch clicked, from the checked-out one; or, on the
+  // checked-out branch (or detached), from it into the default branch.
+  const into = clicked !== null && current !== null && clicked !== current;
+  const source = into ? current : (clicked ?? current);
+  const target = into ? clicked : null;
+  if (!source || !link)
     return {
-      label: t("graph.menu.pushAndRequest", { branch: branch ?? "HEAD" }),
+      label: t("graph.menu.pushAndRequest", { branch: source ?? "HEAD" }),
       separatorBefore: true,
     };
   const existing = (useMergeRequests.getState().open[path] ?? []).find(
-    (mr) => mr.sourceBranch === branch,
+    (mr) =>
+      mr.sourceBranch === source &&
+      (target === null || mr.targetBranch === target),
   );
   if (existing)
     return {
@@ -34,16 +45,21 @@ export function mergeRequestItem(
     };
   const refs = useGraph.getState().graphs[path]?.info?.refs ?? [];
   const pushed = refs.some(
-    (ref) => ref.kind === "remote" && ref.name === `${link.remote}/${branch}`,
+    (ref) => ref.kind === "remote" && ref.name === `${link.remote}/${source}`,
   );
+  const label = target
+    ? pushed
+      ? t("mergeRequests.startInto", { source, target })
+      : t("mergeRequests.pushAndStartInto", { source, target })
+    : pushed
+      ? t("mergeRequests.startFrom", { branch: source })
+      : t("graph.menu.pushAndRequest", { branch: source });
   return {
-    label: pushed
-      ? t("mergeRequests.startFrom", { branch })
-      : t("graph.menu.pushAndRequest", { branch }),
+    label,
     separatorBefore: true,
     onSelect: () => {
-      if (!pushed) void pushForRequest(path, branch);
-      useMrDialogs.getState().open(path, { kind: "create", source: branch });
+      if (!pushed) void pushForRequest(path, source);
+      useMrDialogs.getState().open(path, { kind: "create", source, target });
     },
   };
 }

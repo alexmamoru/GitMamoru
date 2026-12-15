@@ -78,3 +78,14 @@ pub async fn branch_set_upstream(
 ) -> Result<(), AppError> {
     write(&state, path, move |git, root| branches::set_upstream(git, root, &branch, upstream.as_deref())).await
 }
+
+/// Fast-forwards a branch that is not checked out to another local branch.
+#[tauri::command]
+pub async fn branch_fast_forward(
+    state: State<'_, AppState>,
+    path: String,
+    branch: String,
+    to: String,
+) -> Result<(), AppError> {
+    write(&state, path, move |git, root| branches::fast_forward_branch(git, root, &branch, &to)).await
+}

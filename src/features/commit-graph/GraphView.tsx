@@ -55,7 +55,6 @@ import {
   PAGE_SIZE,
   WORKING_TREE,
   branchLine,
-  isAncestorOf,
   onHeadLine,
   graphRow,
   rowKey,
@@ -88,6 +87,7 @@ import {
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
 import { taskMenuItems } from "../trackers/taskMenu";
+import { combineItems } from "../branches/combineMenu";
 import { useCherryPickPrompt } from "../../stores/cherryPickPrompt";
 import {
   requestsByBranch,
@@ -1704,25 +1704,20 @@ export function GraphView({
     const targetName = primary?.name ?? shortOid(row.oid);
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
-    const combine = branch !== null && !isHead;
     const headOid = head && head.kind !== "unborn" ? head.oid : null;
     const pages = view.pages;
-    // HEAD is behind the commit: a fast-forward is possible; the commit is
-    // already in HEAD: merging or rebasing onto it changes nothing.
-    const ahead =
-      headOid !== null &&
-      row.kind === "commit" &&
-      isAncestorOf(pages, headOid, row.oid);
-    const contained =
-      headOid !== null &&
-      row.kind === "commit" &&
-      isAncestorOf(pages, row.oid, headOid);
     // Only the branch's own commits can be dropped or moved.
     const own = row.kind === "commit" && onHeadLine(pages, headOid, row.oid);
     // The merge request item is about the commit's local branch, else the
     // checked-out one.
     const requestBranch =
-      refs.find((ref) => ref.kind === "local")?.name ?? branch;
+      (primary?.kind === "local"
+        ? primary.name
+        : primary?.kind === "remote" && primary.remote
+          ? primary.name.slice(primary.remote.length + 1)
+          : null) ??
+      refs.find((ref) => ref.kind === "local")?.name ??
+      branch;
     // Parents of the commit's parent: moving a commit down swaps it with a
     // parent that is neither a merge nor the first commit.
     const grandparents = findLoadedRow(view.pages, row.parents[0] ?? "")
@@ -1796,37 +1791,26 @@ export function GraphView({
       };
     };
 
+    // Oriented as in the reference: a local branch behind the checked-out one
+    // is the one moved forward.
+    const combined = combineItems(
+      tab.path,
+      {
+        ref: target,
+        label: targetName,
+        oid: row.oid,
+        localBranch:
+          primary?.kind === "local" && !primary.isHead ? primary.name : null,
+      },
+      branch,
+      headOid,
+      pages,
+      busy || row.kind !== "commit" || isHead,
+    ).map((item, index) =>
+      index === 0 ? { ...item, separatorBefore: false } : item,
+    );
     const items: MenuItem[] = [
-      {
-        label: t("operations.menu.fastForward", {
-          branch: current,
-          target: targetName,
-        }),
-        onSelect: when(
-          combine && ahead,
-          () => void operationActions.fastForward(tab.path, target, targetName),
-        ),
-      },
-      {
-        label: t("operations.menu.merge", {
-          source: targetName,
-          target: current,
-        }),
-        onSelect: when(
-          combine && !contained,
-          () => void operationActions.merge(tab.path, target, targetName),
-        ),
-      },
-      {
-        label: t("operations.menu.rebase", {
-          branch: current,
-          onto: targetName,
-        }),
-        onSelect: when(
-          combine && !contained,
-          () => void operationActions.rebase(tab.path, target, targetName),
-        ),
-      },
+      ...combined,
       {
         label: t("graph.menu.checkoutMenu"),
         separatorBefore: true,
@@ -1933,7 +1917,7 @@ export function GraphView({
             void operationActions.revert(tab.path, row.oid, label, mergeCommit),
         ),
       },
-      mergeRequestItem(tab.path, requestBranch),
+      mergeRequestItem(tab.path, requestBranch, branch),
     ];
     if (primary) {
       items.push({

@@ -244,6 +244,9 @@ export const ipc = {
   branchCheckout: (path: string, name: string) =>
     run("branch_checkout", { path, name }),
   /** Creates `local` tracking `remoteBranch` (e.g. `origin/x`) and switches to it. */
+  /** Fast-forwards `branch` (not checked out) to the local branch `to`. */
+  branchFastForward: (path: string, branch: string, to: string) =>
+    run("branch_fast_forward", { path, branch, to }),
   branchCheckoutRemote: (path: string, remoteBranch: string, local: string) =>
     call<RemoteCheckout>("branch_checkout_remote", {
       path,

@@ -137,6 +137,7 @@ pub fn run() {
             commands::graph::commit_details,
             commands::branches::branch_create,
             commands::branches::branch_checkout,
+            commands::branches::branch_fast_forward,
             commands::branches::branch_checkout_remote,
             commands::branches::branch_checkout_detached,
             commands::branches::branch_rename,

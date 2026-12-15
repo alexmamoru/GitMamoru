@@ -140,3 +140,27 @@ fn a_remote_branch_with_a_local_namesake_uses_it() {
     assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::Diverged);
     assert_eq!(sandbox.sh(&clone, &["rev-parse", "HEAD"]).trim(), mine);
 }
+
+#[test]
+fn a_branch_not_checked_out_is_fast_forwarded_to_the_current_one() {
+    use gitmamoru_core::git::branches::fast_forward_branch;
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["branch", "prod"]);
+    sandbox.sh(&root, &["commit", "-q", "--allow-empty", "-m", "ahead"]);
+    let tip = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+    fast_forward_branch(&git, &root, "prod", "main").unwrap();
+    assert_eq!(sandbox.sh(&root, &["rev-parse", "prod"]).trim(), tip);
+    assert!(matches!(head(&sandbox, &root), Head::Branch { ref name, .. } if name == "main"));
+
+    // prod with a commit of its own: refused, nothing moves.
+    sandbox.sh(&root, &["switch", "-q", "prod"]);
+    sandbox.sh(&root, &["commit", "-q", "--allow-empty", "-m", "prod only"]);
+    let prod = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    sandbox.sh(&root, &["commit", "-q", "--allow-empty", "-m", "main only"]);
+    assert!(fast_forward_branch(&git, &root, "prod", "main").is_err());
+    assert_eq!(sandbox.sh(&root, &["rev-parse", "prod"]).trim(), prod);
+    assert!(fast_forward_branch(&git, &root, "main", "main").is_err());
+}

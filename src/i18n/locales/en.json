@@ -1573,7 +1573,9 @@
     "openExisting": "Open merge request !{{iid}}",
     "startFrom": "Start a merge request from {{branch}}",
     "new": "New merge request…",
-    "pushing": "Pushing…"
+    "pushing": "Pushing…",
+    "startInto": "Start a merge request to {{target}} from {{source}}",
+    "pushAndStartInto": "Push {{source}} and start a merge request to {{target}}"
   },
   "issues": {
     "notLinked": "Connect a GitLab account in Settings > Integrations to see the issues of this repository's project.",

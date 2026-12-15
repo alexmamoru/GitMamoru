@@ -17,7 +17,7 @@ import type { MrFields } from "../types/generated/MrFields";
 
 /** The dialog open for a repository: a new merge request, an edit or a merge. */
 export type MrDialog =
-  | { kind: "create"; source: string | null }
+  | { kind: "create"; source: string | null; target?: string | null }
   | { kind: "edit"; iid: number }
   | { kind: "merge"; iid: number };
 

@@ -72,6 +72,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Branch and label menus are oriented so a local branch behind the
+  checked-out one offers "Fast-forward <branch> to <current>" and "Merge <current> into
+  <branch>" (the branch moves without a checkout); a merge request is started from the
+  checked-out branch into the branch clicked ("to prod from feature").
 - A stash's dotted line stays whole: merges whose other parent is the stash's commit
   keep their own line and meet it at that commit, instead of joining the dotted line.
 - The branch menu of the left panel offers fast-forward, merge and rebase only when

@@ -127,6 +127,18 @@ export const operationActions = {
       }),
     ),
 
+  /**
+   * Fast-forwards a branch that is not checked out to the checked-out one,
+   * as the reference's "Fast-forward prod to <current>".
+   */
+  fastForwardBranch: (path: string, branch: string, to: string) =>
+    run(
+      path,
+      () => ipc.branchFastForward(path, branch, to),
+      i18n.t("operations.fastForwarded", { branch, target: to }),
+      i18n.t("operations.failed.fastForward", { branch, target: to }),
+    ),
+
   rebase: (path: string, onto: string, label: string) => {
     const branch = current(path);
     return run(

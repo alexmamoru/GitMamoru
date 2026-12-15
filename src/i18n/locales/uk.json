@@ -1667,7 +1667,9 @@
     "openExisting": "Відкрити merge request !{{iid}}",
     "startFrom": "Створити merge request з {{branch}}",
     "new": "Новий merge request…",
-    "pushing": "Виконується push…"
+    "pushing": "Виконується push…",
+    "startInto": "Створити merge request у {{target}} з {{source}}",
+    "pushAndStartInto": "Push {{source}} і створити merge request у {{target}}"
   },
   "issues": {
     "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",

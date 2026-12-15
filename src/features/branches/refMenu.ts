@@ -8,7 +8,6 @@ import {
   commitWebUrl,
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
-import { operationActions } from "../../app/operationActions";
 import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
 import { openRepository } from "../../app/repositoryActions";
 import { compareWithHead, useCompare } from "../../stores/compare";
@@ -20,7 +19,8 @@ import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { useGitlab } from "../../stores/gitlab";
-import { isAncestorOf, useGraph } from "../../stores/graph";
+import { useGraph } from "../../stores/graph";
+import { combineItems } from "./combineMenu";
 import { useReleases } from "../../stores/releases";
 import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
 import { taskMenuItems } from "../trackers/taskMenu";
@@ -154,56 +154,22 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
     useRepoState.getState().repos[path]?.snapshot?.info.operation,
   );
   const usable = current !== null && !info.isHead && !busy;
-  // As in the commit menu: fast-forward only when HEAD is behind the branch;
-  // merge and rebase not onto a branch HEAD already contains. Only the
-  // loaded part of the graph is known; unknown counts as "maybe".
   const pages = useGraph.getState().graphs[path]?.pages;
   const headOid = head && head.kind !== "unborn" ? head.oid : null;
-  const known = Boolean(
-    pages &&
-    headOid &&
-    [...pages.values()].some((rows) =>
-      rows.some((row) => row.kind === "commit" && row.oid === info.oid),
-    ),
-  );
-  const ahead =
-    !known ||
-    (pages && headOid ? isAncestorOf(pages, headOid, info.oid) : true);
-  const contained =
-    known && pages && headOid ? isAncestorOf(pages, info.oid, headOid) : false;
   const combine: MenuItem[] = [
-    {
-      label: t("operations.menu.fastForward", {
-        branch: current ?? "HEAD",
-        target: info.name,
-      }),
-      separatorBefore: true,
-      onSelect:
-        usable && ahead
-          ? () =>
-              void operationActions.fastForward(path, info.fullName, info.name)
-          : undefined,
-    },
-    {
-      label: t("operations.menu.merge", {
-        source: info.name,
-        target: current ?? "HEAD",
-      }),
-      onSelect:
-        usable && !contained
-          ? () => void operationActions.merge(path, info.fullName, info.name)
-          : undefined,
-    },
-    {
-      label: t("operations.menu.rebase", {
-        branch: current ?? "HEAD",
-        onto: info.name,
-      }),
-      onSelect:
-        usable && !contained
-          ? () => void operationActions.rebase(path, info.fullName, info.name)
-          : undefined,
-    },
+    ...combineItems(
+      path,
+      {
+        ref: info.fullName,
+        label: info.name,
+        oid: info.oid,
+        localBranch: info.kind === "local" ? info.name : null,
+      },
+      current,
+      headOid,
+      pages,
+      !usable,
+    ),
     // Comparison with the checked-out branch, and of a branch with its upstream (CMP-1).
     {
       label: t("compare.menu.withCurrent", { name: current ?? "HEAD" }),
@@ -260,7 +226,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         label: t("sync.menu.pull"),
         children: pullItems(path, info),
       },
-      mergeRequestItem(path, info.name),
+      mergeRequestItem(path, info.name, current),
       ...taskMenuItems(info.name),
       {
         label: t("branches.menu.rename"),
