@@ -399,6 +399,8 @@ export const ipc = {
   ) => call<number>("remote_fetch", { path, remote, prune, interactive }),
   remotePull: (path: string, mode: PullMode) =>
     call<number>("remote_pull", { path, mode }),
+  remotePullBranch: (path: string, branch: string) =>
+    call<number>("remote_pull_branch", { path, branch }),
   remotePush: (path: string, request: PushRequest) =>
     call<number>("remote_push", { path, request }),
   remoteBranchDelete: (path: string, remote: string, branch: string) =>

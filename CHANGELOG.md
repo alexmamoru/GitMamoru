@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- "Pull" in the menu of a local branch opens its modes: fast-forward if possible,
+  fast-forward only, rebase. A branch that is not checked out can be pulled too, by
+  fast-forward only (rebase is unavailable there).
+- Local branch labels in the graph show a computer, as in the left panel.
 - Commit authors' pictures from GitLab (by e-mail) in the graph and the commit details
   when the repository is linked to a connected GitLab account; the identicon until then.
 - "Drop commit", "Move commit up" and "Move commit down" in the commit menu.

@@ -20,6 +20,7 @@ import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
+import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
 
 /** Double click: check out a local branch, or a remote one as a local branch. */
@@ -89,6 +90,25 @@ function refCopyItems(path: string, info: RefInfo): MenuItem[] {
     });
   }
   return items;
+}
+
+/**
+ * The pull modes of a local branch with an upstream. The checked-out branch
+ * has the three modes; another branch can only be fast-forwarded, as there is
+ * no working tree to merge or rebase in.
+ */
+function pullItems(path: string, info: RefInfo): MenuItem[] | undefined {
+  if (!info.upstream || info.upstreamGone) return undefined;
+  const t = i18n.t.bind(i18n);
+  const modes: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
+  return modes.map((mode) => ({
+    label: t(`sync.pullModes.${mode}`),
+    onSelect: info.isHead
+      ? () => void syncActions.pull(path, mode)
+      : mode === "rebase"
+        ? undefined
+        : () => void syncActions.pullBranch(path, info.name),
+  }));
 }
 
 function refActions(path: string, info: RefInfo): MenuItem[] {
@@ -189,10 +209,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
       },
       {
         label: t("sync.menu.pull"),
-        onSelect:
-          info.isHead && info.upstream
-            ? () => void syncActions.pull(path)
-            : undefined,
+        children: pullItems(path, info),
       },
       {
         label: t("branches.menu.rename"),

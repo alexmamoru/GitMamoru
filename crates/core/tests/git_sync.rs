@@ -7,7 +7,7 @@ use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::CancelToken;
 use gitmamoru_core::git::progress::Progress;
 use gitmamoru_core::git::sync::{
-    PullMode, PushRequest, RemoteRun, add_remote, delete_remote_branch, fetch, pull, push, remove_remote,
+    PullMode, PushRequest, RemoteRun, add_remote, delete_remote_branch, fetch, pull, pull_branch, push, remove_remote,
     rename_remote, set_remote_url,
 };
 
@@ -74,6 +74,36 @@ fn push_fetch_and_pull_modes() {
     commit(&sandbox, &b, "b2.txt", "b2");
     with_run(|run| pull(&git, &b, PullMode::Merge, run)).unwrap();
     assert_eq!(sandbox.sh(&b, &["rev-list", "--parents", "-n1", "HEAD"]).split_whitespace().count(), 3);
+}
+
+#[test]
+fn pull_of_a_branch_that_is_not_checked_out() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let (_, a, b) = setup(&sandbox);
+    // b works on another branch; its main stays behind origin/main.
+    sandbox.sh(&b, &["switch", "-qc", "topic"]);
+    commit(&sandbox, &a, "a1.txt", "a1");
+    with_run(|run| push(&git, &a, &push_main(false), run)).unwrap();
+
+    with_run(|run| pull_branch(&git, &b, "main", run)).unwrap();
+    assert_eq!(rev(&sandbox, &b, "main"), rev(&sandbox, &a, "HEAD"), "main fast-forwarded");
+    assert_eq!(rev(&sandbox, &b, "origin/main"), rev(&sandbox, &a, "HEAD"), "tracking branch updated");
+    assert_eq!(sandbox.sh(&b, &["branch", "--show-current"]).trim(), "topic", "HEAD untouched");
+
+    // Diverged: refused, main keeps its own commit.
+    sandbox.sh(&b, &["switch", "-q", "main"]);
+    commit(&sandbox, &b, "b1.txt", "b1");
+    sandbox.sh(&b, &["switch", "-q", "topic"]);
+    let local = rev(&sandbox, &b, "main");
+    commit(&sandbox, &a, "a2.txt", "a2");
+    with_run(|run| push(&git, &a, &push_main(false), run)).unwrap();
+    assert!(with_run(|run| pull_branch(&git, &b, "main", run)).is_err());
+    assert_eq!(rev(&sandbox, &b, "main"), local);
+
+    // No upstream, or not a valid branch name.
+    assert!(with_run(|run| pull_branch(&git, &b, "topic", run)).is_err());
+    assert!(with_run(|run| pull_branch(&git, &b, "-f", run)).is_err());
 }
 
 #[test]

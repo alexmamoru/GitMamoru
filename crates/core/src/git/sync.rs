@@ -132,6 +132,37 @@ pub fn pull(git: &Git, root: &Path, mode: PullMode, run: RemoteRun<'_>) -> Resul
     run_remote(git, root, args, run)
 }
 
+/// Pulls the upstream of a local branch that is not checked out. Without a
+/// working tree only a fast-forward is possible: the fetch refspec has no `+`,
+/// so Git refuses a branch that diverged, and also one checked out in
+/// another worktree.
+pub fn pull_branch(git: &Git, root: &Path, branch: &str, run: RemoteRun<'_>) -> Result<(), GitError> {
+    validate_branch_name(git, branch)?;
+    let upstream = git.run(
+        root,
+        [
+            "for-each-ref",
+            "--format=%(upstream:remotename)%00%(upstream:remoteref)",
+            "--count=1",
+            &format!("refs/heads/{branch}"),
+        ],
+    )?;
+    let line = upstream.stdout_str()?.trim_end();
+    let (remote, remote_ref) = line.split_once('\0').unwrap_or_default();
+    if remote.is_empty() || !remote_ref.starts_with("refs/heads/") {
+        return Err(GitError::InvalidInput("the branch has no upstream branch on a remote"));
+    }
+    validate_remote_name(git, remote)?;
+    let args = vec![
+        "fetch".to_owned(),
+        "--progress".into(),
+        "--".into(),
+        remote.to_owned(),
+        format!("{remote_ref}:refs/heads/{branch}"),
+    ];
+    run_remote(git, root, args, run)
+}
+
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

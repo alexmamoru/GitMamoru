@@ -2,7 +2,7 @@ import {
   Archive,
   Cloud,
   TreeDeciduous,
-  GitBranch,
+  Laptop,
   Pencil,
   Tag,
   TriangleAlert,
@@ -250,11 +250,13 @@ function labelsByCommit(
   return map;
 }
 
+// Local branches show a computer, as in the refs panel. A branch mark is
+// planned for branches with a merge request (a later phase).
 const LABEL_ICON = {
-  local: GitBranch,
+  local: Laptop,
   remote: Cloud,
   tag: Tag,
-  head: GitBranch,
+  head: Laptop,
 } as const;
 
 /** Remotes on a connected GitLab instance: their labels show the GitLab mark. */

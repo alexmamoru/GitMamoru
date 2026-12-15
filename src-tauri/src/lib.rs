@@ -219,6 +219,7 @@ pub fn run() {
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,
             commands::sync::remote_pull,
+            commands::sync::remote_pull_branch,
             commands::sync::remote_push,
             commands::sync::remote_branch_delete,
             commands::sync::remote_add,

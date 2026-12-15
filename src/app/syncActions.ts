@@ -145,6 +145,12 @@ export const syncActions = {
     return start(path, () => ipc.remotePull(path, mode));
   },
 
+  /** Fast-forwards a local branch that is not checked out to its upstream. */
+  pullBranch: (path: string, branch: string) => {
+    lastPull.delete(path);
+    return start(path, () => ipc.remotePullBranch(path, branch));
+  },
+
   /** Pushes `branch` (the current one by default) to its upstream, or asks where to. */
   push: (path: string, branch?: string) => {
     const view = useRepoState.getState().repos[path];

@@ -67,6 +67,14 @@ pub async fn remote_pull(state: State<'_, AppState>, path: String, mode: PullMod
     start(&state, TaskKind::Pull, path, Lock::Exclusive, true, move |git, root, run| sync::pull(git, root, mode, run))
 }
 
+/// Fast-forwards a local branch that is not checked out to its upstream.
+#[tauri::command]
+pub async fn remote_pull_branch(state: State<'_, AppState>, path: String, branch: String) -> Result<u32, AppError> {
+    start(&state, TaskKind::Pull, path, Lock::Exclusive, true, move |git, root, run| {
+        sync::pull_branch(git, root, &branch, run)
+    })
+}
+
 #[tauri::command]
 pub async fn remote_push(state: State<'_, AppState>, path: String, request: PushRequest) -> Result<u32, AppError> {
     start(&state, TaskKind::Push, path, Lock::Shared, true, move |git, root, run| sync::push(git, root, &request, run))
