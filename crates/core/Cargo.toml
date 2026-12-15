@@ -20,6 +20,8 @@ notify = "9"
 ignore = "0.4"
 parking_lot = { version = "0.12", features = ["arc_lock"] }
 base64 = "0.22"
+keyring = { version = "3", default-features = false, features = ["async-secret-service", "async-io", "crypto-rust"] }
+ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 tempfile = "3"

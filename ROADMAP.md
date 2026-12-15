@@ -12,11 +12,32 @@ tracks status and the acceptance criteria of the current phase.
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
 | 5 | Advanced Git operations | Done, approved 2026-12-15 |
 | 6 | Advanced repository tools | Done, approved 2026-12-15 |
-| 7 | GitLab integration | Not started |
+| 7 | GitLab integration | In progress |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 7
+
+Deliverable: a fully functional GitLab integration. Branch: `phase-7-gitlab`.
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+- [ ] Instances, secure credential storage, authentication, accounts (GL-ACC-1..8,
+      GL-SEC-1..9, SET-9).
+- [ ] Projects: list, search, groups, details, clone (GL-PROJ-1..4, 6, 7).
+- [ ] Repository association (GL-PROJ-5).
+- [ ] Merge requests: list, details (GL-MR-1, 4, 5).
+- [ ] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8).
+- [ ] Code review and discussions (GL-CR-1..5).
+- [ ] Issues (GL-ISS-1..5).
+- [ ] CI/CD pipelines and jobs (GL-CI-1..5).
+- [ ] Releases (GL-REL-1..3).
+- [ ] API behaviour: pagination, rate limits, permissions, old versions, network
+      failures, expired tokens, clear errors; local Git never blocked (GL-API-1..11).
 
 ## Phase 6
 
