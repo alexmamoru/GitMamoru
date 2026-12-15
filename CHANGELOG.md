@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Merge requests are created and managed from the app: new merge request (also from
+  commit and branch menus, with push), edit, assignees, reviewers, labels, draft,
+  approve, merge, close and reopen; blocked actions say why.
 - Merge requests of the linked GitLab project in the left panel (state and "whose"
   filters, search) and in the centre: branches, author, pipeline, approvals, reviewers,
   labels, description, commits and changes with local diffs.

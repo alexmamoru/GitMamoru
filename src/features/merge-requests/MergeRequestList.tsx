@@ -8,10 +8,12 @@ import {
   GitPullRequest,
   GitPullRequestClosed,
   Loader2,
+  Plus,
 } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useMrDialogs, withDraft } from "../../app/mergeRequestActions";
 import { useGitlab } from "../../stores/gitlab";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import type { MergeRequest } from "../../types/generated/MergeRequest";
@@ -125,6 +127,16 @@ export function MergeRequestList({
           ))}
         </select>
       </div>
+      <button
+        type="button"
+        className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted hover:text-fg"
+        onClick={() => {
+          useMrDialogs.getState().open(path, { kind: "create", source: null });
+        }}
+      >
+        <Plus size={12} />
+        {t("mergeRequests.new")}
+      </button>
       {list?.error ? (
         <p role="alert" className="select-text px-7 pb-2 text-xs text-danger">
           {t(`errors.${list.error.code}`)} {list.error.detail ?? ""}
@@ -157,7 +169,9 @@ export function MergeRequestList({
                       {t("mergeRequests.draft")}
                     </span>
                   ) : null}
-                  <span className="truncate text-fg">{mr.title}</span>
+                  <span className="truncate text-fg">
+                    {mr.draft ? withDraft(mr.title, false) : mr.title}
+                  </span>
                 </span>
                 <span className="truncate text-muted">
                   !{mr.iid} · {mr.sourceBranch} → {mr.targetBranch}

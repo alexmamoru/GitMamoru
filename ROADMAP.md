@@ -67,7 +67,19 @@ Legend as in Phase 3.
       `/changes` on older servers), with the diff read locally between the merge
       request's base and head once they are in the repository, else a Fetch button.
       Tests against a stand-in server. In the window against a stand-in instance.
-- [ ] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8).
+- [~] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8): "New merge request…"
+      in the panel, "Push … and start a merge request" / "Start a merge request from …"
+      in the commit and branch menus ("Open merge request !n" when one is open). The
+      dialog: from and into branches (a branch not on the remote yet offers Push),
+      title, draft, description, assignees and reviewers (search among the project's
+      people), labels (the project's, with colours), delete the source branch, squash;
+      the same dialog edits. In the merge request: Edit, Approve / Revoke approval,
+      Merge (dialog with squash and delete options; the head seen is sent so a moved
+      branch is refused), Close / Reopen. Actions the user may not take are disabled
+      with GitLab's reason shown (permissions, draft, conflicts, pipeline, approvals,
+      threads, rebase) (GL-API-11). Tests against a stand-in server (request bodies).
+      In the window against a stand-in instance: create, edit, approve, merge, close,
+      reopen.
 - [ ] Code review and discussions (GL-CR-1..5).
 - [ ] Issues (GL-ISS-1..5).
 - [ ] CI/CD pipelines and jobs (GL-CI-1..5).

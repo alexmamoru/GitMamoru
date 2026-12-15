@@ -1,7 +1,7 @@
 //! The GitLab client against a stand-in server on localhost: tokens in the
 //! header only, errors mapped, pagination read from the headers.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -14,13 +14,26 @@ use gitmamoru_core::store::accounts::Account;
 /// Status, JSON body and extra headers of a stand-in answer.
 type Answer = (u16, String, Vec<(&'static str, String)>);
 
+/// Method, path and body of a request seen by the stand-in.
+type Request = (String, String, String);
+/// Address, paths seen, and requests seen.
+type Stand = (String, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<Request>>>);
+
 /// Answers requests with `respond(path, token)` until the test ends; keeps the
 /// request lines seen.
 fn server(respond: fn(&str, &str) -> Answer) -> (String, Arc<Mutex<Vec<String>>>) {
+    let (address, seen, _) = server_with_bodies(respond);
+    (address, seen)
+}
+
+/// The same, also keeping each request's method and body.
+fn server_with_bodies(respond: fn(&str, &str) -> Answer) -> Stand {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
+    let requests = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&seen);
+    let bodies = Arc::clone(&requests);
     thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { continue };
@@ -28,17 +41,27 @@ fn server(respond: fn(&str, &str) -> Answer) -> (String, Arc<Mutex<Vec<String>>>
             let mut first = String::new();
             reader.read_line(&mut first).unwrap();
             let mut token = String::new();
+            let mut length = 0usize;
             loop {
                 let mut line = String::new();
                 if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
                     break;
                 }
-                if let Some(value) = line.to_ascii_lowercase().strip_prefix("private-token:") {
-                    token = value.trim().to_owned();
+                let lower = line.to_ascii_lowercase();
+                if let Some(value) = lower.strip_prefix("private-token:") {
+                    token = line[line.len() - value.len()..].trim().to_owned();
+                }
+                if let Some(value) = lower.strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap_or(0);
                 }
             }
-            let path = first.split_whitespace().nth(1).unwrap_or_default().to_owned();
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let mut parts = first.split_whitespace();
+            let method = parts.next().unwrap_or_default().to_owned();
+            let path = parts.next().unwrap_or_default().to_owned();
             log.lock().unwrap().push(path.clone());
+            bodies.lock().unwrap().push((method, path.clone(), String::from_utf8_lossy(&body).into_owned()));
             let (status, body, headers) = respond(&path, &token);
             let mut response = format!(
                 "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
@@ -52,7 +75,7 @@ fn server(respond: fn(&str, &str) -> Answer) -> (String, Arc<Mutex<Vec<String>>>
             let _ = stream.write_all(response.as_bytes());
         }
     });
-    (address, seen)
+    (address, seen, requests)
 }
 
 fn gitlab(path: &str, token: &str) -> Answer {
@@ -282,4 +305,89 @@ fn merge_requests_list_details_files_and_approvals() {
     assert_eq!((approvals.approvals_left, approvals.approved_by[0].username.as_str()), (1, "bob"));
     assert!(!approvals.approved);
     assert_eq!(merge_requests::commits(&client, 5, 7).unwrap()[0].title, "Fix menu");
+}
+
+fn mr_write_api(path: &str, _token: &str) -> Answer {
+    let mr = r#"{"id":100,"iid":9,"project_id":5,"title":"New","state":"opened",
+        "author":{"id":11,"username":"ann","name":"Ann"},"source_branch":"topic","target_branch":"3.x",
+        "web_url":"https://g/p/-/merge_requests/9"}"#;
+    if path.ends_with("/approve") || path.ends_with("/unapprove") {
+        return (201, "{}".into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/labels") {
+        return (
+            200,
+            r##"[{"name":"bug","color":"#d9534f"},{"name":"Accessibility","color":"#428bca"}]"##.into(),
+            vec![],
+        );
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests") {
+        return (if path.ends_with("merge_requests") { 201 } else { 200 }, mr.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn merge_requests_are_created_changed_approved_merged_and_closed() {
+    use gitmamoru_core::providers::gitlab::merge_requests::{self, MergeOptions, MrFields};
+    let (address, _, requests) = server_with_bodies(mr_write_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let body = |at: usize| -> (String, String, serde_json::Value) {
+        let (method, path, body) = requests.lock().unwrap()[at].clone();
+        (method, path, serde_json::from_str(&body).unwrap_or(serde_json::Value::Null))
+    };
+
+    // A new merge request needs its branches and a title.
+    let missing = MrFields { title: Some("New".into()), ..MrFields::default() };
+    assert!(merge_requests::create(&client, 5, &missing).is_err());
+    assert!(requests.lock().unwrap().is_empty(), "refused before asking GitLab");
+
+    let fields = MrFields {
+        source_branch: Some("topic".into()),
+        target_branch: Some("3.x".into()),
+        title: Some("Draft: New".into()),
+        description: Some("Why".into()),
+        assignee_ids: Some(vec![11]),
+        reviewer_ids: Some(vec![12, 13]),
+        labels: Some(vec!["bug".into(), "drupal 12".into()]),
+        remove_source_branch: Some(true),
+        squash: None,
+    };
+    assert_eq!(merge_requests::create(&client, 5, &fields).unwrap().iid, 9);
+    let (method, path, sent) = body(0);
+    assert_eq!((method.as_str(), path.as_str()), ("POST", "/api/v4/projects/5/merge_requests"));
+    assert_eq!(sent["source_branch"], "topic");
+    assert_eq!(sent["labels"], "bug,drupal 12");
+    assert_eq!(sent["reviewer_ids"], serde_json::json!([12, 13]));
+    assert!(sent.get("squash").is_none(), "unset fields are not sent");
+
+    // An edit sends only what changes; empty lists clear.
+    let edit = MrFields { title: Some("New".into()), assignee_ids: Some(vec![]), ..MrFields::default() };
+    merge_requests::update(&client, 5, 9, &edit).unwrap();
+    let (method, path, sent) = body(1);
+    assert_eq!((method.as_str(), path.as_str()), ("PUT", "/api/v4/projects/5/merge_requests/9"));
+    assert_eq!(sent, serde_json::json!({"title": "New", "assignee_ids": []}));
+    let comma = MrFields { labels: Some(vec!["a,b".into()]), ..MrFields::default() };
+    assert!(merge_requests::update(&client, 5, 9, &comma).is_err());
+
+    merge_requests::approve(&client, 5, 9, true).unwrap();
+    merge_requests::approve(&client, 5, 9, false).unwrap();
+    assert_eq!(body(2).1, "/api/v4/projects/5/merge_requests/9/approve");
+    assert_eq!(body(3).1, "/api/v4/projects/5/merge_requests/9/unapprove");
+
+    let options = MergeOptions { squash: true, should_remove_source_branch: false, sha: Some("abc123".into()) };
+    merge_requests::merge(&client, 5, 9, &options).unwrap();
+    let (method, path, sent) = body(4);
+    assert_eq!((method.as_str(), path.as_str()), ("PUT", "/api/v4/projects/5/merge_requests/9/merge"));
+    assert_eq!(sent, serde_json::json!({"squash": true, "should_remove_source_branch": false, "sha": "abc123"}));
+    let bad = MergeOptions { squash: false, should_remove_source_branch: false, sha: Some("not a sha".into()) };
+    assert!(merge_requests::merge(&client, 5, 9, &bad).is_err());
+
+    merge_requests::set_open(&client, 5, 9, false).unwrap();
+    assert_eq!(body(5).2, serde_json::json!({"state_event": "close"}));
+    merge_requests::set_open(&client, 5, 9, true).unwrap();
+    assert_eq!(body(6).2, serde_json::json!({"state_event": "reopen"}));
+
+    let labels = merge_requests::labels(&client, 5).unwrap();
+    assert_eq!(labels.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["Accessibility", "bug"]);
 }

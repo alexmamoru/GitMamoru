@@ -30,6 +30,7 @@ import {
 } from "../../stores/graph";
 import { WorktreeRowPanel } from "../worktrees/WorktreeRowPanel";
 import { MergeRequestView } from "../merge-requests/MergeRequestView";
+import { MergeRequestDialogs } from "../merge-requests/MergeRequestDialogs";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
@@ -262,6 +263,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       <StashDialogs path={tab.path} />
       <TagDialogs path={tab.path} />
       <WorktreeDialogs path={tab.path} />
+      <MergeRequestDialogs path={tab.path} />
       <OperationDialogs path={tab.path} />
     </div>
   );

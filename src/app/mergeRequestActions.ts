@@ -1,0 +1,135 @@
+/**
+ * Changing merge requests on GitLab (GL-MR-2, 3, 6, 7, 8): each action asks
+ * the backend, reports the outcome and reads the merge request and the list
+ * again.
+ */
+import { create } from "zustand";
+
+import i18n from "../i18n";
+import { ipc, toAppError } from "../services/ipc";
+import { useGitlab } from "../stores/gitlab";
+import { useMergeRequests } from "../stores/mergeRequests";
+import { syncActions } from "./syncActions";
+import { notifySuccess, reportError } from "../stores/notifications";
+import type { MergeOptions } from "../types/generated/MergeOptions";
+import type { MergeRequest } from "../types/generated/MergeRequest";
+import type { MrFields } from "../types/generated/MrFields";
+
+/** The dialog open for a repository: a new merge request, an edit or a merge. */
+export type MrDialog =
+  | { kind: "create"; source: string | null }
+  | { kind: "edit"; iid: number }
+  | { kind: "merge"; iid: number };
+
+interface MrDialogStore {
+  dialogs: Record<string, MrDialog | undefined>;
+  open: (path: string, dialog: MrDialog) => void;
+  close: (path: string) => void;
+}
+
+export const useMrDialogs = create<MrDialogStore>((set) => ({
+  dialogs: {},
+  open: (path, dialog) => {
+    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
+  },
+  close: (path) => {
+    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
+  },
+}));
+
+function linkOf(path: string) {
+  const link = useGitlab.getState().repos[path]?.link;
+  if (!link) throw new Error("not linked");
+  return { account: link.accountId, project: link.project.id };
+}
+
+function reload(path: string, iid: number | null) {
+  const store = useMergeRequests.getState();
+  void store.load(path);
+  if (iid !== null) void store.loadDetail(path, iid);
+}
+
+/** Runs one change; returns the merge request GitLab answers with, or null. */
+async function change<T>(
+  path: string,
+  iid: number | null,
+  work: (account: number, project: number) => Promise<T>,
+  done: string,
+  failed: string,
+): Promise<T | null> {
+  try {
+    const { account, project } = linkOf(path);
+    const result = await work(account, project);
+    notifySuccess(done);
+    return result;
+  } catch (error) {
+    reportError(toAppError(error), failed);
+    return null;
+  } finally {
+    reload(path, iid);
+  }
+}
+
+export const mergeRequestActions = {
+  create: async (path: string, fields: MrFields) => {
+    const created = await change<MergeRequest>(
+      path,
+      null,
+      (account, project) => ipc.gitlabMrCreate(account, project, fields),
+      i18n.t("mergeRequests.created"),
+      i18n.t("mergeRequests.createFailed"),
+    );
+    if (created) useMergeRequests.getState().show(path, created.iid);
+    return created;
+  },
+  update: (path: string, iid: number, fields: MrFields) =>
+    change(
+      path,
+      iid,
+      (account, project) => ipc.gitlabMrUpdate(account, project, iid, fields),
+      i18n.t("mergeRequests.updatedDone"),
+      i18n.t("mergeRequests.updateFailed"),
+    ),
+  setOpen: (path: string, iid: number, open: boolean) =>
+    change(
+      path,
+      iid,
+      (account, project) => ipc.gitlabMrSetOpen(account, project, iid, open),
+      i18n.t(open ? "mergeRequests.reopened" : "mergeRequests.closed"),
+      i18n.t("mergeRequests.stateFailed"),
+    ),
+  approve: (path: string, iid: number, approve: boolean) =>
+    change(
+      path,
+      iid,
+      (account, project) => ipc.gitlabMrApprove(account, project, iid, approve),
+      i18n.t(
+        approve ? "mergeRequests.approvedDone" : "mergeRequests.unapproved",
+      ),
+      i18n.t("mergeRequests.approveFailed"),
+    ),
+  merge: async (path: string, iid: number, options: MergeOptions) => {
+    const merged = await change(
+      path,
+      iid,
+      (account, project) => ipc.gitlabMrMerge(account, project, iid, options),
+      i18n.t("mergeRequests.merged"),
+      i18n.t("mergeRequests.mergeFailed"),
+    );
+    // The merge happened on GitLab: bring it into the graph.
+    if (merged) void syncActions.backgroundFetch(path);
+    return merged;
+  },
+};
+
+/** "Draft: " in front of the title marks a draft, as GitLab does. */
+const DRAFT = /^\s*(\[draft\]|\(draft\)|draft:|draft\s*-)\s*/i;
+
+export function isDraftTitle(title: string): boolean {
+  return DRAFT.test(title);
+}
+
+export function withDraft(title: string, draft: boolean): string {
+  const bare = title.replace(DRAFT, "");
+  return draft ? `Draft: ${bare}` : bare;
+}

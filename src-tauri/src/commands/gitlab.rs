@@ -286,3 +286,93 @@ pub async fn gitlab_mr_files(
     let state = state.inner().clone();
     blocking(move || with_client(&state, id, |client| Ok(merge_requests::files(client, project, iid)?))).await
 }
+
+use gitmamoru_core::providers::gitlab::merge_requests::{MergeOptions, MrFields, MrUser, ProjectLabel};
+
+/// Opens a merge request (GL-MR-2).
+#[tauri::command]
+pub async fn gitlab_mr_create(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    fields: MrFields,
+) -> Result<MergeRequest, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::create(client, project, &fields)?))).await
+}
+
+/// Changes a merge request (GL-MR-2, GL-MR-3).
+#[tauri::command]
+pub async fn gitlab_mr_update(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    fields: MrFields,
+) -> Result<MergeRequest, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::update(client, project, iid, &fields)?))).await
+}
+
+/// Closes or reopens a merge request (GL-MR-8).
+#[tauri::command]
+pub async fn gitlab_mr_set_open(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    open: bool,
+) -> Result<MergeRequest, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::set_open(client, project, iid, open)?))).await
+}
+
+/// Approves a merge request or takes the approval back (GL-MR-6).
+#[tauri::command]
+pub async fn gitlab_mr_approve(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    approve: bool,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::approve(client, project, iid, approve)?)))
+        .await
+}
+
+/// Merges a merge request (GL-MR-7).
+#[tauri::command]
+pub async fn gitlab_mr_merge(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    options: MergeOptions,
+) -> Result<MergeRequest, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::merge(client, project, iid, &options)?))).await
+}
+
+/// The project's labels (GL-MR-3).
+#[tauri::command]
+pub async fn gitlab_project_labels(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+) -> Result<Vec<ProjectLabel>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::labels(client, project)?))).await
+}
+
+/// People of the project matching `search`, to assign or ask for a review (GL-MR-3).
+#[tauri::command]
+pub async fn gitlab_project_users(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    search: String,
+) -> Result<Vec<MrUser>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::users(client, project, &search)?))).await
+}

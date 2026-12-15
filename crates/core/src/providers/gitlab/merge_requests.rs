@@ -117,6 +117,23 @@ pub struct MergeRequestDetails {
     pub sha: Option<String>,
     #[serde(default)]
     pub merge_commit_sha: Option<String>,
+    /// Squash the commits when merging (the author's choice).
+    #[serde(default)]
+    pub squash: bool,
+    /// Delete the source branch when merging (the author's choice).
+    #[serde(default)]
+    pub force_remove_source_branch: Option<bool>,
+    /// What the current user may do (GL-API-11).
+    #[serde(default)]
+    pub user: Option<MrPermissions>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+#[ts(export, rename_all = "camelCase")]
+pub struct MrPermissions {
+    #[serde(default)]
+    pub can_merge: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -157,6 +174,9 @@ pub struct Approvals {
     pub approvals_required: u32,
     pub approvals_left: u32,
     pub approved_by: Vec<MrUser>,
+    /// Whether the current user may approve; `None` when the server does not say.
+    pub user_can_approve: Option<bool>,
+    pub user_has_approved: Option<bool>,
 }
 
 /// One merge request with its approvals, as the frontend shows it.
@@ -291,6 +311,10 @@ pub fn approvals(client: &GitlabClient, project: u64, iid: u64) -> Result<Option
         approvals_left: u32,
         #[serde(default)]
         approved_by: Vec<Approver>,
+        #[serde(default)]
+        user_can_approve: Option<bool>,
+        #[serde(default)]
+        user_has_approved: Option<bool>,
     }
     match client.get::<Answer>(&format!("/projects/{project}/merge_requests/{iid}/approvals"), &[]) {
         Ok(answer) => Ok(Some(Approvals {
@@ -298,8 +322,177 @@ pub fn approvals(client: &GitlabClient, project: u64, iid: u64) -> Result<Option
             approvals_required: answer.approvals_required,
             approvals_left: answer.approvals_left,
             approved_by: answer.approved_by.into_iter().map(|a| a.user).collect(),
+            user_can_approve: answer.user_can_approve,
+            user_has_approved: answer.user_has_approved,
         })),
         Err(GitlabError::NotFound | GitlabError::Forbidden(_)) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// A label of the project, for choosing labels (GL-MR-3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
+#[ts(export, rename_all = "camelCase")]
+pub struct ProjectLabel {
+    pub name: String,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub text_color: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+/// The project's labels (group labels included), by name.
+pub fn labels(client: &GitlabClient, project: u64) -> Result<Vec<ProjectLabel>, GitlabError> {
+    let mut all: Vec<ProjectLabel> = Vec::new();
+    let mut page = 1;
+    loop {
+        let found =
+            client.page(&format!("/projects/{project}/labels"), &[("include_ancestor_groups", "true")], page)?;
+        all.extend(found.items);
+        match found.next {
+            Some(next) if all.len() < MAX_FILES => page = next,
+            _ => break,
+        }
+    }
+    all.sort_by_key(|label| label.name.to_lowercase());
+    Ok(all)
+}
+
+/// What a new merge request, or an edit of one, says (GL-MR-2, GL-MR-3).
+/// For an edit, `None` leaves a field as it is.
+#[derive(Debug, Clone, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MrFields {
+    pub source_branch: Option<String>,
+    pub target_branch: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    #[ts(type = "number[] | null")]
+    pub assignee_ids: Option<Vec<u64>>,
+    #[ts(type = "number[] | null")]
+    pub reviewer_ids: Option<Vec<u64>>,
+    pub labels: Option<Vec<String>>,
+    pub remove_source_branch: Option<bool>,
+    pub squash: Option<bool>,
+}
+
+/// The same, as GitLab takes it: snake case, labels comma-separated.
+#[derive(Serialize)]
+struct MrBody<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_branch: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target_branch: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assignee_ids: Option<&'a [u64]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reviewer_ids: Option<&'a [u64]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    labels: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remove_source_branch: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    squash: Option<bool>,
+}
+
+impl<'a> From<&'a MrFields> for MrBody<'a> {
+    fn from(fields: &'a MrFields) -> Self {
+        Self {
+            source_branch: fields.source_branch.as_deref(),
+            target_branch: fields.target_branch.as_deref(),
+            title: fields.title.as_deref(),
+            description: fields.description.as_deref(),
+            assignee_ids: fields.assignee_ids.as_deref(),
+            reviewer_ids: fields.reviewer_ids.as_deref(),
+            labels: fields.labels.as_ref().map(|labels| labels.join(",")),
+            remove_source_branch: fields.remove_source_branch,
+            squash: fields.squash,
+        }
+    }
+}
+
+fn check_fields(fields: &MrFields, creating: bool) -> Result<(), GitlabError> {
+    let bad =
+        |text: &Option<String>| text.as_deref().is_some_and(|t| t.trim().is_empty() || t.chars().any(char::is_control));
+    if creating && (fields.source_branch.is_none() || fields.target_branch.is_none() || fields.title.is_none()) {
+        return Err(GitlabError::InvalidInput("a merge request needs a source branch, a target branch and a title"));
+    }
+    if bad(&fields.source_branch) || bad(&fields.target_branch) || bad(&fields.title) {
+        return Err(GitlabError::InvalidInput("invalid branch or title"));
+    }
+    if fields.labels.as_ref().is_some_and(|labels| labels.iter().any(|l| l.contains(','))) {
+        return Err(GitlabError::InvalidInput("a label name cannot contain a comma"));
+    }
+    Ok(())
+}
+
+/// Opens a merge request (GL-MR-2).
+pub fn create(client: &GitlabClient, project: u64, fields: &MrFields) -> Result<MergeRequest, GitlabError> {
+    check_fields(fields, true)?;
+    client.send("POST", &format!("/projects/{project}/merge_requests"), &MrBody::from(fields))
+}
+
+/// Changes a merge request (GL-MR-2, GL-MR-3).
+pub fn update(client: &GitlabClient, project: u64, iid: u64, fields: &MrFields) -> Result<MergeRequest, GitlabError> {
+    check_fields(fields, false)?;
+    client.send("PUT", &format!("/projects/{project}/merge_requests/{iid}"), &MrBody::from(fields))
+}
+
+/// Closes or reopens a merge request (GL-MR-8).
+pub fn set_open(client: &GitlabClient, project: u64, iid: u64, open: bool) -> Result<MergeRequest, GitlabError> {
+    #[derive(Serialize)]
+    struct Body {
+        state_event: &'static str,
+    }
+    let body = Body { state_event: if open { "reopen" } else { "close" } };
+    client.send("PUT", &format!("/projects/{project}/merge_requests/{iid}"), &body)
+}
+
+/// Approves a merge request, or takes the approval back (GL-MR-6).
+pub fn approve(client: &GitlabClient, project: u64, iid: u64, approve: bool) -> Result<(), GitlabError> {
+    let action = if approve { "approve" } else { "unapprove" };
+    let _: serde_json::Value =
+        client.send("POST", &format!("/projects/{project}/merge_requests/{iid}/{action}"), &serde_json::json!({}))?;
+    Ok(())
+}
+
+/// How to merge (GL-MR-7).
+#[derive(Debug, Clone, Deserialize, Serialize, TS)]
+#[serde(rename_all(deserialize = "camelCase", serialize = "snake_case"))]
+#[ts(export, rename_all = "camelCase")]
+pub struct MergeOptions {
+    pub squash: bool,
+    pub should_remove_source_branch: bool,
+    /// The head the user saw; GitLab refuses the merge if the branch moved since.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sha: Option<String>,
+}
+
+/// Merges a merge request (GL-MR-7).
+pub fn merge(
+    client: &GitlabClient,
+    project: u64,
+    iid: u64,
+    options: &MergeOptions,
+) -> Result<MergeRequest, GitlabError> {
+    if options.sha.as_deref().is_some_and(|sha| !crate::git::is_object_id(sha)) {
+        return Err(GitlabError::InvalidInput("invalid commit id"));
+    }
+    client.send("PUT", &format!("/projects/{project}/merge_requests/{iid}/merge"), options)
+}
+
+/// People who can be assigned or asked for a review, matching `search`
+/// (first page; the search narrows it down) (GL-MR-3).
+pub fn users(client: &GitlabClient, project: u64, search: &str) -> Result<Vec<MrUser>, GitlabError> {
+    let search = search.trim();
+    let query: Vec<(&str, &str)> = if search.is_empty() { Vec::new() } else { vec![("search", search)] };
+    Ok(client.page(&format!("/projects/{project}/users"), &query, 1)?.items)
 }

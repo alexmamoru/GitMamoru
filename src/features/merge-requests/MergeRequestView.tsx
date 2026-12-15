@@ -18,7 +18,13 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+  mergeRequestActions,
+  useMrDialogs,
+  withDraft,
+} from "../../app/mergeRequestActions";
 import { syncActions } from "../../app/syncActions";
+import type { MergeRequestView as MrView } from "../../types/generated/MergeRequestView";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
@@ -115,6 +121,115 @@ function Branch({ name }: { name: string }) {
   );
 }
 
+/**
+ * Why GitLab does not let the merge request be merged yet, from its
+ * `detailed_merge_status` (GitLab 15.6+); `null` when it can be.
+ */
+function mergeBlock(view: MrView): string | null {
+  const mr = view.details;
+  if (mr.state !== "opened") return "notOpen";
+  if (mr.user && !mr.user.canMerge) return "notAllowed";
+  if (mr.draft) return "draft";
+  if (mr.hasConflicts) return "conflict";
+  const status = mr.detailedMergeStatus;
+  if (!status || status === "mergeable") return null;
+  const known = [
+    "ci_must_pass",
+    "ci_still_running",
+    "discussions_not_resolved",
+    "not_approved",
+    "need_rebase",
+    "checking",
+    "unchecked",
+    "blocked_status",
+    "requested_changes",
+  ];
+  return known.includes(status) ? status : "other";
+}
+
+/**
+ * Edit, approve, merge, close or reopen (GL-MR-2, 6, 7, 8). Actions the user
+ * may not take are disabled, with the reason next to them (GL-API-11).
+ */
+function MrActions({ path, view }: { path: string; view: MrView }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const mr = view.details;
+  const open = useMrDialogs.getState().open;
+  const opened = mr.state === "opened";
+  const approvals = view.approvals;
+  const hasApproved = approvals?.userHasApproved ?? false;
+  const canApprove = approvals?.userCanApprove ?? true;
+  const block = mergeBlock(view);
+  const run = (work: () => Promise<unknown>) => {
+    setBusy(true);
+    void work().finally(() => {
+      setBusy(false);
+    });
+  };
+  const reasons: string[] = [];
+  if (opened && block)
+    reasons.push(
+      t(`mergeRequests.blocked.${block}`, {
+        status: mr.detailedMergeStatus ?? "",
+      }),
+    );
+  if (opened && approvals && !hasApproved && !canApprove)
+    reasons.push(t("mergeRequests.cannotApprove"));
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle px-3 py-1.5">
+      <Button
+        className="border border-subtle"
+        disabled={busy}
+        onClick={() => {
+          open(path, { kind: "edit", iid: mr.iid });
+        }}
+      >
+        {t("mergeRequests.edit")}
+      </Button>
+      {opened && approvals ? (
+        <Button
+          className="border border-subtle"
+          disabled={busy || (!hasApproved && !canApprove)}
+          onClick={() => {
+            run(() => mergeRequestActions.approve(path, mr.iid, !hasApproved));
+          }}
+        >
+          {hasApproved
+            ? t("mergeRequests.revokeApproval")
+            : t("mergeRequests.approve")}
+        </Button>
+      ) : null}
+      {opened ? (
+        <Button
+          variant="primary"
+          disabled={busy || block !== null}
+          onClick={() => {
+            open(path, { kind: "merge", iid: mr.iid });
+          }}
+        >
+          {t("mergeRequests.merge")}
+        </Button>
+      ) : null}
+      {mr.state === "opened" || mr.state === "closed" ? (
+        <Button
+          variant={opened ? "danger" : "ghost"}
+          className={opened ? "" : "border border-subtle"}
+          disabled={busy}
+          onClick={() => {
+            run(() => mergeRequestActions.setOpen(path, mr.iid, !opened));
+          }}
+        >
+          {opened ? t("mergeRequests.closeMr") : t("mergeRequests.reopen")}
+        </Button>
+      ) : null}
+      {reasons.length > 0 ? (
+        <span className="text-xs text-muted">{reasons.join(" · ")}</span>
+      ) : null}
+    </div>
+  );
+}
+
 export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
   const { t, i18n } = useTranslation();
   const link = useGitlab((state) => state.repos[path]?.link ?? null);
@@ -205,7 +320,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                   {t("mergeRequests.draft")}
                 </span>
               ) : null}
-              {mr.title}
+              {mr.draft ? withDraft(mr.title, false) : mr.title}
               <span className="ml-2 font-normal text-muted">!{iid}</span>
             </>
           ) : (
@@ -242,6 +357,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
         </p>
       ) : (
         <>
+          <MrActions path={path} view={view} />
           {/* Source and target branches, author (GL-MR-4). */}
           <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-2 text-xs">
             <GitlabAvatar
@@ -326,12 +442,14 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                           view.approvals.approved ? "text-success" : undefined
                         }
                       >
-                        {view.approvals.approvalsRequired > 0
+                        {view.approvals.approvalsRequired > 0 &&
+                        view.approvals.approvalsLeft > 0
                           ? t("mergeRequests.approvalsLeft", {
                               count: view.approvals.approvalsLeft,
                               required: view.approvals.approvalsRequired,
                             })
-                          : view.approvals.approvedBy.length > 0
+                          : view.approvals.approvedBy.length > 0 ||
+                              view.approvals.approved
                             ? t("mergeRequests.approved")
                             : t("mergeRequests.notApproved")}
                       </span>

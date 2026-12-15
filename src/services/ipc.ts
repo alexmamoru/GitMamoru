@@ -30,6 +30,10 @@ import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
 import type { MrFile } from "../types/generated/MrFile";
+import type { MrFields } from "../types/generated/MrFields";
+import type { MrUser } from "../types/generated/MrUser";
+import type { MergeOptions } from "../types/generated/MergeOptions";
+import type { ProjectLabel } from "../types/generated/ProjectLabel";
 import type { MrScope } from "../types/generated/MrScope";
 import type { MrState } from "../types/generated/MrState";
 import type { ProjectDetails } from "../types/generated/ProjectDetails";
@@ -489,6 +493,28 @@ export const ipc = {
     call<MrCommit[]>("gitlab_mr_commits", { id, project, iid }),
   gitlabMrFiles: (id: number, project: number, iid: number) =>
     call<MrFile[]>("gitlab_mr_files", { id, project, iid }),
+  gitlabMrCreate: (id: number, project: number, fields: MrFields) =>
+    call<MergeRequest>("gitlab_mr_create", { id, project, fields }),
+  gitlabMrUpdate: (id: number, project: number, iid: number, fields: MrFields) =>
+    call<MergeRequest>("gitlab_mr_update", { id, project, iid, fields }),
+  gitlabMrSetOpen: (id: number, project: number, iid: number, open: boolean) =>
+    call<MergeRequest>("gitlab_mr_set_open", { id, project, iid, open }),
+  gitlabMrApprove: (
+    id: number,
+    project: number,
+    iid: number,
+    approve: boolean,
+  ) => run("gitlab_mr_approve", { id, project, iid, approve }),
+  gitlabMrMerge: (
+    id: number,
+    project: number,
+    iid: number,
+    options: MergeOptions,
+  ) => call<MergeRequest>("gitlab_mr_merge", { id, project, iid, options }),
+  gitlabProjectLabels: (id: number, project: number) =>
+    call<ProjectLabel[]>("gitlab_project_labels", { id, project }),
+  gitlabProjectUsers: (id: number, project: number, search: string) =>
+    call<MrUser[]>("gitlab_project_users", { id, project, search }),
   gitlabProject: (id: number, project: number) =>
     call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),

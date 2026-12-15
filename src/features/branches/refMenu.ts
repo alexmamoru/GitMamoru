@@ -22,6 +22,7 @@ import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
+import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
 
 /** Double click: check out a local branch, or a remote one as a local branch. */
 export function activateRef(path: string, info: RefInfo) {
@@ -211,6 +212,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         label: t("sync.menu.pull"),
         children: pullItems(path, info),
       },
+      mergeRequestItem(path, info.name),
       {
         label: t("branches.menu.rename"),
         separatorBefore: true,

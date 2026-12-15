@@ -83,6 +83,7 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
 import {
   authorImage,
   useAuthorAvatarsVersion,
@@ -1526,6 +1527,10 @@ export function GraphView({
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
     const combine = branch !== null && !isHead;
+    // The merge request item is about the commit's local branch, else the
+    // checked-out one.
+    const requestBranch =
+      refs.find((ref) => ref.kind === "local")?.name ?? branch;
     // Parents of the commit's parent: moving a commit down swaps it with a
     // parent that is neither a merge nor the first commit.
     const grandparents = findLoadedRow(view.pages, row.parents[0] ?? "")
@@ -1731,11 +1736,7 @@ export function GraphView({
             void operationActions.revert(tab.path, row.oid, label, mergeCommit),
         ),
       },
-      {
-        label: t("graph.menu.pushAndRequest", { branch: current }),
-        phase: 7,
-        separatorBefore: true,
-      },
+      mergeRequestItem(tab.path, requestBranch),
     ];
     if (primary) {
       items.push({
