@@ -41,6 +41,9 @@ import { useStashDialogs } from "../../stores/stashDialogs";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
 import { useAgents } from "../../stores/agents";
 import { AgentsPanel } from "../agents/AgentsPanel";
+import { useGitlab } from "../../stores/gitlab";
+import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { GitlabIcon } from "../settings/IntegrationsSettings";
 import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
 import { ipc, toAppError } from "../../services/ipc";
@@ -60,6 +63,25 @@ const SECTION_ICONS: Record<SectionId, LucideIcon> = {
   mergeRequests: GitPullRequest,
   issues: ListTodo,
 };
+
+/**
+ * A remote's icon: the GitLab project's avatar for the linked remote, the
+ * GitLab mark for other remotes on a connected instance, else a cloud.
+ */
+function RemoteIcon({ path, remote }: { path: string; remote: string }) {
+  const gitlab = useGitlab((state) => state.repos[path]);
+  if (gitlab?.link?.remote === remote)
+    return (
+      <GitlabAvatar
+        account={gitlab.link.accountId}
+        url={gitlab.link.project.avatarUrl}
+        seed={gitlab.link.project.pathWithNamespace}
+        size={12}
+      />
+    );
+  if (gitlab?.remotes.includes(remote)) return <GitlabIcon size={12} />;
+  return <Cloud size={12} />;
+}
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
@@ -372,7 +394,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                     setMenu({ x: event.clientX, y: event.clientY, remote });
                   }}
                 >
-                  <Cloud size={12} />
+                  <RemoteIcon path={tab.path} remote={remote} />
                   <span className="truncate">{remote}</span>
                 </div>
                 <ul>

@@ -212,6 +212,7 @@ pub fn run() {
             commands::gitlab::gitlab_groups,
             commands::gitlab::gitlab_group_projects,
             commands::gitlab::gitlab_project,
+            commands::gitlab::gitlab_repo,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

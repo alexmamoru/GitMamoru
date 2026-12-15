@@ -11,8 +11,10 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  createContext,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -42,6 +44,8 @@ import {
   useRepoState,
 } from "../../stores/repoState";
 import { useCommitDrafts } from "../../stores/commitDrafts";
+import { useGitlab } from "../../stores/gitlab";
+import { GitlabIcon } from "../settings/IntegrationsSettings";
 import { compareWithHead, useCompare } from "../../stores/compare";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { ipc, toAppError } from "../../services/ipc";
@@ -242,6 +246,27 @@ const LABEL_ICON = {
   head: GitBranch,
 } as const;
 
+/** Remotes on a connected GitLab instance: their labels show the GitLab mark. */
+const GitlabRemotes = createContext<ReadonlySet<string>>(new Set());
+
+function RemoteMark({
+  remote,
+  current,
+}: {
+  remote: string;
+  current: boolean;
+}) {
+  const gitlab = useContext(GitlabRemotes);
+  const className = `shrink-0 ${current ? "" : "text-muted"}`;
+  return gitlab.has(remote) ? (
+    <span className={className} aria-label={remote}>
+      <GitlabIcon size={12} />
+    </span>
+  ) : (
+    <Cloud size={12} className={className} aria-label={remote} />
+  );
+}
+
 /** How long the pointer rests on a label before its full names show. */
 const TIP_DELAY_MS = 450;
 
@@ -331,21 +356,16 @@ function LabelChip({
       }
       className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-2 text-[1em] leading-[1.75] text-fg ${label.current ? "font-semibold" : ""}`}
     >
-      <Icon
-        size={12}
-        className={`shrink-0 ${label.current ? "" : "text-muted"}`}
-      />
-      {/* One cloud per remote; a remote label's own icon is the first. */}
-      {(label.kind === "remote" ? label.remotes.slice(1) : label.remotes).map(
-        (remote) => (
-          <Cloud
-            key={remote}
-            size={12}
-            className={`shrink-0 ${label.current ? "" : "text-muted"}`}
-            aria-label={remote}
-          />
-        ),
+      {label.kind === "remote" ? null : (
+        <Icon
+          size={12}
+          className={`shrink-0 ${label.current ? "" : "text-muted"}`}
+        />
       )}
+      {/* One mark per remote: GitLab's for connected instances, else a cloud. */}
+      {label.remotes.map((remote) => (
+        <RemoteMark key={remote} remote={remote} current={label.current} />
+      ))}
       {label.worktree ? (
         <FolderGit2
           size={12}
@@ -1108,6 +1128,11 @@ export function GraphView({
   });
   const info = view?.info;
   const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
+  const gitlabRemoteList = useGitlab((state) => state.repos[tab.path]?.remotes);
+  const gitlabRemotes = useMemo(
+    () => new Set(gitlabRemoteList ?? []),
+    [gitlabRemoteList],
+  );
   const inWorktrees = useMemo(
     () => branchesInOtherWorktrees(worktrees),
     [worktrees],
@@ -1702,6 +1727,7 @@ export function GraphView({
   }
 
   return (
+    <GitlabRemotes.Provider value={gitlabRemotes}>
     <div className="flex h-full flex-col">
       <GraphFilters key={tab.path} path={tab.path} view={view} />
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -1766,5 +1792,6 @@ export function GraphView({
         />
       ) : null}
     </div>
+    </GitlabRemotes.Provider>
   );
 }

@@ -4,8 +4,12 @@ import { create } from "zustand";
 import { ipc } from "../services/ipc";
 import type { Account } from "../types/generated/Account";
 import type { AccountStatus } from "../types/generated/AccountStatus";
+import type { RepoGitlab } from "../types/generated/RepoGitlab";
 
 interface GitlabStore {
+  /** By repository path: its remotes on connected instances and its project. */
+  repos: Record<string, RepoGitlab | undefined>;
+  loadRepo: (path: string) => Promise<void>;
   accounts: Account[];
   /** By account id; `undefined` while being checked. */
   status: Record<number, AccountStatus | undefined>;
@@ -21,6 +25,15 @@ interface GitlabStore {
 }
 
 export const useGitlab = create<GitlabStore>((set, get) => ({
+  repos: {},
+  loadRepo: async (path) => {
+    try {
+      const repo = await ipc.gitlabRepo(path);
+      set((state) => ({ repos: { ...state.repos, [path]: repo } }));
+    } catch {
+      // Local work never depends on GitLab (GL-API-9).
+    }
+  },
   accounts: [],
   status: {},
   keyring: null,
@@ -58,11 +71,14 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
       ],
     }));
     void get().check(account.id);
+    // A new token may reveal the project of open repositories.
+    for (const path of Object.keys(get().repos)) void get().loadRepo(path);
     return account;
   },
   remove: async (id) => {
     await ipc.gitlabAccountRemove(id);
     set((state) => ({ accounts: state.accounts.filter((a) => a.id !== id) }));
+    for (const path of Object.keys(get().repos)) void get().loadRepo(path);
   },
 }));
 

@@ -8,14 +8,18 @@ import { useEffect, useMemo, useState } from "react";
 import { ipc } from "../../services/ipc";
 import { identiconImage } from "../commit-graph/avatar";
 
-/** By account and address; a failed fetch is remembered as `null`. */
+/** By account and address. A failure is not kept, so a later try (with a new
+ * token, say) can succeed. */
 const cache = new Map<string, Promise<string | null>>();
 
 function load(account: number, url: string): Promise<string | null> {
   const key = `${String(account)}\n${url}`;
   let found = cache.get(key);
   if (!found) {
-    found = ipc.gitlabAvatar(account, url).catch(() => null);
+    found = ipc.gitlabAvatar(account, url).catch(() => {
+      cache.delete(key);
+      return null;
+    });
     cache.set(key, found);
   }
   return found;

@@ -39,6 +39,7 @@ import { ConflictCheckBar } from "../conflicts/ConflictCheckBar";
 import { OperationDialogs } from "../conflicts/OperationDialogs";
 import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
+import { useGitlab } from "../../stores/gitlab";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
 export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
@@ -58,6 +59,18 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const terminalOpen = useTerminalUi((state) => state.open[tab.path] ?? false);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
+
+  // Its GitLab side (GL-PROJ-5): read again when remotes or accounts change.
+  const remoteUrls = (view?.remotes ?? [])
+    .map((r) => `${r.name}=${r.fetchUrl ?? ""}`)
+    .join(" ");
+  const accountCount = useGitlab((state) => state.accounts.length);
+  useEffect(() => {
+    void useGitlab.getState().loadRepo(tab.path);
+  }, [tab.path, remoteUrls, accountCount]);
+  useEffect(() => {
+    if (useGitlab.getState().keyring === null) void useGitlab.getState().load();
+  }, []);
 
   // Load the graph, and reload it when branches, tags or HEAD moved, or when
   // the working tree becomes dirty or clean (its row appears or goes).

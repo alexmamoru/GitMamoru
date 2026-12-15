@@ -163,3 +163,35 @@ pub async fn gitlab_project(state: State<'_, AppState>, id: i64, project: u64) -
     let state = state.inner().clone();
     blocking(move || with_client(&state, id, |c| Ok(projects::details(c, project)?))).await
 }
+
+/// The GitLab side of a local repository: its remotes on connected instances
+/// and the project of the first one (GL-PROJ-5). A GitLab failure leaves the
+/// remotes known and the project unknown (GL-API-9).
+#[tauri::command]
+pub async fn gitlab_repo(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<gitmamoru_core::providers::gitlab::links::RepoGitlab, AppError> {
+    use gitmamoru_core::providers::gitlab::client::GitlabClient;
+    use gitmamoru_core::providers::gitlab::links::{self, RepoGitlab, RepoLink};
+    let state = state.inner().clone();
+    blocking(move || {
+        let root = super::absolute_path(&path)?;
+        let git = state.git()?;
+        let remotes = gitmamoru_core::git::remotes::list(&git, &root)?;
+        let accounts = state.store()?.list_accounts()?;
+        let found = links::gitlab_remotes(&remotes, &accounts);
+        let names = found.iter().map(|(name, _, _)| name.clone()).collect();
+        let mut link = None;
+        for (remote, account, project_path) in &found {
+            let Ok(Some(token)) = state.secrets.get(&account.secret_ref, account.storage) else { continue };
+            let Ok(client) = GitlabClient::new(&account.instance_url, token) else { continue };
+            if let Ok(Some(project)) = links::find_project(&client, project_path) {
+                link = Some(RepoLink { account_id: account.id, remote: remote.clone(), project });
+                break;
+            }
+        }
+        Ok(RepoGitlab { remotes: names, link })
+    })
+    .await
+}

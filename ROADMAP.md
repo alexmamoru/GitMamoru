@@ -50,7 +50,13 @@ Legend as in Phase 3.
       from GitLab through the backend (token sent to the instance only) as `data:` URLs.
       Tests against a stand-in server. In the window: list, search, groups, details,
       avatars against a stand-in instance.
-- [ ] Repository association (GL-PROJ-5).
+- [~] Repository association (GL-PROJ-5): remotes are matched to connected instances by
+      their address (HTTPS, `git@host:path`, `ssh://`, instances under a path); the first
+      one (origin first) whose project the account can see links the repository. The
+      toolbar shows the project (avatar and path, a click opens it on GitLab); remotes on
+      GitLab show the project's avatar (linked remote) or the GitLab mark, in the left
+      panel and on graph labels. Read again when remotes or accounts change; a GitLab
+      failure only leaves the project unknown. Tests. In the window against a stand-in.
 - [ ] Merge requests: list, details (GL-MR-1, 4, 5).
 - [ ] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8).
 - [ ] Code review and discussions (GL-CR-1..5).

@@ -455,7 +455,6 @@ export function SettingsView() {
         <button
           type="button"
           className="mb-1 flex h-8 w-full items-center gap-2 rounded px-2 text-left text-fg hover:bg-raised"
-          title={`${t("settings.exit")} (Esc)`}
           onClick={() => {
             useTabs.getState().closeSettings();
           }}

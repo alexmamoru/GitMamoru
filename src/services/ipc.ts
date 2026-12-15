@@ -27,6 +27,7 @@ import type { Group } from "../types/generated/Group";
 import type { Paged } from "../types/generated/Paged";
 import type { Project } from "../types/generated/Project";
 import type { ProjectDetails } from "../types/generated/ProjectDetails";
+import type { RepoGitlab } from "../types/generated/RepoGitlab";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -451,6 +452,7 @@ export const ipc = {
     call<Paged<Group>>("gitlab_groups", { id, parent, page }),
   gitlabGroupProjects: (id: number, group: number, page: number) =>
     call<Paged<Project>>("gitlab_group_projects", { id, group, page }),
+  gitlabRepo: (path: string) => call<RepoGitlab>("gitlab_repo", { path }),
   gitlabProject: (id: number, project: number) =>
     call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),

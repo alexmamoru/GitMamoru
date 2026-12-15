@@ -40,6 +40,9 @@ import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
 import { useTerminalUi } from "../../stores/terminalUi";
+import { useGitlab } from "../../stores/gitlab";
+import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { ipc } from "../../services/ipc";
 import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
 import { undoActions, undoTitle } from "../../app/undoActions";
 
@@ -309,6 +312,29 @@ function UndoActions({ path }: { path: string }) {
   );
 }
 
+/** The GitLab project of the repository (GL-PROJ-5); a click opens it there. */
+function LinkedProject({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const link = useGitlab((state) => state.repos[path]?.link);
+  if (!link) return null;
+  return (
+    <button
+      type="button"
+      className="ml-2 flex min-w-0 shrink items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-raised hover:text-fg"
+      aria-label={t("projects.openOnGitlab")}
+      onClick={() => void ipc.openUrl(link.project.webUrl)}
+    >
+      <GitlabAvatar
+        account={link.accountId}
+        url={link.project.avatarUrl}
+        seed={link.project.pathWithNamespace}
+        size={16}
+      />
+      <span className="truncate">{link.project.pathWithNamespace}</span>
+    </button>
+  );
+}
+
 function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
   const { t } = useTranslation();
   const upstream = snapshot.upstream;
@@ -366,6 +392,7 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         </span>
         <ChevronRight size={14} className="shrink-0 text-muted" />
         {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
+        <LinkedProject path={tab.path} />
       </div>
       <div className="mx-auto flex items-center gap-1">
         <UndoActions path={tab.path} />

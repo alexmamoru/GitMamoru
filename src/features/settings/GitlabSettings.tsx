@@ -46,7 +46,10 @@ function AccountForm({
     account?.instanceUrl ?? (selfManaged ? "" : DEFAULT_INSTANCE),
   );
   const [token, setToken] = useState("");
-  const [sessionOnly, setSessionOnly] = useState(keyring === false);
+  // A new token keeps the account's choice of storage.
+  const [sessionOnly, setSessionOnly] = useState(
+    keyring === false || account?.storage === "session",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
 
