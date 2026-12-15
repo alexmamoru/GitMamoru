@@ -94,6 +94,9 @@ Legend as in Phase 3.
       Notifications: success notices on / off, how long notices stay (2 to 30 s, warnings
       half as long again); errors always stay until closed. In the window: Ctrl+R for
       Refresh, Ctrl+P refused. Tests.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (257),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (135).
+- [ ] Reviewed and approved by the product owner.
 
 ## Phase 5
 
