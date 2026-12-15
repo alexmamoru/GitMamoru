@@ -8,7 +8,8 @@ repositories, draws the commit graph, and covers the daily workflow: staging (do
 single lines), diffs, commits, branches, fetch, pull and push. Merge, rebase, stash and
 conflict resolution come next. See [ROADMAP.md](ROADMAP.md).
 
-- Linux only: Ubuntu 22.04+, Debian 12+, Linux Mint 21+.
+- Linux: Ubuntu 22.04+, Debian 12+, Linux Mint 21+. macOS support is planned after the
+  Linux release (Phase 10).
 - Uses the `git` executable installed on the system (2.34 or newer).
 - No AI features, no telemetry.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).

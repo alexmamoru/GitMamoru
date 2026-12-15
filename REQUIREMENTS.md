@@ -54,8 +54,9 @@ interacting with GitLab. It is a real product for daily professional work.
 - OV-9. Optimised specifically for Linux desktop environments.
 - OV-10. Clean, maintainable, extensible architecture.
 - OV-11. Suitable for production use.
-- OV-12. Linux only: Linux Mint, Ubuntu, Debian and compatible distributions. No Windows
-  or macOS support, and no code paths written for them.
+- OV-12. Linux first: Linux Mint, Ubuntu, Debian and compatible distributions. macOS
+  support follows in Phase 10, after the Linux release; until then no macOS-specific
+  code paths are written. No Windows support.
 - OV-13. Do not copy any other product's branding, name, logo or proprietary assets. The product
   has its own name, icon, colour palette and visual identity.
 - OV-14. Product name: **GitMamoru**. The project is open source under GPL-3.0-or-later.
@@ -1028,7 +1029,32 @@ Deliverable: a production-ready Linux desktop application.
 
 Covers: PKG-1..4, SET-11, DEC-8.
 
-### Phase 10: Future Provider Integrations
+### Phase 10: macOS Support
+
+The same application on macOS 12 or later, on Apple Silicon and Intel. Started after the
+Linux production release, so Linux behaviour is settled first.
+
+- MAC-1. Platform-neutral code where Linux tools are called today: opening files and
+  folders (instead of `xdg-open`), the rebase sequence editor used by reword (no
+  dependency on GNU `sed -i`), the runtime directory for askpass sockets, the data
+  migration that only applies to Linux.
+- MAC-2. Keyboard shortcuts use Cmd where Linux uses Ctrl; the shortcut table and the
+  command palette show the macOS names.
+- MAC-3. macOS conventions: application menu (About, Settings, Quit), window controls,
+  native file dialogs, system font.
+- MAC-4. Git from the Xcode Command Line Tools or Homebrew is detected; the minimum
+  version check and the error when Git is missing explain how to install it on macOS.
+- MAC-5. CI builds and runs all tests on a macOS runner; a universal `.dmg` is produced.
+- MAC-6. Signing and notarisation with an Apple Developer ID, once the owner decides to
+  distribute builds; until then unsigned builds with documented first-start steps.
+
+Verify on Apple Silicon and Intel hardware.
+
+Deliverable: a macOS build with the same features as the Linux one.
+
+Covers: MAC-1..6.
+
+### Phase 11: Future Provider Integrations
 
 Only after the application is stable and the GitLab integration is complete. Candidates:
 GitHub, Bitbucket, Gitea, Forgejo, Azure DevOps.
@@ -1192,3 +1218,6 @@ Open:
 - 2026-12-14: GRAPH-12a, how graph filters behave (Phase 3, pending review).
 - 2026-12-14: Owner decisions: Ukrainian interface language; PERF-11 and DEC-1 confirmed;
   REF-10 features added (COMMIT-13, UNDO-1..4, TERM-1..3, EDIT-1..3); GitHub hosting.
+- 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux
+  release; OV-12 changed from "Linux only" to "Linux first". Provider integrations move
+  to Phase 11.

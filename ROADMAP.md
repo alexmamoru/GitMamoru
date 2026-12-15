@@ -15,7 +15,8 @@ tracks status and the acceptance criteria of the current phase.
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
-| 10 | Future provider integrations | Needs an explicit product decision |
+| 10 | macOS support | Not started |
+| 11 | Future provider integrations | Needs an explicit product decision |
 
 ## Phase 5
 
