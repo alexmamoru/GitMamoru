@@ -72,6 +72,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- A stash's dotted line stays whole: merges whose other parent is the stash's commit
+  keep their own line and meet it at that commit, instead of joining the dotted line.
 - The branch menu of the left panel offers fast-forward, merge and rebase only when
   they can change something, as the commit menu does.
 - The code in diffs can be selected and copied: one line per line, without line numbers

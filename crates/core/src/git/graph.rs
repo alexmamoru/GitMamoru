@@ -147,7 +147,10 @@ impl LaneLayout {
             edges.push(Edge { from: index(lane), to: index(lane), color, kind: EdgeKind::Out, dashed });
             for parent in others {
                 let parent = parent.as_ref();
-                let existing = self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent));
+                // A stash's dotted line is its own: a merge whose other parent
+                // is the same commit keeps its line apart and meets it there.
+                let existing =
+                    self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent && !l.dashed));
                 let (target, target_color) = match existing {
                     Some(j) => (j, self.lanes[j].as_ref().map_or(0, |l| l.color)),
                     None => {
@@ -228,6 +231,22 @@ mod tests {
         let last = rows.last().unwrap();
         assert_eq!(last.lane, 0);
         assert_eq!(last.edges, [e(0, 0, 0, In), e(1, 0, 1, In)]);
+    }
+
+    #[test]
+    fn merges_do_not_join_a_stash_line() {
+        // A stash on h, then m merges h into p: m's line to h does not run in
+        // the stash's dotted lane; both end at h.
+        let mut l = LaneLayout::new();
+        let stash = l.push_stash("s", "h");
+        assert_eq!(stash.lane, 0);
+        let m = l.push("m", &["p", "h"]);
+        let to_head = m.edges.iter().find(|e| e.kind == Out && e.from != e.to).unwrap();
+        assert_ne!(to_head.to, 0, "not into the stash's lane");
+        assert!(!to_head.dashed);
+        let h = l.push("h", &["g"]);
+        assert_eq!(h.lane, 0);
+        assert!(h.edges.iter().any(|e| e.kind == In && e.from == to_head.to && e.to == 0));
     }
 
     #[test]
