@@ -116,6 +116,12 @@ export interface DrawOptions {
    * commit; that line is dashed. Null without that row.
    */
   wipColor: number | null;
+  /**
+   * Row where a merge joins that line above the checked-out commit (one of
+   * HEAD's children): from there down the line is the merge's, solid, as in
+   * the reference. Null when none joins it.
+   */
+  wipEnd?: number | null;
   /** Colour of the checked-out branch's line: drawn thicker, so it stands out. */
   headColor: number | null;
   /** Files are in conflict: the uncommitted-changes node is drawn small, as in the reference. */
@@ -243,8 +249,9 @@ export function dashedEdge(
   edge: Edge,
   options: DrawOptions,
 ): boolean {
-  if (row.kind === "workingTree" || row.kind === "worktree" || edge.dashed)
-    return true;
+  // Another worktree's row is dotted through its own line only, which the
+  // layout marks; lines of other lanes passing that row stay solid.
+  if (row.kind === "workingTree" || edge.dashed) return true;
   const { wipColor, headIndex } = options;
   // Only the vertical line of that lane: a merge whose other parent is HEAD
   // joins it with an edge of the same colour, which stays solid.
@@ -255,6 +262,11 @@ export function dashedEdge(
     edge.from !== edge.to
   )
     return false;
+  // Where a merge joins the line, the dotted part ends: below it the line is
+  // the merge's own, down to HEAD.
+  const end = options.wipEnd ?? null;
+  if (end !== null && end < headIndex)
+    return index < end || (index === end && edge.kind !== "out");
   return index < headIndex || (index === headIndex && edge.kind === "in");
 }
 

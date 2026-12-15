@@ -604,19 +604,36 @@ interface RowProps {
 function headLink(
   pages: GraphViewState["pages"] | undefined,
   headOid: string | null,
-): { headIndex: number | null; wipColor: number | null } {
-  if (!pages || !headOid) return { headIndex: null, wipColor: null };
+): {
+  headIndex: number | null;
+  wipColor: number | null;
+  wipEnd: number | null;
+} {
+  if (!pages || !headOid)
+    return { headIndex: null, wipColor: null, wipEnd: null };
   const top = pages.get(0)?.[0];
   const wipColor =
     top?.kind === "workingTree"
       ? (top.edges.find((e) => e.kind === "out")?.color ?? null)
       : null;
+  let wipEnd: number | null = null;
   for (const page of [...pages.keys()].sort((a, b) => a - b)) {
     const rows = pages.get(page) ?? [];
-    const at = rows.findIndex((r) => r.kind === "commit" && r.oid === headOid);
-    if (at !== -1) return { headIndex: page * PAGE_SIZE + at, wipColor };
+    for (const [at, row] of rows.entries()) {
+      if (row.kind === "commit" && row.oid === headOid)
+        return { headIndex: page * PAGE_SIZE + at, wipColor, wipEnd };
+      // The first merge joining the uncommitted changes' line from the side.
+      if (
+        wipEnd === null &&
+        wipColor !== null &&
+        row.edges.some(
+          (e) => e.kind === "out" && e.from !== e.to && e.color === wipColor,
+        )
+      )
+        wipEnd = page * PAGE_SIZE + at;
+    }
   }
-  return { headIndex: null, wipColor };
+  return { headIndex: null, wipColor, wipEnd: null };
 }
 
 /** A loaded row showing commit `oid`, if any. */
@@ -1310,7 +1327,7 @@ export function GraphView({
   // joining it to the uncommitted-changes row.
   const headOid = info && info.head.kind !== "unborn" ? info.head.oid : null;
   const pages = view?.pages;
-  const { headIndex, wipColor } = useMemo(
+  const { headIndex, wipColor, wipEnd } = useMemo(
     () => headLink(pages, headOid),
     [pages, headOid],
   );
@@ -1378,6 +1395,7 @@ export function GraphView({
       gutter,
       headIndex,
       wipColor,
+      wipEnd,
       headColor,
       conflict: conflictNotice !== null,
       labelled: labelledOids,
@@ -1400,6 +1418,7 @@ export function GraphView({
     gutter,
     headIndex,
     wipColor,
+    wipEnd,
     headColor,
     conflictNotice,
     labelledOids,

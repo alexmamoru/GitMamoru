@@ -232,4 +232,23 @@ describe("dashedEdge", () => {
       false,
     );
   });
+
+  it("ends the dotted line where a merge joins it above HEAD", () => {
+    const joined = { ...link, headIndex: 4, wipEnd: 1 };
+    expect(dashedEdge(0, commit, through, joined)).toBe(true);
+    // At the merge's row the line passes dotted, below it is solid.
+    expect(dashedEdge(1, commit, through, joined)).toBe(true);
+    expect(dashedEdge(2, commit, through, joined)).toBe(false);
+    expect(dashedEdge(4, commit, { ...through, kind: "in" }, joined)).toBe(
+      false,
+    );
+  });
+
+  it("keeps other lanes solid through another worktree's row", () => {
+    const worktree = row({ kind: "worktree" });
+    expect(dashedEdge(6, worktree, { ...through, color: 4 }, link)).toBe(false);
+    expect(
+      dashedEdge(6, worktree, { ...through, color: 4, dashed: true }, link),
+    ).toBe(true);
+  });
 });

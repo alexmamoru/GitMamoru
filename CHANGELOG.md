@@ -59,6 +59,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Fewer dotted lines in the graph: the line from uncommitted changes is dotted only down
+  to where a merge joins it (solid below, down to HEAD), and the rows
+  of other worktrees' changes no longer make the lines of other branches passing them
+  dotted.
 - Checking out a remote branch whose local namesake exists switches to the local one,
   fast-forwarded to the remote branch when it is only behind (no more "a branch named …
   already exists"); with commits of its own it is kept and the user is told.
