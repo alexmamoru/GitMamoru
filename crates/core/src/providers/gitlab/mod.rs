@@ -4,4 +4,5 @@
 
 pub mod accounts;
 pub mod client;
+pub mod projects;
 pub mod types;

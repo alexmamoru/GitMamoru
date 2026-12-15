@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - GitLab accounts (GitLab.com and self-hosted) in Settings > GitLab: personal access
   token checked against the instance and kept in the Secret Service; account state, token
   expiry and scopes.
+- Clone from GitLab: your projects with search, groups and subgroups, project details
+  and members, branch list; GitLab avatars for accounts, projects and people.
 - Commit options in the commit form: push after committing, skip Git hooks
   (`--no-verify`, for the session only).
 - "Exit settings" (and Escape) returns to the view the settings were opened from.

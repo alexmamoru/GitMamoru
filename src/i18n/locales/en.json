@@ -205,7 +205,17 @@
       "nameInvalid": "Enter a folder name without slashes.",
       "branch": "Branch",
       "branchPlaceholder": "Default branch of the remote",
-      "submit": "Clone"
+      "submit": "Clone",
+      "source": {
+        "url": "URL",
+        "gitlab": "GitLab"
+      },
+      "protocol": "Clone with",
+      "protocolHint": {
+        "https": "uses your GitLab account",
+        "ssh": "uses your SSH keys"
+      },
+      "default": "default"
     },
     "init": {
       "title": "New repository",
@@ -1341,6 +1351,31 @@
       "gitea": "Gitea",
       "forgejo": "Forgejo",
       "azureDevops": "Azure DevOps"
+    }
+  },
+  "projects": {
+    "noAccount": "Connect a GitLab account in Settings > Integrations to see your projects here.",
+    "account": "Account",
+    "mode": {
+      "mine": "My projects",
+      "groups": "Groups"
+    },
+    "search": "Search projects",
+    "allGroups": "All groups",
+    "none": "Nothing here.",
+    "more": "Load more",
+    "choose": "Choose a project to see its details.",
+    "branches_one": "{{count}} branch",
+    "branches_other": "{{count}} branches",
+    "tags_one": "{{count}} tag",
+    "tags_other": "{{count}} tags",
+    "openOnGitlab": "Open on GitLab",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "visibility": {
+      "private": "Private",
+      "internal": "Internal",
+      "public": "Public"
     }
   }
 }

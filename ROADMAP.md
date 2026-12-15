@@ -41,7 +41,15 @@ Legend as in Phase 3.
       store, client against a stand-in server (401 / 403 / 404 / 429, pagination,
       unreachable), session tokens. In the window: account added against a stand-in
       instance, removed, no token in the database.
-- [ ] Projects: list, search, groups, details, clone (GL-PROJ-1..4, 6, 7).
+- [~] Projects (GL-PROJ-1..4, 6, 7): the Clone dialog has a GitLab tab: account,
+      "My projects" with search (membership, most recently active first, more pages on
+      demand) or "Groups" with subgroups and a path to go back; avatars, namespace,
+      visibility; the chosen project's description, visibility, stars, branch and tag
+      counts, members with avatars (when GitLab shows them), "Open on GitLab"; HTTPS (with
+      the account) or SSH address, folder name and branch list filled in. Avatars come
+      from GitLab through the backend (token sent to the instance only) as `data:` URLs.
+      Tests against a stand-in server. In the window: list, search, groups, details,
+      avatars against a stand-in instance.
 - [ ] Repository association (GL-PROJ-5).
 - [ ] Merge requests: list, details (GL-MR-1, 4, 5).
 - [ ] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8).

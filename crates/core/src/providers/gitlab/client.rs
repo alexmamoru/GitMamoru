@@ -206,6 +206,55 @@ impl GitlabClient {
     }
 }
 
+/// Largest avatar accepted, in bytes.
+const MAX_IMAGE_BYTES: u64 = 1024 * 1024;
+
+impl GitlabClient {
+    /// The instance address, e.g. `https://code.example.org`.
+    pub fn instance(&self) -> &str {
+        self.api.strip_suffix("/api/v4").unwrap_or(&self.api)
+    }
+
+    /// An avatar image: its type and bytes. The token is sent only to the
+    /// instance itself; other hosts (e.g. Gravatar) are asked without it.
+    /// Only images up to 1 MiB.
+    pub fn image(&self, url: &str) -> Result<(String, Vec<u8>), GitlabError> {
+        let lower = url.to_ascii_lowercase();
+        if !(lower.starts_with("https://") || lower.starts_with("http://"))
+            || url.chars().any(|c| c.is_whitespace() || c.is_control())
+        {
+            return Err(GitlabError::InvalidInput("invalid image address"));
+        }
+        // Relative avatar paths ("/uploads/...") belong to the instance.
+        let own = lower.starts_with(&format!("{}/", self.instance().to_ascii_lowercase()));
+        let mut request = self.agent.get(url);
+        if own {
+            request = request.header("PRIVATE-TOKEN", self.token.expose());
+        }
+        let mut response = Self::check(request.call().map_err(|e| network(&e))?)?;
+        let kind = response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("image/png")
+            .split(';')
+            .next()
+            .unwrap_or("image/png")
+            .trim()
+            .to_owned();
+        if !kind.starts_with("image/") {
+            return Err(GitlabError::Unexpected("not an image".into()));
+        }
+        let bytes = response
+            .body_mut()
+            .with_config()
+            .limit(MAX_IMAGE_BYTES)
+            .read_to_vec()
+            .map_err(|e| GitlabError::Unexpected(e.to_string()))?;
+        Ok((kind, bytes))
+    }
+}
+
 /// A project path for the URL: `group/sub/project` → `group%2Fsub%2Fproject`.
 pub fn encode_path(path: &str) -> String {
     let mut out = String::with_capacity(path.len());

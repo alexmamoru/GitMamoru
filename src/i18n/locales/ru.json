@@ -207,7 +207,17 @@
       "nameInvalid": "Укажите имя папки без косых черт.",
       "branch": "Ветка",
       "branchPlaceholder": "Ветка по умолчанию на удалённом репозитории",
-      "submit": "Клонировать"
+      "submit": "Клонировать",
+      "source": {
+        "url": "URL",
+        "gitlab": "GitLab"
+      },
+      "protocol": "Клонировать по",
+      "protocolHint": {
+        "https": "через ваш аккаунт GitLab",
+        "ssh": "через ваши SSH-ключи"
+      },
+      "default": "по умолчанию"
     },
     "init": {
       "title": "Новый репозиторий",
@@ -1401,6 +1411,37 @@
       "gitea": "Gitea",
       "forgejo": "Forgejo",
       "azureDevops": "Azure DevOps"
+    }
+  },
+  "projects": {
+    "noAccount": "Подключите аккаунт GitLab в «Настройки > Интеграции», чтобы видеть здесь свои проекты.",
+    "account": "Аккаунт",
+    "mode": {
+      "mine": "Мои проекты",
+      "groups": "Группы"
+    },
+    "search": "Поиск проектов",
+    "allGroups": "Все группы",
+    "none": "Здесь пусто.",
+    "more": "Загрузить ещё",
+    "choose": "Выберите проект, чтобы увидеть подробности.",
+    "branches_one": "{{count}} ветка",
+    "branches_few": "{{count}} ветки",
+    "branches_many": "{{count}} веток",
+    "branches_other": "{{count}} веток",
+    "tags_one": "{{count}} тег",
+    "tags_few": "{{count}} тега",
+    "tags_many": "{{count}} тегов",
+    "tags_other": "{{count}} тегов",
+    "openOnGitlab": "Открыть на GitLab",
+    "members_one": "{{count}} участник",
+    "members_few": "{{count}} участника",
+    "members_many": "{{count}} участников",
+    "members_other": "{{count}} участников",
+    "visibility": {
+      "private": "Приватный",
+      "internal": "Внутренний",
+      "public": "Публичный"
     }
   }
 }

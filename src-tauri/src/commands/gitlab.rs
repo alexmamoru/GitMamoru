@@ -84,3 +84,82 @@ pub async fn gitlab_account_remove(state: State<'_, AppState>, id: i64) -> Resul
     })
     .await
 }
+
+/// An avatar from GitLab as a `data:` URL, for the window's content policy
+/// (images from the application only). Relative paths are on the instance.
+#[tauri::command]
+pub async fn gitlab_avatar(state: State<'_, AppState>, id: i64, url: String) -> Result<String, AppError> {
+    use base64::Engine;
+    use gitmamoru_core::providers::gitlab::client::GitlabClient;
+    let state = state.inner().clone();
+    blocking(move || {
+        let (account, token) = {
+            let store = state.store()?;
+            accounts::credentials(&store, &state.secrets, id)?
+        };
+        let client = GitlabClient::new(&account.instance_url, token)?;
+        let full = if url.starts_with('/') { format!("{}{url}", client.instance()) } else { url };
+        let (kind, bytes) = client.image(&full)?;
+        Ok(format!("data:{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+    })
+    .await
+}
+
+/// Runs `work` with a client for the account, the database released before
+/// any request is made (GL-API-9: nothing local waits on GitLab).
+fn with_client<T>(
+    state: &AppState,
+    id: i64,
+    work: impl FnOnce(&gitmamoru_core::providers::gitlab::client::GitlabClient) -> Result<T, AppError>,
+) -> Result<T, AppError> {
+    let (account, token) = {
+        let store = state.store()?;
+        accounts::credentials(&store, &state.secrets, id)?
+    };
+    let client = gitmamoru_core::providers::gitlab::client::GitlabClient::new(&account.instance_url, token)?;
+    work(&client)
+}
+
+use gitmamoru_core::providers::gitlab::projects::{self, Group, Paged, Project, ProjectDetails};
+
+/// The user's projects, matching `search` (GL-PROJ-1).
+#[tauri::command]
+pub async fn gitlab_projects(
+    state: State<'_, AppState>,
+    id: i64,
+    search: String,
+    page: u32,
+) -> Result<Paged<Project>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |c| Ok(projects::list(c, &search, page)?))).await
+}
+
+/// Top-level groups, or subgroups of `parent` (GL-PROJ-2).
+#[tauri::command]
+pub async fn gitlab_groups(
+    state: State<'_, AppState>,
+    id: i64,
+    parent: Option<u64>,
+    page: u32,
+) -> Result<Paged<Group>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |c| Ok(projects::groups(c, parent, page)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_group_projects(
+    state: State<'_, AppState>,
+    id: i64,
+    group: u64,
+    page: u32,
+) -> Result<Paged<Project>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |c| Ok(projects::group_projects(c, group, page)?))).await
+}
+
+/// A project with its branches, tags and members (GL-PROJ-3, 6, 7).
+#[tauri::command]
+pub async fn gitlab_project(state: State<'_, AppState>, id: i64, project: u64) -> Result<ProjectDetails, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |c| Ok(projects::details(c, project)?))).await
+}

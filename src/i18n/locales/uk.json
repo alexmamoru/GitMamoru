@@ -207,7 +207,17 @@
       "nameInvalid": "Вкажіть ім'я теки без скісних рисок.",
       "branch": "Гілка",
       "branchPlaceholder": "Гілка за замовчуванням у віддаленому репозиторії",
-      "submit": "Клонувати"
+      "submit": "Клонувати",
+      "source": {
+        "url": "URL",
+        "gitlab": "GitLab"
+      },
+      "protocol": "Клонувати через",
+      "protocolHint": {
+        "https": "ваш акаунт GitLab",
+        "ssh": "ваші SSH-ключі"
+      },
+      "default": "типова"
     },
     "init": {
       "title": "Новий репозиторій",
@@ -1401,6 +1411,37 @@
       "gitea": "Gitea",
       "forgejo": "Forgejo",
       "azureDevops": "Azure DevOps"
+    }
+  },
+  "projects": {
+    "noAccount": "Підключіть акаунт GitLab у «Налаштування > Інтеграції», щоб бачити тут свої проєкти.",
+    "account": "Акаунт",
+    "mode": {
+      "mine": "Мої проєкти",
+      "groups": "Групи"
+    },
+    "search": "Пошук проєктів",
+    "allGroups": "Усі групи",
+    "none": "Тут порожньо.",
+    "more": "Завантажити ще",
+    "choose": "Виберіть проєкт, щоб побачити подробиці.",
+    "branches_one": "{{count}} гілка",
+    "branches_few": "{{count}} гілки",
+    "branches_many": "{{count}} гілок",
+    "branches_other": "{{count}} гілок",
+    "tags_one": "{{count}} тег",
+    "tags_few": "{{count}} теги",
+    "tags_many": "{{count}} тегів",
+    "tags_other": "{{count}} тегів",
+    "openOnGitlab": "Відкрити на GitLab",
+    "members_one": "{{count}} учасник",
+    "members_few": "{{count}} учасники",
+    "members_many": "{{count}} учасників",
+    "members_other": "{{count}} учасників",
+    "visibility": {
+      "private": "Приватний",
+      "internal": "Внутрішній",
+      "public": "Публічний"
     }
   }
 }

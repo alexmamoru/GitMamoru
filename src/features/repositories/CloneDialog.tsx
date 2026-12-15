@@ -14,6 +14,8 @@ import {
   repoNameFromUrl,
 } from "../../utils/paths";
 import { useBrowse } from "./useBrowse";
+import { type PickedProject, ProjectPicker } from "../gitlab/ProjectPicker";
+import { GitlabIcon } from "../settings/IntegrationsSettings";
 
 function CloneForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -27,6 +29,19 @@ function CloneForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const browse = useBrowse(setParent);
+  // "URL" or a GitLab project (GL-PROJ-4).
+  const [source, setSource] = useState<"url" | "gitlab">("url");
+  const [picked, setPicked] = useState<PickedProject | null>(null);
+  const [protocol, setProtocol] = useState<"https" | "ssh">("https");
+  const pick = (next: PickedProject | null, over = protocol) => {
+    setPicked(next);
+    if (!next) return;
+    const project = next.details.project;
+    const address =
+      over === "ssh" ? project.sshUrlToRepo : project.httpUrlToRepo;
+    setUrl(address ?? "");
+    setBranch(project.defaultBranch ?? "");
+  };
 
   const folder = nameEdited ? name : repoNameFromUrl(url);
   const problems = {
@@ -64,6 +79,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       open
+      wide={source === "gitlab"}
       title={t("dialogs.clone.title")}
       onClose={onClose}
       onSubmit={submit}
@@ -85,6 +101,57 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         </>
       }
     >
+      <div
+        role="tablist"
+        className="flex overflow-hidden rounded border border-subtle text-xs"
+      >
+        {(["url", "gitlab"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={source === tab}
+            className={`flex h-8 flex-1 items-center justify-center gap-1.5 ${source === tab ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
+            onClick={() => {
+              setSource(tab);
+            }}
+          >
+            {tab === "gitlab" ? <GitlabIcon size={13} /> : null}
+            {t(`dialogs.clone.source.${tab}`)}
+          </button>
+        ))}
+      </div>
+      {source === "gitlab" ? (
+        <>
+          <ProjectPicker
+            onPick={(next) => {
+              pick(next);
+            }}
+          />
+          {picked ? (
+            <div className="flex items-center gap-3 text-xs">
+              <span className="text-muted">{t("dialogs.clone.protocol")}</span>
+              {(["https", "ssh"] as const).map((p) => (
+                <label key={p} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="clone-protocol"
+                    checked={protocol === p}
+                    onChange={() => {
+                      setProtocol(p);
+                      pick(picked, p);
+                    }}
+                  />
+                  {p.toUpperCase()}
+                </label>
+              ))}
+              <span className="text-muted">
+                {t(`dialogs.clone.protocolHint.${protocol}`)}
+              </span>
+            </div>
+          ) : null}
+        </>
+      ) : null}
       <TextField
         label={t("dialogs.clone.url")}
         value={url}
@@ -92,7 +159,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         placeholder="https://gitlab.com/group/project.git"
         hint={t("dialogs.clone.urlHint")}
         problem={submitted ? problems.url : null}
-        autoFocus
+        autoFocus={source === "url"}
         monospace
       />
       <TextField
@@ -124,13 +191,35 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         problem={submitted ? problems.name : null}
         monospace
       />
-      <TextField
-        label={t("dialogs.clone.branch")}
-        value={branch}
-        onChange={setBranch}
-        placeholder={t("dialogs.clone.branchPlaceholder")}
-        monospace
-      />
+      {source === "gitlab" && picked && picked.details.branches.length > 0 ? (
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-muted">
+            {t("dialogs.clone.branch")}
+          </span>
+          <select
+            className="h-8 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
+            value={branch}
+            onChange={(event) => {
+              setBranch(event.target.value);
+            }}
+          >
+            {picked.details.branches.map((b) => (
+              <option key={b.name} value={b.name}>
+                {b.name}
+                {b.default ? ` (${t("dialogs.clone.default")})` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <TextField
+          label={t("dialogs.clone.branch")}
+          value={branch}
+          onChange={setBranch}
+          placeholder={t("dialogs.clone.branchPlaceholder")}
+          monospace
+        />
+      )}
     </Dialog>
   );
 }

@@ -23,6 +23,10 @@ import type { TextFile } from "../types/generated/TextFile";
 import type { RewordImpact } from "../types/generated/RewordImpact";
 import type { Account } from "../types/generated/Account";
 import type { AccountStatus } from "../types/generated/AccountStatus";
+import type { Group } from "../types/generated/Group";
+import type { Paged } from "../types/generated/Paged";
+import type { Project } from "../types/generated/Project";
+import type { ProjectDetails } from "../types/generated/ProjectDetails";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -439,6 +443,16 @@ export const ipc = {
   gitlabAccountStatus: (id: number) =>
     call<AccountStatus>("gitlab_account_status", { id }),
   gitlabAccountRemove: (id: number) => run("gitlab_account_remove", { id }),
+  gitlabAvatar: (id: number, url: string) =>
+    call<string>("gitlab_avatar", { id, url }),
+  gitlabProjects: (id: number, search: string, page: number) =>
+    call<Paged<Project>>("gitlab_projects", { id, search, page }),
+  gitlabGroups: (id: number, parent: number | null, page: number) =>
+    call<Paged<Group>>("gitlab_groups", { id, parent, page }),
+  gitlabGroupProjects: (id: number, group: number, page: number) =>
+    call<Paged<Project>>("gitlab_group_projects", { id, group, page }),
+  gitlabProject: (id: number, project: number) =>
+    call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),
 
   /** Native folder picker; `null` when cancelled. */

@@ -10,7 +10,7 @@ import {
   Loader2,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/ui/Button";
@@ -20,26 +20,12 @@ import { tokenPageUrl, useGitlab } from "../../stores/gitlab";
 import { notifySuccess } from "../../stores/notifications";
 import type { Account } from "../../types/generated/Account";
 import type { AppError } from "../../types/generated/AppError";
-import { identiconImage } from "../commit-graph/avatar";
+import { GitlabAvatar } from "../gitlab/GitlabAvatar";
 
 const DEFAULT_INSTANCE = "https://gitlab.com";
 
 function errorText(t: (key: string) => string, error: AppError) {
   return `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`;
-}
-
-function Avatar({ seed }: { seed: string }) {
-  const src = useMemo(() => identiconImage(seed, 80).toDataURL(), [seed]);
-  return (
-    <img
-      src={src}
-      alt=""
-      width={40}
-      height={40}
-      className="shrink-0 rounded"
-      style={{ imageRendering: "pixelated" }}
-    />
-  );
 }
 
 /** Adding an account, or a new token for one (GL-ACC-1, 3, 4, 6). */
@@ -244,7 +230,16 @@ function AccountCard({
   return (
     <li className="flex flex-col gap-2 rounded border border-subtle bg-surface p-3">
       <div className="flex items-center gap-3">
-        <Avatar seed={`${account.instanceUrl}/${account.username}`} />
+        <GitlabAvatar
+          account={account.id}
+          url={
+            status?.state === "connected"
+              ? status.user.avatarUrl
+              : account.avatarUrl
+          }
+          seed={`${account.instanceUrl}/${account.username}`}
+          size={40}
+        />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">
             {account.displayName ?? account.username}

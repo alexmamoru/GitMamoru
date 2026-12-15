@@ -147,3 +147,56 @@ fn account_status_reports_scope_and_refusal() {
     let gone = Account { instance_url: "http://127.0.0.1:9".into(), ..account };
     assert!(matches!(accounts::status(&gone, Token::new("good".into())).unwrap(), AccountStatus::Unreachable { .. }));
 }
+
+fn projects_api(path: &str, _token: &str) -> Answer {
+    let project = r#"{"id":5,"name":"shop_site","name_with_namespace":"web / shop_site",
+        "path_with_namespace":"web/shop_site","description":"Subsites","web_url":"https://g/web/shop_site",
+        "ssh_url_to_repo":"git@g:web/shop_site.git","http_url_to_repo":"https://g/web/shop_site.git",
+        "default_branch":"3.x","visibility":"private","avatar_url":null,"star_count":2,"last_activity_at":"2026-12-01T10:00:00Z",
+        "archived":false,"namespace":{"id":9,"name":"web","path":"web","kind":"group","full_path":"web"}}"#;
+    if path.starts_with("/api/v4/projects?") {
+        assert!(path.contains("membership=true") && path.contains("search=subsites"), "{path}");
+        return (200, format!("[{project}]"), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/repository/branches") {
+        return (200, r#"[{"name":"3.x","default":true,"protected":true,"commit":{}},{"name":"feature","default":false,"protected":false}]"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/repository/tags") {
+        return (200, r#"[{"name":"3.2.0","message":"","commit":{}}]"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/members/all") {
+        return (403, r#"{"message":"403 Forbidden"}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5") {
+        return (200, project.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/groups/9/subgroups") {
+        return (200, r#"[{"id":10,"name":"modules","full_path":"web/modules","parent_id":9}]"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/groups?") {
+        assert!(path.contains("top_level_only=true"), "{path}");
+        return (200, r#"[{"id":9,"name":"web","full_path":"web","description":"","avatar_url":null,"parent_id":null}]"#.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn projects_groups_refs_and_members() {
+    use gitmamoru_core::providers::gitlab::projects;
+    let (address, _) = server(projects_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let found = projects::list(&client, " subsites ", 1).unwrap();
+    let project = &found.items[0];
+    assert_eq!(project.path_with_namespace, "web/shop_site");
+    assert_eq!(project.default_branch.as_deref(), Some("3.x"));
+    assert_eq!(project.namespace.kind, "group");
+    assert_eq!(projects::project(&client, 5).unwrap().star_count, 2);
+    let (branches, tags) = projects::refs(&client, 5).unwrap();
+    assert!(branches[0].default && branches[0].protected);
+    assert_eq!(tags[0].name, "3.2.0");
+    assert_eq!(projects::members(&client, 5).unwrap(), None, "not allowed: no members, no error");
+    let top = projects::groups(&client, None, 1).unwrap();
+    assert_eq!(top.items[0].full_path, "web");
+    let sub = projects::groups(&client, Some(9), 1).unwrap();
+    assert_eq!(sub.items[0].parent_id, Some(9));
+}
