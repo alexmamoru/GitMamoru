@@ -121,10 +121,10 @@ impl LaneLayout {
             .map(|(i, _)| i)
             .collect();
 
-        // A commit continues a solid line waiting for it; a stash's dotted line
-        // only ends here, so a commit reached by stashes alone starts its own line.
-        let solid = waiting.iter().copied().find(|&i| self.lanes[i].as_ref().is_some_and(|l| !l.dashed));
-        let (lane, color) = match solid {
+        // The commit takes the leftmost lane waiting for it, a stash's dotted
+        // lane included, as the reference does: the dotted line turns into the
+        // commit's solid line in the same column.
+        let (lane, color) = match waiting.first().copied() {
             Some(first) => (first, self.lanes[first].as_ref().map_or(0, |l| l.color)),
             None => (self.free_lane(None), self.new_color()),
         };
@@ -265,14 +265,13 @@ mod tests {
     }
 
     #[test]
-    fn a_stash_ends_at_its_commit_without_taking_its_line() {
+    fn a_stash_line_turns_into_its_commit_line() {
         let mut layout = LaneLayout::new();
         let stash = layout.push_stash("s", "a");
         assert!(stash.edges.iter().all(|e| e.dashed));
-        // "a" is a branch tip reached only by the stash: it starts its own solid line.
+        // "a" takes the stash's lane: dotted above, solid from "a" down.
         let a = layout.push("a", &["b"]);
-        assert_ne!(a.lane, stash.lane);
-        assert_ne!(a.color, stash.color);
+        assert_eq!(a.lane, stash.lane);
         let into = a.edges.iter().find(|e| e.kind == EdgeKind::In).unwrap();
         assert!(into.dashed);
         assert!(a.edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| !e.dashed));

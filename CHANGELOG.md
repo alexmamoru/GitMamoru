@@ -16,6 +16,8 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- A commit that a stash was made on continues the stash's lane, as in the reference (the
+  dotted line turns into the branch line in the same column).
 - Thin 1 px lines join every branch and tag label to its commit, as in the reference.
 - Conflict view: after a hand edit unchanged lines keep their A/B highlight and the check
   boxes still work, rewriting only their conflict. While files conflict, the
