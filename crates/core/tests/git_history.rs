@@ -43,7 +43,7 @@ fn history_follows_renames_and_compares_versions() {
         path: "new.txt".into(),
         source: DiffSource::Versions {
             from: Some(first.clone()),
-            to: third.clone(),
+            to: Some(third.clone()),
             from_path: Some("old name.txt".into()),
         },
         context: 3,
@@ -62,7 +62,7 @@ fn history_follows_renames_and_compares_versions() {
     assert_eq!(added, ["two", "three"]);
     // The first version against nothing: everything added.
     let request = DiffRequest {
-        source: DiffSource::Versions { from: None, to: first.clone(), from_path: None },
+        source: DiffSource::Versions { from: None, to: Some(first.clone()), from_path: None },
         path: "old name.txt".into(),
         ..request
     };

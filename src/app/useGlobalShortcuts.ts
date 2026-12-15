@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useConflicts } from "../stores/conflicts";
 import { useDiff } from "../stores/diff";
 import { useFileView } from "../stores/fileView";
+import { useCompare } from "../stores/compare";
 import { activeTab, useTabs } from "../stores/tabs";
 import { allCommands, isEnabled } from "./commands";
 import { matchesShortcut } from "./shortcuts";
@@ -53,6 +54,11 @@ function closeDiff(event: KeyboardEvent) {
   if (tab.ui.centre === "conflict" && useConflicts.getState().files[tab.path]) {
     event.preventDefault();
     useConflicts.getState().close(tab.path);
+    return;
+  }
+  if (tab.ui.centre === "compare" && useCompare.getState().targets[tab.path]) {
+    event.preventDefault();
+    useCompare.getState().close(tab.path);
     return;
   }
   if (tab.ui.centre === "file" && useFileView.getState().targets[tab.path]) {

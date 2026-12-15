@@ -15,6 +15,7 @@ import type { Worktree } from "../types/generated/Worktree";
 import type { WorktreeBranch } from "../types/generated/WorktreeBranch";
 import type { Blame } from "../types/generated/Blame";
 import type { FileCommit } from "../types/generated/FileCommit";
+import type { Comparison } from "../types/generated/Comparison";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -299,6 +300,8 @@ export const ipc = {
     call<Blame>("file_blame", { path, file, rev }),
   fileVersionOpen: (path: string, rev: string, file: string) =>
     run("file_version_open", { path, rev, file }),
+  compareRefs: (path: string, base: string, target: string | null) =>
+    call<Comparison>("compare_refs", { path, base, target }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),

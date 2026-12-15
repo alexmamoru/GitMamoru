@@ -33,10 +33,11 @@ pub enum DiffSource {
     Staged,
     /// A commit against its first parent.
     Commit { oid: String },
-    /// Two versions of one file (HIST-4); `from` is `None` for "nothing"
-    /// (the file was added), `from_path` the file's older name after a rename.
+    /// Two versions of one file (HIST-4, CMP-4); `from` is `None` for
+    /// "nothing" (the file was added), `to` is `None` for the working tree,
+    /// `from_path` the file's older name after a rename.
     #[serde(rename_all = "camelCase")]
-    Versions { from: Option<String>, to: String, from_path: Option<String> },
+    Versions { from: Option<String>, to: Option<String>, from_path: Option<String> },
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -252,6 +253,7 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
     let mut args: Vec<String> = Vec::new();
     let mut ok: &[i32] = &[0];
     let mut blobs = false;
+    let mut extra: Option<String> = None;
     match &request.source {
         DiffSource::Unstaged if is_untracked(git, root, &request.path)? => {
             args.extend(["diff".into(), "--no-index".into()]);
@@ -269,23 +271,30 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
             args.push(oid.clone());
         }
         DiffSource::Versions { from, to, from_path } => {
-            let ids = from.iter().chain(std::iter::once(to));
-            if ids.clone().any(|id| !is_object_id(id)) {
+            if from.iter().chain(to.iter()).any(|id| !is_object_id(id)) {
                 return Err(GitError::InvalidInput("invalid commit id"));
             }
             if let Some(path) = from_path {
                 validate_path(path)?;
             }
-            match (from, from_path) {
+            let renamed = from_path.as_ref().filter(|old| *old != &request.path);
+            match (from, to, renamed) {
                 // Different names: compare the two versions directly, so Git
                 // does not need to detect the rename (it may not, when the
                 // file changed a lot in between).
-                (Some(from), Some(old)) if old != &request.path => {
+                (Some(from), Some(to), Some(old)) => {
                     blobs = true;
                     args.extend(["diff".into(), format!("{from}:{old}"), format!("{to}:{}", request.path)]);
                 }
-                (Some(from), _) => args.extend(["diff".into(), from.clone(), to.clone()]),
-                (None, _) => args.extend(["diff-tree".into(), "-p".into(), "--root".into(), to.clone()]),
+                (Some(from), Some(to), None) => args.extend(["diff".into(), from.clone(), to.clone()]),
+                (None, Some(to), _) => args.extend(["diff-tree".into(), "-p".into(), "--root".into(), to.clone()]),
+                // A commit against the working tree file; a rename is paired
+                // by Git when both names are given.
+                (Some(from), None, _) => {
+                    args.extend(["diff".into(), "-M".into(), from.clone()]);
+                    extra = renamed.cloned();
+                }
+                (None, None, _) => return Err(GitError::InvalidInput("nothing to compare")),
             }
         }
     }
@@ -304,6 +313,7 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
     if ok.len() > 1 {
         args.push("/dev/null".into());
     }
+    args.extend(extra);
     args.push(request.path.clone());
     let output = git.run_with(root, args, RunOptions::read().ok_codes(ok))?;
     Ok(output.stdout)

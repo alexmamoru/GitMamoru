@@ -273,8 +273,10 @@ function versions(target: DiffTarget): [FileVersion, FileVersion, string] {
       return [
         target.source.from
           ? { kind: "commit", oid: target.source.from }
-          : { kind: "parent", oid: target.source.to },
-        { kind: "commit", oid: target.source.to },
+          : { kind: "parent", oid: target.source.to ?? "" },
+        target.source.to
+          ? { kind: "commit", oid: target.source.to }
+          : { kind: "worktree" },
         target.source.fromPath ?? target.file,
       ];
   }
@@ -562,9 +564,11 @@ export function DiffView({
         ? target.source.from
           ? t("diff.source.versions", {
               from: shortOid(target.source.from),
-              to: shortOid(target.source.to),
+              to: target.source.to
+                ? shortOid(target.source.to)
+                : t("diff.source.workingTree"),
             })
-          : t("diff.source.added", { to: shortOid(target.source.to) })
+          : t("diff.source.added", { to: shortOid(target.source.to ?? "") })
         : t(`diff.source.${target.source.kind}`);
   const workingFile =
     target.source.kind === "unstaged" || target.source.kind === "staged";

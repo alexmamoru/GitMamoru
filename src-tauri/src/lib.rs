@@ -164,6 +164,7 @@ pub fn run() {
             commands::history::file_history,
             commands::history::file_blame,
             commands::history::file_version_open,
+            commands::history::compare_refs,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

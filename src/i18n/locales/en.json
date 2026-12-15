@@ -496,7 +496,8 @@
       "staged": "Staged",
       "commit": "Commit {{oid}}",
       "versions": "{{from}} → {{to}}",
-      "added": "added in {{to}}"
+      "added": "added in {{to}}",
+      "workingTree": "working tree"
     },
     "mode": "mode {{from}} → {{to}}",
     "unified": "Unified",
@@ -1106,6 +1107,22 @@
       "R": "Renamed",
       "C": "Copied",
       "T": "Type changed"
+    }
+  },
+  "compare": {
+    "title": "Compare",
+    "close": "Back to the graph (Esc)",
+    "swap": "Swap sides",
+    "workingTree": "working tree",
+    "mergeBase": "common ancestor {{oid}}",
+    "onlyIn": "Only in {{name}}",
+    "files": "Changed files",
+    "same": "No differences.",
+    "more": "{{count}} more not listed",
+    "moreFiles": "{{count}} more files not listed",
+    "menu": {
+      "withCurrent": "Compare with {{name}}",
+      "withUpstream": "Compare with {{name}}"
     }
   }
 }

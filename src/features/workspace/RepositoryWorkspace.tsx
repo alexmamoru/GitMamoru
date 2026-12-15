@@ -11,6 +11,8 @@ import { SyncDialogs } from "../sync/SyncDialogs";
 import { BranchDialogs } from "../branches/BranchDialogs";
 import { DiffView } from "../diff/DiffView";
 import { FileView } from "../history/FileView";
+import { CompareView } from "../compare/CompareView";
+import { useCompare } from "../../stores/compare";
 import { useFileView } from "../../stores/fileView";
 import { useDiff } from "../../stores/diff";
 import { GraphView } from "../commit-graph/GraphView";
@@ -44,6 +46,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const diffTarget = useDiff((state) => state.targets[tab.path]);
   const conflictFile = useConflicts((state) => state.files[tab.path]);
   const fileTarget = useFileView((state) => state.targets[tab.path]);
+  const compareTarget = useCompare((state) => state.targets[tab.path]);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
 
@@ -150,6 +153,8 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               path={tab.path}
               file={conflictFile}
             />
+          ) : tab.ui.centre === "compare" && compareTarget ? (
+            <CompareView path={tab.path} target={compareTarget} />
           ) : tab.ui.centre === "file" && fileTarget ? (
             <FileView path={tab.path} target={fileTarget} />
           ) : tab.ui.centre === "diff" && diffTarget ? (

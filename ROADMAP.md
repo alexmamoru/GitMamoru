@@ -49,7 +49,12 @@ Legend as in Phase 3.
       this commit"; renames followed; binary files and files over 4 MiB refused; the view
       is virtualised. In the window: blame across a rename, jump to the change. Tests on
       real Git.
-- [ ] Branch and commit comparison (CMP-1..5, BR-5).
+- [~] Comparison (CMP-1..5, BR-5): "Compare with <current branch>" on branches, remote
+      branches, tags and commits, "Compare with <upstream>" on a local branch, "Compare
+      with working directory" on a commit. The view lists the commits only on each side
+      (exact counts), the common ancestor, the files that differ (renames paired) and the
+      diff of the chosen file; sides can be swapped; it refreshes when refs or files
+      change. In the window: main against topic. Tests on real Git.
 - [ ] Graph filters: tag, file path, commit type (GRAPH-12 rest, GRAPH-14).
 - [ ] Favourite repositories and repository groups (DASH-2, DASH-3).
 - [ ] Tabs: state kept when switching, background safety, close warnings (TABS-3, 4, 6).

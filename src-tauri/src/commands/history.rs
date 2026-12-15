@@ -84,3 +84,21 @@ pub async fn file_version_open(
     })
     .await
 }
+
+/// Compares two branches, tags or commits, or one with the working tree (CMP-1..5).
+#[tauri::command]
+pub async fn compare_refs(
+    state: State<'_, AppState>,
+    path: String,
+    base: String,
+    target: Option<String>,
+) -> Result<gitmamoru_core::git::compare::Comparison, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(gitmamoru_core::git::compare::compare(&git, &root, &base, target.as_deref())?)
+    })
+    .await
+}

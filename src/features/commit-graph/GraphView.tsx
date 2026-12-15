@@ -38,6 +38,7 @@ import {
 } from "../../utils/remoteLinks";
 import { useRepoState } from "../../stores/repoState";
 import { useCommitDrafts } from "../../stores/commitDrafts";
+import { compareWithHead, useCompare } from "../../stores/compare";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { ipc, toAppError } from "../../services/ipc";
 import i18n from "../../i18n";
@@ -1504,8 +1505,25 @@ export function GraphView({
       },
       {
         label: t("graph.menu.compareWorkingTree"),
-        phase: 6,
         separatorBefore: true,
+        onSelect: () => {
+          useCompare.getState().open(tab.path, {
+            base: row.oid,
+            baseLabel: shortOid(row.oid),
+            target: null,
+            targetLabel: "",
+          });
+        },
+      },
+      {
+        label: t("compare.menu.withCurrent", { name: current }),
+        onSelect: isHead
+          ? undefined
+          : () => {
+              compareWithHead(tab.path, row.oid, shortOid(row.oid), {
+                name: branch,
+              });
+            },
       },
       {
         label: t("graph.menu.createTag"),

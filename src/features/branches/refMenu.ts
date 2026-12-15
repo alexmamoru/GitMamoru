@@ -10,6 +10,7 @@ import {
 } from "../../utils/remoteLinks";
 import { operationActions } from "../../app/operationActions";
 import { useRepoState } from "../../stores/repoState";
+import { compareWithHead, useCompare } from "../../stores/compare";
 import { useTagDialogs } from "../../stores/tagDialogs";
 import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
@@ -122,6 +123,30 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         ? () => void operationActions.rebase(path, info.fullName, info.name)
         : undefined,
     },
+    // Comparison with the checked-out branch, and of a branch with its upstream (CMP-1).
+    {
+      label: t("compare.menu.withCurrent", { name: current ?? "HEAD" }),
+      onSelect: info.isHead
+        ? undefined
+        : () => {
+            compareWithHead(path, info.fullName, info.name, { name: current });
+          },
+    },
+    ...(info.kind === "local" && info.upstream
+      ? [
+          {
+            label: t("compare.menu.withUpstream", { name: info.upstream }),
+            onSelect: () => {
+              useCompare.getState().open(path, {
+                base: `refs/remotes/${info.upstream ?? ""}`,
+                baseLabel: info.upstream ?? "",
+                target: info.fullName,
+                targetLabel: info.name,
+              });
+            },
+          },
+        ]
+      : []),
   ];
   const createHere = {
     label: t("branches.menu.createHere"),
