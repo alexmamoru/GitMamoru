@@ -364,7 +364,9 @@
     "rejected": "The remote has commits that are not here yet.",
     "conflict": "The operation stopped on conflicts.",
     "unmerged": "Some files still have unresolved conflicts. Resolve them and mark them resolved first.",
-    "stale": "The repository changed since then (a new commit, another branch, or an operation in progress), so this step cannot be reversed safely."
+    "stale": "The repository changed since then (a new commit, another branch, or an operation in progress), so this step cannot be reversed safely.",
+    "in_other_worktree": "The branch is checked out in another worktree. Git allows a branch in one worktree only.",
+    "worktree_dirty": "The worktree has uncommitted or untracked files, so it is not removed. Commit, stash or delete them there first."
   },
   "graph": {
     "title": "Commit graph",
@@ -1029,5 +1031,44 @@
       "squashFirst": "The oldest kept commit cannot be squashed: there is no commit below it to meld into.",
       "emptyMessage": "A reworded commit needs a message."
     }
+  },
+  "worktrees": {
+    "add": "Add worktree…",
+    "main": "main worktree",
+    "onBranch": "On branch {{branch}}",
+    "detached": "Detached HEAD",
+    "detachedShort": "detached",
+    "changes": "{{count}} changed file(s)",
+    "locked": "Locked",
+    "missing": "The folder is missing",
+    "openHint": "Double click: open in a new tab",
+    "menu": {
+      "open": "Open in a new tab",
+      "copyPath": "Copy folder path",
+      "prune": "Forget missing worktrees",
+      "remove": "Remove worktree…"
+    },
+    "pathCopied": "Folder path copied.",
+    "failedPrune": "Missing worktrees could not be forgotten.",
+    "createTitle": "New worktree",
+    "create": "Create worktree",
+    "mode": {
+      "new": "New branch",
+      "existing": "Existing branch"
+    },
+    "branch": "Branch",
+    "usedHint": "Branches already checked out in a worktree are not listed.",
+    "newBranch": "New branch name",
+    "fromHead": "Starts at the current commit.",
+    "folder": "Folder",
+    "folderHint": "A new or empty folder. By default next to the repository.",
+    "pickFolder": "Folder for the worktree",
+    "openAfter": "Open it in a new tab",
+    "created": "Worktree created in {{folder}}.",
+    "removeTitle": "Remove the worktree {{folder}}?",
+    "remove": "Remove",
+    "removeText": "The folder is deleted; the branch and its commits stay. Git refuses if the worktree has uncommitted or untracked files.",
+    "removeDirty": "It has {{count}} changed file(s): Git will refuse until they are committed, stashed or deleted.",
+    "removed": "Worktree {{folder}} removed."
   }
 }

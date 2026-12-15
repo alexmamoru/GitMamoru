@@ -8,6 +8,7 @@ import {
   Search,
   Tag,
   Archive,
+  FolderGit2,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,13 +26,18 @@ import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
 import { stashActions, stashName } from "../../app/stashActions";
 import { useStashDialogs } from "../../stores/stashDialogs";
+import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
+import { openRepository } from "../../app/repositoryActions";
+import { staging } from "../../app/stagingActions";
+import { ipc, toAppError } from "../../services/ipc";
+import { reportError } from "../../stores/notifications";
+import type { Worktree } from "../../types/generated/Worktree";
 import { useSettings } from "../../stores/settings";
 import { REFS_SECTION_LIMITS, clamp } from "../../stores/settingsModel";
 import { beginDrag } from "../../utils/drag";
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
-  worktrees: 6,
   mergeRequests: 7,
   issues: 7,
 };
@@ -205,6 +211,13 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const refs = useGraph((state) => state.graphs[tab.path]?.info?.refs);
   const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
   const stashes = useRepoState((state) => state.repos[tab.path]?.stashes);
+  const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
+  const openWorktree = useWorktreeDialogs((state) => state.open);
+  const [worktreeMenu, setWorktreeMenu] = useState<{
+    x: number;
+    y: number;
+    worktree: Worktree;
+  } | null>(null);
   const selectCommit = useGraph((state) => state.select);
   const openStash = useStashDialogs((state) => state.open);
   const [stashMenu, setStashMenu] = useState<{
@@ -413,6 +426,126 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     );
   };
 
+  const folderName = (w: Worktree) => w.path.split("/").filter(Boolean).pop() ?? w.path;
+
+  const worktreeList = () => {
+    const needle = filter.trim().toLocaleLowerCase();
+    const items = (worktrees ?? []).filter(
+      (w) =>
+        !needle ||
+        w.path.toLocaleLowerCase().includes(needle) ||
+        (w.branch ?? "").toLocaleLowerCase().includes(needle),
+    );
+    const add = (
+      <button
+        type="button"
+        className="flex h-6 items-center gap-1.5 pl-7 text-xs text-muted hover:text-fg"
+        onClick={() => {
+          openWorktree(tab.path, { kind: "create", branch: null });
+        }}
+      >
+        <Plus size={12} />
+        {t("worktrees.add")}
+      </button>
+    );
+    if (!worktrees)
+      return (
+        <p className="px-7 pb-2 text-xs text-muted">{t("common.loading")}</p>
+      );
+    return (
+      <ul className="pb-1">
+        {items.map((w) => (
+          <li key={w.path}>
+            <button
+              type="button"
+              className={`flex h-6 w-full items-center gap-1.5 pl-7 pr-2 text-left text-xs ${w.prunable ? "text-muted line-through" : "text-fg"} hover:bg-raised`}
+              title={[
+                w.main ? `${w.path} (${t("worktrees.main")})` : w.path,
+                w.branch
+                  ? t("worktrees.onBranch", { branch: w.branch })
+                  : t("worktrees.detached"),
+                w.changes ? t("worktrees.changes", { count: w.changes }) : null,
+                w.locked !== null ? t("worktrees.locked") : null,
+                w.prunable ? t("worktrees.missing") : null,
+                w.current ? null : t("worktrees.openHint"),
+              ]
+                .filter(Boolean)
+                .join("\n")}
+              onDoubleClick={() => {
+                if (!w.current && !w.prunable) void openRepository(w.path);
+              }}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setWorktreeMenu({
+                  x: event.clientX,
+                  y: event.clientY,
+                  worktree: w,
+                });
+              }}
+            >
+              {w.current ? (
+                <CurrentMark />
+              ) : (
+                <FolderGit2 size={12} className="shrink-0 text-muted" />
+              )}
+              <span
+                className={`min-w-0 flex-1 truncate ${w.current ? "font-semibold" : ""}`}
+              >
+                {folderName(w)}
+              </span>
+              {w.changes ? (
+                <span className="shrink-0 text-warning">{w.changes}</span>
+              ) : null}
+              <span className="max-w-[45%] shrink-0 truncate text-muted">
+                {w.branch ?? t("worktrees.detachedShort")}
+              </span>
+            </button>
+          </li>
+        ))}
+        <li>{add}</li>
+      </ul>
+    );
+  };
+
+  const worktreeMenuItems = (w: Worktree): MenuItem[] => [
+    {
+      label: t("worktrees.menu.open"),
+      onSelect:
+        w.current || w.prunable
+          ? undefined
+          : () => void openRepository(w.path),
+    },
+    {
+      label: t("worktrees.menu.copyPath"),
+      onSelect: () => {
+        staging.copyText(w.path, t("worktrees.pathCopied"));
+      },
+    },
+    {
+      label: t("worktrees.menu.prune"),
+      separatorBefore: true,
+      onSelect: w.prunable
+        ? () =>
+            void ipc
+              .worktreePrune(tab.path)
+              .catch((error: unknown) => {
+                reportError(toAppError(error), t("worktrees.failedPrune"));
+              })
+              .finally(() => void useRepoState.getState().refresh(tab.path))
+        : undefined,
+    },
+    {
+      label: t("worktrees.menu.remove"),
+      danger: true,
+      onSelect:
+        w.main || w.current || w.prunable
+          ? undefined
+          : () => {
+              openWorktree(tab.path, { kind: "remove", worktree: w });
+            },
+    },
+  ];
+
   const stashMenuItems = (entry: StashEntry): MenuItem[] => [
     {
       label: t("stash.menu.apply"),
@@ -442,6 +575,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
       );
     if (section === "remote") return remoteContent();
     if (section === "stashes") return stashList();
+    if (section === "worktrees") return worktreeList();
     return list(section === "local" ? "local" : "tag");
   };
 
@@ -451,6 +585,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     if (section === "remote") return of("remote").length;
     if (section === "tags") return of("tag").length;
     if (section === "stashes") return stashes?.length ?? null;
+    if (section === "worktrees") return worktrees?.length ?? null;
     return null;
   };
 
@@ -546,6 +681,16 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           );
         })}
       </div>
+      {worktreeMenu ? (
+        <ContextMenu
+          x={worktreeMenu.x}
+          y={worktreeMenu.y}
+          items={worktreeMenuItems(worktreeMenu.worktree)}
+          onClose={() => {
+            setWorktreeMenu(null);
+          }}
+        />
+      ) : null}
       {stashMenu ? (
         <ContextMenu
           x={stashMenu.x}

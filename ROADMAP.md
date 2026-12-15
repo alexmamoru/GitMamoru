@@ -27,7 +27,14 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [ ] Worktrees (WT-1..6).
+- [~] Worktrees (WT-1..6): Worktrees section in the left panel (folder, branch, number of
+      changed files, the current one marked); "Add worktree…" with a new branch from HEAD or
+      a free existing branch (branches used by a worktree are not offered, Git's refusal
+      is explained) and a folder next to the repository by default, opened in a new tab;
+      menu: open in a new tab, copy path, forget missing worktrees, remove. Removal never
+      forces: Git refuses with uncommitted or untracked files and the reason is shown; the
+      tab of a removed worktree closes. In the window: create, open, refused and successful
+      removal. Tests on real Git.
 - [ ] File history (HIST-1..5).
 - [ ] Blame (BLAME-1..4).
 - [ ] Branch and commit comparison (CMP-1..5, BR-5).

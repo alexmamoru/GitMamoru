@@ -44,6 +44,10 @@ pub enum ErrorCode {
     Unmerged,
     /// The repository changed since the operation to undo or redo.
     Stale,
+    /// The branch is checked out in another worktree.
+    InOtherWorktree,
+    /// The worktree has uncommitted or untracked files.
+    WorktreeDirty,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -126,6 +130,8 @@ impl From<GitError> for AppError {
                 FailureKind::Rejected => (C::Rejected, "The remote has changes that are not here yet."),
                 FailureKind::Conflict => (C::Conflict, "The operation stopped on conflicts."),
                 FailureKind::Unmerged => (C::Unmerged, "Some files still have unresolved conflicts."),
+                FailureKind::InOtherWorktree => (C::InOtherWorktree, "The branch is checked out in another worktree."),
+                FailureKind::WorktreeDirty => (C::WorktreeDirty, "The worktree has uncommitted or untracked files."),
                 FailureKind::Other => (C::GitFailed, "The Git command failed."),
             },
         };

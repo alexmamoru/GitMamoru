@@ -13,6 +13,7 @@ pub mod sync;
 pub mod system;
 pub mod tags;
 pub mod undo;
+pub mod worktrees;
 
 use std::path::PathBuf;
 

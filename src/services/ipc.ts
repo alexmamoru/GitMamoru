@@ -11,6 +11,8 @@ import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
 import type { ConflictVersions } from "../types/generated/ConflictVersions";
 import type { FileContent } from "../types/generated/FileContent";
+import type { Worktree } from "../types/generated/Worktree";
+import type { WorktreeBranch } from "../types/generated/WorktreeBranch";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -75,6 +77,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   conflict: true,
   unmerged: true,
   stale: true,
+  in_other_worktree: true,
+  worktree_dirty: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -281,6 +285,12 @@ export const ipc = {
     expect: FileContent[],
     target: FileContent[],
   ) => run("undo_files_restore", { path, expect, target }),
+  worktreeList: (path: string) => call<Worktree[]>("worktree_list", { path }),
+  worktreeAdd: (path: string, target: string, branch: WorktreeBranch) =>
+    run("worktree_add", { path, target, branch }),
+  worktreeRemove: (path: string, target: string) =>
+    run("worktree_remove", { path, target }),
+  worktreePrune: (path: string) => run("worktree_prune", { path }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),

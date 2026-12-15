@@ -21,6 +21,7 @@ import { RefsPanel } from "./RefsPanel";
 import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
 import { StashDialogs, StashFilesBar } from "../stash/StashDialogs";
+import { WorktreeDialogs } from "../worktrees/WorktreeDialogs";
 import { TagDialogs } from "../tags/TagDialogs";
 import { ConflictView } from "../conflicts/ConflictView";
 import { OperationBanner } from "../conflicts/OperationBanner";
@@ -199,6 +200,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       <SyncDialogs path={tab.path} />
       <StashDialogs path={tab.path} />
       <TagDialogs path={tab.path} />
+      <WorktreeDialogs path={tab.path} />
       <OperationDialogs path={tab.path} />
     </div>
   );

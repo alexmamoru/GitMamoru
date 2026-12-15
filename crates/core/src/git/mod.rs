@@ -30,6 +30,7 @@ pub mod sync;
 pub mod tags;
 pub mod undo;
 pub mod watch;
+pub mod worktrees;
 
 use std::io;
 use std::path::PathBuf;
@@ -96,6 +97,10 @@ pub enum FailureKind {
     Conflict,
     /// Files still have unresolved conflicts, so Git refuses (e.g. stash).
     Unmerged,
+    /// The branch is checked out in another worktree (WT-5).
+    InOtherWorktree,
+    /// A worktree has uncommitted or untracked files and is not removed (WT-6).
+    WorktreeDirty,
     Other,
 }
 
@@ -104,6 +109,10 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
     let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
     if has(&["please tell me who you are", "author identity unknown", "empty ident name"]) {
         FailureKind::IdentityMissing
+    } else if has(&["is already used by worktree", "is already checked out at"]) {
+        FailureKind::InOtherWorktree
+    } else if has(&["contains modified or untracked files"]) {
+        FailureKind::WorktreeDirty
     } else if has(&[
         "would be overwritten by",
         "please commit your changes or stash them",
