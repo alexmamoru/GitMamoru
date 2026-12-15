@@ -86,7 +86,7 @@ pub struct GraphStash {
 /// Stashes for the graph, newest first.
 pub fn for_graph(git: &Git, root: &Path) -> Result<Vec<GraphStash>, GitError> {
     let output = git.run_with(root, ["stash", "list", "--format=%H%x00%P%x00%ct%x00%gs"], RunOptions::read())?;
-    Ok(output
+    let mut stashes: Vec<GraphStash> = output
         .stdout_str()?
         .lines()
         .filter_map(|line| {
@@ -101,7 +101,10 @@ pub fn for_graph(git: &Git, root: &Path) -> Result<Vec<GraphStash>, GitError> {
             };
             Some(GraphStash { oid, base, time, message })
         })
-        .collect())
+        .collect();
+    // Newest first, so each stash is placed by its time among the commits.
+    stashes.sort_by_key(|s| std::cmp::Reverse(s.time));
+    Ok(stashes)
 }
 
 /// The current `stash@{n}` of a stash commit.

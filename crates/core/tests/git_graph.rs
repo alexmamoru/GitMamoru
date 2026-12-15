@@ -310,3 +310,28 @@ fn stashes_sit_above_their_commit_with_a_dotted_line() {
     let (mut chosen, _) = GraphSession::start(&git, &root, &refs).unwrap();
     assert!(chosen.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
 }
+
+#[test]
+fn stashes_take_their_place_in_time_among_other_branches() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("a.txt"), "a\n");
+    sandbox.sh_dated(&root, &["add", "a.txt"], 1_000_000);
+    sandbox.sh_dated(&root, &["commit", "-qm", "base"], 1_000_000);
+    // Another branch gets a newer commit than the stash, and an older one.
+    sandbox.sh(&root, &["switch", "-q", "-c", "other"]);
+    write(&root.join("b.txt"), "b\n");
+    sandbox.sh(&root, &["add", "b.txt"]);
+    sandbox.sh_dated(&root, &["commit", "-qm", "older than stash"], 2_000_000);
+    write(&root.join("c.txt"), "c\n");
+    sandbox.sh(&root, &["add", "c.txt"]);
+    sandbox.sh_dated(&root, &["commit", "-qm", "newer than stash"], 4_000_000);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("a.txt"), "changed\n");
+    sandbox.sh_dated(&root, &["stash", "push", "-q", "-m", "on main"], 3_000_000);
+
+    let (mut session, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    let subjects: Vec<String> = session.rows(0, 10).unwrap().rows.iter().map(|r| r.subject.clone()).collect();
+    assert_eq!(subjects, ["newer than stash", "on main", "older than stash", "base", "Initial commit"]);
+}
