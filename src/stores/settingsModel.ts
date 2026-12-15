@@ -54,7 +54,14 @@ export interface Settings {
   commitHeight: number;
   /** Ask before closing a repository tab. */
   confirmCloseTab: boolean;
+  /** Left panel sections folded by the user, by section id. */
+  refsCollapsed: Record<string, boolean>;
+  /** Heights the user gave to left panel sections, in pixels, by section id. */
+  refsHeights: Record<string, number>;
 }
+
+/** Height limits of a left panel section set by dragging. */
+export const REFS_SECTION_LIMITS = { min: 56, max: 2000 } as const;
 
 /** Allowed range of the auto-fetch interval, in minutes. */
 export const AUTO_FETCH = { min: 0, max: 60 } as const;
@@ -132,6 +139,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rememberTabs: true,
   commitHeight: 230,
   confirmCloseTab: true,
+  refsCollapsed: {},
+  refsHeights: {},
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -254,6 +263,30 @@ const SCHEMA: {
   },
   rememberTabs: { key: "tabs.remember", decode: bool },
   confirmCloseTab: { key: "tabs.confirm_close", decode: bool },
+  refsCollapsed: {
+    key: "layout.refs_collapsed",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).filter(
+          (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+        ),
+      );
+    },
+  },
+  refsHeights: {
+    key: "layout.refs_heights",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).flatMap(([key, value]) =>
+          typeof value === "number" && Number.isFinite(value)
+            ? [[key, clamp(value, REFS_SECTION_LIMITS)] as const]
+            : [],
+        ),
+      );
+    },
+  },
   commitHeight: {
     key: "layout.commit_height",
     decode: width(PANEL_LIMITS.commit),

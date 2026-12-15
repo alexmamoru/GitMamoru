@@ -69,7 +69,8 @@
     "watch": {
       "partial": "Some folders of this repository are too many to watch. Press F5 after changes made outside GitMamoru.",
       "off": "Changes made outside GitMamoru are not detected automatically. Press F5 to refresh."
-    }
+    },
+    "resizeSection": "Drag to resize the section; double-click for its automatic height"
   },
   "workingTree": {
     "title": "{{count}} file changes on {{branch}}",

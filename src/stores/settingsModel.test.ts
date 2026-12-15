@@ -42,6 +42,8 @@ describe("decodeSettings", () => {
         "tabs.remember": "false",
         "layout.commit_height": "9999",
         "tabs.confirm_close": "false",
+        "layout.refs_collapsed": '{"remote":true,"tags":"x"}',
+        "layout.refs_heights": '{"local":10,"remote":300}',
         "sync.fetch_prune": "false",
         "repo.default_branch": '" trunk "',
       }),
@@ -72,6 +74,8 @@ describe("decodeSettings", () => {
       rememberTabs: false,
       commitHeight: 700,
       confirmCloseTab: false,
+      refsCollapsed: { remote: true },
+      refsHeights: { local: 56, remote: 300 },
       fetchPrune: false,
       defaultBranch: "trunk",
     });

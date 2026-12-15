@@ -9,7 +9,7 @@ import {
   Tag,
   Archive,
 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { activateRef, refMenuItems } from "../branches/refMenu";
@@ -20,16 +20,14 @@ import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
-import {
-  type RepoTab,
-  SECTIONS,
-  type SectionId,
-  useTabs,
-} from "../../stores/tabs";
+import { type RepoTab, SECTIONS, type SectionId } from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
 import { stashActions, stashName } from "../../app/stashActions";
 import { useStashDialogs } from "../../stores/stashDialogs";
+import { useSettings } from "../../stores/settings";
+import { REFS_SECTION_LIMITS, clamp } from "../../stores/settingsModel";
+import { beginDrag } from "../../utils/drag";
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
@@ -125,10 +123,85 @@ function RefItem({
   );
 }
 
+/**
+ * The bottom edge of a left panel section: dragging sets its height, a double
+ * click gives it back its automatic height.
+ */
+function SectionResizer({
+  label,
+  section,
+  onPreview,
+  onCommit,
+}: {
+  label: string;
+  section: () => HTMLElement | null;
+  onPreview: (height: number) => void;
+  onCommit: (height: number | null) => void;
+}) {
+  const drag = useRef<{
+    startY: number;
+    start: number;
+    current: number;
+    end: () => void;
+  } | null>(null);
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={label}
+      title={label}
+      className="group absolute inset-x-0 -bottom-1 z-10 h-2 cursor-row-resize touch-none"
+      onPointerDown={(event) => {
+        const element = section();
+        if (event.button !== 0 || !element) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const start = element.getBoundingClientRect().height;
+        // The edge follows the pointer: height = pointer - top of the section.
+        const box = element.getBoundingClientRect();
+        drag.current = {
+          startY: box.top + (event.clientY - box.bottom),
+          start,
+          current: start,
+          end: beginDrag("row-resize"),
+        };
+      }}
+      onPointerMove={(event) => {
+        const state = drag.current;
+        if (!state) return;
+        // startY holds the section top, corrected by where the edge was grabbed.
+        state.current = clamp(
+          event.clientY - state.startY,
+          REFS_SECTION_LIMITS,
+        );
+        onPreview(state.current);
+      }}
+      onPointerUp={() => {
+        const state = drag.current;
+        drag.current = null;
+        if (!state) return;
+        state.end();
+        if (state.current !== state.start) onCommit(Math.round(state.current));
+      }}
+      onDoubleClick={() => {
+        onCommit(null);
+      }}
+    >
+      <div className="mx-auto mt-[3px] h-0.5 w-full bg-transparent transition-colors group-hover:bg-accent" />
+    </div>
+  );
+}
+
 /** Left panel: branches, remote branches, tags and later sections (REF-2). */
 export function RefsPanel({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
-  const toggleSection = useTabs((state) => state.toggleSection);
+  const refsCollapsed = useSettings((state) => state.refsCollapsed);
+  const refsHeights = useSettings((state) => state.refsHeights);
+  const updateSettings = useSettings((state) => state.update);
+  const previewSettings = useSettings((state) => state.preview);
+  const sectionRefs = useRef<Partial<Record<SectionId, HTMLElement | null>>>(
+    {},
+  );
   const refs = useGraph((state) => state.graphs[tab.path]?.info?.refs);
   const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
   const stashes = useRepoState((state) => state.repos[tab.path]?.stashes);
@@ -401,20 +474,34 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           size, long ones give up space first (flex-shrink by content). */}
       <div className="flex min-h-0 flex-1 flex-col">
         {SECTIONS.map((section) => {
-          const collapsed = tab.ui.collapsed[section] ?? false;
+          const collapsed = refsCollapsed[section] ?? false;
           const phase = LATER[section];
           const n = count(section);
+          const long = !collapsed && (n ?? 0) > 4;
+          const height = long ? refsHeights[section] : undefined;
           return (
             <section
               key={section}
-              className={`flex min-h-0 flex-col border-t border-subtle ${!collapsed && (n ?? 0) > 4 ? "min-h-24 shrink" : "shrink-0"}`}
+              ref={(element) => {
+                sectionRefs.current[section] = element;
+              }}
+              className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
+              // A chosen height is preferred, not forced: with too little room
+              // the section still shrinks, so its edge stays reachable.
+              style={
+                height !== undefined
+                  ? { flexBasis: height, flexGrow: 0 }
+                  : undefined
+              }
             >
               <button
                 type="button"
                 aria-expanded={!collapsed}
                 className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
                 onClick={() => {
-                  toggleSection(tab.id, section);
+                  updateSettings({
+                    refsCollapsed: { ...refsCollapsed, [section]: !collapsed },
+                  });
                 }}
               >
                 {collapsed ? (
@@ -429,10 +516,32 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
               </button>
               {collapsed ? null : (
-                <div className="min-h-0 overflow-y-auto">
+                <div className="min-h-0 flex-1 overflow-y-auto">
                   {content(section)}
                 </div>
               )}
+              {long ? (
+                <SectionResizer
+                  label={t("workspace.resizeSection")}
+                  section={() => sectionRefs.current[section] ?? null}
+                  onPreview={(value) => {
+                    previewSettings({
+                      refsHeights: { ...refsHeights, [section]: value },
+                    });
+                  }}
+                  onCommit={(value) => {
+                    const next = Object.fromEntries(
+                      Object.entries(refsHeights).filter(
+                        ([key]) => key !== section,
+                      ),
+                    );
+                    updateSettings({
+                      refsHeights:
+                        value === null ? next : { ...next, [section]: value },
+                    });
+                  }}
+                />
+              ) : null}
             </section>
           );
         })}
