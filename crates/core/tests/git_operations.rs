@@ -280,3 +280,26 @@ fn a_conflicting_cherry_pick_puts_local_changes_back_after_abort() {
     assert!(root.join("other.txt").exists(), "back after Abort");
     assert!(sandbox.sh(&root, &["stash", "list"]).is_empty());
 }
+
+#[test]
+fn reword_impact_counts_the_commits_to_rewrite() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let first = rev(&sandbox, &root, "HEAD");
+    for n in ["a", "b", "c"] {
+        write(&root.join(format!("{n}.txt")), n);
+        sandbox.sh(&root, &["add", "."]);
+        sandbox.sh(&root, &["commit", "-qm", n]);
+    }
+    let impact = operations::reword_impact(&git, &root, &first).unwrap();
+    assert_eq!(impact.rebased, Some(3));
+    assert!(!impact.merges_after && !impact.published);
+    let head = rev(&sandbox, &root, "HEAD");
+    assert_eq!(operations::reword_impact(&git, &root, &head).unwrap().rebased, Some(0));
+    sandbox.sh(&root, &["switch", "-q", "-c", "other", &first]);
+    write(&root.join("o.txt"), "o");
+    sandbox.sh(&root, &["add", "."]);
+    sandbox.sh(&root, &["commit", "-qm", "o"]);
+    assert_eq!(operations::reword_impact(&git, &root, &head).unwrap().rebased, None, "not on this branch");
+}

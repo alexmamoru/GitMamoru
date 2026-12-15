@@ -1,5 +1,5 @@
 import { Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
@@ -23,6 +23,8 @@ import { onRowListKeyDown } from "../../utils/listKeys";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { ChangeIcon, ChangeSummary } from "../../components/files/ChangeIcon";
 import { useSettings } from "../../stores/settings";
+import { identiconImage } from "./avatar";
+import { CommitMessage } from "./CommitMessage";
 import { formatDateTime } from "../../utils/time";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
@@ -37,17 +39,44 @@ function remember(key: string, details: Details) {
   }
 }
 
-function Person({ label, person }: { label: string; person: Signature }) {
+/** A person with an identicon, as on the graph (and in the reference). */
+function Person({
+  verb,
+  person,
+  large,
+}: {
+  verb: string;
+  person: Signature;
+  large: boolean;
+}) {
   const { i18n } = useTranslation();
+  const size = large ? 40 : 24;
+  const avatar = useMemo(
+    () =>
+      identiconImage(person.email || person.name, size * 2).toDataURL(),
+    [person.email, person.name, size],
+  );
   return (
-    <div className="flex flex-col">
-      <span className="text-xs text-muted">{label}</span>
-      <span className="select-text">
-        {person.name} <span className="text-muted">&lt;{person.email}&gt;</span>
-      </span>
-      <span className="text-xs text-muted">
-        {formatDateTime(person.time, i18n.language)}
-      </span>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <img
+        src={avatar}
+        alt=""
+        width={size}
+        height={size}
+        className="shrink-0 rounded"
+        style={{ imageRendering: "pixelated" }}
+      />
+      <div className="flex min-w-0 flex-col">
+        <span
+          className={`select-text truncate ${large ? "text-sm font-medium" : "text-xs"}`}
+          title={person.email}
+        >
+          {person.name}
+        </span>
+        <span className="text-xs text-muted">
+          {verb} {formatDateTime(person.time, i18n.language)}
+        </span>
+      </div>
     </div>
   );
 }
@@ -105,8 +134,6 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   }
 
   const details = cached;
-  const [subject = "", ...bodyLines] = details.message.split("\n");
-  const body = bodyLines.join("\n").trim();
   const sameCommitter =
     details.committer.name === details.author.name &&
     details.committer.email === details.author.email &&
@@ -125,7 +152,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-col gap-3 border-b border-subtle p-3">
+      <div className="flex shrink-0 flex-col gap-2 border-b border-subtle p-3">
         <div className="flex items-center gap-2 text-xs text-muted">
           <span>{t("details.commit")}</span>
           <span className="select-text font-mono text-fg">
@@ -159,18 +186,24 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
             </span>
           ) : null}
         </div>
-        <h2 className="select-text text-sm font-semibold leading-snug">
-          {subject}
-        </h2>
-        {body ? (
-          <p className="max-h-48 select-text overflow-y-auto whitespace-pre-wrap text-xs">
-            {body}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          <Person label={t("details.author")} person={details.author} />
+        <CommitMessage
+          key={details.oid}
+          path={path}
+          oid={details.oid}
+          message={details.message}
+        />
+        <div className="flex flex-col gap-2">
+          <Person
+            verb={t("details.authored")}
+            person={details.author}
+            large
+          />
           {sameCommitter ? null : (
-            <Person label={t("details.committer")} person={details.committer} />
+            <Person
+              verb={t("details.committedBy", { name: details.committer.name })}
+              person={details.committer}
+              large={false}
+            />
           )}
         </div>
       </div>

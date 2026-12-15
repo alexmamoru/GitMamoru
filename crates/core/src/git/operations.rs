@@ -296,6 +296,35 @@ pub fn is_published(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError>
     Ok(!output.stdout_str()?.trim().is_empty())
 }
 
+/// What rewording a commit would do, shown before the user confirms.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RewordImpact {
+    /// Commits after it on the current branch that a rebase would rewrite;
+    /// `None` when it is not on the current branch (cannot be reworded here).
+    pub rebased: Option<u32>,
+    /// Merge commits follow it: the reword is refused.
+    pub merges_after: bool,
+    /// It is already on a remote: pushing afterwards needs force.
+    pub published: bool,
+}
+
+pub fn reword_impact(git: &Git, root: &Path, oid: &str) -> Result<RewordImpact, GitError> {
+    validate_commit(oid)?;
+    let published = is_published(git, root, oid)?;
+    let ancestor =
+        git.run_with(root, ["merge-base", "--is-ancestor", oid, "HEAD"], RunOptions::read().ok_codes(&[0, 1, 128]))?;
+    if ancestor.code != 0 {
+        return Ok(RewordImpact { rebased: None, merges_after: false, published });
+    }
+    let range = format!("{oid}..HEAD");
+    let count = git.run(root, ["rev-list", "--count", &range])?;
+    let rebased = count.stdout_str()?.trim().parse().map_err(|_| GitError::Unexpected("rev-list count"))?;
+    let merges = git.run(root, ["rev-list", "--merges", &format!("{oid}^!"), &range])?;
+    Ok(RewordImpact { rebased: Some(rebased), merges_after: !merges.stdout_str()?.trim().is_empty(), published })
+}
+
 /// Changes the message of a commit (COMMIT-3, COMMIT-11). The last commit is
 /// amended with its message only (staged changes are not added); an older one
 /// is reworded by a rebase that stops at it. That rebase is refused when the

@@ -54,6 +54,8 @@ export interface Settings {
   commitHeight: number;
   /** Height of the terminal panel, in pixels (TERM-1). */
   terminalHeight: number;
+  /** Height of the commit message box in the commit details, in pixels. */
+  detailsMessageHeight: number;
   /** Ask before closing a repository tab. */
   confirmCloseTab: boolean;
   /** Left panel sections folded by the user, by section id. */
@@ -151,6 +153,7 @@ export const PANEL_LIMITS = {
   /** Height of the commit message area under the changed files. */
   commit: { min: 150, max: 700 },
   terminal: { min: 100, max: 900 },
+  detailsMessage: { min: 48, max: 600 },
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -180,6 +183,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rememberTabs: true,
   commitHeight: 230,
   terminalHeight: 260,
+  detailsMessageHeight: 140,
   confirmCloseTab: true,
   refsCollapsed: {},
   shortcuts: {},
@@ -400,6 +404,10 @@ const SCHEMA: {
   terminalHeight: {
     key: "layout.terminal_height",
     decode: width(PANEL_LIMITS.terminal),
+  },
+  detailsMessageHeight: {
+    key: "layout.details_message_height",
+    decode: width(PANEL_LIMITS.detailsMessage),
   },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
   defaultBranch: {

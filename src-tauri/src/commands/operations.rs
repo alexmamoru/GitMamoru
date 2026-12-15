@@ -258,3 +258,20 @@ pub async fn rebase_interactive(
 ) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(gitmamoru_core::git::interactive::run(git, root, &base, &steps)?)).await
 }
+
+/// What rewording a commit would rewrite, before the user confirms (COMMIT-11).
+#[tauri::command]
+pub async fn op_reword_impact(
+    state: State<'_, AppState>,
+    path: String,
+    oid: String,
+) -> Result<operations::RewordImpact, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(operations::reword_impact(&git, &root, &oid)?)
+    })
+    .await
+}

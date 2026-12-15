@@ -154,6 +154,7 @@ pub fn run() {
             commands::operations::op_message,
             commands::operations::op_is_published,
             commands::operations::op_reword,
+            commands::operations::op_reword_impact,
             commands::operations::op_remove_orig,
             commands::operations::conflict_check,
             commands::operations::rebase_plan,

@@ -20,6 +20,7 @@ import type { RepoGroup } from "../types/generated/RepoGroup";
 import type { LineEnding } from "../types/generated/LineEnding";
 import type { NotEditable } from "../types/generated/NotEditable";
 import type { TextFile } from "../types/generated/TextFile";
+import type { RewordImpact } from "../types/generated/RewordImpact";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -340,6 +341,8 @@ export const ipc = {
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),
+  opRewordImpact: (path: string, oid: string) =>
+    call<RewordImpact>("op_reword_impact", { path, oid }),
   opIsPublished: (path: string, oid: string) =>
     call<boolean>("op_is_published", { path, oid }),
   opReword: (path: string, oid: string, message: string) =>

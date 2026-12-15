@@ -515,7 +515,21 @@
     "filesMerge_one": "{{count}} file changed against the first parent",
     "filesMerge_other": "{{count}} files changed against the first parent",
     "copied": "Commit SHA copied.",
-    "notInGraph": "That commit is not in the graph as currently filtered."
+    "notInGraph": "That commit is not in the graph as currently filtered.",
+    "authored": "authored",
+    "committedBy": "committed by {{name}}",
+    "resizeMessage": "Resize the message",
+    "reword": {
+      "clickToEdit": "Click to edit the message",
+      "update": "Update Message",
+      "cancel": "Cancel Reword",
+      "amend": "This commit is the last one: only its message changes.",
+      "rebase_one": "Rewording this commit message will cause {{count}} commit to be rebased.",
+      "rebase_other": "Rewording this commit message will cause {{count}} commits to be rebased.",
+      "notOnBranch": "This commit is not on the current branch; check that branch out to edit its message.",
+      "mergesAfter": "Merge commits follow this commit; use an interactive rebase to change its message.",
+      "failed": "The message could not be changed."
+    }
   },
   "refs": {
     "filter": "Filter branches and tags",

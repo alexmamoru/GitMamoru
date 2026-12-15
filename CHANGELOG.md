@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- Commit details as in the reference: the message in a resizable box, edited in place by
+  a click (with how many commits the reword rebases), the author with an identicon.
 - Remote branches with the same name on the same commit (several remotes with one URL)
   are one label in the graph; a name on different commits keeps its remote, except origin.
 - Folders in file trees are headings, as in the reference: no folder icon, a muted name;
