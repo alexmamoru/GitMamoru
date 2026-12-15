@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- GitLab issues: the Issues section of the left panel (filters, search, new issue) and
+  the issue in the centre with its comments; create, edit, assign, label, comment,
+  close and reopen.
 - Settings > Appearance: colours of the dark theme, Contrast (the original) or Soft
   (greyer, calmer text, toned-down accents, status, syntax and graph lane colours, as in
   the reference).

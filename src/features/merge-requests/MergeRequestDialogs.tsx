@@ -33,7 +33,7 @@ const field =
   "h-8 rounded border border-subtle bg-raised px-2 text-xs text-fg outline-none focus:border-accent";
 
 /** People chosen by searching the project's members (GL-MR-3). */
-function PeoplePicker({
+export function PeoplePicker({
   label,
   account,
   project,
@@ -156,7 +156,7 @@ function PeoplePicker({
 }
 
 /** Labels chosen among the project's (GL-MR-3). */
-function LabelPicker({
+export function LabelPicker({
   labels,
   chosen,
   onChange,

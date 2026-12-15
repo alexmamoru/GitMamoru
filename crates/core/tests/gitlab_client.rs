@@ -391,3 +391,78 @@ fn merge_requests_are_created_changed_approved_merged_and_closed() {
     let labels = merge_requests::labels(&client, 5).unwrap();
     assert_eq!(labels.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["Accessibility", "bug"]);
 }
+
+fn issues_api(path: &str, _token: &str) -> Answer {
+    let issue = r#"{"id":300,"iid":12,"project_id":5,"title":"Menu broken","state":"opened","description":"Steps",
+        "author":{"id":11,"username":"ann","name":"Ann"},"assignees":[{"id":12,"username":"bob","name":"Bob"}],
+        "labels":["bug"],"web_url":"https://g/p/-/issues/12","user_notes_count":1,"milestone":{"title":"3.1"}}"#;
+    if path.starts_with("/api/v4/projects/5/issues?") {
+        assert!(
+            path.contains("state=closed") && path.contains("scope=assigned_to_me") && path.contains("search=menu"),
+            "{path}"
+        );
+        return (200, format!("[{issue}]"), vec![]);
+    }
+    if path == "/api/v4/projects/5/issues/12/notes" {
+        // A new comment (the list is asked with a query).
+        return (
+            201,
+            r#"{"id":3,"body":"Fixed in !7","author":{"id":11,"username":"ann","name":"Ann"}}"#.into(),
+            vec![],
+        );
+    }
+    if path.starts_with("/api/v4/projects/5/issues/12/notes") {
+        return (
+            200,
+            r#"[{"id":1,"body":"added ~bug","author":{"id":11,"username":"ann","name":"Ann"},"system":true},
+                {"id":2,"body":"Seen too","author":{"id":12,"username":"bob","name":"Bob"}}]"#
+                .into(),
+            vec![],
+        );
+    }
+    if path.starts_with("/api/v4/projects/5/issues") {
+        return (200, issue.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn issues_list_details_notes_and_changes() {
+    use gitmamoru_core::providers::gitlab::issues::{self, IssueFields, IssueScope, IssueState};
+    let (address, _, requests) = server_with_bodies(issues_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let found = issues::list(&client, 5, IssueState::Closed, IssueScope::AssignedToMe, " menu ", 1).unwrap();
+    assert_eq!(found.items[0].iid, 12);
+    let issue = issues::details(&client, 5, 12).unwrap();
+    assert_eq!(issue.milestone.unwrap().title, "3.1");
+    assert_eq!(issue.assignees[0].username, "bob");
+    let notes = issues::notes(&client, 5, 12).unwrap();
+    assert!(notes[0].system && !notes[1].system);
+    assert!(issues::add_note(&client, 5, 12, "  ").is_err());
+    issues::add_note(&client, 5, 12, "Fixed in !7").unwrap();
+
+    assert!(issues::create(&client, 5, &IssueFields::default()).is_err(), "a title is needed");
+    let bad_date =
+        IssueFields { title: Some("T".into()), due_date: Some("12/31/2026".into()), ..IssueFields::default() };
+    assert!(issues::create(&client, 5, &bad_date).is_err());
+    let fields = IssueFields {
+        title: Some("New".into()),
+        labels: Some(vec!["bug".into(), "ui".into()]),
+        assignee_ids: Some(vec![12]),
+        due_date: Some("2026-12-31".into()),
+        ..IssueFields::default()
+    };
+    issues::create(&client, 5, &fields).unwrap();
+    issues::set_open(&client, 5, 12, false).unwrap();
+    let requests = requests.lock().unwrap();
+    let writes: Vec<&(String, String, String)> = requests.iter().filter(|(m, _, _)| m != "GET").collect();
+    assert_eq!(writes[0].0, "POST");
+    assert!(writes[0].1.ends_with("/issues/12/notes"));
+    let created: serde_json::Value = serde_json::from_str(&writes[1].2).unwrap();
+    assert_eq!(
+        created,
+        serde_json::json!({"title": "New", "assignee_ids": [12], "labels": "bug,ui", "due_date": "2026-12-31"})
+    );
+    let closed: serde_json::Value = serde_json::from_str(&writes[2].2).unwrap();
+    assert_eq!(closed, serde_json::json!({"state_event": "close"}));
+}

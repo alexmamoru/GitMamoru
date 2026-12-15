@@ -376,3 +376,89 @@ pub async fn gitlab_project_users(
     let state = state.inner().clone();
     blocking(move || with_client(&state, id, |client| Ok(merge_requests::users(client, project, &search)?))).await
 }
+
+use gitmamoru_core::providers::gitlab::issues::{self, Issue, IssueFields, IssueScope, IssueState, Note};
+
+/// A project's issues (GL-ISS-1).
+#[tauri::command]
+pub async fn gitlab_issues(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    issue_state: IssueState,
+    scope: IssueScope,
+    search: String,
+    page: u32,
+) -> Result<Paged<Issue>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        with_client(&state, id, |client| Ok(issues::list(client, project, issue_state, scope, &search, page)?))
+    })
+    .await
+}
+
+/// One issue (GL-ISS-5).
+#[tauri::command]
+pub async fn gitlab_issue(state: State<'_, AppState>, id: i64, project: u64, iid: u64) -> Result<Issue, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::details(client, project, iid)?))).await
+}
+
+/// Its comments (GL-ISS-4).
+#[tauri::command]
+pub async fn gitlab_issue_notes(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+) -> Result<Vec<Note>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::notes(client, project, iid)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_issue_note_add(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    body: String,
+) -> Result<Note, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::add_note(client, project, iid, &body)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_issue_create(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    fields: IssueFields,
+) -> Result<Issue, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::create(client, project, &fields)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_issue_update(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    fields: IssueFields,
+) -> Result<Issue, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::update(client, project, iid, &fields)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_issue_set_open(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    open: bool,
+) -> Result<Issue, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(issues::set_open(client, project, iid, open)?))).await
+}

@@ -82,7 +82,15 @@ Legend as in Phase 3.
       reopen.
 - Code review and discussions (GL-CR-1..5): dropped by the owner on 2026-12-16 (done
   on GitLab).
-- [ ] Issues (GL-ISS-1..5).
+- [~] Issues (GL-ISS-1..5): the left panel's "Issues" section lists the linked project's
+      issues (state: open, closed, all; whose: everyone's, created by me, assigned to me;
+      the panel search filters by title, number, author, assignee, label; more pages on
+      demand) and "New issue…". A click shows it in the centre: state, author, assignees,
+      labels, milestone, due date, confidential, description, comments (GitLab's own
+      notes smaller) with a box for a new one; Edit (title, description, assignees,
+      labels, due date, confidential) and Close / Reopen. Tests against a stand-in
+      server. In the window against a stand-in instance: list, details, comment, close,
+      edit.
 - [ ] CI/CD pipelines and jobs (GL-CI-1..5).
 - [ ] Releases (GL-REL-1..3).
 - [ ] API behaviour: pagination, rate limits, permissions, old versions, network

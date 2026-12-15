@@ -27,6 +27,11 @@ import type { Group } from "../types/generated/Group";
 import type { Paged } from "../types/generated/Paged";
 import type { Project } from "../types/generated/Project";
 import type { RemoteCheckout } from "../types/generated/RemoteCheckout";
+import type { Issue } from "../types/generated/Issue";
+import type { IssueFields } from "../types/generated/IssueFields";
+import type { IssueScope } from "../types/generated/IssueScope";
+import type { IssueState } from "../types/generated/IssueState";
+import type { Note } from "../types/generated/Note";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
@@ -406,8 +411,7 @@ export const ipc = {
     message: string,
     amend: boolean,
     skipHooks = false,
-  ) =>
-    call<CommitResult>("commit_create", { path, message, amend, skipHooks }),
+  ) => call<CommitResult>("commit_create", { path, message, amend, skipHooks }),
   commitLastMessage: (path: string) =>
     call<string | null>("commit_last_message", { path }),
 
@@ -504,8 +508,12 @@ export const ipc = {
     call<MrFile[]>("gitlab_mr_files", { id, project, iid }),
   gitlabMrCreate: (id: number, project: number, fields: MrFields) =>
     call<MergeRequest>("gitlab_mr_create", { id, project, fields }),
-  gitlabMrUpdate: (id: number, project: number, iid: number, fields: MrFields) =>
-    call<MergeRequest>("gitlab_mr_update", { id, project, iid, fields }),
+  gitlabMrUpdate: (
+    id: number,
+    project: number,
+    iid: number,
+    fields: MrFields,
+  ) => call<MergeRequest>("gitlab_mr_update", { id, project, iid, fields }),
   gitlabMrSetOpen: (id: number, project: number, iid: number, open: boolean) =>
     call<MergeRequest>("gitlab_mr_set_open", { id, project, iid, open }),
   gitlabMrApprove: (
@@ -522,6 +530,46 @@ export const ipc = {
   ) => call<MergeRequest>("gitlab_mr_merge", { id, project, iid, options }),
   gitlabProjectLabels: (id: number, project: number) =>
     call<ProjectLabel[]>("gitlab_project_labels", { id, project }),
+  gitlabIssues: (
+    id: number,
+    project: number,
+    issueState: IssueState,
+    scope: IssueScope,
+    search: string,
+    page: number,
+  ) =>
+    call<Paged<Issue>>("gitlab_issues", {
+      id,
+      project,
+      issueState,
+      scope,
+      search,
+      page,
+    }),
+  gitlabIssue: (id: number, project: number, iid: number) =>
+    call<Issue>("gitlab_issue", { id, project, iid }),
+  gitlabIssueNotes: (id: number, project: number, iid: number) =>
+    call<Note[]>("gitlab_issue_notes", { id, project, iid }),
+  gitlabIssueNoteAdd: (
+    id: number,
+    project: number,
+    iid: number,
+    body: string,
+  ) => call<Note>("gitlab_issue_note_add", { id, project, iid, body }),
+  gitlabIssueCreate: (id: number, project: number, fields: IssueFields) =>
+    call<Issue>("gitlab_issue_create", { id, project, fields }),
+  gitlabIssueUpdate: (
+    id: number,
+    project: number,
+    iid: number,
+    fields: IssueFields,
+  ) => call<Issue>("gitlab_issue_update", { id, project, iid, fields }),
+  gitlabIssueSetOpen: (
+    id: number,
+    project: number,
+    iid: number,
+    open: boolean,
+  ) => call<Issue>("gitlab_issue_set_open", { id, project, iid, open }),
   gitlabProjectUsers: (id: number, project: number, search: string) =>
     call<MrUser[]>("gitlab_project_users", { id, project, search }),
   gitlabProject: (id: number, project: number) =>
