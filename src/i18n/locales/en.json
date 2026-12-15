@@ -873,7 +873,8 @@
       "incoming": "Incoming",
       "upstream": "Upstream",
       "yourCommit": "Your commit",
-      "base": "Base (common ancestor)"
+      "base": "Base (common ancestor)",
+      "stash": "Stash"
     },
     "block": "Conflict {{index}} of {{total}}",
     "use": "Use {{side}}",
@@ -912,6 +913,23 @@
     "markAllTitle_other": "Mark {{count}} files resolved?",
     "markAllText": "The files are staged as they are now. Check that they no longer contain conflict markers.",
     "includeAll": "Use side {{side}} in every conflict",
-    "reset": "Reset"
+    "reset": "Reset",
+    "panes": {
+      "current": "{{branch}} — current branch · {{oid}}",
+      "currentNoCommit": "{{branch}} — current branch",
+      "merge": "{{source}} — branch being merged",
+      "stash": "Stash — the saved changes",
+      "rebaseBase": "Rebase base — the commits you rebase onto",
+      "rebaseCommit": "Your commit being replayed · {{commit}}",
+      "cherryPick": "Commit being cherry-picked · {{commit}}",
+      "revert": "Commit being reverted · {{commit}}"
+    },
+    "context": {
+      "merge": "Merging {{source}} into {{branch}}",
+      "stash": "Applying a stash to {{branch}}",
+      "rebase": "Rebasing {{branch}}",
+      "cherryPick": "Cherry-picking {{commit}} onto {{branch}}",
+      "revert": "Reverting {{commit}} on {{branch}}"
+    }
   }
 }

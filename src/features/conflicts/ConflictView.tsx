@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { operationActions } from "../../app/operationActions";
@@ -36,16 +37,64 @@ import {
 } from "./markers";
 
 /** Names of the two sides: during a rebase "ours" is the branch being rebased onto. */
-function sideNames(operation: Operation | null, t: (key: string) => string) {
-  if (operation?.kind === "rebase")
-    return {
-      ours: t("conflicts.sides.upstream"),
-      theirs: t("conflicts.sides.yourCommit"),
-    };
-  return {
-    ours: t("conflicts.sides.current"),
-    theirs: t("conflicts.sides.incoming"),
-  };
+/** A ref name from a conflict marker label, without refs/heads/ or refs/remotes/. */
+function shortRef(label: string): string {
+  return label.replace(/^refs\/(heads|remotes|tags)\//, "");
+}
+
+/**
+ * Who is who in a conflict, in words: short names for buttons, a title for
+ * each pane, and a sentence for the whole file. Git's own marker labels
+ * ("Updated upstream", "Stashed changes", "HEAD") say little, so the names
+ * come from the operation and the branch.
+ */
+function describeSides(
+  operation: Operation | null,
+  branch: string,
+  oid: string | null,
+  theirsLabel: string,
+  t: TFunction,
+) {
+  const kind = operation?.kind ?? "stash";
+  const theirs = shortRef(theirsLabel);
+  const current = oid
+    ? t("conflicts.panes.current", { branch, oid: oid.slice(0, 7) })
+    : t("conflicts.panes.currentNoCommit", { branch });
+  switch (kind) {
+    case "rebase":
+      return {
+        ours: t("conflicts.sides.upstream"),
+        theirs: t("conflicts.sides.yourCommit"),
+        paneA: t("conflicts.panes.rebaseBase"),
+        paneB: t("conflicts.panes.rebaseCommit", { commit: theirs }),
+        context: t("conflicts.context.rebase", { branch }),
+      };
+    case "cherryPick":
+    case "revert":
+      return {
+        ours: t("conflicts.sides.current"),
+        theirs: t("conflicts.sides.incoming"),
+        paneA: current,
+        paneB: t(`conflicts.panes.${kind}`, { commit: theirs }),
+        context: t(`conflicts.context.${kind}`, { branch, commit: theirs }),
+      };
+    case "merge":
+      return {
+        ours: t("conflicts.sides.current"),
+        theirs: t("conflicts.sides.incoming"),
+        paneA: current,
+        paneB: t("conflicts.panes.merge", { source: theirs }),
+        context: t("conflicts.context.merge", { source: theirs, branch }),
+      };
+    default:
+      return {
+        ours: t("conflicts.sides.current"),
+        theirs: t("conflicts.sides.stash"),
+        paneA: current,
+        paneB: t("conflicts.panes.stash"),
+        context: t("conflicts.context.stash", { branch }),
+      };
+  }
 }
 
 /** Lines of a conflict side; the last line may lack its newline. */
@@ -83,7 +132,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const paneA = useRef<CodePaneHandle>(null);
   const paneB = useRef<CodePaneHandle>(null);
   const output = useRef<OutputHandle>(null);
-  const names = sideNames(operation, t);
+  const branchName = head?.kind === "branch" ? head.name : "HEAD";
+  const headOid = head && head.kind !== "unborn" ? head.oid : null;
 
   useEffect(() => {
     let live = true;
@@ -106,6 +156,13 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const blocks = useMemo(
     () => parts.flatMap((p) => (p.kind === "conflict" ? [p.block] : [])),
     [parts],
+  );
+  const names = describeSides(
+    operation,
+    branchName,
+    headOid,
+    blocks[0]?.theirsLabel ?? "",
+    t,
   );
   const linesA = useMemo(() => splitLines(sideText(parts, "ours")), [parts]);
   const linesB = useMemo(() => splitLines(sideText(parts, "theirs")), [parts]);
@@ -316,14 +373,6 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       gutter: box(index, side),
     }));
 
-  const headLabel =
-    head && head.kind !== "unborn"
-      ? t("conflicts.paneCommit", {
-          oid: head.oid.slice(0, 7),
-          branch: head.kind === "branch" ? head.name : "HEAD",
-        })
-      : names.ours;
-
   const header = (
     <div className="flex shrink-0 items-center gap-2 border-b border-subtle px-3 py-2 text-xs">
       <TriangleAlert size={14} className="shrink-0 text-caution" />
@@ -332,6 +381,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       </span>
       <span className="shrink-0 text-muted">
         ({t("conflicts.count", { count: blocks.length })})
+      </span>
+      <span className="min-w-0 truncate text-muted" title={names.context}>
+        · {names.context}
       </span>
       <span className="flex-1" />
       <Button
@@ -449,26 +501,16 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       <div className="flex min-h-0 flex-1 basis-0">
         <section
           className="flex min-w-0 flex-1 flex-col border-r border-subtle"
-          aria-label={headLabel}
+          aria-label={names.paneA}
         >
-          {paneTitle(
-            "ours",
-            "A",
-            `${headLabel} · ${blocks[0]?.oursLabel ?? ""}`,
-            "border-accent text-accent",
-          )}
+          {paneTitle("ours", "A", names.paneA, "border-accent text-accent")}
           <CodePane ref={paneA} lines={linesA} marks={marksFor("ours")} />
         </section>
         <section
           className="flex min-w-0 flex-1 flex-col"
-          aria-label={names.theirs}
+          aria-label={names.paneB}
         >
-          {paneTitle(
-            "theirs",
-            "B",
-            `${names.theirs} · ${blocks[0]?.theirsLabel ?? ""}`,
-            "border-warning text-warning",
-          )}
+          {paneTitle("theirs", "B", names.paneB, "border-warning text-warning")}
           <CodePane ref={paneB} lines={linesB} marks={marksFor("theirs")} />
         </section>
       </div>

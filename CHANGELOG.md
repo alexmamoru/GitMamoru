@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Conflict view names the sides in words: "main — current branch · 818bb63", "topic —
+  branch being merged", "Stash — the saved changes", and a line such as "Merging topic
+  into main", instead of Git's marker labels.
 - Left panel sections can be resized by dragging their bottom edge (double-click for the
   automatic height); open, folded and heights are remembered across restarts.
 - Left panel as in the reference: every section header stays visible; long lists share

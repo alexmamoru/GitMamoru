@@ -917,7 +917,8 @@
       "incoming": "Вхідна",
       "upstream": "Цільова (upstream)",
       "yourCommit": "Ваш коміт",
-      "base": "Базова (спільний предок)"
+      "base": "Базова (спільний предок)",
+      "stash": "Stash"
     },
     "block": "Конфлікт {{index}} з {{total}}",
     "use": "Взяти: {{side}}",
@@ -964,6 +965,23 @@
     "markAllTitle_other": "Позначити {{count}} файлу розв'язаними?",
     "markAllText": "Файли буде додано в індекс як є. Переконайтеся, що в них не залишилося маркерів конфліктів.",
     "includeAll": "Взяти сторону {{side}} в усіх конфліктах",
-    "reset": "Скинути"
+    "reset": "Скинути",
+    "panes": {
+      "current": "{{branch}} — поточна гілка · {{oid}}",
+      "currentNoCommit": "{{branch}} — поточна гілка",
+      "merge": "{{source}} — гілка, що вливається",
+      "stash": "Stash — збережені зміни",
+      "rebaseBase": "База rebase — коміти, на які перебазовуєте",
+      "rebaseCommit": "Ваш коміт, що переноситься · {{commit}}",
+      "cherryPick": "Коміт, що переноситься (cherry-pick) · {{commit}}",
+      "revert": "Коміт, що скасовується (revert) · {{commit}}"
+    },
+    "context": {
+      "merge": "Злиття {{source}} в {{branch}}",
+      "stash": "Застосування stash до {{branch}}",
+      "rebase": "Rebase {{branch}}",
+      "cherryPick": "Cherry-pick {{commit}} у {{branch}}",
+      "revert": "Revert {{commit}} у {{branch}}"
+    }
   }
 }
