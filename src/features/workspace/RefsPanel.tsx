@@ -396,17 +396,23 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           }}
         />
       </label>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* As in the reference, every section header stays visible; open
+          sections share the height and scroll inside. A short list keeps its
+          size, long ones give up space first (flex-shrink by content). */}
+      <div className="flex min-h-0 flex-1 flex-col">
         {SECTIONS.map((section) => {
           const collapsed = tab.ui.collapsed[section] ?? false;
           const phase = LATER[section];
           const n = count(section);
           return (
-            <section key={section} className="border-t border-subtle">
+            <section
+              key={section}
+              className={`flex min-h-0 flex-col border-t border-subtle ${!collapsed && (n ?? 0) > 4 ? "min-h-24 shrink" : "shrink-0"}`}
+            >
               <button
                 type="button"
                 aria-expanded={!collapsed}
-                className="flex h-8 w-full items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
                 onClick={() => {
                   toggleSection(tab.id, section);
                 }}
@@ -422,7 +428,11 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 {n !== null ? <span className="text-fg">{n}</span> : null}
                 {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
               </button>
-              {collapsed ? null : content(section)}
+              {collapsed ? null : (
+                <div className="min-h-0 overflow-y-auto">
+                  {content(section)}
+                </div>
+              )}
             </section>
           );
         })}
