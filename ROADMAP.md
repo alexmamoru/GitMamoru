@@ -80,7 +80,8 @@ Legend as in Phase 3.
       threads, rebase) (GL-API-11). Tests against a stand-in server (request bodies).
       In the window against a stand-in instance: create, edit, approve, merge, close,
       reopen.
-- [ ] Code review and discussions (GL-CR-1..5).
+- Code review and discussions (GL-CR-1..5): dropped by the owner on 2026-12-16 (done
+  on GitLab).
 - [ ] Issues (GL-ISS-1..5).
 - [ ] CI/CD pipelines and jobs (GL-CI-1..5).
 - [ ] Releases (GL-REL-1..3).

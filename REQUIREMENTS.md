@@ -623,6 +623,10 @@ The only provider in the initial release: GitLab.com and self-hosted instances.
 
 ### 17.5 Code review
 
+Dropped by the owner on 2026-12-16: code review and discussions are not part of the
+application (reviews are done on GitLab; "Open on GitLab" leads there). Kept for
+reference only.
+
 - GL-CR-1. Show merge request discussions.
 - GL-CR-2. Add general comments and inline comments.
 - GL-CR-3. Reply to discussions.
