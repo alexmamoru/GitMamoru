@@ -1076,7 +1076,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "gitmamoru-core",
  "parking_lot",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru-core"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "base64 0.22.1",
  "ignore",
