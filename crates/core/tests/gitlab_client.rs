@@ -11,9 +11,12 @@ use gitmamoru_core::providers::gitlab::client::{GitlabClient, GitlabError};
 use gitmamoru_core::security::secrets::Token;
 use gitmamoru_core::store::accounts::Account;
 
+/// Status, JSON body and extra headers of a stand-in answer.
+type Answer = (u16, String, Vec<(&'static str, String)>);
+
 /// Answers requests with `respond(path, token)` until the test ends; keeps the
 /// request lines seen.
-fn server(respond: fn(&str, &str) -> (u16, String, Vec<(&'static str, String)>)) -> (String, Arc<Mutex<Vec<String>>>) {
+fn server(respond: fn(&str, &str) -> Answer) -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -52,15 +55,23 @@ fn server(respond: fn(&str, &str) -> (u16, String, Vec<(&'static str, String)>))
     (address, seen)
 }
 
-fn gitlab(path: &str, token: &str) -> (u16, String, Vec<(&'static str, String)>) {
+fn gitlab(path: &str, token: &str) -> Answer {
     if token != "good" {
         return (401, r#"{"message":"401 Unauthorized"}"#.into(), vec![]);
     }
     if path.starts_with("/api/v4/user") {
-        return (200, r#"{"id":7,"username":"ann","name":"Ann Smith","avatar_url":null,"web_url":"https://x/ann"}"#.into(), vec![]);
+        return (
+            200,
+            r#"{"id":7,"username":"ann","name":"Ann Smith","avatar_url":null,"web_url":"https://x/ann"}"#.into(),
+            vec![],
+        );
     }
     if path.starts_with("/api/v4/personal_access_tokens/self") {
-        return (200, r#"{"name":"GitMamoru","scopes":["read_api"],"expires_at":"2027-01-31","active":true}"#.into(), vec![]);
+        return (
+            200,
+            r#"{"name":"GitMamoru","scopes":["read_api"],"expires_at":"2027-01-31","active":true}"#.into(),
+            vec![],
+        );
     }
     if path.starts_with("/api/v4/projects?") && path.contains("page=1") {
         return (200, r#"[{"id":1},{"id":2}]"#.into(), vec![("X-Next-Page", "2".into()), ("X-Total", "3".into())]);

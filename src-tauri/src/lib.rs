@@ -34,6 +34,21 @@ fn configured_git(store: &Result<Store, AppError>) -> Option<PathBuf> {
 /// How long a Git prompt waits for the user before the command gives up.
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
 
+/// The answer a connected GitLab account gives to a Git credential prompt:
+/// its user name, or its token as the password.
+fn account_answer(state: &AppState, prompt: &str) -> Option<String> {
+    use gitmamoru_core::providers::gitlab::accounts::{GitPrompt, account_for_prompt};
+    let accounts = state.store().ok()?.list_accounts().ok()?;
+    let (account, kind) = account_for_prompt(prompt, &accounts)?;
+    match kind {
+        GitPrompt::Username => Some(account.username.clone()),
+        GitPrompt::Password => {
+            let token = state.secrets.get(&account.secret_ref, account.storage).ok()??;
+            Some(token.expose().to_owned())
+        }
+    }
+}
+
 /// Serves Git and SSH prompts: each becomes an `askpass-request` event and
 /// waits for `askpass_answer`. Without the socket, remote commands still run
 /// with SSH keys and credential helpers; prompts then simply fail.
@@ -42,7 +57,14 @@ fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
     let Ok(executable) = std::env::current_exe() else { return };
     let handle = handle.clone();
     let prompts = state.prompts.clone();
+    let accounts = state.clone();
     let served = askpass::serve(&runtime, executable, move |request| {
+        // Git over HTTPS to a server with a connected GitLab account uses
+        // that account, as in the reference: no question is shown. The token
+        // goes to the Git process only, never to the window.
+        if let Some(answer) = account_answer(&accounts, &request.prompt) {
+            return Some(answer);
+        }
         let (sender, receiver) = std::sync::mpsc::channel();
         let id = request.id;
         prompts.lock().insert(id, sender);

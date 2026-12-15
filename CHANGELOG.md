@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - GitLab accounts (GitLab.com and self-hosted) in Settings > GitLab: personal access
   token checked against the instance and kept in the Secret Service; account state, token
   expiry and scopes.
+- Fetch, pull and push over HTTPS to a server with a connected GitLab account use that
+  account: no user name or password prompt.
 
 ## [0.6.6] — 2026-12-15 (Phase 6, approved)
 

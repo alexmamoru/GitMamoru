@@ -588,7 +588,12 @@ The only provider in the initial release: GitLab.com and self-hosted instances.
 - GL-SEC-3. Never store tokens in SQLite.
 - GL-SEC-4. Never expose tokens to frontend logs.
 - GL-SEC-5. Never include tokens in error messages.
-- GL-SEC-6. API authentication is separate from Git transport authentication.
+- GL-SEC-6. API authentication is separate from Git transport authentication, with one
+  exception decided by the owner on 2026-12-15, as in the reference: when Git over
+  HTTPS asks for credentials of a server where a GitLab account is connected, the
+  application answers with that account's user name and token. The token goes to the
+  Git process through the askpass socket only, never to the frontend; SSH and other
+  servers are not affected.
 - GL-SEC-7. Disconnecting an account removes its stored credentials.
 - GL-SEC-8. `[A]` Tokens stay in the Rust backend. The frontend receives account
   metadata only and never the token value, not even masked.
@@ -1242,6 +1247,8 @@ Open:
 - 2026-12-14: GRAPH-12a, how graph filters behave (Phase 3, pending review).
 - 2026-12-14: Owner decisions: Ukrainian interface language; PERF-11 and DEC-1 confirmed;
   REF-10 features added (COMMIT-13, UNDO-1..4, TERM-1..3, EDIT-1..3); GitHub hosting.
+- 2026-12-15: Owner decision: Git over HTTPS uses a connected GitLab account's token
+  (GL-SEC-6 changed).
 - 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux

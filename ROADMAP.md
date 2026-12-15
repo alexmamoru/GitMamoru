@@ -34,6 +34,7 @@ Legend as in Phase 3.
       memory for the session only; the database keeps a secret name only. Each account
       shows its user, instance, state (connected, token refused, token needed,
       unreachable), token name, expiry and scopes, a warning without `api`; new token,
+      Git over HTTPS to that server uses the account (prompts answered in the backend);
       remove (secret deleted first). Tokens are a type without Debug / Display /
       Serialize and travel only in the `PRIVATE-TOKEN` header; HTTP with the system
       certificate store (native TLS) for company certificate authorities. Tests:

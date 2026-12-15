@@ -328,8 +328,10 @@ written when they change, not at exit.
 - No Secret Service: the application reports it and offers a session-only token kept in
   memory. No file fallback (GL-SEC-9).
 - Removing an account deletes the secret, then the row (GL-SEC-7).
-- Git transport credentials are not touched: `git` uses the user's SSH agent and
-  credential helpers. Prompts go through an askpass helper (REMOTE-8): remote commands
+- Git transport keeps the user's SSH agent and credential helpers. A credential prompt
+  of Git over HTTPS for a server with a connected GitLab account is answered by the
+  backend with that account's user name and token (GL-SEC-6, owner decision
+  2026-12-15); the token never leaves the backend except to that Git process. Prompts go through an askpass helper (REMOTE-8): remote commands
   get `GIT_ASKPASS` / `SSH_ASKPASS` pointing at the application binary plus a socket
   path and token in the environment; started that way, the binary forwards the prompt
   over the Unix socket (mode 0600, token checked) to the running instance, which emits

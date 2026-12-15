@@ -125,3 +125,78 @@ pub fn remove(store: &Store, secrets: &Secrets, id: i64) -> Result<(), AccountEr
     }
     Ok(())
 }
+
+/// What Git asks for over HTTPS, and which account can answer it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GitPrompt {
+    Username,
+    Password,
+}
+
+/// The account that can answer a Git credential prompt such as
+/// `Username for 'https://host': ` or `Password for 'https://user@host': `:
+/// one whose instance the URL belongs to, and, for a password, whose user
+/// name is the one in the URL (or none, or `oauth2`). Git over HTTPS then
+/// uses the account's token, as in the reference.
+pub fn account_for_prompt<'a>(prompt: &str, accounts: &'a [Account]) -> Option<(&'a Account, GitPrompt)> {
+    let kind = if prompt.starts_with("Username for '") {
+        GitPrompt::Username
+    } else if prompt.starts_with("Password for '") {
+        GitPrompt::Password
+    } else {
+        return None;
+    };
+    let url = prompt.split('\'').nth(1)?;
+    let (scheme, rest) = url.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
+        return None;
+    }
+    let (user, host_path) = match rest.split_once('@') {
+        Some((user, host)) if !user.contains('/') => (Some(user), host),
+        _ => (None, rest),
+    };
+    let target = format!("{}://{}", scheme.to_ascii_lowercase(), host_path.to_ascii_lowercase());
+    accounts.iter().find_map(|account| {
+        let instance = account.instance_url.to_ascii_lowercase();
+        let same_server = target == instance || target.starts_with(&format!("{instance}/"));
+        let same_user = user.is_none_or(|u| u == account.username || u == "oauth2");
+        (account.provider == "gitlab" && same_server && same_user).then_some((account, kind))
+    })
+}
+
+#[cfg(test)]
+mod prompt_tests {
+    use super::*;
+
+    fn account(instance: &str, username: &str) -> Account {
+        Account {
+            id: 1,
+            provider: "gitlab".into(),
+            instance_url: instance.into(),
+            user_id: "1".into(),
+            username: username.into(),
+            display_name: None,
+            avatar_url: None,
+            storage: TokenStorage::Keyring,
+            secret_ref: "x".into(),
+        }
+    }
+
+    #[test]
+    fn git_prompts_find_the_account_of_their_server() {
+        let accounts = [account("https://gitlab.example.com", "jdoe")];
+        let found = |prompt: &str| account_for_prompt(prompt, &accounts).map(|(_, kind)| kind);
+        assert_eq!(found("Username for 'https://gitlab.example.com': "), Some(GitPrompt::Username));
+        assert_eq!(found("Password for 'https://jdoe@gitlab.example.com': "), Some(GitPrompt::Password));
+        assert_eq!(found("Password for 'https://oauth2@gitlab.example.com': "), Some(GitPrompt::Password));
+        // Another user name, another server, SSH: the user answers.
+        assert_eq!(found("Password for 'https://someone@gitlab.example.com': "), None);
+        assert_eq!(found("Username for 'https://gitlab.example.com.evil.com': "), None);
+        assert_eq!(found("Username for 'https://gitlab.com': "), None);
+        assert_eq!(found("Enter passphrase for key '/home/u/.ssh/id_ed25519': "), None);
+        // An instance under a path.
+        let sub = [account("https://host/gitlab", "ann")];
+        assert!(account_for_prompt("Username for 'https://host/gitlab/group/p.git': ", &sub).is_some());
+        assert!(account_for_prompt("Username for 'https://host/gitlabx': ", &sub).is_none());
+    }
+}
