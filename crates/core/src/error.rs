@@ -58,6 +58,12 @@ pub enum ErrorCode {
     SecretsUnavailable,
     /// The account's token is not available (a session token after a restart).
     NoToken,
+    /// GitLab refused the token: wrong, expired or revoked (GL-API-7).
+    TokenRefused,
+    /// GitLab has no such thing, or the account cannot see it.
+    GitlabNotFound,
+    /// GitLab could not be reached (GL-API-6).
+    GitlabUnreachable,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -167,11 +173,11 @@ impl From<crate::providers::gitlab::client::GitlabError> for AppError {
         use ErrorCode as C;
         let (code, message) = match &err {
             G::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
-            G::Unauthorized => (C::AuthFailed, "GitLab refused the token: it is wrong, expired or revoked."),
+            G::Unauthorized => (C::TokenRefused, "GitLab refused the token: it is wrong, expired or revoked."),
             G::Forbidden(_) => (C::Forbidden, "GitLab does not allow this with this account or token."),
-            G::NotFound => (C::NotFound, "GitLab did not find it."),
+            G::NotFound => (C::GitlabNotFound, "GitLab did not find it."),
             G::RateLimited(_) => (C::RateLimited, "GitLab asked to wait before trying again."),
-            G::Network(_) => (C::Network, "GitLab could not be reached."),
+            G::Network(_) => (C::GitlabUnreachable, "GitLab could not be reached."),
             G::Failed { .. } | G::Unexpected(_) => (C::GitlabFailed, "GitLab answered with an error."),
         };
         let detail = match &err {

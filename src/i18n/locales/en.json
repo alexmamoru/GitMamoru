@@ -458,7 +458,10 @@
     "rate_limited": "GitLab asked to wait before trying again.",
     "gitlab_failed": "GitLab answered with an error.",
     "secrets_unavailable": "No Secret Service (GNOME Keyring, KWallet) is available to keep the token.",
-    "no_token": "The token of this account is not available; give it again in Settings > GitLab."
+    "no_token": "The token of this account is not available; give it again in Settings > GitLab.",
+    "token_refused": "GitLab refused the token: it is wrong, expired or revoked. Give a new one in Settings > Integrations.",
+    "gitlab_not_found": "GitLab has no such thing, or this account cannot see it.",
+    "gitlab_unreachable": "GitLab could not be reached. Local work goes on; try again when the connection is back."
   },
   "graph": {
     "title": "Commit graph",

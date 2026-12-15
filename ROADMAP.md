@@ -110,8 +110,17 @@ Legend as in Phase 3.
       tag, or a new one made on GitLab from a branch (fetched afterwards), a name and
       notes. Tests against a stand-in server. In the window against a stand-in instance:
       list, details, create.
-- [ ] API behaviour: pagination, rate limits, permissions, old versions, network
-      failures, expired tokens, clear errors; local Git never blocked (GL-API-1..11).
+- [~] API behaviour (GL-API-1..11): REST only (GL-API-1); lists come in pages with
+      "Show more", totals when GitLab gives them (GL-API-2); a "retry after" of up to
+      10 s is waited out once for reads, a longer one is reported with its time
+      (GL-API-3); a refused permission or token scope says so (GL-API-4); features
+      missing on older servers fall back or are left out: `/changes` for `/diffs`, no
+      approvals, no detailed merge status (GL-API-5); an unreachable server, a refused
+      token and "not found" have their own messages, the token one pointing to
+      Settings > Integrations (GL-API-6..8); GitLab calls run in the background and local
+      Git never waits on them (GL-API-9); all GitLab calls are in the provider module
+      (GL-API-10); merge request actions the user may not take are disabled with
+      GitLab's reason (GL-API-11). Tests against a stand-in server (429, 401, 404).
 
 ## Phase 6
 

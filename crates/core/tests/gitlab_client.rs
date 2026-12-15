@@ -565,3 +565,40 @@ fn releases_list_details_and_create() {
     let sent: serde_json::Value = serde_json::from_str(body).unwrap();
     assert_eq!(sent, serde_json::json!({"tag_name": "v3.1.0", "ref": "main", "name": "3.1.0"}));
 }
+
+static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn slow_down_once(path: &str, _token: &str) -> Answer {
+    let n = ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    if path.starts_with("/api/v4/projects/5/releases") && n == 0 {
+        return (429, r#"{"message":"Retry later"}"#.into(), vec![("retry-after", "1".into())]);
+    }
+    if path.starts_with("/api/v4/projects/5/releases") {
+        return (200, "[]".into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/9") {
+        return (429, r#"{"message":"Retry later"}"#.into(), vec![("retry-after", "60".into())]);
+    }
+    (404, r#"{"message":"404 Not Found"}"#.into(), vec![])
+}
+
+#[test]
+fn a_short_wait_is_waited_out_once_and_errors_say_what_gitlab_meant() {
+    use gitmamoru_core::error::{AppError, ErrorCode};
+    use gitmamoru_core::providers::gitlab::{projects, releases};
+    let (address, seen) = server(slow_down_once);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    // 429 with "retry after 1 s", then the answer.
+    assert!(releases::list(&client, 5, 1).unwrap().items.is_empty());
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    // A long wait is reported, not waited.
+    let err = AppError::from(projects::project(&client, 9).unwrap_err());
+    assert_eq!(err.code, ErrorCode::RateLimited);
+    assert!(err.detail.unwrap().contains("60"));
+    assert_eq!(seen.lock().unwrap().len(), 3);
+    // GitLab's own codes, not Git's.
+    let err = AppError::from(projects::project(&client, 7).unwrap_err());
+    assert_eq!(err.code, ErrorCode::GitlabNotFound);
+    let err = AppError::from(GitlabError::Unauthorized);
+    assert_eq!(err.code, ErrorCode::TokenRefused);
+}

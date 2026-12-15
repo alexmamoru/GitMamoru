@@ -68,6 +68,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- GitLab errors have their own messages: a refused token points to Settings >
+  Integrations, "not found" and an unreachable server no longer read like Git or
+  folder errors; a short "retry after" from GitLab is waited out once.
 - Fewer dotted lines in the graph: the line from uncommitted changes is dotted only down
   to where a merge joins it (solid below, down to HEAD), and the rows
   of other worktrees' changes no longer make the lines of other branches passing them

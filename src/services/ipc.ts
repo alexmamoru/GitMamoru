@@ -120,6 +120,9 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   gitlab_failed: true,
   secrets_unavailable: true,
   no_token: true,
+  token_refused: true,
+  gitlab_not_found: true,
+  gitlab_unreachable: true,
 };
 
 function isAppError(value: unknown): value is AppError {

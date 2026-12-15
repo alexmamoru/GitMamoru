@@ -99,7 +99,43 @@ fn network(error: &ureq::Error) -> GitlabError {
     GitlabError::Network(redact(&error.to_string()).into_owned())
 }
 
+/// The longest wait GitLab may ask for that a read waits out itself; longer
+/// ones are reported (GL-API-3).
+const SHORT_WAIT_SECONDS: u64 = 10;
+
+/// Runs a read, and once more after a short "retry after" (429) (GL-API-3).
+/// Only reads: they are safe to repeat.
+fn reading<T>(read: impl Fn() -> Result<T, GitlabError>) -> Result<T, GitlabError> {
+    match read() {
+        Err(GitlabError::RateLimited(Some(seconds))) if seconds <= SHORT_WAIT_SECONDS => {
+            std::thread::sleep(std::time::Duration::from_secs(seconds.max(1)));
+            read()
+        }
+        other => other,
+    }
+}
+
 impl GitlabClient {
+    /// `GET path` with query parameters, as JSON.
+    pub fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, GitlabError> {
+        reading(|| self.get_once(path, query))
+    }
+
+    /// One page of a list endpoint (GL-API-2).
+    pub fn page<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, &str)],
+        page: u32,
+    ) -> Result<Page<T>, GitlabError> {
+        reading(|| self.page_once(path, query, page))
+    }
+
+    /// Raw text, e.g. a job log (GL-CI-3).
+    pub fn text(&self, path: &str) -> Result<String, GitlabError> {
+        reading(|| self.text_once(path))
+    }
+
     pub fn new(instance_url: &str, token: Token) -> Result<Self, GitlabError> {
         let instance = normalize_instance(instance_url)?;
         Ok(Self { api: format!("{instance}/api/v4"), token, agent: agent() })
@@ -139,7 +175,7 @@ impl GitlabClient {
     }
 
     /// `GET path` with query parameters, as JSON.
-    pub fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, GitlabError> {
+    fn get_once<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, GitlabError> {
         let mut request = self.agent.get(self.url(path)).header("PRIVATE-TOKEN", self.token.expose());
         for (key, value) in query {
             request = request.query(*key, *value);
@@ -150,7 +186,7 @@ impl GitlabClient {
     }
 
     /// One page of a list endpoint.
-    pub fn page<T: DeserializeOwned>(
+    fn page_once<T: DeserializeOwned>(
         &self,
         path: &str,
         query: &[(&str, &str)],
@@ -199,7 +235,7 @@ impl GitlabClient {
     }
 
     /// Raw text, e.g. a job log (GL-CI-3).
-    pub fn text(&self, path: &str) -> Result<String, GitlabError> {
+    fn text_once(&self, path: &str) -> Result<String, GitlabError> {
         let response = self.agent.get(self.url(path)).header("PRIVATE-TOKEN", self.token.expose()).call();
         let mut response = Self::check(response.map_err(|e| network(&e))?)?;
         response.body_mut().read_to_string().map_err(|e| GitlabError::Unexpected(e.to_string()))
