@@ -52,6 +52,11 @@ export interface Settings {
   rememberTabs: boolean;
   /** Height of the commit message area, in pixels. */
   commitHeight: number;
+  /**
+   * Share of the unstaged files list, in percent of the height it splits
+   * with the staged files list.
+   */
+  stagingSplit: number;
   /** Push right after a commit succeeds. */
   commitPushAfter: boolean;
   /** The "Commit options" part of the commit form is open. */
@@ -158,6 +163,8 @@ export const PANEL_LIMITS = {
   commit: { min: 150, max: 700 },
   terminal: { min: 100, max: 900 },
   detailsMessage: { min: 48, max: 600 },
+  /** Percent of the file lists' height for the unstaged files. */
+  stagingSplit: { min: 10, max: 90 },
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -186,6 +193,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoFetchMinutes: 1,
   rememberTabs: true,
   commitHeight: 230,
+  stagingSplit: 50,
   commitPushAfter: false,
   commitOptionsOpen: false,
   terminalHeight: 260,
@@ -406,6 +414,10 @@ const SCHEMA: {
   commitHeight: {
     key: "layout.commit_height",
     decode: width(PANEL_LIMITS.commit),
+  },
+  stagingSplit: {
+    key: "layout.staging_split",
+    decode: width(PANEL_LIMITS.stagingSplit),
   },
   terminalHeight: {
     key: "layout.terminal_height",

@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +27,12 @@ import {
   ChangeSummary,
 } from "../../components/files/ChangeIcon";
 import { HeightHandle } from "../../components/ui/HeightHandle";
-import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
+import {
+  DEFAULT_SETTINGS,
+  PANEL_LIMITS,
+  clamp,
+} from "../../stores/settingsModel";
+import { beginDrag } from "../../utils/drag";
 import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
@@ -138,6 +144,84 @@ interface WorkingTreePanelProps {
 }
 
 /** One list of the panel: a header bar that folds the list, and the list itself. */
+/**
+ * The divider between the unstaged and staged files: dragging it shares
+ * their height differently; a double click shares it equally again.
+ */
+function ListSplitter({
+  label,
+  top,
+  bottom,
+  split,
+  onPreview,
+  onCommit,
+}: {
+  label: string;
+  top: () => HTMLElement | null;
+  bottom: () => HTMLElement | null;
+  /** Percent of the height for the upper list. */
+  split: number;
+  onPreview: (split: number) => void;
+  onCommit: (split: number) => void;
+}) {
+  const drag = useRef<{ from: number; to: number; current: number } | null>(
+    null,
+  );
+  const endSelection = useRef<(() => void) | null>(null);
+  const share = (y: number) => {
+    const state = drag.current;
+    if (!state || state.to <= state.from) return split;
+    return clamp(
+      ((y - state.from) / (state.to - state.from)) * 100,
+      PANEL_LIMITS.stagingSplit,
+    );
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={label}
+      aria-valuenow={split}
+      aria-valuemin={PANEL_LIMITS.stagingSplit.min}
+      aria-valuemax={PANEL_LIMITS.stagingSplit.max}
+      tabIndex={-1}
+      className="group flex h-2 shrink-0 cursor-row-resize touch-none items-center justify-center"
+      onPointerDown={(event) => {
+        const upper = top()?.getBoundingClientRect();
+        const lower = bottom()?.getBoundingClientRect();
+        if (event.button !== 0 || !upper || !lower) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        endSelection.current?.();
+        endSelection.current = beginDrag("row-resize");
+        drag.current = { from: upper.top, to: lower.bottom, current: split };
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current) return;
+        drag.current.current = share(event.clientY);
+        onPreview(drag.current.current);
+      }}
+      onPointerUp={() => {
+        endSelection.current?.();
+        endSelection.current = null;
+        const state = drag.current;
+        drag.current = null;
+        if (state) onCommit(state.current);
+      }}
+      onPointerCancel={() => {
+        endSelection.current?.();
+        endSelection.current = null;
+        drag.current = null;
+      }}
+      onDoubleClick={() => {
+        onCommit(DEFAULT_SETTINGS.stagingSplit);
+      }}
+    >
+      <div className="h-1 w-16 rounded bg-subtle transition-colors group-hover:bg-accent" />
+    </div>
+  );
+}
+
 function Section({
   title,
   count,
@@ -145,6 +229,8 @@ function Section({
   onToggle,
   action,
   grow,
+  weight,
+  sectionRef,
   children,
 }: {
   title: string;
@@ -154,12 +240,19 @@ function Section({
   action: ReactNode;
   /** Takes a share of the free height when open; otherwise sized to its content. */
   grow: boolean;
+  /** Its share of the free height against the other growing sections. */
+  weight?: number;
+  sectionRef?: (element: HTMLElement | null) => void;
   children: ReactNode;
 }) {
   return (
     <section
+      ref={sectionRef}
       aria-label={title}
       className={`flex min-h-0 flex-col ${open && grow ? "flex-1 basis-0" : "shrink-0"}`}
+      style={
+        open && grow && weight !== undefined ? { flexGrow: weight } : undefined
+      }
     >
       <h3 className="flex h-8 shrink-0 items-center gap-1.5 border-y border-subtle bg-raised pl-1.5 pr-2 text-xs font-semibold text-fg">
         <button
@@ -195,6 +288,9 @@ export function WorkingTreePanel({
   const [busy, setBusy] = useState(false);
   const view = useSettings((state) => state.fileListView);
   const commitHeight = useSettings((state) => state.commitHeight);
+  const stagingSplit = useSettings((state) => state.stagingSplit);
+  const unstagedRef = useRef<HTMLElement | null>(null);
+  const stagedRef = useRef<HTMLElement | null>(null);
   const updateSettings = useSettings((state) => state.update);
   const previewSettings = useSettings((state) => state.preview);
   const head = useRepoState((state) => state.repos[path]?.snapshot?.head);
@@ -754,6 +850,10 @@ export function WorkingTreePanel({
             toggle("unstaged");
           }}
           grow
+          weight={stagingSplit}
+          sectionRef={(element) => {
+            unstagedRef.current = element;
+          }}
           action={
             <Button
               className="h-5 border border-success bg-success/15 px-1.5 text-[11px] text-fg hover:bg-success/30"
@@ -766,7 +866,22 @@ export function WorkingTreePanel({
         >
           {list("unstaged", unstagedFiles)}
         </Section>
-        <div className="h-2 shrink-0" aria-hidden />
+        {folded.has("unstaged") || folded.has("staged") ? (
+          <div className="h-2 shrink-0" aria-hidden />
+        ) : (
+          <ListSplitter
+            label={t("workingTree.resizeLists")}
+            top={() => unstagedRef.current}
+            bottom={() => stagedRef.current}
+            split={stagingSplit}
+            onPreview={(split) => {
+              previewSettings({ stagingSplit: split });
+            }}
+            onCommit={(split) => {
+              updateSettings({ stagingSplit: split });
+            }}
+          />
+        )}
         <Section
           title={
             operation
@@ -779,6 +894,10 @@ export function WorkingTreePanel({
             toggle("staged");
           }}
           grow
+          weight={100 - stagingSplit}
+          sectionRef={(element) => {
+            stagedRef.current = element;
+          }}
           action={
             <Button
               className="h-5 border border-danger bg-danger/15 px-1.5 text-[11px] text-fg hover:bg-danger/30"

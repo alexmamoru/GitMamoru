@@ -125,7 +125,8 @@
     "truncated": "Showing {{shown}} of {{total}} changed files.",
     "titleDetached": "{{count}} file changes",
     "titleNone": "Uncommitted changes",
-    "resizeCommit": "Drag to resize the commit message area; double-click restores the default"
+    "resizeCommit": "Drag to resize the commit message area; double-click restores the default",
+    "resizeLists": "Drag to share the height between unstaged and staged files; double-click to share it equally"
   },
   "repository": {
     "title": "Repository",

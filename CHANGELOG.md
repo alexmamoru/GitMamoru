@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- A divider between the unstaged and staged files shares their height as dragged
+  (kept in the settings; a double click shares it equally).
 - Before a cherry-pick (one commit or several) a bar asks, as in the reference, whether
   to commit the picked changes at once (Yes), leave them unstaged (No) or not pick
   (Cancel).
