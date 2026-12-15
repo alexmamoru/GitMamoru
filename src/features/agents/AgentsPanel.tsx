@@ -3,10 +3,11 @@
  * worktree with its branch, folder, changes and agent session.
  */
 import {
-  Folder,
   GitBranch,
   House,
+  Lock,
   MoreVertical,
+  TreeDeciduous,
   Pencil,
   Plus,
   Zap,
@@ -18,6 +19,7 @@ import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { IconButton } from "../../components/ui/IconButton";
+import { useHoverTip } from "../../components/ui/hoverTip";
 import { useAgents } from "../../stores/agents";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
@@ -34,6 +36,7 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
   const shown = useAgents((state) => state.shown[path] === worktree.path);
   const agents = useSettings((state) => state.agents);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const hover = useHoverTip(t("graph.worktreeFolder", { path: worktree.path }));
   const { start, show, stop, close } = useAgents.getState();
   const added = worktree.added ?? 0;
   const modified = (worktree.changes ?? 0) - added;
@@ -43,11 +46,12 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
     ...agents.map((agent, index) => ({
       label: t("agents.startNamed", { name: agent.name }),
       separatorBefore: index === 0 ? false : undefined,
-      onSelect: running || worktree.prunable
-        ? undefined
-        : () => {
-            start(path, worktree.path, agent);
-          },
+      onSelect:
+        running || worktree.prunable
+          ? undefined
+          : () => {
+              start(path, worktree.path, agent);
+            },
     })),
     {
       label: t("agents.stop"),
@@ -97,11 +101,13 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
 
   return (
     <li>
+      {hover.tip}
       <div
         role="button"
         tabIndex={0}
         aria-pressed={shown}
-        title={worktree.path}
+        onMouseEnter={hover.show}
+        onMouseLeave={hover.hide}
         className={`group mx-2 mb-2 flex cursor-default flex-col gap-1 rounded border p-2 text-xs ${shown ? "border-fg bg-raised" : "border-subtle bg-surface hover:bg-raised"}`}
         onClick={() => {
           show(path, worktree.path);
@@ -115,12 +121,18 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
         }}
       >
         <div className="flex items-center gap-1.5">
-          {worktree.main ? (
+          {worktree.locked !== null ? (
+            <Lock
+              size={13}
+              className="shrink-0 text-muted"
+              aria-label={t("worktrees.locked")}
+            />
+          ) : worktree.main ? (
             <House size={13} className="shrink-0 text-muted" />
           ) : null}
           <GitBranch size={13} className="shrink-0 text-muted" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {worktree.branch ?? t("worktrees.detachedShort")}
+            {worktree.branch ?? folderName(worktree)}
           </span>
           <IconButton
             label={t("agents.more")}
@@ -135,14 +147,12 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
           </IconButton>
         </div>
         <div className="flex items-center gap-1.5 text-muted">
-          <Folder size={12} className="shrink-0" />
+          <TreeDeciduous size={12} className="shrink-0" />
           <span className="truncate">{folderName(worktree)}</span>
         </div>
         {added > 0 || modified > 0 ? (
           <div className="flex gap-2">
-            {added > 0 ? (
-              <span className="text-success">+{added}</span>
-            ) : null}
+            {added > 0 ? <span className="text-success">+{added}</span> : null}
             {modified > 0 ? (
               <span className="flex items-center gap-0.5 text-warning">
                 <Pencil size={10} />
@@ -213,7 +223,8 @@ export function AgentsPanel({ path }: { path: string }) {
             disabled={busyHere}
             className="flex w-9 items-center justify-center border-l border-subtle hover:bg-raised disabled:opacity-40"
             onClick={() => {
-              if (current) useAgents.getState().start(path, current.path, defaultAgent);
+              if (current)
+                useAgents.getState().start(path, current.path, defaultAgent);
             }}
           >
             <Zap size={14} />

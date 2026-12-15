@@ -1,7 +1,7 @@
 import {
   Archive,
   Cloud,
-  FolderGit2,
+  TreeDeciduous,
   GitBranch,
   Pencil,
   Tag,
@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useHoverTip } from "../../components/ui/hoverTip";
 import { useTranslation } from "react-i18next";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
@@ -40,10 +41,7 @@ import {
   commitWebUrl,
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
-import {
-  branchesInOtherWorktrees,
-  useRepoState,
-} from "../../stores/repoState";
+import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
 import { useCommitDrafts } from "../../stores/commitDrafts";
 import { useGitlab } from "../../stores/gitlab";
 import { GitlabIcon } from "../settings/IntegrationsSettings";
@@ -56,6 +54,7 @@ import {
   PAGE_SIZE,
   WORKING_TREE,
   graphRow,
+  rowKey,
   useGraph,
 } from "../../stores/graph";
 import { notifySuccess, reportError } from "../../stores/notifications";
@@ -70,6 +69,8 @@ import type { RepoTab } from "../../stores/tabs";
 import type { Changes } from "../../types/generated/Changes";
 import type { GraphInfo } from "../../types/generated/GraphInfo";
 import type { GraphRow } from "../../types/generated/GraphRow";
+import type { Worktree } from "../../types/generated/Worktree";
+import { openRepository } from "../../app/repositoryActions";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { shortOid } from "../../utils/git";
 import {
@@ -181,10 +182,14 @@ function labelsByCommit(
   for (const ref of info.refs) {
     if (ref.kind !== "remote") continue;
     const name = shownName(ref);
-    commitsOfName.set(name, (commitsOfName.get(name) ?? new Set()).add(ref.oid));
+    commitsOfName.set(
+      name,
+      (commitsOfName.get(name) ?? new Set()).add(ref.oid),
+    );
   }
   const remoteText = (ref: RefInfo) =>
-    (commitsOfName.get(shownName(ref))?.size ?? 0) > 1 && ref.remote !== "origin"
+    (commitsOfName.get(shownName(ref))?.size ?? 0) > 1 &&
+    ref.remote !== "origin"
       ? ref.name
       : shownName(ref);
   // Remote branches that a local branch at the same commit tracks are shown
@@ -250,13 +255,7 @@ const LABEL_ICON = {
 /** Remotes on a connected GitLab instance: their labels show the GitLab mark. */
 const GitlabRemotes = createContext<ReadonlySet<string>>(new Set());
 
-function RemoteMark({
-  remote,
-  current,
-}: {
-  remote: string;
-  current: boolean;
-}) {
+function RemoteMark({ remote, current }: { remote: string; current: boolean }) {
   const gitlab = useContext(GitlabRemotes);
   const className = `shrink-0 ${current ? "" : "text-muted"}`;
   return gitlab.has(remote) ? (
@@ -266,57 +265,6 @@ function RemoteMark({
   ) : (
     <Cloud size={12} className={className} aria-label={remote} />
   );
-}
-
-/** How long the pointer rests on a label before its full names show. */
-const TIP_DELAY_MS = 450;
-
-/**
- * The full names of a label, in the application's style (not the system
- * tooltip): to the right of the label, or of the open list of labels, so it
- * never covers that list.
- */
-function useLabelTip(text: string | null) {
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(
-    null,
-  );
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = () => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => clear, []);
-  const show = (event: MouseEvent) => {
-    if (!text) return;
-    const element = event.currentTarget as HTMLElement;
-    clear();
-    timer.current = setTimeout(() => {
-      const box = element.getBoundingClientRect();
-      const list = element.closest('[role="list"]')?.getBoundingClientRect();
-      setPosition({
-        left: Math.max(box.right, list?.right ?? 0) + 8,
-        top: box.top + box.height / 2,
-      });
-    }, TIP_DELAY_MS);
-  };
-  const hide = () => {
-    clear();
-    setPosition(null);
-  };
-  const tip =
-    position && text
-      ? createPortal(
-          <div
-            role="tooltip"
-            className="pointer-events-none fixed z-[60] -translate-y-1/2 whitespace-pre rounded border border-subtle bg-raised px-2 py-1 font-mono text-[11px] leading-snug text-fg shadow-xl"
-            style={{ left: position.left, top: position.top }}
-          >
-            {text}
-          </div>,
-          document.body,
-        )
-      : null;
-  return { show, hide, tip };
 }
 
 /** One branch or tag label: lane colour on the left, kind icon, name. */
@@ -338,7 +286,7 @@ function LabelChip({
       : label.worktree
         ? `${label.title}\n${i18n.t("worktrees.inWorktree", { folder: label.worktree })}`
         : label.title;
-  const hover = useLabelTip(tip);
+  const hover = useHoverTip(tip);
   return (
     <span
       role="listitem"
@@ -368,10 +316,12 @@ function LabelChip({
         <RemoteMark key={remote} remote={remote} current={label.current} />
       ))}
       {label.worktree ? (
-        <FolderGit2
+        <TreeDeciduous
           size={12}
           className={`shrink-0 ${label.current ? "" : "text-accent"}`}
-          aria-label={i18n.t("worktrees.inWorktree", { folder: label.worktree })}
+          aria-label={i18n.t("worktrees.inWorktree", {
+            folder: label.worktree,
+          })}
         />
       ) : null}
       <span className="truncate">
@@ -530,6 +480,8 @@ interface RowProps {
   colors: readonly string[];
   columns: Columns;
   changes: Changes | null;
+  /** The other worktree of a worktree row. */
+  worktree: Worktree | undefined;
   formatDate: (seconds: number) => string;
   onSelect: (
     index: number,
@@ -575,6 +527,53 @@ function findLoadedRow(
     if (row) return row;
   }
   return undefined;
+}
+
+/**
+ * Another worktree's uncommitted changes, as in the reference:
+ * "// WIP ✎3 +7 on branch" and a button that opens that worktree.
+ */
+function WorktreeRowText({
+  row,
+  worktree,
+}: {
+  row: GraphRow;
+  worktree: Worktree | undefined;
+}) {
+  const { t } = useTranslation();
+  const added = worktree?.added ?? 0;
+  const modified = Math.max(0, (worktree?.changes ?? 0) - added);
+  const name =
+    worktree?.branch ??
+    row.subject.split("/").filter(Boolean).pop() ??
+    row.subject;
+  return (
+    <span className="flex min-w-0 max-w-full items-center gap-2 text-muted">
+      <span className="shrink-0 italic">// WIP</span>
+      {modified > 0 ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-warning">
+          <Pencil size={12} aria-hidden />
+          {modified}
+        </span>
+      ) : null}
+      {added > 0 ? (
+        <span className="shrink-0 text-success">+{added}</span>
+      ) : null}
+      <span className="min-w-0 truncate">
+        {t("graph.worktreeOn", { name })}
+      </span>
+      <button
+        type="button"
+        className="shrink-0 rounded bg-success/85 px-1.5 text-[0.85em] font-medium leading-[1.6] text-canvas hover:bg-success"
+        onClick={(event) => {
+          event.stopPropagation();
+          void openRepository(row.subject);
+        }}
+      >
+        {t("graph.openWorktree")}
+      </button>
+    </span>
+  );
 }
 
 const Row = memo(function Row(props: RowProps) {
@@ -742,6 +741,8 @@ const Row = memo(function Row(props: RowProps) {
               t("graph.workingTree")
             )}
           </span>
+        ) : row.kind === "worktree" ? (
+          <WorktreeRowText row={row} worktree={props.worktree} />
         ) : row.kind === "stash" ? (
           <span
             className="inline-flex min-w-0 items-center gap-1.5 text-fg"
@@ -769,7 +770,9 @@ const Row = memo(function Row(props: RowProps) {
           className="shrink-0 truncate pr-3 text-muted"
           style={{ width: columns.date }}
         >
-          {wip ? "" : props.formatDate(row.committerTime)}
+          {wip || row.kind === "worktree"
+            ? ""
+            : props.formatDate(row.committerTime)}
         </div>
       ) : null}
       {columns.showSha ? (
@@ -777,7 +780,7 @@ const Row = memo(function Row(props: RowProps) {
           className="shrink-0 pr-3 font-mono text-[0.9em] text-muted"
           style={{ width: columns.sha }}
         >
-          {wip ? "" : shortOid(row.oid)}
+          {wip || row.kind === "worktree" ? "" : shortOid(row.oid)}
         </div>
       ) : null}
     </div>
@@ -1183,9 +1186,7 @@ export function GraphView({
             title: ref.fullName,
             remotes: ref.kind === "remote" ? [ref.remote ?? ""] : [],
             worktree:
-              ref.kind === "local"
-                ? (inWorktrees.get(ref.name) ?? null)
-                : null,
+              ref.kind === "local" ? (inWorktrees.get(ref.name) ?? null) : null,
           } satisfies Label,
         ]),
       ),
@@ -1269,12 +1270,13 @@ export function GraphView({
       row: GraphRow,
       with_?: { toggle: boolean; range: boolean },
     ) => {
-      const key = row.kind === "workingTree" ? WORKING_TREE : row.oid;
+      const key = rowKey(row);
       // Ctrl adds or removes a row, Shift takes the rows in between, as in
-      // the reference; stashes are chosen alone.
-      if (with_?.range && row.kind !== "stash")
+      // the reference; stashes and other worktrees are chosen alone.
+      const alone = row.kind === "stash" || row.kind === "worktree";
+      if (with_?.range && !alone)
         useGraph.getState().selectRange(tab.path, key, index);
-      else if (with_?.toggle && row.kind !== "stash")
+      else if (with_?.toggle && !alone)
         useGraph.getState().toggleSelect(tab.path, key, index);
       else select(tab.path, key, index);
     },
@@ -1283,13 +1285,18 @@ export function GraphView({
 
   const onMenu = useCallback(
     (x: number, y: number, row: GraphRow) => {
-      if (row.kind !== "workingTree") setMenu({ x, y, row });
+      if (row.kind !== "workingTree" && row.kind !== "worktree")
+        setMenu({ x, y, row });
     },
     [setMenu],
   );
 
   const onActivate = useCallback(
     (row: GraphRow) => {
+      if (row.kind === "worktree") {
+        void openRepository(row.subject);
+        return;
+      }
       if (row.kind !== "stash") return;
       const entry = useRepoState
         .getState()
@@ -1441,7 +1448,9 @@ export function GraphView({
     return [
       {
         label: t("multi.menu.cherryPick", { count }),
-        onSelect: busy ? undefined : () => void multiCommits.cherryPick(tab.path, rows),
+        onSelect: busy
+          ? undefined
+          : () => void multiCommits.cherryPick(tab.path, rows),
       },
       {
         label: t("multi.menu.squash", { count }),
@@ -1649,14 +1658,17 @@ export function GraphView({
       },
       {
         label: t("graph.menu.interactiveRebase", { branch: current }),
-        onSelect: when(row.kind === "commit" && branch !== null && !isHead, () => {
-          useOperationDialogs.getState().open(tab.path, {
-            kind: "interactive",
-            base: row.oid,
-            label: shortOid(row.oid),
-            branch: current,
-          });
-        }),
+        onSelect: when(
+          row.kind === "commit" && branch !== null && !isHead,
+          () => {
+            useOperationDialogs.getState().open(tab.path, {
+              kind: "interactive",
+              base: row.oid,
+              label: shortOid(row.oid),
+              branch: current,
+            });
+          },
+        ),
       },
       {
         label: t("graph.menu.reword"),
@@ -1790,9 +1802,7 @@ export function GraphView({
         height={rowHeight}
         selected={
           index === selectedIndex ||
-          (multi.size > 1 &&
-            row !== undefined &&
-            multi.has(row.kind === "workingTree" ? WORKING_TREE : row.oid))
+          (multi.size > 1 && row !== undefined && multi.has(rowKey(row)))
         }
         head={index === headIndex}
         notice={conflictNotice}
@@ -1802,6 +1812,11 @@ export function GraphView({
         colors={colors}
         columns={columns}
         changes={changes}
+        worktree={
+          row?.kind === "worktree"
+            ? worktrees?.find((w) => w.path === row.subject)
+            : undefined
+        }
         formatDate={formatDate}
         onSelect={onSelect}
         onMenu={onMenu}
@@ -1813,72 +1828,72 @@ export function GraphView({
 
   return (
     <GitlabRemotes.Provider value={gitlabRemotes}>
-    <div className="flex h-full flex-col">
-      <GraphFilters key={tab.path} path={tab.path} view={view} />
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <Header columns={columns} />
-        <div
-          ref={scrollRef}
-          role="grid"
-          aria-label={t("graph.title")}
-          aria-rowcount={view.done ? view.loaded : -1}
-          tabIndex={0}
-          className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
-          onScroll={onScroll}
-          onKeyDown={onKeyDown}
-        >
-          <div className="relative" style={{ height: total * rowHeight }}>
-            {rows}
-            <canvas
-              ref={canvasRef}
-              aria-hidden
-              className="pointer-events-none absolute z-10"
-              style={{
-                top: first * rowHeight,
-                left: columns.refs,
-                width: columns.graph,
-                height: (last - first) * rowHeight,
-              }}
-            />
+      <div className="flex h-full flex-col">
+        <GraphFilters key={tab.path} path={tab.path} view={view} />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <Header columns={columns} />
+          <div
+            ref={scrollRef}
+            role="grid"
+            aria-label={t("graph.title")}
+            aria-rowcount={view.done ? view.loaded : -1}
+            tabIndex={0}
+            className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none"
+            onScroll={onScroll}
+            onKeyDown={onKeyDown}
+          >
+            <div className="relative" style={{ height: total * rowHeight }}>
+              {rows}
+              <canvas
+                ref={canvasRef}
+                aria-hidden
+                className="pointer-events-none absolute z-10"
+                style={{
+                  top: first * rowHeight,
+                  left: columns.refs,
+                  width: columns.graph,
+                  height: (last - first) * rowHeight,
+                }}
+              />
+            </div>
+            {view.done && view.loaded === 0 ? (
+              <p className="p-6 text-center text-muted">{t("graph.empty")}</p>
+            ) : null}
           </div>
-          {view.done && view.loaded === 0 ? (
-            <p className="p-6 text-center text-muted">{t("graph.empty")}</p>
-          ) : null}
+          <ColumnBoundaries
+            boundaries={boundaries}
+            onPreview={onPreviewColumn}
+            onCommit={onCommitColumn}
+            onReset={onResetColumn}
+          />
         </div>
-        <ColumnBoundaries
-          boundaries={boundaries}
-          onPreview={onPreviewColumn}
-          onCommit={onCommitColumn}
-          onReset={onResetColumn}
-        />
+        {refMenu ? (
+          <ContextMenu
+            x={refMenu.x}
+            y={refMenu.y}
+            items={refMenuItems(tab.path, refMenu.info)}
+            onClose={() => {
+              setRefMenu(null);
+            }}
+          />
+        ) : null}
+        {menu ? (
+          <ContextMenu
+            x={menu.x}
+            y={menu.y}
+            items={
+              menu.row.kind === "stash"
+                ? stashMenuItems(menu.row)
+                : multi.size > 1 && multi.has(menu.row.oid)
+                  ? multiMenuItems()
+                  : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]
+            }
+            onClose={() => {
+              setMenu(null);
+            }}
+          />
+        ) : null}
       </div>
-      {refMenu ? (
-        <ContextMenu
-          x={refMenu.x}
-          y={refMenu.y}
-          items={refMenuItems(tab.path, refMenu.info)}
-          onClose={() => {
-            setRefMenu(null);
-          }}
-        />
-      ) : null}
-      {menu ? (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={
-            menu.row.kind === "stash"
-              ? stashMenuItems(menu.row)
-              : multi.size > 1 && multi.has(menu.row.oid)
-                ? multiMenuItems()
-                : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]
-          }
-          onClose={() => {
-            setMenu(null);
-          }}
-        />
-      ) : null}
-    </div>
     </GitlabRemotes.Provider>
   );
 }

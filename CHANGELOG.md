@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Other worktrees with uncommitted changes get a row in the graph above their HEAD
+  ("// WIP ✎3 +7 on branch", dotted line) with "Open Worktree"; selecting it shows the
+  worktree in the right panel.
+- Worktrees look as in the reference: tree icons in labels, the left panel and agent
+  cards; a lock for locked worktrees, a dot for changes, a ⋮ menu on hover and an
+  in-app "Working directory" tip; detached worktrees are named by their folder.
 - GitLab accounts (GitLab.com and self-hosted) in Settings > GitLab: personal access
   token checked against the instance and kept in the Secret Service; account state, token
   expiry and scopes.

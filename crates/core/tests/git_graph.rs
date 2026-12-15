@@ -347,6 +347,41 @@ fn stashes_take_their_place_in_time_among_other_branches() {
 }
 
 #[test]
+fn other_worktrees_with_changes_sit_above_their_head() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "side"]);
+    write(&root.join("s.txt"), "s\n");
+    sandbox.sh(&root, &["add", "s.txt"]);
+    sandbox.sh(&root, &["commit", "-qm", "side work"]);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    let other = sandbox.path("other");
+    sandbox.sh(&root, &["worktree", "add", "-q", "-b", "wt", other.to_str().unwrap(), "main"]);
+
+    // A clean worktree gets no row.
+    let (mut clean, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    assert!(clean.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
+
+    write(&other.join("README.md"), "changed\n");
+    write(&other.join("new.txt"), "new\n");
+    let (mut session, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    let rows = session.rows(0, 10).unwrap().rows;
+    let kinds: Vec<RowKind> = rows.iter().map(|r| r.kind).collect();
+    // Placed by its HEAD, not by time: below the newer commit of another branch.
+    assert_eq!(kinds, [RowKind::Commit, RowKind::Worktree, RowKind::Commit]);
+    assert_eq!(rows[0].subject, "side work");
+    let path = std::fs::canonicalize(&other).unwrap();
+    assert_eq!(std::fs::canonicalize(&rows[1].subject).unwrap(), path);
+    assert!(rows[1].oid.is_empty());
+    assert!(rows[1].edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| e.dashed));
+
+    // Seen from the other worktree, the main one is clean: no row there.
+    let (mut there, _) = GraphSession::start(&git, &other, &GraphQuery::default()).unwrap();
+    assert!(there.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
+}
+
+#[test]
 fn path_and_commit_type_filters() {
     use gitmamoru_core::git::log::CommitFilter;
     let sandbox = Sandbox::new();

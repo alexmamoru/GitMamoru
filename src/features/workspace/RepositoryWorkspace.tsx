@@ -22,7 +22,13 @@ import { useCompare } from "../../stores/compare";
 import { useFileView } from "../../stores/fileView";
 import { useDiff } from "../../stores/diff";
 import { GraphView } from "../commit-graph/GraphView";
-import { WORKING_TREE, defaultQuery, useGraph } from "../../stores/graph";
+import {
+  WORKING_TREE,
+  WORKTREE_KEY,
+  defaultQuery,
+  useGraph,
+} from "../../stores/graph";
+import { WorktreeRowPanel } from "../worktrees/WorktreeRowPanel";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
@@ -215,14 +221,19 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
             >
               {graph && graph.multi.length > 1 ? (
                 <MultiCommitDetails path={tab.path} keys={graph.multi} />
+              ) : graph?.selected?.key.startsWith(WORKTREE_KEY) ? (
+                <WorktreeRowPanel
+                  path={tab.path}
+                  folder={graph.selected.key.slice(WORKTREE_KEY.length)}
+                />
               ) : graph?.selected &&
-              graph.selected.key !== WORKING_TREE &&
-              tab.ui.centre !== "overview" &&
-              !(
-                tab.ui.centre === "diff" &&
-                diffTarget &&
-                diffTarget.source.kind !== "commit"
-              ) ? (
+                graph.selected.key !== WORKING_TREE &&
+                tab.ui.centre !== "overview" &&
+                !(
+                  tab.ui.centre === "diff" &&
+                  diffTarget &&
+                  diffTarget.source.kind !== "commit"
+                ) ? (
                 <CommitDetails path={tab.path} oid={graph.selected.key} />
               ) : (
                 <WorkingTreePanel

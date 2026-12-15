@@ -34,6 +34,9 @@ pub struct GraphQuery {
     pub working_tree: bool,
 }
 
+/// Layout ids of other worktrees' rows; never a commit id.
+const WORKTREE_PREFIX: &str = "worktree:";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -43,6 +46,9 @@ pub enum RowKind {
     WorkingTree,
     /// A stash, drawn above the commit it was made on with a dotted line to it.
     Stash,
+    /// Uncommitted changes of another worktree, drawn above that worktree's
+    /// HEAD with a dotted line, as in the reference. `subject` is its folder.
+    Worktree,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -285,6 +291,20 @@ impl GraphSession {
         // whether or not there are uncommitted changes.
         if !query.flat && query.refs.is_none() {
             session.stashes = stash::for_graph(git, root).unwrap_or_default();
+            // Other worktrees with uncommitted changes get a row of their own,
+            // placed only by their HEAD (never by time).
+            for worktree in super::worktrees::list(git, root).unwrap_or_default() {
+                let Some(head) = worktree.head else { continue };
+                if worktree.current || worktree.prunable || worktree.changes.unwrap_or(0) == 0 {
+                    continue;
+                }
+                session.stashes.push(GraphStash {
+                    oid: format!("{WORKTREE_PREFIX}{}", worktree.path),
+                    base: head,
+                    time: i64::MIN,
+                    message: worktree.path,
+                });
+            }
         }
         Ok((session, GraphInfo { refs, head, fingerprint, match_count }))
     }
@@ -310,30 +330,31 @@ impl GraphSession {
         });
     }
 
-    /// Places the stashes that belong above `before` (all of them when `None`).
+    /// Places the stashes (and other worktrees' changes) that belong above
+    /// `before`, all of them when `None`: any waiting row whose commit this is,
+    /// and stashes newer than it.
     fn place_stashes(&mut self, before: Option<(&str, i64)>) {
-        while let Some(stash) = self.stashes.first() {
-            let due = match before {
+        loop {
+            let due = self.stashes.iter().position(|stash| match before {
                 // At the same second the commit is the newer one: an automatic
                 // stash is made just before the merge or rebase commit.
                 Some((oid, time)) => stash.base == oid || stash.time > time,
                 None => true,
-            };
-            if !due {
-                break;
-            }
-            let stash = self.stashes.remove(0);
+            });
+            let Some(index) = due else { break };
+            let stash = self.stashes.remove(index);
+            let worktree = stash.oid.starts_with(WORKTREE_PREFIX);
             let row = self.layout.push_stash(&stash.oid, &stash.base);
             self.width = self.width.max(u16::try_from(self.layout.width()).unwrap_or(u16::MAX));
             let nobody = self.people.intern(String::new(), String::new());
             self.rows.push(StoredRow {
-                kind: RowKind::Stash,
+                kind: if worktree { RowKind::Worktree } else { RowKind::Stash },
                 oid: ObjectId::parse(&stash.oid),
                 parents: ObjectId::parse(&stash.base).into_iter().collect(),
                 author: nobody,
                 committer: nobody,
-                author_time: stash.time,
-                committer_time: stash.time,
+                author_time: if worktree { 0 } else { stash.time },
+                committer_time: if worktree { 0 } else { stash.time },
                 subject: stash.message.into_boxed_str(),
                 lane: row.lane,
                 color: row.color,

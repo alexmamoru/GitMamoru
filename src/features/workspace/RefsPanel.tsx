@@ -9,9 +9,10 @@ import {
   Tag,
   Archive,
   Bot,
-  Folder,
-  FolderGit2,
   House,
+  Lock,
+  MoreVertical,
+  TreeDeciduous,
   List,
   Loader2,
   GitPullRequest,
@@ -26,13 +27,11 @@ import { activateRef, refMenuItems } from "../branches/refMenu";
 import { syncActions } from "../../app/syncActions";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
+import { useHoverTip } from "../../components/ui/hoverTip";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
-import {
-  branchesInOtherWorktrees,
-  useRepoState,
-} from "../../stores/repoState";
+import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
 import { type RepoTab, SECTIONS, type SectionId } from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
@@ -59,7 +58,7 @@ const SECTION_ICONS: Record<SectionId, LucideIcon> = {
   remote: Cloud,
   tags: Tag,
   stashes: Archive,
-  worktrees: FolderGit2,
+  worktrees: TreeDeciduous,
   mergeRequests: GitPullRequest,
   issues: ListTodo,
 };
@@ -177,7 +176,7 @@ function RefItem({
         )}
         <span className="min-w-0 flex-1 truncate">{label}</span>
         {worktree ? (
-          <FolderGit2 size={12} className="shrink-0 text-accent" />
+          <TreeDeciduous size={12} className="shrink-0 text-accent" />
         ) : null}
         {tracking ? (
           <span className="shrink-0 text-muted">{tracking}</span>
@@ -491,7 +490,8 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     );
   };
 
-  const folderName = (w: Worktree) => w.path.split("/").filter(Boolean).pop() ?? w.path;
+  const folderName = (w: Worktree) =>
+    w.path.split("/").filter(Boolean).pop() ?? w.path;
 
   const worktreeList = () => {
     const needle = filter.trim().toLocaleLowerCase();
@@ -520,59 +520,14 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     return (
       <ul className="pb-1">
         {items.map((w) => (
-          <li key={w.path}>
-            <button
-              type="button"
-              className={`flex h-6 w-full items-center gap-1.5 pl-7 pr-2 text-left text-xs ${w.prunable ? "text-muted line-through" : "text-fg"} hover:bg-raised`}
-              title={[
-                w.main ? `${w.path} (${t("worktrees.main")})` : w.path,
-                w.branch
-                  ? t("worktrees.onBranch", { branch: w.branch })
-                  : t("worktrees.detached"),
-                w.changes ? t("worktrees.changes", { count: w.changes }) : null,
-                w.locked !== null ? t("worktrees.locked") : null,
-                w.prunable ? t("worktrees.missing") : null,
-                w.current ? null : t("worktrees.openHint"),
-              ]
-                .filter(Boolean)
-                .join("\n")}
-              onDoubleClick={() => {
-                if (!w.current && !w.prunable) void openRepository(w.path);
-              }}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                setWorktreeMenu({
-                  x: event.clientX,
-                  y: event.clientY,
-                  worktree: w,
-                });
-              }}
-            >
-              {/* As in the reference: a house for the main worktree, then the
-                  branch, then the folder in a muted colour. */}
-              {w.main ? (
-                <House size={12} className="shrink-0 text-muted" />
-              ) : (
-                <span className="w-3 shrink-0" />
-              )}
-              <GitBranch
-                size={12}
-                className={`shrink-0 ${w.current ? "text-success" : "text-muted"}`}
-              />
-              <span
-                className={`max-w-[55%] shrink-0 truncate ${w.current ? "font-semibold" : ""}`}
-              >
-                {w.branch ?? t("worktrees.detachedShort")}
-              </span>
-              <Folder size={12} className="shrink-0 text-muted" />
-              <span className="min-w-0 flex-1 truncate text-muted">
-                {folderName(w)}
-              </span>
-              {w.changes ? (
-                <span className="shrink-0 text-warning">{w.changes}</span>
-              ) : null}
-            </button>
-          </li>
+          <WorktreeItem
+            key={w.path}
+            worktree={w}
+            folder={folderName(w)}
+            onMenu={(x, y) => {
+              setWorktreeMenu({ x, y, worktree: w });
+            }}
+          />
         ))}
         <li>{add}</li>
       </ul>
@@ -583,9 +538,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     {
       label: t("worktrees.menu.open"),
       onSelect:
-        w.current || w.prunable
-          ? undefined
-          : () => void openRepository(w.path),
+        w.current || w.prunable ? undefined : () => void openRepository(w.path),
     },
     {
       label: t("worktrees.menu.copyPath"),
@@ -693,134 +646,234 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
         </div>
       ) : (
         <>
-      <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
-        <Search size={12} className="text-muted" />
-        <input
-          type="search"
-          className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted"
-          placeholder={t("refs.filter")}
-          aria-label={t("refs.filter")}
-          value={filter}
-          onChange={(event) => {
-            setFilter(event.target.value);
-          }}
-        />
-      </label>
-      {/* As in the reference, every section header stays visible; open
+          <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
+            <Search size={12} className="text-muted" />
+            <input
+              type="search"
+              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted"
+              placeholder={t("refs.filter")}
+              aria-label={t("refs.filter")}
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.target.value);
+              }}
+            />
+          </label>
+          {/* As in the reference, every section header stays visible; open
           sections share the height and scroll inside. A short list keeps its
           size, long ones give up space first (flex-shrink by content). */}
-      <div className="flex min-h-0 flex-1 flex-col">
-        {SECTIONS.map((section) => {
-          const collapsed = refsCollapsed[section] ?? false;
-          const phase = LATER[section];
-          const n = count(section);
-          const long = !collapsed && (n ?? 0) > 4;
-          const height = long ? refsHeights[section] : undefined;
-          return (
-            <section
-              key={section}
-              ref={(element) => {
-                sectionRefs.current[section] = element;
+          <div className="flex min-h-0 flex-1 flex-col">
+            {SECTIONS.map((section) => {
+              const collapsed = refsCollapsed[section] ?? false;
+              const phase = LATER[section];
+              const n = count(section);
+              const long = !collapsed && (n ?? 0) > 4;
+              const height = long ? refsHeights[section] : undefined;
+              return (
+                <section
+                  key={section}
+                  ref={(element) => {
+                    sectionRefs.current[section] = element;
+                  }}
+                  className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
+                  // A chosen height is preferred, not forced: with too little room
+                  // the section still shrinks, so its edge stays reachable.
+                  style={
+                    height !== undefined
+                      ? { flexBasis: height, flexGrow: 0 }
+                      : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    aria-expanded={!collapsed}
+                    className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                    onClick={() => {
+                      updateSettings({
+                        refsCollapsed: {
+                          ...refsCollapsed,
+                          [section]: !collapsed,
+                        },
+                      });
+                    }}
+                  >
+                    {collapsed ? (
+                      <ChevronRight size={14} />
+                    ) : (
+                      <ChevronDown size={14} />
+                    )}
+                    {(() => {
+                      const Icon = SECTION_ICONS[section];
+                      return (
+                        <Icon size={14} className="shrink-0" aria-hidden />
+                      );
+                    })()}
+                    <span className="flex-1 truncate">
+                      {t(`workspace.sections.${section}`)}
+                    </span>
+                    {n !== null ? <span className="text-fg">{n}</span> : null}
+                    {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
+                  </button>
+                  {collapsed ? null : (
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                      {content(section)}
+                    </div>
+                  )}
+                  {long ? (
+                    <SectionResizer
+                      label={t("workspace.resizeSection")}
+                      section={() => sectionRefs.current[section] ?? null}
+                      onPreview={(value) => {
+                        previewSettings({
+                          refsHeights: { ...refsHeights, [section]: value },
+                        });
+                      }}
+                      onCommit={(value) => {
+                        const next = Object.fromEntries(
+                          Object.entries(refsHeights).filter(
+                            ([key]) => key !== section,
+                          ),
+                        );
+                        updateSettings({
+                          refsHeights:
+                            value === null
+                              ? next
+                              : { ...next, [section]: value },
+                        });
+                      }}
+                    />
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+          {worktreeMenu ? (
+            <ContextMenu
+              x={worktreeMenu.x}
+              y={worktreeMenu.y}
+              items={worktreeMenuItems(worktreeMenu.worktree)}
+              onClose={() => {
+                setWorktreeMenu(null);
               }}
-              className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
-              // A chosen height is preferred, not forced: with too little room
-              // the section still shrinks, so its edge stays reachable.
-              style={
-                height !== undefined
-                  ? { flexBasis: height, flexGrow: 0 }
-                  : undefined
+            />
+          ) : null}
+          {stashMenu ? (
+            <ContextMenu
+              x={stashMenu.x}
+              y={stashMenu.y}
+              items={stashMenuItems(stashMenu.entry)}
+              onClose={() => {
+                setStashMenu(null);
+              }}
+            />
+          ) : null}
+          {menu ? (
+            <ContextMenu
+              x={menu.x}
+              y={menu.y}
+              items={
+                "remote" in menu
+                  ? remoteMenu(menu.remote)
+                  : menuItems(menu.info)
               }
-            >
-              <button
-                type="button"
-                aria-expanded={!collapsed}
-                className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
-                onClick={() => {
-                  updateSettings({
-                    refsCollapsed: { ...refsCollapsed, [section]: !collapsed },
-                  });
-                }}
-              >
-                {collapsed ? (
-                  <ChevronRight size={14} />
-                ) : (
-                  <ChevronDown size={14} />
-                )}
-                {(() => {
-                  const Icon = SECTION_ICONS[section];
-                  return <Icon size={14} className="shrink-0" aria-hidden />;
-                })()}
-                <span className="flex-1 truncate">
-                  {t(`workspace.sections.${section}`)}
-                </span>
-                {n !== null ? <span className="text-fg">{n}</span> : null}
-                {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
-              </button>
-              {collapsed ? null : (
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  {content(section)}
-                </div>
-              )}
-              {long ? (
-                <SectionResizer
-                  label={t("workspace.resizeSection")}
-                  section={() => sectionRefs.current[section] ?? null}
-                  onPreview={(value) => {
-                    previewSettings({
-                      refsHeights: { ...refsHeights, [section]: value },
-                    });
-                  }}
-                  onCommit={(value) => {
-                    const next = Object.fromEntries(
-                      Object.entries(refsHeights).filter(
-                        ([key]) => key !== section,
-                      ),
-                    );
-                    updateSettings({
-                      refsHeights:
-                        value === null ? next : { ...next, [section]: value },
-                    });
-                  }}
-                />
-              ) : null}
-            </section>
-          );
-        })}
-      </div>
-      {worktreeMenu ? (
-        <ContextMenu
-          x={worktreeMenu.x}
-          y={worktreeMenu.y}
-          items={worktreeMenuItems(worktreeMenu.worktree)}
-          onClose={() => {
-            setWorktreeMenu(null);
-          }}
-        />
-      ) : null}
-      {stashMenu ? (
-        <ContextMenu
-          x={stashMenu.x}
-          y={stashMenu.y}
-          items={stashMenuItems(stashMenu.entry)}
-          onClose={() => {
-            setStashMenu(null);
-          }}
-        />
-      ) : null}
-      {menu ? (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={
-            "remote" in menu ? remoteMenu(menu.remote) : menuItems(menu.info)
-          }
-          onClose={() => {
-            setMenu(null);
-          }}
-        />
-      ) : null}
+              onClose={() => {
+                setMenu(null);
+              }}
+            />
+          ) : null}
         </>
       )}
     </nav>
+  );
+}
+
+/**
+ * One worktree in the left panel, as in the reference: a house for the main
+ * worktree or a lock when locked, the branch, the folder after a tree, a dot
+ * when there are uncommitted changes and a ⋮ menu on hover. The tip names the
+ * working directory.
+ */
+function WorktreeItem({
+  worktree: w,
+  folder,
+  onMenu,
+}: {
+  worktree: Worktree;
+  folder: string;
+  onMenu: (x: number, y: number) => void;
+}) {
+  const { t } = useTranslation();
+  const hover = useHoverTip(
+    [
+      t("graph.worktreeFolder", { path: w.path }),
+      w.main ? t("worktrees.main") : null,
+      w.changes ? t("worktrees.changes", { count: w.changes }) : null,
+      w.locked !== null
+        ? w.locked
+          ? `${t("worktrees.locked")}: ${w.locked}`
+          : t("worktrees.locked")
+        : null,
+      w.prunable ? t("worktrees.missing") : null,
+      w.current ? null : t("worktrees.openHint"),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  return (
+    <li
+      className={`group flex h-6 items-center gap-1.5 pl-7 pr-1 text-xs ${w.prunable ? "text-muted line-through" : "text-fg"} hover:bg-raised`}
+      onMouseEnter={hover.show}
+      onMouseLeave={hover.hide}
+      onDoubleClick={() => {
+        if (!w.current && !w.prunable) void openRepository(w.path);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        hover.hide();
+        onMenu(event.clientX, event.clientY);
+      }}
+    >
+      {w.locked !== null ? (
+        <Lock
+          size={12}
+          className="shrink-0 text-muted"
+          aria-label={t("worktrees.locked")}
+        />
+      ) : w.main ? (
+        <House size={12} className="shrink-0 text-muted" />
+      ) : (
+        <span className="w-3 shrink-0" />
+      )}
+      <GitBranch
+        size={12}
+        className={`shrink-0 ${w.current ? "text-success" : "text-muted"}`}
+      />
+      <span
+        className={`max-w-[50%] shrink-0 truncate ${w.current ? "font-semibold" : ""}`}
+      >
+        {w.branch ?? folder}
+      </span>
+      <TreeDeciduous size={12} className="shrink-0 text-muted" />
+      <span className="min-w-0 flex-1 truncate text-muted">{folder}</span>
+      {w.changes ? (
+        <span
+          className="size-2 shrink-0 rounded-full bg-accent"
+          aria-label={t("worktrees.changes", { count: w.changes })}
+        />
+      ) : null}
+      <button
+        type="button"
+        aria-label={t("agents.more")}
+        className="invisible flex size-5 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-fg group-hover:visible"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          hover.hide();
+          onMenu(box.left, box.bottom);
+        }}
+      >
+        <MoreVertical size={13} />
+      </button>
+      {hover.tip}
+    </li>
   );
 }

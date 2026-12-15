@@ -224,7 +224,8 @@ export function dashedEdge(
   edge: Edge,
   options: DrawOptions,
 ): boolean {
-  if (row.kind === "workingTree" || edge.dashed) return true;
+  if (row.kind === "workingTree" || row.kind === "worktree" || edge.dashed)
+    return true;
   const { wipColor, headIndex } = options;
   if (wipColor === null || headIndex === null || edge.color !== wipColor)
     return false;
@@ -513,6 +514,8 @@ function drawCompact(
           color,
           options.background,
         );
+      } else if (row.kind === "worktree") {
+        dottedCircle(ctx, cx, cy, radius + 1, color, options.background);
       } else if (row.kind === "stash") {
         stashNode(ctx, cx, cy, radius + 2, color, options.background);
       } else if (row.parents.length > 1) {
@@ -649,6 +652,9 @@ function drawFull(
         radius = options.conflict
           ? Math.max(4, Math.round(h * 0.18))
           : avatarRadius - 1;
+        dottedCircle(ctx, cx, cy, radius, color, options.background);
+      } else if (row.kind === "worktree") {
+        radius = avatarRadius - 1;
         dottedCircle(ctx, cx, cy, radius, color, options.background);
       } else if (row.kind === "stash") {
         radius = avatarRadius - 2;

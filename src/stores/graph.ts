@@ -18,6 +18,16 @@ export const MAX_PAGES = 40;
 /** Selection key of the working-tree row; commits are selected by id. */
 export const WORKING_TREE = "working-tree";
 
+/** Selection keys of other worktrees' uncommitted-changes rows: prefix + folder. */
+export const WORKTREE_KEY = "worktree:";
+
+/** Selection key of a row. */
+export function rowKey(row: GraphRow): string {
+  if (row.kind === "workingTree") return WORKING_TREE;
+  if (row.kind === "worktree") return WORKTREE_KEY + row.subject;
+  return row.oid;
+}
+
 export interface GraphView {
   /** Backend session; answers for an older session are dropped. */
   session: number | null;
@@ -44,8 +54,8 @@ export function rowsBetween(view: GraphView, a: number, b: number): string[] {
   const keys: string[] = [];
   for (let index = Math.min(a, b); index <= Math.max(a, b); index++) {
     const row = graphRow(view, index);
-    if (!row || row.kind === "stash") continue;
-    keys.push(row.kind === "workingTree" ? WORKING_TREE : row.oid);
+    if (!row || row.kind === "stash" || row.kind === "worktree") continue;
+    keys.push(rowKey(row));
   }
   return keys;
 }
@@ -53,9 +63,7 @@ export function rowsBetween(view: GraphView, a: number, b: number): string[] {
 /** Index of a loaded row by key; far down when not loaded. */
 function findIndex(view: GraphView, key: string): number {
   for (const [page, rows] of view.pages) {
-    const at = rows.findIndex((r) =>
-      key === WORKING_TREE ? r.kind === "workingTree" : r.oid === key,
-    );
+    const at = rows.findIndex((r) => rowKey(r) === key);
     if (at >= 0) return page * PAGE_SIZE + at;
   }
   return Number.MAX_SAFE_INTEGER;
@@ -296,7 +304,10 @@ export const useGraph = create<GraphStore>((set, get) => {
         // Selected commits keep their selection; their row index may have changed.
         const view = get().graphs[path];
         const selected = view?.selected;
-        if (view && selected && selected.key !== WORKING_TREE) {
+        if (view && selected?.key.startsWith(WORKTREE_KEY)) {
+          // Other worktrees' rows come and go with their changes.
+          patch(path, opened.session, () => ({ selected: null }));
+        } else if (view && selected && selected.key !== WORKING_TREE) {
           const index = await get().locate(path, selected.key);
           patch(path, opened.session, () => ({
             selected: index === null ? null : { key: selected.key, index },
@@ -395,11 +406,7 @@ export const useGraph = create<GraphStore>((set, get) => {
         if (index === null) return false;
         const row = await rowAt(path, view.session, index);
         if (!row) return false;
-        get().select(
-          path,
-          row.kind === "workingTree" ? WORKING_TREE : row.oid,
-          index,
-        );
+        get().select(path, rowKey(row), index);
         return true;
       } catch {
         return false;
@@ -414,12 +421,7 @@ export const useGraph = create<GraphStore>((set, get) => {
         patch(path, session, () => ({ loaded: end.loaded, done: end.done }));
         const last = end.loaded - 1;
         const row = last >= 0 ? await rowAt(path, session, last) : null;
-        if (row)
-          get().select(
-            path,
-            row.kind === "workingTree" ? WORKING_TREE : row.oid,
-            last,
-          );
+        if (row) get().select(path, rowKey(row), last);
       } catch (error) {
         patch(path, session, () => ({
           status: "error",
