@@ -6,6 +6,7 @@ import {
   PAGE_SIZE,
   type GraphView,
   graphRow,
+  useGraph,
   withPage,
 } from "./graph";
 
@@ -27,5 +28,35 @@ describe("graph page cache", () => {
     expect(pages.size).toBe(MAX_PAGES);
     expect(pages.has(0)).toBe(false);
     expect(pages.has(MAX_PAGES)).toBe(true);
+  });
+});
+
+describe("choosing rows with Ctrl", () => {
+  it("moves the selection off a row taken out of the choice", () => {
+    const commits = ["a", "b", "c"].map(
+      (oid) => ({ kind: "commit", oid }) as GraphRow,
+    );
+    const view = {
+      pages: new Map([[0, commits]]),
+      selected: { key: "a", index: 0 },
+      multi: [],
+    } as unknown as GraphView;
+    useGraph.setState({ graphs: { "/r": view } });
+    const store = useGraph.getState();
+    store.toggleSelect("/r", "c", 2);
+    store.toggleSelect("/r", "b", 1);
+    expect(useGraph.getState().graphs["/r"]?.multi).toEqual(["a", "b", "c"]);
+    // Taking "b" out: the nearest remaining row becomes the selected one.
+    store.toggleSelect("/r", "b", 1);
+    const after = useGraph.getState().graphs["/r"];
+    expect(after?.multi).toEqual(["a", "c"]);
+    expect(after?.selected?.key).not.toBe("b");
+    // Down to one row: a single selection of the row left.
+    store.toggleSelect("/r", after?.selected?.key ?? "", 0);
+    const single = useGraph.getState().graphs["/r"];
+    expect(single?.multi).toEqual([]);
+    expect(single?.selected?.key).toBe(
+      after?.selected?.key === "a" ? "c" : "a",
+    );
   });
 });

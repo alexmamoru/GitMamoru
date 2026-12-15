@@ -361,8 +361,24 @@ export const useGraph = create<GraphStore>((set, get) => {
               ? (view.selected.index ?? 0)
               : findIndex(view, k);
         next.sort((a, b) => order(a) - order(b));
+        const removed = !next.includes(key);
+        // A row taken out of the choice is no longer the selected one: the
+        // selection moves to the remaining row nearest to it.
+        const kept = removed
+          ? next.reduce<string | undefined>(
+              (best, k) =>
+                best === undefined ||
+                Math.abs(order(k) - index) < Math.abs(order(best) - index)
+                  ? k
+                  : best,
+              undefined,
+            )
+          : key;
         return {
-          selected: next.length > 0 ? { key, index } : null,
+          selected:
+            kept === undefined
+              ? null
+              : { key: kept, index: kept === key ? index : order(kept) },
           multi: next.length > 1 ? next : [],
         };
       });
