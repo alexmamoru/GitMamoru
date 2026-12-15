@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- The uncommitted-changes row in the graph shows the summary typed for the next commit.
+  Applying or popping a stash, or a merge / rebase whose automatic stash could not be
+  put back, fills an empty commit message with the stash's message.
 - Undo and Redo (toolbar buttons, Ctrl+Z and Ctrl+Shift+Z / Ctrl+Y outside text fields)
   for commit, amend, checkout, branch create / delete / rename, merge, rebase,
   cherry-pick, revert, reset and message edits. Undoing a commit leaves its changes

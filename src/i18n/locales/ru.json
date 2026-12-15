@@ -927,7 +927,9 @@
     "origRemoved_one": "Удалён {{count}} файл .orig.",
     "origRemoved_other": "Удалено файлов .orig: {{count}}.",
     "origRemoved_few": "Удалено файлов .orig: {{count}}.",
-    "origRemoved_many": "Удалено файлов .orig: {{count}}."
+    "origRemoved_many": "Удалено файлов .orig: {{count}}.",
+    "autostashMerge": "Автостеш перед слиянием «{{source}}» и «{{target}}»",
+    "autostashRebase": "Автостеш перед rebase «{{branch}}» на «{{onto}}»"
   },
   "conflicts": {
     "open": "Открыть редактор конфликта",

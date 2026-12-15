@@ -881,7 +881,9 @@
       "published": "This commit is already on a remote branch: after this change pushing needs a force push, and others who have the commit will see a different history."
     },
     "origRemoved_one": "{{count}} .orig file deleted.",
-    "origRemoved_other": "{{count}} .orig files deleted."
+    "origRemoved_other": "{{count}} .orig files deleted.",
+    "autostashMerge": "Auto stash before merge of \"{{source}}\" and \"{{target}}\"",
+    "autostashRebase": "Auto stash before rebase of \"{{branch}}\" onto \"{{onto}}\""
   },
   "conflicts": {
     "open": "Open conflict editor",

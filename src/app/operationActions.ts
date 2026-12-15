@@ -10,6 +10,7 @@ import {
 import { useSettings } from "../stores/settings";
 import { useRepoState } from "../stores/repoState";
 import { recorded } from "./undoActions";
+import { suggestMessage } from "../stores/commitDrafts";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
 import type { Side } from "../types/generated/Side";
@@ -52,9 +53,17 @@ async function cleanOrigFiles(path: string) {
   }
 }
 
-/** Local changes were stashed for the operation but could not be put back. */
-function warnIfKept(kept: boolean) {
-  if (kept) notifyWarning(i18n.t("operations.autostashKept"));
+/**
+ * Local changes were stashed for the operation but could not be put back:
+ * they wait in the working tree with conflicts, and the next commit is
+ * offered a message saying where they come from, as in the reference.
+ */
+function keptHandler(path: string, message: string) {
+  return (kept: boolean) => {
+    if (!kept) return;
+    notifyWarning(i18n.t("operations.autostashKept"));
+    suggestMessage(path, message);
+  };
 }
 
 const current = (path: string) => {
@@ -77,7 +86,15 @@ export const operationActions = {
         recorded(path, "merge", { source: label }, "keep", () =>
           ipc.opMerge(path, target, mode),
         )
-          .then(warnIfKept)
+          .then(
+            keptHandler(
+              path,
+              i18n.t("operations.autostashMerge", {
+                source: label,
+                target: current(path),
+              }),
+            ),
+          )
           .then(() => cleanOrigFiles(path)),
       i18n.t("operations.merged", { source: label, target: current(path) }),
       i18n.t("operations.failed.merge", { source: label }),
@@ -90,7 +107,15 @@ export const operationActions = {
       () =>
         recorded(path, "fastForward", { target: label }, "keep", () =>
           ipc.opMerge(path, target, "fastForwardOnly"),
-        ).then(warnIfKept),
+        ).then(
+          keptHandler(
+            path,
+            i18n.t("operations.autostashMerge", {
+              source: label,
+              target: current(path),
+            }),
+          ),
+        ),
       i18n.t("operations.fastForwarded", {
         branch: current(path),
         target: label,
@@ -108,7 +133,12 @@ export const operationActions = {
       () =>
         recorded(path, "rebase", { onto: label }, "keep", () =>
           ipc.opRebase(path, onto),
-        ).then(warnIfKept),
+        ).then(
+          keptHandler(
+            path,
+            i18n.t("operations.autostashRebase", { branch, onto: label }),
+          ),
+        ),
       i18n.t("operations.rebased", { branch, onto: label }),
       i18n.t("operations.failed.rebase", { branch, onto: label }),
     );

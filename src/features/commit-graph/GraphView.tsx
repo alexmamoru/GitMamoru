@@ -37,6 +37,7 @@ import {
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
 import { useRepoState } from "../../stores/repoState";
+import { useCommitDrafts } from "../../stores/commitDrafts";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { ipc, toAppError } from "../../services/ipc";
 import i18n from "../../i18n";
@@ -380,6 +381,8 @@ interface RowProps {
   head: boolean;
   /** Shown instead of "uncommitted changes" while an operation waits on conflicts. */
   notice: string | null;
+  /** The summary typed for the next commit; shown on the uncommitted-changes row. */
+  wipMessage: string | null;
   labels: Label[] | undefined;
   colors: readonly string[];
   columns: Columns;
@@ -578,7 +581,11 @@ const Row = memo(function Row(props: RowProps) {
                   ))}
               </span>
             ) : null}
-            {t("graph.workingTree")}
+            {props.wipMessage ? (
+              <span className="not-italic text-fg">{props.wipMessage}</span>
+            ) : (
+              t("graph.workingTree")
+            )}
           </span>
         ) : row.kind === "stash" ? (
           <span
@@ -964,6 +971,9 @@ export function GraphView({
       });
   };
   const selectedIndex = view?.selected?.index ?? null;
+  const wipMessage = useCommitDrafts(
+    (state) => state.drafts[tab.path]?.summary.trim() || null,
+  );
   const conflictNotice = useRepoState((state) => {
     const snapshot = state.repos[tab.path]?.snapshot;
     if (!snapshot?.changes?.conflicted) return null;
@@ -1514,6 +1524,7 @@ export function GraphView({
         selected={index === selectedIndex}
         head={index === headIndex}
         notice={conflictNotice}
+        wipMessage={wipMessage}
         labels={row ? labels.get(row.oid) : undefined}
         hint={row?.lineRef ? refsByName.get(row.lineRef) : undefined}
         colors={colors}

@@ -34,6 +34,18 @@ export const useCommitDrafts = create<CommitDraftsState>((set) => ({
   },
 }));
 
+/**
+ * Offers a message for the next commit, e.g. of an applied stash, as the
+ * reference does. A message the user already started is never replaced.
+ */
+export function suggestMessage(path: string, message: string) {
+  const text = message.trim();
+  const store = useCommitDrafts.getState();
+  const draft = store.drafts[path] ?? EMPTY_DRAFT;
+  if (!text || draft.summary.trim() || draft.description.trim()) return;
+  store.update(path, splitMessage(text));
+}
+
 /** The message Git receives: summary, blank line, description. */
 export function commitMessage(draft: CommitDraft): string {
   const summary = draft.summary.trim();

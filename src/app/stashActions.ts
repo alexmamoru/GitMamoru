@@ -7,6 +7,7 @@ import {
   reportError,
 } from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
+import { suggestMessage } from "../stores/commitDrafts";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { StashRequest } from "../types/generated/StashRequest";
 
@@ -65,10 +66,13 @@ export const stashActions = {
       path,
       async () => {
         await ipc.stashApply(path, entry.oid, false);
+        suggestMessage(path, entry.message);
         notifySuccess(i18n.t("stash.applied", { name: stashName(entry) }));
       },
       (error) => {
         reportApply(error, false);
+        if (toAppError(error).code === "conflict")
+          suggestMessage(path, entry.message);
       },
     ),
 
@@ -77,10 +81,13 @@ export const stashActions = {
       path,
       async () => {
         await ipc.stashPop(path, entry.oid, false);
+        suggestMessage(path, entry.message);
         notifySuccess(i18n.t("stash.popped", { name: stashName(entry) }));
       },
       (error) => {
         reportApply(error, true);
+        if (toAppError(error).code === "conflict")
+          suggestMessage(path, entry.message);
       },
     ),
 
