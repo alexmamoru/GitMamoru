@@ -46,7 +46,8 @@ pub struct Comparison {
 /// A commit id or the full name of a branch or tag.
 fn resolve(git: &Git, root: &Path, name: &str) -> Result<String, GitError> {
     let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| name.starts_with(p));
-    if !(reference || is_object_id(name) || name == "HEAD") || name.chars().any(|c| c.is_control() || c.is_whitespace()) {
+    if !(reference || is_object_id(name) || name == "HEAD") || name.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
         return Err(GitError::InvalidInput("invalid branch or commit"));
     }
     let output = git.run(root, ["rev-parse", "--verify", "--end-of-options", &format!("{name}^{{commit}}")])?;
