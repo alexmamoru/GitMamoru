@@ -120,8 +120,12 @@ interface Label {
   current: boolean;
   /** Full names shown on hover, e.g. "refs/heads/test, refs/remotes/origin/test". */
   title: string;
-  /** A local branch whose upstream points at the same commit: one label, two icons. */
-  withRemote: boolean;
+  /**
+   * Remotes that have this branch at the same commit, shown as one icon each,
+   * as in the reference: a local branch and its upstream (and namesakes on
+   * other remotes), or one remote branch found on several remotes.
+   */
+  remotes: string[];
   /** Folder of the other worktree where this local branch is checked out. */
   worktree: string | null;
 }
@@ -154,7 +158,7 @@ function labelsByCommit(
       kind: "head",
       current: true,
       title: "HEAD",
-      withRemote: false,
+      remotes: [],
       worktree: null,
     });
   const order = { local: 0, remote: 1, tag: 2 } as const;
@@ -211,7 +215,7 @@ function labelsByCommit(
           kind: "remote",
           current: false,
           title: group.map((r) => r.fullName).join("\n"),
-          withRemote: false,
+          remotes: group.map((r) => r.remote ?? ""),
           worktree: null,
         });
         return;
@@ -223,7 +227,7 @@ function labelsByCommit(
         kind: ref.kind,
         current: ref.isHead,
         title: [ref.fullName, ...shared.map((r) => r.fullName)].join("\n"),
-        withRemote: shared.length > 0,
+        remotes: shared.map((r) => r.remote ?? ""),
         worktree:
           ref.kind === "local" ? (inWorktrees.get(ref.name) ?? null) : null,
       });
@@ -331,13 +335,17 @@ function LabelChip({
         size={12}
         className={`shrink-0 ${label.current ? "" : "text-muted"}`}
       />
-      {label.withRemote ? (
-        <Cloud
-          size={12}
-          className={`shrink-0 ${label.current ? "" : "text-muted"}`}
-          aria-hidden
-        />
-      ) : null}
+      {/* One cloud per remote; a remote label's own icon is the first. */}
+      {(label.kind === "remote" ? label.remotes.slice(1) : label.remotes).map(
+        (remote) => (
+          <Cloud
+            key={remote}
+            size={12}
+            className={`shrink-0 ${label.current ? "" : "text-muted"}`}
+            aria-label={remote}
+          />
+        ),
+      )}
       {label.worktree ? (
         <FolderGit2
           size={12}
@@ -1133,7 +1141,7 @@ export function GraphView({
             kind: ref.kind,
             current: ref.isHead,
             title: ref.fullName,
-            withRemote: false,
+            remotes: ref.kind === "remote" ? [ref.remote ?? ""] : [],
             worktree:
               ref.kind === "local"
                 ? (inWorktrees.get(ref.name) ?? null)
