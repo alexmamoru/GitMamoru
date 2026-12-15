@@ -238,13 +238,15 @@ function drawHeadConnector(
   firstIndex: number,
   options: DrawOptions,
   nodeLeft: (row: GraphRow) => number,
+  which: "labels" | "head",
 ) {
-  // Thin, faint lines from every label, as in the reference; the checked-out
-  // branch gets a full line.
+  // Thin, faint lines from every label, as in the reference, drawn under the
+  // lanes; the checked-out branch gets a full line over them.
   rows.forEach((row, k) => {
     if (!row || row.kind !== "commit") return;
     const head = firstIndex + k === options.headIndex;
-    if (!head && !options.labelled.has(row.oid)) return;
+    if (which === "head" ? !head : head || !options.labelled.has(row.oid))
+      return;
     const y = k * options.rowHeight + options.rowHeight / 2;
     ctx.save();
     ctx.strokeStyle = laneColor(options.colors, row.color);
@@ -440,6 +442,15 @@ function drawCompact(
 ) {
   const { rowHeight: h, laneWidth: w, colors } = options;
   const x = (lane: number) => laneX(lane, w);
+  drawHeadConnector(
+    ctx,
+    rows,
+    firstIndex,
+    options,
+    (row) =>
+      nodeX(row.lane, w, options.width, Math.max(3, Math.round(h * 0.2))),
+    "labels",
+  );
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
   rows.forEach((row, k) => {
@@ -467,8 +478,13 @@ function drawCompact(
   ctx.setLineDash([]);
 
   const radius = Math.max(3, Math.round(h * 0.2));
-  drawHeadConnector(ctx, rows, firstIndex, options, (row) =>
-    nodeX(row.lane, w, options.width, radius),
+  drawHeadConnector(
+    ctx,
+    rows,
+    firstIndex,
+    options,
+    (row) => nodeX(row.lane, w, options.width, radius),
+    "head",
   );
   withShadow(ctx, rows, options, () => {
     rows.forEach((row, k) => {
@@ -558,6 +574,14 @@ function drawFull(
   });
   ctx.globalAlpha = 1;
 
+  drawHeadConnector(
+    ctx,
+    rows,
+    firstIndex,
+    options,
+    (row) => node(row.lane),
+    "labels",
+  );
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
   rows.forEach((row, k) => {
@@ -583,7 +607,14 @@ function drawFull(
     }
   });
   ctx.setLineDash([]);
-  drawHeadConnector(ctx, rows, firstIndex, options, (row) => node(row.lane));
+  drawHeadConnector(
+    ctx,
+    rows,
+    firstIndex,
+    options,
+    (row) => node(row.lane),
+    "head",
+  );
 
   // The shade over the right of the column: bands and lines fade into it.
   if (options.gutter > 0) {

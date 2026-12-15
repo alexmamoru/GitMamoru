@@ -516,8 +516,13 @@ const Row = memo(function Row(props: RowProps) {
           // A thin line from the label to the graph, as in the reference.
           <span
             aria-hidden
-            className={`-mr-2 ml-1 h-px min-w-2 flex-1 ${dim ? "opacity-10" : "opacity-25"}`}
-            style={{ background: color }}
+            className={`relative -mr-2 ml-1 h-px min-w-2 flex-1 ${dim ? "opacity-10" : "opacity-25"}`}
+            // Centred by flex the line may fall half a pixel off the graph's
+            // line, which is drawn on the pixel row Math.round(height / 2).
+            style={{
+              background: color,
+              top: Math.round(height / 2) - (height - 1) / 2,
+            }}
           />
         ) : null}
       </div>
