@@ -898,8 +898,11 @@
       "cherryPick": "При cherry-pick в {{branch}} найден конфликт файлов",
       "revert": "При revert в {{branch}} найден конфликт файлов",
       "applyMailbox": "При применении патчей к {{branch}} найден конфликт файлов",
-      "bisect": "Идёт bisect на {{branch}}"
-    }
+      "bisect": "Идёт bisect на {{branch}}",
+      "stash": "При применении stash к {{branch}} найден конфликт файлов"
+    },
+    "stashConflicts": "Обнаружены конфликты",
+    "stashConflictsHint": "Они появились при применении stash. Разрешите их, пометьте разрешёнными, затем удалите stash, если он больше не нужен."
   },
   "conflicts": {
     "open": "Открыть редактор конфликта",

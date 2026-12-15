@@ -18,6 +18,8 @@ pub const DATABASE_FILE: &str = "gitmamoru.db";
 pub struct AppInfo {
     pub name: String,
     pub version: String,
+    /// Short id of the commit the build comes from; `None` when unknown.
+    pub commit: Option<String>,
     /// Version of the application database schema currently applied.
     pub schema_version: u32,
 }

@@ -28,6 +28,30 @@ Linux bundles and copy `32x32.png`, `128x128.png`, `128x128@2x.png` and `icon.pn
 pnpm tauri icon assets/icon.svg -o /tmp/gitmamoru-icons
 ```
 
+## Versioning
+
+Versions follow `0.<phase>.<build>` until the 1.0.0 release (Phase 9):
+
+- The minor number is the development phase: 0.5.x is Phase 5.
+- The patch number counts the builds handed out during the phase (0.5.0, 0.5.1, …). It
+  only grows, so Debian treats every new package as an upgrade. A pre-release suffix such
+  as `-dev` is not used: Debian would sort `0.5.0-dev` above `0.5.0`.
+- When the owner approves a phase, its last version is tagged on `main` (`v0.5.3`), and
+  the next phase starts at `0.<next>.0`.
+- The version lives in `package.json`, `Cargo.toml` (`[workspace.package]`),
+  `src-tauri/tauri.conf.json` and `Cargo.lock`; never edit them by hand:
+
+```sh
+pnpm version:show          # current version
+pnpm version:bump          # next build: 0.5.0 -> 0.5.1
+pnpm version:phase 6       # first build of a phase: 0.6.0
+pnpm version:set 0.5.4     # explicit
+```
+
+A package for testing is made with: bump, commit, then `pnpm deb`. The build embeds the
+short id of the commit (`src-tauri/build.rs`); the status bar shows it next to the
+version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on GitHub Actions for every push and pull request, on

@@ -631,6 +631,18 @@ export function WorkingTreePanel({
 
   return (
     <div className="flex h-full flex-col">
+      {!operation && conflicted.length > 0 ? (
+        // Conflicts left by applying a stash: no operation to continue.
+        <div className="shrink-0 border-b border-caution bg-caution/10 px-3 py-2 text-center text-xs">
+          <p className="flex items-center justify-center gap-1.5 font-semibold text-fg">
+            <TriangleAlert size={14} className="text-caution" />
+            {t("operations.stashConflicts")}
+          </p>
+          <p className="mt-0.5 text-muted">
+            {t("operations.stashConflictsHint")}
+          </p>
+        </div>
+      ) : null}
       {operation ? (
         <div className="shrink-0 border-b border-caution bg-caution/10 px-3 py-2 text-center text-xs">
           <p className="flex items-center justify-center gap-1.5 font-semibold text-fg">

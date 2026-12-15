@@ -93,8 +93,9 @@ export function StatusBar() {
         <span className="text-muted">{t("status.connecting")}</span>
       ) : null}
       {backend.state === "ready" ? (
-        <span className="text-muted">
+        <span className="text-muted" title={backend.info.commit ?? undefined}>
           {t("status.version", { ...backend.info })}
+          {backend.info.commit ? ` (${backend.info.commit})` : ""}
         </span>
       ) : null}
       {backend.state === "failed" ? (

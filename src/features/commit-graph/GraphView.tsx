@@ -891,11 +891,13 @@ export function GraphView({
   const selectedIndex = view?.selected?.index ?? null;
   const conflictNotice = useRepoState((state) => {
     const snapshot = state.repos[tab.path]?.snapshot;
-    const operation = snapshot?.info.operation;
-    if (!operation || !snapshot.changes?.conflicted) return null;
+    if (!snapshot?.changes?.conflicted) return null;
     const branch =
       snapshot.head.kind === "detached" ? "HEAD" : snapshot.head.name;
-    return t(`operations.conflictNotice.${operation.kind}`, { branch });
+    // Conflicts without an operation come from applying a stash (also the
+    // automatic one after a merge or rebase).
+    const kind = snapshot.info.operation?.kind ?? "stash";
+    return t(`operations.conflictNotice.${kind}`, { branch });
   });
   const info = view?.info;
   const labels = useMemo(() => labelsByCommit(info), [info]);

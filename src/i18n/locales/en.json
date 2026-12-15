@@ -854,8 +854,11 @@
       "cherryPick": "A file conflict was found while cherry-picking onto {{branch}}",
       "revert": "A file conflict was found while reverting on {{branch}}",
       "applyMailbox": "A file conflict was found while applying patches to {{branch}}",
-      "bisect": "Bisect in progress on {{branch}}"
-    }
+      "bisect": "Bisect in progress on {{branch}}",
+      "stash": "A file conflict was found when applying a stash to {{branch}}"
+    },
+    "stashConflicts": "Conflicts detected",
+    "stashConflictsHint": "They come from applying a stash. Resolve them, mark them resolved, then delete the stash if it is no longer needed."
   },
   "conflicts": {
     "open": "Open conflict editor",

@@ -3,7 +3,10 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [Unreleased] — 0.5.x (Phase 5)
+
+Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as 0.4.0
+(tag `v0.4.0`).
 
 ### Changed
 
@@ -13,6 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Version scheme `0.<phase>.<build>` with `pnpm version:*` scripts; the status bar shows
+  the version and the commit of the build.
+- Conflicts left by applying a stash (also the automatic one after a merge or rebase) are
+  shown like operation conflicts: a notice in the graph and in the changes panel.
 - Conflict view as in the reference: the current side (A) and the incoming side (B) as
   whole files with every conflict highlighted and a check box per side, an editable
   Output with line numbers and the chosen or unresolved conflicts highlighted, conflict

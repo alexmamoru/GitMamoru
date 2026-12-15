@@ -2,6 +2,10 @@
 
 export type AppInfo = { name: string, version: string, 
 /**
+ * Short id of the commit the build comes from; `None` when unknown.
+ */
+commit: string | null, 
+/**
  * Version of the application database schema currently applied.
  */
 schemaVersion: number, };
