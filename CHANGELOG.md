@@ -53,6 +53,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Amend fills in the last commit's message whenever it is on with an empty form (also
+  in a restored tab), and amending with no message keeps the last one.
 - A diff of uncommitted changes closes, back to the graph, once the file has none left
   on that side (staged or unstaged whole, discarded).
 - Side by side, long lines no longer push the right half out of view: both halves stay

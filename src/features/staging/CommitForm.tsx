@@ -72,38 +72,54 @@ export function CommitForm({
   }, [path, operationKind]);
   const [error, setError] = useState<AppError | null>(null);
 
-  /** Turning amend on fills in the last message, unless something was typed already. */
-  const setAmend = (amend: boolean) => {
-    update(path, { amend });
-    if (!amend || draft.summary.trim() || draft.description.trim()) return;
+  /**
+   * With amend on, the last commit's message is filled in, as the reference
+   * does: when it is turned on, and when the form opens with it on (a
+   * restored tab). A message already typed is kept.
+   */
+  const amend = draft.amend;
+  useEffect(() => {
+    if (!amend) return;
+    const empty = (d: typeof draft | undefined) =>
+      !d?.summary.trim() && !d?.description.trim();
+    if (!empty(useCommitDrafts.getState().drafts[path])) return;
+    let live = true;
     ipc.commitLastMessage(path).then(
       (message) => {
-        const current = useCommitDrafts.getState().drafts[path] ?? EMPTY_DRAFT;
-        // Only if amend is still on and the user has not started typing meanwhile.
-        if (
-          message &&
-          current.amend &&
-          !current.summary &&
-          !current.description
-        ) {
-          update(path, splitMessage(message));
-        }
+        const current = useCommitDrafts.getState().drafts[path];
+        // Only if amend is still on and nothing was typed meanwhile.
+        if (live && message && current?.amend && empty(current))
+          useCommitDrafts.getState().update(path, splitMessage(message));
       },
       () => undefined,
     );
+    return () => {
+      live = false;
+    };
+  }, [path, amend]);
+  const setAmend = (on: boolean) => {
+    update(path, { amend: on });
   };
 
   const summaryLength = draft.summary.trim().length;
-  const ready = summaryLength > 0 && (staged > 0 || draft.amend) && !busy;
+  // Amending with no message at all keeps the last commit's message.
+  const keepMessage =
+    draft.amend && summaryLength === 0 && !draft.description.trim();
+  const ready =
+    (summaryLength > 0 || keepMessage) && (staged > 0 || draft.amend) && !busy;
 
   const submit = () => {
     if (!ready) return;
     setBusy(true);
     setError(null);
     const skipHooks = useCommitDrafts.getState().skipHooks[path] ?? false;
-    recorded(path, draft.amend ? "amend" : "commit", {}, "soft", () =>
-      ipc.commitCreate(path, commitMessage(draft), draft.amend, skipHooks),
-    ).then(
+    recorded(path, draft.amend ? "amend" : "commit", {}, "soft", async () => {
+      const message = keepMessage
+        ? ((await ipc.commitLastMessage(path)) ?? "")
+        : commitMessage(draft);
+      return ipc.commitCreate(path, message, draft.amend, skipHooks);
+    })
+      .then(
         (result) => {
           clear(path);
           // "Push after committing": the push reports itself.
@@ -232,7 +248,9 @@ export function CommitForm({
               />
               {t("commit.skipHooks")}
               {skipHooks ? (
-                <span className="text-caution">{t("commit.skipHooksWarn")}</span>
+                <span className="text-caution">
+                  {t("commit.skipHooksWarn")}
+                </span>
               ) : null}
             </label>
           </div>
