@@ -106,25 +106,29 @@ function lineWidthFor(color: number, options: DrawOptions): number {
   return color === options.headColor ? 3.5 : 2;
 }
 
-/** A light ring around the checked-out commit, outside the selection ring. */
+/**
+ * Marks the checked-out commit: a disc in the background colour hides the
+ * lines under the node, and a thin ring in the lane colour follows the
+ * node's own size with a small gap.
+ */
 function headRing(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  radius: number,
+  nodeRadius: number,
   color: string,
+  background: string,
 ) {
+  const ring = nodeRadius + 3.5;
   ctx.save();
-  ctx.globalAlpha = 0.35;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.arc(cx, cy, ring + 1, 0, Math.PI * 2);
+  ctx.fillStyle = background;
   ctx.fill();
-  ctx.globalAlpha = 1;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius + 5.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, ring, 0, Math.PI * 2);
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 }
@@ -462,7 +466,14 @@ function drawCompact(
       const color = laneColor(colors, row.color);
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
       if (firstIndex + k === options.headIndex && row.kind === "commit") {
-        headRing(ctx, cx, cy, radius - 2, color);
+        headRing(
+          ctx,
+          cx,
+          cy,
+          row.parents.length > 1 ? radius - 1 : radius,
+          color,
+          options.background,
+        );
       }
       ctx.beginPath();
       if (row.kind === "workingTree") {
@@ -583,7 +594,11 @@ function drawFull(
       const color = laneColor(colors, row.color);
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
       if (firstIndex + k === options.headIndex && row.kind === "commit") {
-        headRing(ctx, cx, cy, avatarRadius - 3, color);
+        const nodeRadius =
+          row.parents.length > 1
+            ? Math.max(3, Math.round(h * 0.16))
+            : avatarRadius;
+        headRing(ctx, cx, cy, nodeRadius, color, options.background);
       }
       let radius: number;
       if (row.kind === "workingTree") {
