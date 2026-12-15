@@ -164,18 +164,28 @@ export const multiCommits = {
     );
   },
   /** Applies the commits on the current branch, oldest first. */
-  cherryPick: async (path: string, rows: readonly GraphRow[]) => {
+  cherryPick: async (
+    path: string,
+    rows: readonly GraphRow[],
+    commit = true,
+  ) => {
     const oids = [...rows].reverse().map((r) => r.oid);
     try {
-      const kept = await recorded(
-        path,
-        "cherryPick",
-        { commit: i18n.t("multi.commits", { count: oids.length }) },
-        "keep",
-        () => ipc.opCherryPickMany(path, oids),
-      );
+      const kept = commit
+        ? await recorded(
+            path,
+            "cherryPick",
+            { commit: i18n.t("multi.commits", { count: oids.length }) },
+            "keep",
+            () => ipc.opCherryPickMany(path, oids, true),
+          )
+        : await ipc.opCherryPickMany(path, oids, false);
       if (kept) notifyWarning(i18n.t("operations.autostashKept"));
-      notifySuccess(i18n.t("multi.picked", { count: oids.length }));
+      notifySuccess(
+        i18n.t(commit ? "multi.picked" : "multi.pickedUncommitted", {
+          count: oids.length,
+        }),
+      );
     } catch (error) {
       const appError = toAppError(error);
       if (appError.code === "conflict")

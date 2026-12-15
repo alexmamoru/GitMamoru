@@ -44,6 +44,7 @@ import { WorktreeDialogs } from "../worktrees/WorktreeDialogs";
 import { TagDialogs } from "../tags/TagDialogs";
 import { ConflictView } from "../conflicts/ConflictView";
 import { OperationBanner } from "../conflicts/OperationBanner";
+import { CherryPickPrompt } from "../conflicts/CherryPickPrompt";
 import { ConflictCheckBar } from "../conflicts/ConflictCheckBar";
 import { OperationDialogs } from "../conflicts/OperationDialogs";
 import { useConflicts } from "../../stores/conflicts";
@@ -149,6 +150,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         </p>
       ) : null}
       <OperationBanner path={tab.path} snapshot={snapshot} />
+      <CherryPickPrompt path={tab.path} />
       <StashFilesBar path={tab.path} />
       <ConflictCheckBar path={tab.path} snapshot={snapshot} />
       {view?.watch === "partial" || view?.watch === "off" ? (

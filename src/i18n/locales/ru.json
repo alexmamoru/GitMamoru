@@ -7,7 +7,8 @@
     "cancel": "Отмена",
     "save": "Сохранить",
     "retry": "Повторить",
-    "yes": "Да"
+    "yes": "Да",
+    "no": "Нет"
   },
   "tabs": {
     "home": "Репозитории",
@@ -1058,7 +1059,12 @@
     "autostashMerge": "Автостеш перед слиянием «{{source}}» и «{{target}}»",
     "autostashRebase": "Автостеш перед rebase «{{branch}}» на «{{onto}}»",
     "autostashCherryPick": "Автостеш перед cherry-pick {{commit}}",
-    "autostashRevert": "Автостеш перед revert {{commit}}"
+    "autostashRevert": "Автостеш перед revert {{commit}}",
+    "cherryPickAsk_one": "Закоммитить перенесённые cherry-pick изменения сразу?",
+    "cherryPickAsk_few": "Закоммитить изменения {{count}} перенесённых коммитов сразу?",
+    "cherryPickAsk_many": "Закоммитить изменения {{count}} перенесённых коммитов сразу?",
+    "cherryPickAsk_other": "Закоммитить изменения {{count}} перенесённых коммитов сразу?",
+    "pickedUncommitted": "Изменения {{commit}} применены без коммита."
   },
   "conflicts": {
     "open": "Открыть редактор конфликта",
@@ -1505,7 +1511,11 @@
       "drop_many": "Удалить {{count}} коммитов",
       "drop_other": "Удалить {{count}} коммитов",
       "copyShas": "Скопировать SHA коммитов"
-    }
+    },
+    "pickedUncommitted_one": "Изменения {{count}} коммита применены без коммита.",
+    "pickedUncommitted_few": "Изменения {{count}} коммитов применены без коммита.",
+    "pickedUncommitted_many": "Изменения {{count}} коммитов применены без коммита.",
+    "pickedUncommitted_other": "Изменения {{count}} коммитов применены без коммита."
   },
   "mergeRequests": {
     "notLinked": "Подключите аккаунт GitLab в Настройки > Интеграции, чтобы видеть merge requests проекта этого репозитория.",

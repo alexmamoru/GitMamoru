@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Before a cherry-pick (one commit or several) a bar asks, as in the reference, whether
+  to commit the picked changes at once (Yes), leave them unstaged (No) or not pick
+  (Cancel).
 - Choosing a branch (its label in the graph or the left panel) keeps the commits of its
   line bright and fades the others, as in the reference; choosing a commit ends it.
 - Branches with an open merge request show its mark on graph labels (its number and

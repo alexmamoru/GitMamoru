@@ -7,7 +7,8 @@
     "cancel": "Скасувати",
     "save": "Зберегти",
     "retry": "Повторити",
-    "yes": "Так"
+    "yes": "Так",
+    "no": "Ні"
   },
   "tabs": {
     "home": "Репозиторії",
@@ -1058,7 +1059,12 @@
     "autostashMerge": "Автостеш перед злиттям «{{source}}» і «{{target}}»",
     "autostashRebase": "Автостеш перед rebase «{{branch}}» на «{{onto}}»",
     "autostashCherryPick": "Автостеш перед cherry-pick {{commit}}",
-    "autostashRevert": "Автостеш перед revert {{commit}}"
+    "autostashRevert": "Автостеш перед revert {{commit}}",
+    "cherryPickAsk_one": "Закомітити перенесені cherry-pick зміни одразу?",
+    "cherryPickAsk_few": "Закомітити зміни {{count}} перенесених комітів одразу?",
+    "cherryPickAsk_many": "Закомітити зміни {{count}} перенесених комітів одразу?",
+    "cherryPickAsk_other": "Закомітити зміни {{count}} перенесених комітів одразу?",
+    "pickedUncommitted": "Зміни {{commit}} застосовано без коміту."
   },
   "conflicts": {
     "open": "Відкрити редактор конфлікту",
@@ -1505,7 +1511,11 @@
       "drop_many": "Видалити {{count}} комітів",
       "drop_other": "Видалити {{count}} комітів",
       "copyShas": "Скопіювати SHA комітів"
-    }
+    },
+    "pickedUncommitted_one": "Зміни {{count}} коміту застосовано без коміту.",
+    "pickedUncommitted_few": "Зміни {{count}} комітів застосовано без коміту.",
+    "pickedUncommitted_many": "Зміни {{count}} комітів застосовано без коміту.",
+    "pickedUncommitted_other": "Зміни {{count}} комітів застосовано без коміту."
   },
   "mergeRequests": {
     "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити merge requests проєкту цього репозиторію.",

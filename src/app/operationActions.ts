@@ -145,24 +145,35 @@ export const operationActions = {
     );
   },
 
+  /**
+   * Applies a commit on the current branch. With `commit` false its changes
+   * are left in the working tree, unstaged, and nothing is recorded for
+   * undo (there is no commit to take back).
+   */
   cherryPick: (
     path: string,
     oid: string,
     label: string,
     mergeCommit: boolean,
+    commit = true,
   ) =>
     run(
       path,
       () =>
-        recorded(path, "cherryPick", { commit: label }, "keep", () =>
-          ipc.opCherryPick(path, oid, mergeCommit),
+        (commit
+          ? recorded(path, "cherryPick", { commit: label }, "keep", () =>
+              ipc.opCherryPick(path, oid, mergeCommit, true),
+            )
+          : ipc.opCherryPick(path, oid, mergeCommit, false)
         ).then(
           keptHandler(
             path,
             i18n.t("operations.autostashCherryPick", { commit: shortOid(oid) }),
           ),
         ),
-      i18n.t("operations.picked", { commit: label }),
+      i18n.t(commit ? "operations.picked" : "operations.pickedUncommitted", {
+        commit: label,
+      }),
       i18n.t("operations.failed.cherryPick", { commit: label }),
     ),
 

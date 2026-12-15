@@ -92,7 +92,7 @@ fn cherry_pick_revert_and_reset() {
     let picked = rev(&sandbox, &root, "HEAD");
     sandbox.sh(&root, &["switch", "-q", "-"]);
 
-    operations::cherry_pick(&git, &root, &picked, false).unwrap();
+    operations::cherry_pick(&git, &root, &picked, false, true).unwrap();
     assert!(root.join("picked.txt").exists());
     let after_pick = rev(&sandbox, &root, "HEAD");
 
@@ -245,7 +245,7 @@ fn cherry_pick_and_revert_keep_local_changes_of_the_same_file() {
     let local = lines.replace("line 30\n", "line 30 local\n");
     write(&root.join("lock.txt"), &local);
 
-    let kept = operations::cherry_pick(&git, &root, &picked, false).unwrap();
+    let kept = operations::cherry_pick(&git, &root, &picked, false, true).unwrap();
     assert!(!kept);
     let text = fs::read_to_string(root.join("lock.txt")).unwrap();
     assert!(text.contains("line 1 changed") && text.contains("line 30 local"), "{text}");
@@ -272,7 +272,7 @@ fn a_conflicting_cherry_pick_puts_local_changes_back_after_abort() {
     write(&root.join("other.txt"), "x\n");
     sandbox.sh(&root, &["add", "other.txt"]);
 
-    assert!(operations::cherry_pick(&git, &root, &picked, false).is_err());
+    assert!(operations::cherry_pick(&git, &root, &picked, false, true).is_err());
     assert_eq!(inspect(&git, &root).unwrap().operation, Some(Operation::CherryPick));
     assert!(!root.join("other.txt").exists(), "stashed while the conflict waits");
     let kept = operations::step(&git, &root, Step::Abort).unwrap();
@@ -318,8 +318,52 @@ fn cherry_pick_several_commits_oldest_first() {
         picked.push(rev(&sandbox, &root, "HEAD"));
     }
     sandbox.sh(&root, &["switch", "-q", "main"]);
-    operations::cherry_pick_many(&git, &root, &[picked[0].clone(), picked[2].clone()]).unwrap();
+    operations::cherry_pick_many(&git, &root, &[picked[0].clone(), picked[2].clone()], true).unwrap();
     let log = sandbox.sh(&root, &["log", "--format=%s", "-2"]);
     assert_eq!(log, "three\none\n");
-    assert!(operations::cherry_pick_many(&git, &root, &[]).is_err());
+    assert!(operations::cherry_pick_many(&git, &root, &[], true).is_err());
+}
+
+#[test]
+fn cherry_pick_without_commit_leaves_unstaged_changes() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("shared.txt"), "one\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "shared"]);
+    sandbox.sh(&root, &["switch", "-q", "-c", "topic"]);
+    write(&root.join("shared.txt"), "one\ntwo\n");
+    write(&root.join("new.txt"), "new\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "pick me"]);
+    let picked = rev(&sandbox, &root, "HEAD");
+    write(&root.join("other.txt"), "other\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "other"]);
+    let other = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "-"]);
+    let head = rev(&sandbox, &root, "HEAD");
+    // A local change of the user's is kept (put back unstaged, as after any
+    // operation with an automatic stash).
+    write(&root.join("README.md"), "mine\n");
+    sandbox.sh(&root, &["add", "README.md"]);
+
+    operations::cherry_pick(&git, &root, &picked, false, false).unwrap();
+    assert_eq!(rev(&sandbox, &root, "HEAD"), head, "no commit");
+    let status = sandbox.sh(&root, &["status", "--porcelain"]);
+    assert!(status.contains(" M shared.txt"), "{status}");
+    assert!(status.contains("?? new.txt"), "{status}");
+    assert!(status.contains("M README.md"), "{status}");
+    assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "mine\n");
+    assert!(!root.join(".git/CHERRY_PICK_HEAD").exists());
+
+    // Several at once, also without a commit.
+    sandbox.sh(&root, &["reset", "-q", "--hard"]);
+    sandbox.sh(&root, &["clean", "-fdq"]);
+    operations::cherry_pick_many(&git, &root, &[picked, other], false).unwrap();
+    assert_eq!(rev(&sandbox, &root, "HEAD"), head);
+    let status = sandbox.sh(&root, &["status", "--porcelain"]);
+    assert!(status.contains(" M shared.txt") && status.contains("?? other.txt"), "{status}");
+    assert!(!root.join(".git/sequencer").exists());
 }

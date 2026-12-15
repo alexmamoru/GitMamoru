@@ -7,7 +7,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "retry": "Retry",
-    "yes": "Yes"
+    "yes": "Yes",
+    "no": "No"
   },
   "tabs": {
     "home": "Repositories",
@@ -1010,7 +1011,10 @@
     "autostashMerge": "Auto stash before merge of \"{{source}}\" and \"{{target}}\"",
     "autostashRebase": "Auto stash before rebase of \"{{branch}}\" onto \"{{onto}}\"",
     "autostashCherryPick": "Auto stash before cherry-pick of {{commit}}",
-    "autostashRevert": "Auto stash before revert of {{commit}}"
+    "autostashRevert": "Auto stash before revert of {{commit}}",
+    "cherryPickAsk_one": "Do you want to immediately commit the cherry-picked changes?",
+    "cherryPickAsk_other": "Do you want to immediately commit the changes of the {{count}} cherry-picked commits?",
+    "pickedUncommitted": "Changes of {{commit}} applied, not committed."
   },
   "conflicts": {
     "open": "Open conflict editor",
@@ -1417,7 +1421,9 @@
       "drop_one": "Drop {{count}} commit",
       "drop_other": "Drop {{count}} commits",
       "copyShas": "Copy commit SHAs"
-    }
+    },
+    "pickedUncommitted_one": "Changes of {{count}} commit applied, not committed.",
+    "pickedUncommitted_other": "Changes of {{count}} commits applied, not committed."
   },
   "mergeRequests": {
     "notLinked": "Connect a GitLab account in Settings > Integrations to see the merge requests of this repository's project.",

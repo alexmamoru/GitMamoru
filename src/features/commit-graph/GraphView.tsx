@@ -85,6 +85,7 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import { useCherryPickPrompt } from "../../stores/cherryPickPrompt";
 import {
   requestsByBranch,
   useMergeRequests,
@@ -1606,7 +1607,13 @@ export function GraphView({
         label: t("multi.menu.cherryPick", { count }),
         onSelect: busy
           ? undefined
-          : () => void multiCommits.cherryPick(tab.path, rows),
+          : () => {
+              useCherryPickPrompt
+                .getState()
+                .ask(tab.path, rows.length, (commit) => {
+                  void multiCommits.cherryPick(tab.path, rows, commit);
+                });
+            },
       },
       {
         label: t("multi.menu.squash", { count }),
@@ -1793,13 +1800,17 @@ export function GraphView({
         label: t("graph.menu.cherryPick"),
         onSelect: when(
           !isHead,
-          () =>
-            void operationActions.cherryPick(
-              tab.path,
-              row.oid,
-              label,
-              mergeCommit,
-            ),
+          () => {
+            useCherryPickPrompt.getState().ask(tab.path, 1, (commit) => {
+              void operationActions.cherryPick(
+                tab.path,
+                row.oid,
+                label,
+                mergeCommit,
+                commit,
+              );
+            });
+          },
         ),
       },
       {

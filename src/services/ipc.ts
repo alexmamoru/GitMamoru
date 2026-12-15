@@ -283,10 +283,14 @@ export const ipc = {
     call<boolean>("op_merge", { path, target, mode }),
   opRebase: (path: string, onto: string) =>
     call<boolean>("op_rebase", { path, onto }),
-  opCherryPick: (path: string, oid: string, mergeCommit: boolean) =>
-    call<boolean>("op_cherry_pick", { path, oid, mergeCommit }),
-  opCherryPickMany: (path: string, oids: string[]) =>
-    call<boolean>("op_cherry_pick_many", { path, oids }),
+  opCherryPick: (
+    path: string,
+    oid: string,
+    mergeCommit: boolean,
+    commit: boolean,
+  ) => call<boolean>("op_cherry_pick", { path, oid, mergeCommit, commit }),
+  opCherryPickMany: (path: string, oids: string[], commit: boolean) =>
+    call<boolean>("op_cherry_pick_many", { path, oids, commit }),
   opRevert: (path: string, oid: string, mergeCommit: boolean) =>
     call<boolean>("op_revert", { path, oid, mergeCommit }),
   opReset: (path: string, oid: string, mode: ResetMode) =>

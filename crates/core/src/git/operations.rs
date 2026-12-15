@@ -174,31 +174,51 @@ fn short(oid: &str) -> &str {
 /// Applies one commit on the current branch (COMMIT-5). A merge commit is
 /// applied relative to its first parent. Local changes are stashed and put
 /// back; returns `true` when they could not be put back cleanly.
-pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<bool, GitError> {
+pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool, commit: bool) -> Result<bool, GitError> {
     validate_commit(oid)?;
     let mut args = vec!["cherry-pick"];
     if merge_commit {
         args.extend(["-m", "1"]);
     }
+    if !commit {
+        args.push("--no-commit");
+    }
     args.extend(["--end-of-options", oid]);
     let message = format!("Auto stash before cherry-pick of {}", short(oid));
-    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
+    with_autostash(git, root, &message, || pick(git, root, &args, commit))
+}
+
+/// Runs `git cherry-pick`; without a commit, the picked changes are then
+/// taken out of the index, so they show as unstaged changes (as in the
+/// reference's "No" to "commit the cherry picked changes?"). Local changes
+/// are stashed around it, so the index holds the picked changes only.
+fn pick(git: &Git, root: &Path, args: &[&str], commit: bool) -> Result<(), GitError> {
+    git.run_with(root, args, RunOptions::write())?;
+    if !commit {
+        git.run_with(root, ["reset", "-q"], RunOptions::write())?;
+    }
+    Ok(())
 }
 
 /// Applies several commits, oldest first, in one `git cherry-pick`; local
 /// changes are stashed and put back as for one commit. A stop on conflicts
-/// waits for Continue, Skip or Abort like any cherry-pick.
-pub fn cherry_pick_many(git: &Git, root: &Path, oids: &[String]) -> Result<bool, GitError> {
+/// waits for Continue, Skip or Abort like any cherry-pick. Without `commit`
+/// their changes are left in the working tree, unstaged.
+pub fn cherry_pick_many(git: &Git, root: &Path, oids: &[String], commit: bool) -> Result<bool, GitError> {
     if oids.is_empty() {
         return Err(GitError::InvalidInput("no commits given"));
     }
     for oid in oids {
         validate_commit(oid)?;
     }
-    let mut args: Vec<&str> = vec!["cherry-pick", "--end-of-options"];
+    let mut args: Vec<&str> = vec!["cherry-pick"];
+    if !commit {
+        args.push("--no-commit");
+    }
+    args.push("--end-of-options");
     args.extend(oids.iter().map(String::as_str));
     let message = format!("Auto stash before cherry-pick of {} commits", oids.len());
-    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
+    with_autostash(git, root, &message, || pick(git, root, &args, commit))
 }
 
 /// Adds a commit that undoes `oid` (COMMIT-6), with Git's default message.

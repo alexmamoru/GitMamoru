@@ -29,8 +29,9 @@ pub async fn op_cherry_pick(
     path: String,
     oid: String,
     merge_commit: bool,
+    commit: bool,
 ) -> Result<bool, AppError> {
-    write(&state, path, move |git, root| Ok(operations::cherry_pick(git, root, &oid, merge_commit)?)).await
+    write(&state, path, move |git, root| Ok(operations::cherry_pick(git, root, &oid, merge_commit, commit)?)).await
 }
 
 /// Applies several commits, oldest first (COMMIT-5).
@@ -39,8 +40,9 @@ pub async fn op_cherry_pick_many(
     state: State<'_, AppState>,
     path: String,
     oids: Vec<String>,
+    commit: bool,
 ) -> Result<bool, AppError> {
-    write(&state, path, move |git, root| Ok(operations::cherry_pick_many(git, root, &oids)?)).await
+    write(&state, path, move |git, root| Ok(operations::cherry_pick_many(git, root, &oids, commit)?)).await
 }
 
 #[tauri::command]
