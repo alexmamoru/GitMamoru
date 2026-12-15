@@ -565,6 +565,8 @@ function LineHint({ label }: { label: Label }) {
 
 interface RowProps {
   row: GraphRow | undefined;
+  /** Not on the chosen branch's line: its text columns fade. */
+  faded: boolean;
   /** Branch of the commit's line when the commit has no label of its own. */
   hint: Label | undefined;
   index: number;
@@ -796,7 +798,7 @@ const Row = memo(function Row(props: RowProps) {
         </div>
       ) : null}
       <div
-        className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""}`}
+        className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""} ${props.faded ? "opacity-35" : ""}`}
       >
         {wip && props.notice ? null : wip ? (
           <span
@@ -860,7 +862,7 @@ const Row = memo(function Row(props: RowProps) {
       </div>
       {columns.showAuthor ? (
         <div
-          className="shrink-0 truncate pr-3 text-muted"
+          className={`shrink-0 truncate pr-3 text-muted ${props.faded ? "opacity-35" : ""}`}
           style={{ width: columns.author }}
         >
           {row.authorName}
@@ -868,7 +870,7 @@ const Row = memo(function Row(props: RowProps) {
       ) : null}
       {columns.showDate ? (
         <div
-          className="shrink-0 truncate pr-3 text-muted"
+          className={`shrink-0 truncate pr-3 text-muted ${props.faded ? "opacity-35" : ""}`}
           style={{ width: columns.date }}
         >
           {wip || row.kind === "worktree"
@@ -878,7 +880,7 @@ const Row = memo(function Row(props: RowProps) {
       ) : null}
       {columns.showSha ? (
         <div
-          className="shrink-0 pr-3 font-mono text-[0.9em] text-muted"
+          className={`shrink-0 pr-3 font-mono text-[0.9em] text-muted ${props.faded ? "opacity-35" : ""}`}
           style={{ width: columns.sha }}
         >
           {wip || row.kind === "worktree" ? "" : shortOid(row.oid)}
@@ -1245,11 +1247,12 @@ export function GraphView({
         : null,
     [focus, loadedPages],
   );
-  const shown = useCallback(
-    (row: GraphRow | undefined): GraphRow | undefined =>
-      focusLine && row && !(row.kind === "commit" && focusLine.has(row.oid))
-        ? { ...row, matched: false }
-        : row,
+  // Only the text of other rows fades; the graph and the labels stay.
+  const faded = useCallback(
+    (row: GraphRow | undefined): boolean =>
+      focusLine !== null &&
+      row !== undefined &&
+      !(row.kind === "commit" && focusLine.has(row.oid)),
     [focusLine],
   );
   const avatarAccount = useAvatarAccount(tab.path);
@@ -1353,7 +1356,7 @@ export function GraphView({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, columns.graph, height);
     const rows = Array.from({ length: last - first }, (_, k) =>
-      shown(graphRow(view, first + k)),
+      graphRow(view, first + k),
     );
     const style = getComputedStyle(document.documentElement);
     drawGraph(ctx, rows, first, {
@@ -1389,7 +1392,6 @@ export function GraphView({
     columns.graph,
     selectedIndex,
     multi,
-    shown,
     theme,
     graphAvatars,
     avatarAccount,
@@ -1991,11 +1993,12 @@ export function GraphView({
 
   const rows = [];
   for (let index = first; index < last; index++) {
-    const row = shown(graphRow(view, index));
+    const row = graphRow(view, index);
     rows.push(
       <Row
         key={index}
         row={row}
+        faded={faded(row)}
         index={index}
         top={index * rowHeight}
         height={rowHeight}

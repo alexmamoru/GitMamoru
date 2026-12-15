@@ -16,7 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   to commit the picked changes at once (Yes), leave them unstaged (No) or not pick
   (Cancel).
 - Choosing a branch (its label in the graph or the left panel) keeps the commits of its
-  line bright and fades the others, as in the reference; choosing a commit ends it.
+  line bright and fades the text of the others (the graph and labels stay as they are),
+  as in the reference; choosing a commit ends it.
 - Branches with an open merge request show its mark on graph labels (its number and
   target in the tip); the commit details and the toolbar link to the merge requests of
   the branch, with the target branch when there are several.
