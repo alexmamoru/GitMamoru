@@ -218,15 +218,15 @@ function LabelChip({
             }
           : { borderLeftColor: color }
       }
-      className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] text-fg ${label.current ? "font-semibold" : ""}`}
+      className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-2 text-[1em] leading-[1.75] text-fg ${label.current ? "font-semibold" : ""}`}
     >
       <Icon
-        size={11}
+        size={12}
         className={`shrink-0 ${label.current ? "" : "text-muted"}`}
       />
       {label.withRemote ? (
         <Cloud
-          size={11}
+          size={12}
           className={`shrink-0 ${label.current ? "" : "text-muted"}`}
           aria-hidden
         />
@@ -329,7 +329,7 @@ function Labels({
     >
       {chip(first)}
       {rest > 0 ? (
-        <span className="shrink-0 text-[0.92em] text-muted">+{rest}</span>
+        <span className="shrink-0 text-[1em] text-muted">+{rest}</span>
       ) : null}
       {open
         ? createPortal(
@@ -361,8 +361,8 @@ function Labels({
 function LineHint({ label }: { label: Label }) {
   const Icon = LABEL_ICON[label.kind];
   return (
-    <span className="hidden min-w-0 items-center gap-1 rounded bg-raised/60 px-1.5 text-[0.92em] leading-[1.6] text-muted group-hover:flex">
-      <Icon size={11} className="shrink-0" />
+    <span className="hidden min-w-0 items-center gap-1 rounded bg-raised/60 px-2 text-[1em] leading-[1.75] text-muted group-hover:flex">
+      <Icon size={12} className="shrink-0" />
       <span className="truncate">{label.text}</span>
     </span>
   );
