@@ -492,12 +492,6 @@ function drawCompact(
         ctx.fillStyle = color;
         ctx.fill();
       }
-      if (firstIndex + k === options.selectedIndex) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = options.ring;
-        ctx.stroke();
-      }
       ctx.globalAlpha = 1;
     });
   });
@@ -617,13 +611,6 @@ function drawFull(
       } else {
         radius = avatarRadius;
         drawAvatar(ctx, row, cx, cy, radius, color, options);
-      }
-      if (firstIndex + k === options.selectedIndex) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = options.ring;
-        ctx.lineWidth = 2;
-        ctx.stroke();
       }
       ctx.globalAlpha = 1;
     });

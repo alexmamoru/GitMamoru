@@ -96,7 +96,7 @@ describe("graph geometry", () => {
     expect(calls).toContain(`lineTo(${String(x1)},20)`);
   });
 
-  it("shows initials, dims unmatched rows, skips missing rows and rings the selection", () => {
+  it("shows initials, dims unmatched rows and skips missing rows; no ring on the selection", () => {
     const { ctx, calls } = recorder();
     drawGraph(ctx, [undefined, row({ matched: false })], 10, {
       ...options,
@@ -106,9 +106,9 @@ describe("graph geometry", () => {
       'fillText("AL",8,31)'.replace("8", String(Math.round(laneX(0, 16)))),
     );
     expect(calls).toContain("globalAlpha=0.3");
-    // Avatar clip, avatar ring and selection ring, all on the second row (y = 30).
+    // Avatar clip and avatar ring on the second row (y = 30); the selection has no ring.
     const arcs = calls.filter((c) => c.startsWith("arc("));
-    expect(arcs).toHaveLength(3);
+    expect(arcs).toHaveLength(2);
     for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
   });
 
