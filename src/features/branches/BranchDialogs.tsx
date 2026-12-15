@@ -1,3 +1,4 @@
+import { recorded } from "../../app/undoActions";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -74,7 +75,14 @@ function CreateBranch({
       onSubmit={() => {
         if (name.trim())
           submit(
-            () => ipc.branchCreate(path, name.trim(), dialog.start, checkout),
+            () =>
+              recorded(
+                path,
+                "branchCreate",
+                { name: name.trim() },
+                "keep",
+                () => ipc.branchCreate(path, name.trim(), dialog.start, checkout),
+              ),
             t("branches.created", { name: name.trim() }),
           );
       }}
@@ -137,7 +145,11 @@ function RenameBranch({
       onClose={close}
       onSubmit={() => {
         if (changed)
-          submit(() => ipc.branchRename(path, dialog.name, name.trim()));
+          submit(() =>
+            recorded(path, "branchRename", { name: name.trim() }, "keep", () =>
+              ipc.branchRename(path, dialog.name, name.trim()),
+            ),
+          );
       }}
       error={errorText(t, error)}
       footer={
@@ -183,7 +195,10 @@ function DeleteBranch({
         onConfirm={() => {
           open(path, { ...dialog, force: true });
           submit(
-            () => ipc.branchDelete(path, dialog.name, true),
+            () =>
+              recorded(path, "branchDelete", { name: dialog.name }, "keep", () =>
+                ipc.branchDelete(path, dialog.name, true),
+              ),
             t("branches.deleted", { name: dialog.name }),
           );
         }}
@@ -201,7 +216,10 @@ function DeleteBranch({
       onCancel={close}
       onConfirm={() => {
         submit(
-          () => ipc.branchDelete(path, dialog.name, dialog.force),
+          () =>
+            recorded(path, "branchDelete", { name: dialog.name }, "keep", () =>
+              ipc.branchDelete(path, dialog.name, dialog.force),
+            ),
           t("branches.deleted", { name: dialog.name }),
         );
       }}
@@ -292,7 +310,15 @@ function Detach({
       busy={busy}
       onCancel={close}
       onConfirm={() => {
-        submit(() => ipc.branchCheckoutDetached(path, dialog.oid));
+        submit(() =>
+          recorded(
+            path,
+            "detach",
+            { commit: shortOid(dialog.oid) },
+            "keep",
+            () => ipc.branchCheckoutDetached(path, dialog.oid),
+          ),
+        );
       }}
     >
       <p>{t("branches.detach.text")}</p>

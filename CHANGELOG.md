@@ -16,6 +16,11 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Undo and Redo (toolbar buttons, Ctrl+Z and Ctrl+Shift+Z / Ctrl+Y outside text fields)
+  for commit, amend, checkout, branch create / delete / rename, merge, rebase,
+  cherry-pick, revert, reset and message edits. Undoing a commit leaves its changes
+  staged; a step is refused when the repository changed since; a push or pull stops
+  the history. The history is per repository and kept for the session.
 - Proactive conflict detection: a bar warns when the current branch would conflict with
   the merge target (origin/HEAD, origin/main or origin/master, or a chosen branch); it
   can be turned off per repository or in Settings.

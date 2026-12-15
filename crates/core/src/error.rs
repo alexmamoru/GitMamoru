@@ -42,6 +42,8 @@ pub enum ErrorCode {
     Conflict,
     /// Unresolved conflicts must be resolved first.
     Unmerged,
+    /// The repository changed since the operation to undo or redo.
+    Stale,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -108,6 +110,7 @@ impl From<GitError> for AppError {
             GitError::AlreadyRepository(_) => (C::AlreadyExists, "The folder is already a Git repository."),
             GitError::DestinationNotEmpty(_) => (C::AlreadyExists, "The destination folder is not empty."),
             GitError::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
+            GitError::Stale(_) => (C::Stale, "The repository changed since the operation."),
             GitError::Unexpected(_) => (C::Internal, "Git returned output that could not be read."),
             GitError::Io(_) => (C::Io, "A file operation failed."),
             GitError::Failed { stderr, .. } => match classify_failure(stderr) {

@@ -24,6 +24,7 @@ export function useGlobalShortcuts() {
         ),
       );
       if (!command) return;
+      if (command.notInText && isTextField(event.target)) return;
       // The shortcut belongs to the application even when the command cannot
       // run now, so the webview's own binding (e.g. print) never fires.
       event.preventDefault();
@@ -57,4 +58,15 @@ function closeDiff(event: KeyboardEvent) {
   if (!diff.targets[tab.path]) return;
   event.preventDefault();
   diff.close(tab.path);
+}
+
+/** Text inputs keep their own editing shortcuts, such as Ctrl+Z. */
+function isTextField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement) return true;
+  return (
+    target instanceof HTMLInputElement &&
+    !["checkbox", "radio", "button", "submit", "range"].includes(target.type)
+  );
 }

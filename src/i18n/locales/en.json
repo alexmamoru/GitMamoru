@@ -40,6 +40,8 @@
     }
   },
   "toolbar": {
+    "undo": "Undo",
+    "redo": "Redo",
     "pull": "Pull",
     "push": "Push",
     "branch": "Branch",
@@ -321,7 +323,9 @@
       "zoomOut": "Zoom out of the graph",
       "zoomReset": "Reset graph zoom",
       "moveTabLeft": "Move tab left",
-      "moveTabRight": "Move tab right"
+      "moveTabRight": "Move tab right",
+      "undo": "Undo last operation",
+      "redo": "Redo"
     }
   },
   "status": {
@@ -359,7 +363,8 @@
     "not_merged": "The branch has commits that are not merged.",
     "rejected": "The remote has commits that are not here yet.",
     "conflict": "The operation stopped on conflicts.",
-    "unmerged": "Some files still have unresolved conflicts. Resolve them and mark them resolved first."
+    "unmerged": "Some files still have unresolved conflicts. Resolve them and mark them resolved first.",
+    "stale": "The repository changed since then (a new commit, another branch, or an operation in progress), so this step cannot be reversed safely."
   },
   "graph": {
     "title": "Commit graph",
@@ -956,5 +961,37 @@
     "change": "Change branch…",
     "off": "Turn off here",
     "offHint": "Stop checking this repository (it can be turned on again in the settings)"
+  },
+  "undo": {
+    "undoTitle": "Undo {{what}}",
+    "redoTitle": "Redo {{what}}",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
+    "undone": "Undone: {{what}}",
+    "redone": "Redone: {{what}}",
+    "failedUndo": "Could not undo {{what}}.",
+    "failedRedo": "Could not redo {{what}}.",
+    "blocked": {
+      "push": "The last push cannot be undone: it changed the remote.",
+      "pull": "The last pull cannot be undone here."
+    },
+    "what": {
+      "commit": "commit {{commit}}",
+      "amend": "amend of commit {{commit}}",
+      "checkout": "checkout of {{name}}",
+      "branchCreate": "creation of branch {{name}}",
+      "branchDelete": "deletion of branch {{name}}",
+      "branchRename": "rename to {{name}}",
+      "detach": "checkout of commit {{commit}}",
+      "merge": "merge of {{source}}",
+      "fastForward": "fast-forward to {{target}}",
+      "rebase": "rebase onto {{onto}}",
+      "cherryPick": "cherry-pick of {{commit}}",
+      "revert": "revert of {{commit}}",
+      "reset": "reset to {{commit}}",
+      "reword": "message edit of {{commit}}",
+      "push": "push",
+      "pull": "pull"
+    }
   }
 }

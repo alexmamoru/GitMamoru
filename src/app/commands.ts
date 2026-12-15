@@ -16,6 +16,7 @@ import {
   pickAndOpenRepository,
   refreshActiveRepository,
 } from "./repositoryActions";
+import { undoActions } from "./undoActions";
 
 export interface Command {
   id: string;
@@ -24,6 +25,8 @@ export interface Command {
   shortcut?: string;
   /** Further key combinations for the same command, e.g. on the numeric keypad. */
   alternatives?: string[];
+  /** The shortcut is left to text fields when one has the focus (Ctrl+Z). */
+  notInText?: boolean;
   /** Whether the command can run right now. Defaults to always. */
   enabled?: () => boolean;
   run: () => void;
@@ -104,6 +107,29 @@ const COMMANDS: Command[] = [
     shortcut: "F5",
     enabled: () => activeTab(tabs()) !== undefined,
     run: refreshActiveRepository,
+  },
+  {
+    id: "repo.undo",
+    titleKey: "commands.items.undo",
+    shortcut: "Ctrl+Z",
+    notInText: true,
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      const tab = activeTab(tabs());
+      if (tab) void undoActions.undo(tab.path);
+    },
+  },
+  {
+    id: "repo.redo",
+    titleKey: "commands.items.redo",
+    shortcut: "Ctrl+Shift+Z",
+    alternatives: ["Ctrl+Y"],
+    notInText: true,
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      const tab = activeTab(tabs());
+      if (tab) void undoActions.redo(tab.path);
+    },
   },
   {
     id: "graph.search",

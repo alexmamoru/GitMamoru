@@ -4,4 +4,4 @@
  * Stable, machine-readable error category. The frontend selects behaviour and
  * the translated message by this code. Codes are added when first used.
  */
-export type ErrorCode = "internal" | "invalid_input" | "io" | "database" | "git_not_found" | "git_unsupported" | "not_found" | "not_a_repository" | "unsafe_repository" | "inside_git_dir" | "already_exists" | "git_failed" | "cancelled" | "auth_failed" | "network" | "identity_missing" | "local_changes" | "not_merged" | "rejected" | "conflict" | "unmerged";
+export type ErrorCode = "internal" | "invalid_input" | "io" | "database" | "git_not_found" | "git_unsupported" | "not_found" | "not_a_repository" | "unsafe_repository" | "inside_git_dir" | "already_exists" | "git_failed" | "cancelled" | "auth_failed" | "network" | "identity_missing" | "local_changes" | "not_merged" | "rejected" | "conflict" | "unmerged" | "stale";

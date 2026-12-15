@@ -10,6 +10,9 @@ import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
 import type { ConflictVersions } from "../types/generated/ConflictVersions";
+import type { RefState } from "../types/generated/RefState";
+import type { UndoMode } from "../types/generated/UndoMode";
+import type { UndoStep } from "../types/generated/UndoStep";
 import type { ConflictCheck } from "../types/generated/ConflictCheck";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
@@ -68,6 +71,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   rejected: true,
   conflict: true,
   unmerged: true,
+  stale: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -254,6 +258,15 @@ export const ipc = {
       title,
     }),
   /** Would the current branch conflict with `target` (or its default)? */
+  undoSnapshot: (path: string) => call<RefState>("undo_snapshot", { path }),
+  undoFinish: (path: string, before: RefState) =>
+    call<UndoStep | null>("undo_finish", { path, before }),
+  undoRestore: (
+    path: string,
+    expect: RefState,
+    target: RefState,
+    mode: UndoMode,
+  ) => run("undo_restore", { path, expect, target, mode }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),

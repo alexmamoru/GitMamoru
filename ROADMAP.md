@@ -71,7 +71,14 @@ Legend as in Phase 3.
       where the user chooses; "Create patch from file changes" in the file menu (one file
       or a selection, staged or unstaged, untracked files as new files) saves a patch that
       `git apply` takes. Tests on real Git.
-- [ ] Undo / Redo (UNDO-1..4).
+- [~] Undo / Redo (UNDO-1..4): toolbar Undo and Redo with the step in the tooltip,
+      Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y outside text fields. Each operation records HEAD and
+      the local branches before and after it; undo and redo compare the repository with
+      the recorded state and refuse when it moved, and never overwrite local changes
+      (commit and soft reset move only the branch, mixed reset the index, the rest uses
+      `reset --keep` or a checkout). Push and pull stop the history. Not covered yet:
+      discarding staged-only changes. In the window: checkout undone and redone, commit
+      undone (changes staged) and redone. Tests on real Git.
 
 ## Phase 4
 

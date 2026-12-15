@@ -12,6 +12,7 @@ pub mod stash;
 pub mod sync;
 pub mod system;
 pub mod tags;
+pub mod undo;
 
 use std::path::PathBuf;
 

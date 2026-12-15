@@ -12,6 +12,8 @@ import {
   PanelLeft,
   PanelRight,
   RefreshCw,
+  Redo2,
+  Undo2,
 } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -36,6 +38,8 @@ import { syncActions, syncRunning } from "../../app/syncActions";
 import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
+import { EMPTY_HISTORY, useUndo } from "../../stores/undo";
+import { undoActions, undoTitle } from "../../app/undoActions";
 
 /** A toolbar action with its label above the icon. */
 function Action({
@@ -277,6 +281,32 @@ function PullAction({
   );
 }
 
+/** Undo and Redo of the operations made here (UNDO-1, UNDO-3). */
+function UndoActions({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const history = useUndo((state) => state.histories[path] ?? EMPTY_HISTORY);
+  const last = history.past.at(-1);
+  const next = history.future.at(-1);
+  return (
+    <>
+      <Action
+        label={t("toolbar.undo")}
+        title={undoTitle(last, false)}
+        icon={<Undo2 size={15} />}
+        disabled={history.busy || !last?.step}
+        onClick={() => void undoActions.undo(path)}
+      />
+      <Action
+        label={t("toolbar.redo")}
+        title={undoTitle(next, true)}
+        icon={<Redo2 size={15} />}
+        disabled={history.busy || !next?.step}
+        onClick={() => void undoActions.redo(path)}
+      />
+    </>
+  );
+}
+
 function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
   const { t } = useTranslation();
   const upstream = snapshot.upstream;
@@ -336,6 +366,7 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
       </div>
       <div className="mx-auto flex items-center gap-1">
+        <UndoActions path={tab.path} />
         <PullAction
           path={tab.path}
           busy={busy}

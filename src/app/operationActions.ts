@@ -9,6 +9,7 @@ import {
 } from "../stores/notifications";
 import { useSettings } from "../stores/settings";
 import { useRepoState } from "../stores/repoState";
+import { recorded } from "./undoActions";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
 import type { Side } from "../types/generated/Side";
@@ -73,8 +74,9 @@ export const operationActions = {
     run(
       path,
       () =>
-        ipc
-          .opMerge(path, target, mode)
+        recorded(path, "merge", { source: label }, "keep", () =>
+          ipc.opMerge(path, target, mode),
+        )
           .then(warnIfKept)
           .then(() => cleanOrigFiles(path)),
       i18n.t("operations.merged", { source: label, target: current(path) }),
@@ -85,7 +87,10 @@ export const operationActions = {
   fastForward: (path: string, target: string, label: string) =>
     run(
       path,
-      () => ipc.opMerge(path, target, "fastForwardOnly").then(warnIfKept),
+      () =>
+        recorded(path, "fastForward", { target: label }, "keep", () =>
+          ipc.opMerge(path, target, "fastForwardOnly"),
+        ).then(warnIfKept),
       i18n.t("operations.fastForwarded", {
         branch: current(path),
         target: label,
@@ -100,7 +105,10 @@ export const operationActions = {
     const branch = current(path);
     return run(
       path,
-      () => ipc.opRebase(path, onto).then(warnIfKept),
+      () =>
+        recorded(path, "rebase", { onto: label }, "keep", () =>
+          ipc.opRebase(path, onto),
+        ).then(warnIfKept),
       i18n.t("operations.rebased", { branch, onto: label }),
       i18n.t("operations.failed.rebase", { branch, onto: label }),
     );
@@ -114,7 +122,10 @@ export const operationActions = {
   ) =>
     run(
       path,
-      () => ipc.opCherryPick(path, oid, mergeCommit),
+      () =>
+        recorded(path, "cherryPick", { commit: label }, "keep", () =>
+          ipc.opCherryPick(path, oid, mergeCommit),
+        ),
       i18n.t("operations.picked", { commit: label }),
       i18n.t("operations.failed.cherryPick", { commit: label }),
     ),
@@ -122,7 +133,10 @@ export const operationActions = {
   revert: (path: string, oid: string, label: string, mergeCommit: boolean) =>
     run(
       path,
-      () => ipc.opRevert(path, oid, mergeCommit),
+      () =>
+        recorded(path, "revert", { commit: label }, "keep", () =>
+          ipc.opRevert(path, oid, mergeCommit),
+        ),
       i18n.t("operations.reverted", { commit: label }),
       i18n.t("operations.failed.revert", { commit: label }),
     ),
@@ -130,7 +144,15 @@ export const operationActions = {
   reset: (path: string, oid: string, label: string, mode: ResetMode) =>
     run(
       path,
-      () => ipc.opReset(path, oid, mode),
+      () =>
+        recorded(
+          path,
+          "reset",
+          { commit: label },
+          // Undoing puts the index back as it was; a hard reset also the files.
+          mode === "hard" ? "keep" : mode,
+          () => ipc.opReset(path, oid, mode),
+        ),
       i18n.t("operations.reset", { branch: current(path), commit: label }),
       i18n.t("operations.failed.reset"),
     ),

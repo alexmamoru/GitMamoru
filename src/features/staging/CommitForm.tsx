@@ -1,3 +1,4 @@
+import { recorded } from "../../app/undoActions";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -90,9 +91,9 @@ export function CommitForm({
     if (!ready) return;
     setBusy(true);
     setError(null);
-    ipc
-      .commitCreate(path, commitMessage(draft), draft.amend)
-      .then(
+    recorded(path, draft.amend ? "amend" : "commit", {}, "soft", () =>
+      ipc.commitCreate(path, commitMessage(draft), draft.amend),
+    ).then(
         (result) => {
           clear(path);
           notifySuccess(

@@ -27,6 +27,7 @@ pub mod stash;
 pub mod status;
 pub mod sync;
 pub mod tags;
+pub mod undo;
 pub mod watch;
 
 use std::io;
@@ -65,6 +66,9 @@ pub enum GitError {
     DestinationNotEmpty(PathBuf),
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),
+    /// The repository is not in the state an undo or redo expects.
+    #[error("the repository changed: {0}")]
+    Stale(&'static str),
     #[error("unexpected output from git: {0}")]
     Unexpected(&'static str),
     #[error(transparent)]

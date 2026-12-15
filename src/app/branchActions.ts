@@ -3,6 +3,7 @@ import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { notifySuccess, reportError } from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
+import { recorded } from "./undoActions";
 
 async function run(
   path: string,
@@ -27,7 +28,10 @@ export const branchActions = {
   checkout: (path: string, name: string) =>
     run(
       path,
-      () => ipc.branchCheckout(path, name),
+      () =>
+        recorded(path, "checkout", { name }, "keep", () =>
+          ipc.branchCheckout(path, name),
+        ),
       "branches.failed.checkout",
       i18n.t("branches.switched", { name }),
     ),
@@ -36,7 +40,10 @@ export const branchActions = {
     const local = remoteBranch.slice(remote.length + 1);
     return run(
       path,
-      () => ipc.branchCheckoutRemote(path, remoteBranch, local),
+      () =>
+        recorded(path, "checkout", { name: local }, "keep", () =>
+          ipc.branchCheckoutRemote(path, remoteBranch, local),
+        ),
       "branches.failed.checkout",
       i18n.t("branches.switchedTracking", {
         name: local,

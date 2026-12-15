@@ -1,4 +1,5 @@
 /** Fetch, pull and push started from the toolbar and menus, and their results. */
+import { recordBarrier } from "./undoActions";
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { useGraph } from "../stores/graph";
@@ -203,6 +204,9 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   const path = task.target;
   const name = path.split("/").pop() ?? path;
   const refreshed = useRepoState.getState().refresh(path);
+  // Whatever changed on a remote or came from it cannot be undone here.
+  if (task.state === "succeeded" && task.kind !== "fetch")
+    recordBarrier(path, task.kind === "pull" ? "pull" : "push");
   const custom = customTasks.get(task.id);
   if (custom) {
     customTasks.delete(task.id);

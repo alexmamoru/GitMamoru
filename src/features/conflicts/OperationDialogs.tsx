@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { operationActions } from "../../app/operationActions";
+import { recorded } from "../../app/undoActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Dialog } from "../../components/ui/Dialog";
@@ -9,6 +10,7 @@ import { TextField } from "../../components/ui/TextField";
 import { ipc, toAppError } from "../../services/ipc";
 import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
+import { shortOid } from "../../utils/git";
 import type { AppError } from "../../types/generated/AppError";
 import { useOperationDialogs } from "../../stores/operationDialogs";
 
@@ -122,9 +124,9 @@ function Reword({
     const message = description.trim()
       ? `${summary.trim()}\n\n${description.trim()}`
       : summary.trim();
-    ipc
-      .opReword(path, oid, message)
-      .then(
+    recorded(path, "reword", { commit: shortOid(oid) }, "keep", () =>
+      ipc.opReword(path, oid, message),
+    ).then(
         () => {
           notifySuccess(t("operations.reworded"));
           onDone();
