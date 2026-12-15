@@ -13,6 +13,7 @@ pub mod detect;
 pub mod diff;
 pub mod files;
 pub mod graph;
+pub mod history;
 pub mod init;
 pub mod interactive;
 pub mod log;

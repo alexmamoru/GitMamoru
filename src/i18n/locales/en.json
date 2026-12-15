@@ -494,7 +494,9 @@
     "source": {
       "unstaged": "Unstaged",
       "staged": "Staged",
-      "commit": "Commit {{oid}}"
+      "commit": "Commit {{oid}}",
+      "versions": "{{from}} → {{to}}",
+      "added": "added in {{to}}"
     },
     "mode": "mode {{from}} → {{to}}",
     "unified": "Unified",
@@ -525,7 +527,8 @@
     "noChanges": "No changes.",
     "before": "Before",
     "after": "After",
-    "noImage": "Not present"
+    "noImage": "Not present",
+    "renamedOnly": "Renamed; the content is unchanged."
   },
   "branches": {
     "name": "Branch name",
@@ -1070,5 +1073,39 @@
     "removeText": "The folder is deleted; the branch and its commits stay. Git refuses if the worktree has uncommitted or untracked files.",
     "removeDirty": "It has {{count}} changed file(s): Git will refuse until they are committed, stashed or deleted.",
     "removed": "Worktree {{folder}} removed."
+  },
+  "fileView": {
+    "history": "History",
+    "blame": "Blame",
+    "close": "Back to the graph (Esc)",
+    "commits": "Commits that changed the file",
+    "noHistory": "No commit has changed this file yet.",
+    "comparing": "Comparing two versions (Ctrl or Shift + click chooses the second).",
+    "stopComparing": "Show one commit",
+    "notCommitted": "Not committed yet",
+    "showChange": "Show the change in this commit",
+    "blameBefore": "Blame before this commit",
+    "blameBeforeHint": "The file as it was before this commit changed these lines",
+    "atCommit": "at {{oid}}",
+    "workingFile": "working tree",
+    "empty": "The file is empty.",
+    "notInGraph": "The commit is not in the graph with the current filters.",
+    "openFailed": "This version could not be opened.",
+    "menu": {
+      "history": "File history",
+      "blame": "Blame",
+      "blameHere": "Blame at this commit",
+      "openVersion": "Open this version",
+      "showInGraph": "Show in the graph",
+      "compare": "Compare with the selected commit"
+    },
+    "status": {
+      "A": "Added",
+      "M": "Modified",
+      "D": "Deleted",
+      "R": "Renamed",
+      "C": "Copied",
+      "T": "Type changed"
+    }
   }
 }

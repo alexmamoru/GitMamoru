@@ -34,5 +34,7 @@ export const useDiff = create<DiffStore>((set) => ({
 
 export function sameSource(a: DiffSource, b: DiffSource): boolean {
   if (a.kind === "commit" && b.kind === "commit") return a.oid === b.oid;
+  if (a.kind === "versions" && b.kind === "versions")
+    return a.from === b.from && a.to === b.to && a.fromPath === b.fromPath;
   return a.kind === b.kind;
 }

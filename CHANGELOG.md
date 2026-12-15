@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- File history (following renames, comparing two versions, opening an old version) and
+  blame (working tree or a commit, jump to the change, blame before a commit).
 - Worktree manager: list, create (new or existing branch), open in a new tab, remove
   (never forced), forget missing worktrees.
 

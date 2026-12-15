@@ -1,0 +1,86 @@
+//! File history (HIST-1..5) and blame (BLAME-1..4).
+
+use gitmamoru_core::error::AppError;
+use gitmamoru_core::git::history::{self, Blame, FileCommit};
+use tauri::State;
+
+use super::{absolute_path, blocking};
+use crate::state::AppState;
+
+#[tauri::command]
+pub async fn file_history(state: State<'_, AppState>, path: String, file: String) -> Result<Vec<FileCommit>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(history::file_history(&git, &root, &file)?)
+    })
+    .await
+}
+
+/// Blame of the working tree file, or of the file at commit `rev`.
+#[tauri::command]
+pub async fn file_blame(
+    state: State<'_, AppState>,
+    path: String,
+    file: String,
+    rev: Option<String>,
+) -> Result<Blame, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(history::blame(&git, &root, &file, rev.as_deref())?)
+    })
+    .await
+}
+
+/// Opens the file as it was at `rev` with the desktop's default application
+/// (HIST-3). The copy is written to a private temporary folder, read-only,
+/// named after the commit so it is not mistaken for the working file.
+#[tauri::command]
+pub async fn file_version_open(
+    state: State<'_, AppState>,
+    path: String,
+    rev: String,
+    file: String,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let content = {
+            let _guard = state.locks.read(&root);
+            history::file_at(&git, &root, &rev, &file)?
+        };
+        let name = std::path::Path::new(&file)
+            .file_name()
+            .map_or_else(|| "file".to_owned(), |n| n.to_string_lossy().into_owned());
+        let dir = std::env::temp_dir().join("gitmamoru-versions").join(rev.get(..10).unwrap_or(&rev));
+        std::fs::create_dir_all(&dir).map_err(|err| AppError::from(gitmamoru_core::git::GitError::Io(err)))?;
+        let target = dir.join(&name);
+        let io = |err: std::io::Error| AppError::from(gitmamoru_core::git::GitError::Io(err));
+        if target.exists() {
+            let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            permissions.set_readonly(false);
+            std::fs::set_permissions(&target, permissions).map_err(io)?;
+        }
+        std::fs::write(&target, content).map_err(io)?;
+        let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&target, permissions).map_err(io)?;
+        let mut child = std::process::Command::new("xdg-open")
+            .arg(&target)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|err| AppError::internal("Could not start xdg-open.").with_detail(err.to_string()))?;
+        std::thread::spawn(move || child.wait());
+        Ok(())
+    })
+    .await
+}

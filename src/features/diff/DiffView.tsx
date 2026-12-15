@@ -24,6 +24,7 @@ import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { type DiffTarget, useDiff } from "../../stores/diff";
+import { openFileView } from "../../stores/fileView";
 import { reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
@@ -255,16 +256,26 @@ const RowView = memo(function RowView({
   );
 });
 
-function versions(target: DiffTarget): [FileVersion, FileVersion] {
+/** The two versions of an image to compare, and the name of the older one. */
+function versions(target: DiffTarget): [FileVersion, FileVersion, string] {
   switch (target.source.kind) {
     case "unstaged":
-      return [{ kind: "index" }, { kind: "worktree" }];
+      return [{ kind: "index" }, { kind: "worktree" }, target.file];
     case "staged":
-      return [{ kind: "head" }, { kind: "index" }];
+      return [{ kind: "head" }, { kind: "index" }, target.file];
     case "commit":
       return [
         { kind: "parent", oid: target.source.oid },
         { kind: "commit", oid: target.source.oid },
+        target.file,
+      ];
+    case "versions":
+      return [
+        target.source.from
+          ? { kind: "commit", oid: target.source.from }
+          : { kind: "parent", oid: target.source.to },
+        { kind: "commit", oid: target.source.to },
+        target.source.fromPath ?? target.file,
       ];
   }
 }
@@ -277,9 +288,9 @@ function ImageCompare({ path, target }: { path: string; target: DiffTarget }) {
   const [error, setError] = useState<AppError | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const [before, after] = versions(target);
+    const [before, after, beforeFile] = versions(target);
     Promise.all([
-      ipc.fileImage(path, target.file, before),
+      ipc.fileImage(path, beforeFile, before),
       ipc.fileImage(path, target.file, after),
     ]).then(
       (loaded) => {
@@ -332,9 +343,12 @@ function ImageCompare({ path, target }: { path: string; target: DiffTarget }) {
 export function DiffView({
   path,
   target,
+  embedded = false,
 }: {
   path: string;
   target: DiffTarget;
+  /** Inside another view (file history): no close button, no other files. */
+  embedded?: boolean;
 }) {
   const { t } = useTranslation();
   const close = useDiff((state) => state.close);
@@ -528,7 +542,7 @@ export function DiffView({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") close(path);
+    if (event.key === "Escape" && !embedded) close(path);
     else if (event.key === "F7") {
       event.preventDefault();
       jumpHunk(!event.shiftKey);
@@ -544,7 +558,16 @@ export function DiffView({
   const sourceLabel =
     target.source.kind === "commit"
       ? t("diff.source.commit", { oid: shortOid(target.source.oid) })
-      : t(`diff.source.${target.source.kind}`);
+      : target.source.kind === "versions"
+        ? target.source.from
+          ? t("diff.source.versions", {
+              from: shortOid(target.source.from),
+              to: shortOid(target.source.to),
+            })
+          : t("diff.source.added", { to: shortOid(target.source.to) })
+        : t(`diff.source.${target.source.kind}`);
+  const workingFile =
+    target.source.kind === "unstaged" || target.source.kind === "staged";
 
   const body = () => {
     if (error) {
@@ -578,7 +601,11 @@ export function DiffView({
       );
     }
     if (diff.hunks.length === 0)
-      return <p className="p-6 text-muted">{t("diff.noChanges")}</p>;
+      return (
+        <p className="p-6 text-muted">
+          {t(diff.oldPath ? "diff.renamedOnly" : "diff.noChanges")}
+        </p>
+      );
     const views = [];
     for (let index = first; index < last; index++) {
       const row = rows[index];
@@ -619,14 +646,16 @@ export function DiffView({
   return (
     <div className="flex h-full flex-col" tabIndex={-1} onKeyDown={onKeyDown}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle bg-surface px-2 py-1.5">
-        <IconButton
-          label={t("diff.close")}
-          onClick={() => {
-            close(path);
-          }}
-        >
-          <X size={15} />
-        </IconButton>
+        {embedded ? null : (
+          <IconButton
+            label={t("diff.close")}
+            onClick={() => {
+              close(path);
+            }}
+          >
+            <X size={15} />
+          </IconButton>
+        )}
         <span className="min-w-0 truncate" title={target.file}>
           {diff?.oldPath ? (
             <span className="text-muted">{diff.oldPath} → </span>
@@ -653,7 +682,36 @@ export function DiffView({
               {t(`diff.${verb}Lines`, { count: selected.size })}
             </Button>
           ) : null}
-          {target.source.kind !== "commit" ? (
+          {embedded ? null : (
+            <>
+              <Button
+                className="h-6"
+                onClick={() => {
+                  openFileView(path, target.file, "history");
+                }}
+              >
+                {t("fileView.history")}
+              </Button>
+              {target.source.kind !== "staged" ? (
+                <Button
+                  className="h-6"
+                  onClick={() => {
+                    openFileView(
+                      path,
+                      target.file,
+                      "blame",
+                      target.source.kind === "commit"
+                        ? target.source.oid
+                        : null,
+                    );
+                  }}
+                >
+                  {t("fileView.blame")}
+                </Button>
+              ) : null}
+            </>
+          )}
+          {workingFile ? (
             <Button
               className="h-6 border border-subtle"
               disabled={busy}
@@ -682,6 +740,8 @@ export function DiffView({
           >
             <ArrowDown size={14} />
           </IconButton>
+          {embedded ? null : (
+            <>
           <IconButton
             label={t("diff.previousFile")}
             disabled={siblingIndex <= 0}
@@ -702,6 +762,8 @@ export function DiffView({
           >
             <ArrowRight size={14} />
           </IconButton>
+            </>
+          )}
           <IconButton
             label={t(split ? "diff.unified" : "diff.split")}
             onClick={() => {

@@ -33,6 +33,10 @@ pub enum DiffSource {
     Staged,
     /// A commit against its first parent.
     Commit { oid: String },
+    /// Two versions of one file (HIST-4); `from` is `None` for "nothing"
+    /// (the file was added), `from_path` the file's older name after a rename.
+    #[serde(rename_all = "camelCase")]
+    Versions { from: Option<String>, to: String, from_path: Option<String> },
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -219,7 +223,7 @@ fn to_file_diff(request: &DiffRequest, raw: &RawDiff, size: usize, fingerprint: 
             }
         })
         .collect();
-    let partial = !binary && old_path.is_none() && !matches!(request.source, DiffSource::Commit { .. });
+    let partial = !binary && old_path.is_none() && matches!(request.source, DiffSource::Unstaged | DiffSource::Staged);
     FileDiff {
         path: request.path.clone(),
         old_path,
@@ -247,6 +251,7 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
     let context = format!("-U{}", request.context.min(FULL_CONTEXT));
     let mut args: Vec<String> = Vec::new();
     let mut ok: &[i32] = &[0];
+    let mut blobs = false;
     match &request.source {
         DiffSource::Unstaged if is_untracked(git, root, &request.path)? => {
             args.extend(["diff".into(), "--no-index".into()]);
@@ -263,6 +268,26 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
             );
             args.push(oid.clone());
         }
+        DiffSource::Versions { from, to, from_path } => {
+            let ids = from.iter().chain(std::iter::once(to));
+            if ids.clone().any(|id| !is_object_id(id)) {
+                return Err(GitError::InvalidInput("invalid commit id"));
+            }
+            if let Some(path) = from_path {
+                validate_path(path)?;
+            }
+            match (from, from_path) {
+                // Different names: compare the two versions directly, so Git
+                // does not need to detect the rename (it may not, when the
+                // file changed a lot in between).
+                (Some(from), Some(old)) if old != &request.path => {
+                    blobs = true;
+                    args.extend(["diff".into(), format!("{from}:{old}"), format!("{to}:{}", request.path)]);
+                }
+                (Some(from), _) => args.extend(["diff".into(), from.clone(), to.clone()]),
+                (None, _) => args.extend(["diff-tree".into(), "-p".into(), "--root".into(), to.clone()]),
+            }
+        }
     }
     args.extend(
         ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"].map(String::from),
@@ -270,6 +295,10 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
     args.push(context);
     if request.ignore_whitespace {
         args.push("--ignore-all-space".into());
+    }
+    if blobs {
+        let output = git.run_with(root, args, RunOptions::read())?;
+        return Ok(output.stdout);
     }
     args.push("--".into());
     if ok.len() > 1 {
@@ -297,7 +326,15 @@ pub fn file_diff(git: &Git, root: &Path, request: &DiffRequest) -> Result<FileDi
         return Ok(empty);
     }
     let parsed = parse_raw(&raw)?;
-    Ok(to_file_diff(request, &parsed, raw.len(), fingerprint(&raw)))
+    let mut diff = to_file_diff(request, &parsed, raw.len(), fingerprint(&raw));
+    // Two versions under different names are a rename, whatever Git detects.
+    if let DiffSource::Versions { from: Some(_), from_path: Some(old), .. } = &request.source
+        && old != &request.path
+        && diff.old_path.is_none()
+    {
+        diff.old_path = Some(old.clone());
+    }
+    Ok(diff)
 }
 
 /// Lines chosen in one hunk, by index into `Hunk::lines` (context lines are ignored).
@@ -398,7 +435,9 @@ pub fn apply_selection(
     let reverse = match request.source {
         DiffSource::Unstaged => false,
         DiffSource::Staged => true,
-        DiffSource::Commit { .. } => return Err(GitError::InvalidInput("commits cannot be staged")),
+        DiffSource::Commit { .. } | DiffSource::Versions { .. } => {
+            return Err(GitError::InvalidInput("commits cannot be staged"));
+        }
     };
     if request.ignore_whitespace {
         return Err(GitError::InvalidInput("turn off ignoring whitespace to stage parts of a file"));

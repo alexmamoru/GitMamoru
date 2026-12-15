@@ -24,7 +24,7 @@ export type SectionId = (typeof SECTIONS)[number];
 export interface TabUi {
   collapsed: Partial<Record<SectionId, boolean>>;
   /** What the centre of the tab shows. */
-  centre: "graph" | "overview" | "diff" | "conflict";
+  centre: "graph" | "overview" | "diff" | "conflict" | "file";
 }
 
 export interface RepoTab extends TabRepository {

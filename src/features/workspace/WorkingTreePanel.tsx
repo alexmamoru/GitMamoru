@@ -31,6 +31,7 @@ import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { useRepoState } from "../../stores/repoState";
+import { openFileView } from "../../stores/fileView";
 import { useSettings } from "../../stores/settings";
 import { treeOrder } from "../../utils/fileTree";
 import {
@@ -540,6 +541,24 @@ export function WorkingTreePanel({
         label: t("files.menu.createPatch"),
         onSelect: () =>
           void staging.savePatch(path, [entry.path], group === "staged"),
+      },
+      {
+        label: t("fileView.menu.history"),
+        separatorBefore: true,
+        onSelect: entry.untracked
+          ? undefined
+          : () => {
+              openFileView(path, entry.path, "history");
+            },
+      },
+      {
+        label: t("fileView.menu.blame"),
+        onSelect:
+          entry.untracked || !exists
+            ? undefined
+            : () => {
+                openFileView(path, entry.path, "blame");
+              },
       },
       { label: t("files.menu.edit"), phase: 6, separatorBefore: true },
       {

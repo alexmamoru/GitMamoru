@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../../components/ui/IconButton";
+import { ContextMenu } from "../../components/ui/ContextMenu";
+import { openFileView } from "../../stores/fileView";
 import { ipc, toAppError } from "../../services/ipc";
 import { useDiff } from "../../stores/diff";
 import { useGraph } from "../../stores/graph";
@@ -57,6 +59,12 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   const revealCommit = useGraph((state) => state.revealCommit);
   const openDiff = useDiff((state) => state.open);
   const target = useDiff((state) => state.targets[path]);
+  const [fileMenu, setFileMenu] = useState<{
+    x: number;
+    y: number;
+    file: string;
+    deleted: boolean;
+  } | null>(null);
   const key = `${path}\n${oid}`;
   const [fetched, setFetched] = useState<{
     key: string;
@@ -198,6 +206,15 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
                 title={
                   file.origPath ? `${file.origPath} → ${file.path}` : file.path
                 }
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  setFileMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    file: file.path,
+                    deleted: file.kind === "deleted",
+                  });
+                }}
                 onClick={() => {
                   openDiff(path, {
                     file: file.path,
@@ -229,6 +246,45 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
           </li>
         ) : null}
       </ul>
+      {fileMenu ? (
+        <ContextMenu
+          x={fileMenu.x}
+          y={fileMenu.y}
+          items={[
+            {
+              label: t("fileView.menu.history"),
+              onSelect: () => {
+                openFileView(path, fileMenu.file, "history", null, details.oid);
+              },
+            },
+            {
+              label: t("fileView.menu.blameHere"),
+              onSelect: fileMenu.deleted
+                ? undefined
+                : () => {
+                    openFileView(path, fileMenu.file, "blame", details.oid);
+                  },
+            },
+            {
+              label: t("fileView.menu.openVersion"),
+              onSelect: fileMenu.deleted
+                ? undefined
+                : () =>
+                    void ipc
+                      .fileVersionOpen(path, details.oid, fileMenu.file)
+                      .catch((thrown: unknown) => {
+                        reportError(
+                          toAppError(thrown),
+                          t("fileView.openFailed"),
+                        );
+                      }),
+            },
+          ]}
+          onClose={() => {
+            setFileMenu(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

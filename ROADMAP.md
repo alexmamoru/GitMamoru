@@ -35,8 +35,20 @@ Legend as in Phase 3.
       forces: Git refuses with uncommitted or untracked files and the reason is shown; the
       tab of a removed worktree closes. In the window: create, open, refused and successful
       removal. Tests on real Git.
-- [ ] File history (HIST-1..5).
-- [ ] Blame (BLAME-1..4).
+- [~] File history (HIST-1..5): "File history" from the file menus (working tree, commit
+      details) and from the diff; commits that changed the file, following renames, with
+      status, author, date; the selected commit's change of the file (against its first
+      parent, under the name it had there); Ctrl/Shift+click a second commit compares the
+      two versions, also across renames (Git's rename detection is not needed); open a
+      historical version read-only with the default application; show in the graph.
+      In the window: history across a rename, comparison of two versions. Tests on real Git.
+- [~] Blame (BLAME-1..4): of the working tree file (uncommitted lines marked) or at a
+      commit; each run of lines shows commit, author and summary, the gutter stripe is
+      brighter for newer lines; a click on a line shows its commit with "Show in the
+      graph", "Show the change in this commit" (opens the history there) and "Blame before
+      this commit"; renames followed; binary files and files over 4 MiB refused; the view
+      is virtualised. In the window: blame across a rename, jump to the change. Tests on
+      real Git.
 - [ ] Branch and commit comparison (CMP-1..5, BR-5).
 - [ ] Graph filters: tag, file path, commit type (GRAPH-12 rest, GRAPH-14).
 - [ ] Favourite repositories and repository groups (DASH-2, DASH-3).

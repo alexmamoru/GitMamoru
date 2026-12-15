@@ -13,6 +13,8 @@ import type { ConflictVersions } from "../types/generated/ConflictVersions";
 import type { FileContent } from "../types/generated/FileContent";
 import type { Worktree } from "../types/generated/Worktree";
 import type { WorktreeBranch } from "../types/generated/WorktreeBranch";
+import type { Blame } from "../types/generated/Blame";
+import type { FileCommit } from "../types/generated/FileCommit";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -291,6 +293,12 @@ export const ipc = {
   worktreeRemove: (path: string, target: string) =>
     run("worktree_remove", { path, target }),
   worktreePrune: (path: string) => run("worktree_prune", { path }),
+  fileHistory: (path: string, file: string) =>
+    call<FileCommit[]>("file_history", { path, file }),
+  fileBlame: (path: string, file: string, rev: string | null) =>
+    call<Blame>("file_blame", { path, file, rev }),
+  fileVersionOpen: (path: string, rev: string, file: string) =>
+    run("file_version_open", { path, rev, file }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),
