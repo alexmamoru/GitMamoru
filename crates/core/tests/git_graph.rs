@@ -300,7 +300,13 @@ fn stashes_sit_above_their_commit_with_a_dotted_line() {
     assert!(rows[3].edges.iter().filter(|e| e.kind == EdgeKind::In && e.dashed).count() == 2);
     assert!(rows[3].edges.iter().filter(|e| e.kind == EdgeKind::Out).all(|e| !e.dashed));
 
-    // Without the working tree row (e.g. a branch filter), no stashes either.
-    let (mut plain, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
-    assert!(plain.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
+    // Without uncommitted changes the stashes are still shown.
+    let (mut clean, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    let kinds: Vec<RowKind> = clean.rows(0, 10).unwrap().rows.iter().map(|r| r.kind).collect();
+    assert_eq!(kinds, [RowKind::Stash, RowKind::Stash, RowKind::Commit]);
+
+    // Showing chosen branches only, or a flat list: no stashes.
+    let refs = GraphQuery { refs: Some(vec!["refs/heads/main".into()]), ..GraphQuery::default() };
+    let (mut chosen, _) = GraphSession::start(&git, &root, &refs).unwrap();
+    assert!(chosen.rows(0, 10).unwrap().rows.iter().all(|r| r.kind == RowKind::Commit));
 }

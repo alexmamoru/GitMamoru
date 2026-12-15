@@ -272,7 +272,10 @@ impl GraphSession {
                 Head::Unborn { .. } => Vec::new(),
             };
             session.push_working_tree(parents);
-            // Stashes are shown in the full graph only, like the working tree.
+        }
+        // Stashes are shown in the full graph (all branches, as a graph),
+        // whether or not there are uncommitted changes.
+        if !query.flat && query.refs.is_none() {
             session.stashes = stash::for_graph(git, root).unwrap_or_default();
         }
         Ok((session, GraphInfo { refs, head, fingerprint, match_count }))

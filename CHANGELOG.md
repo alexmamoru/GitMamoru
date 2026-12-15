@@ -16,6 +16,7 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Stashes show in the graph also when there are no uncommitted changes.
 - Stash is unavailable while files have unresolved conflicts (Git refuses), with a clear
   message; deleting any stash reloads the graph.
 - Version scheme `0.<phase>.<build>` with `pnpm version:*` scripts; the status bar shows
