@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
+import type { RepoGroup } from "../types/generated/RepoGroup";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
 import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
 
@@ -15,7 +16,15 @@ interface RepositoriesState {
   records: RepositoryRecord[];
   /** Dashboard status per repository path. */
   summaries: Record<string, Summary | undefined>;
+  /** Dashboard groups, in their order (DASH-3). */
+  groups: RepoGroup[];
   load: () => Promise<void>;
+  setFavorite: (id: number, favorite: boolean) => Promise<void>;
+  setGroup: (id: number, group: number | null) => Promise<void>;
+  /** Creates a group (or finds the one with that name) and returns it. */
+  createGroup: (name: string) => Promise<RepoGroup>;
+  renameGroup: (id: number, name: string) => Promise<void>;
+  deleteGroup: (id: number) => Promise<void>;
   /** Records a repository that was just opened, moving it to the top. */
   remember: (record: RepositoryRecord, snapshot: RepositorySnapshot) => void;
   /** Removes it from the dashboard; files on disk are not touched. */
@@ -30,8 +39,53 @@ const SUMMARY_CONCURRENCY = 4;
 export const useRepositories = create<RepositoriesState>((set, get) => ({
   records: [],
   summaries: {},
+  groups: [],
   load: async () => {
-    set({ records: await ipc.reposList() });
+    const [records, groups] = await Promise.all([
+      ipc.reposList(),
+      ipc.repoGroupsList(),
+    ]);
+    set({ records, groups });
+  },
+  setFavorite: async (id, favorite) => {
+    await ipc.reposSetFavorite(id, favorite);
+    set((state) => ({
+      records: state.records.map((r) => (r.id === id ? { ...r, favorite } : r)),
+    }));
+  },
+  setGroup: async (id, group) => {
+    await ipc.reposSetGroup(id, group);
+    set((state) => ({
+      records: state.records.map((r) =>
+        r.id === id ? { ...r, groupId: group } : r,
+      ),
+    }));
+  },
+  createGroup: async (name) => {
+    const group = await ipc.repoGroupCreate(name);
+    set((state) => ({
+      groups: state.groups.some((g) => g.id === group.id)
+        ? state.groups
+        : [...state.groups, group],
+    }));
+    return group;
+  },
+  renameGroup: async (id, name) => {
+    await ipc.repoGroupRename(id, name);
+    set((state) => ({
+      groups: state.groups.map((g) =>
+        g.id === id ? { ...g, name: name.trim() } : g,
+      ),
+    }));
+  },
+  deleteGroup: async (id) => {
+    await ipc.repoGroupDelete(id);
+    set((state) => ({
+      groups: state.groups.filter((g) => g.id !== id),
+      records: state.records.map((r) =>
+        r.groupId === id ? { ...r, groupId: null } : r,
+      ),
+    }));
   },
   remember: (record, snapshot) => {
     set((state) => ({

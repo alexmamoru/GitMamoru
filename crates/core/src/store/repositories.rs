@@ -20,6 +20,21 @@ pub struct RepositoryRecord {
     /// Unix seconds.
     #[ts(type = "number | null")]
     pub last_opened_at: Option<i64>,
+    /// Shown first on the dashboard (DASH-2).
+    pub favorite: bool,
+    /// The dashboard group it belongs to (DASH-3).
+    #[ts(type = "number | null")]
+    pub group_id: Option<i64>,
+}
+
+/// A named group of repositories on the dashboard (DASH-3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RepoGroup {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -29,7 +44,7 @@ pub struct OpenTab {
     pub active: bool,
 }
 
-const COLUMNS: &str = "id, path, display_name, last_opened_at";
+const COLUMNS: &str = "id, path, display_name, last_opened_at, is_favorite, group_id";
 
 fn record(row: &Row<'_>) -> rusqlite::Result<RepositoryRecord> {
     let path: String = row.get(1)?;
@@ -37,7 +52,14 @@ fn record(row: &Row<'_>) -> rusqlite::Result<RepositoryRecord> {
     let name = display_name.unwrap_or_else(|| {
         Path::new(&path).file_name().map_or_else(|| path.clone(), |n| n.to_string_lossy().into_owned())
     });
-    Ok(RepositoryRecord { id: row.get(0)?, path, name, last_opened_at: row.get(3)? })
+    Ok(RepositoryRecord {
+        id: row.get(0)?,
+        path,
+        name,
+        last_opened_at: row.get(3)?,
+        favorite: row.get(4)?,
+        group_id: row.get(5)?,
+    })
 }
 
 impl Store {
@@ -68,6 +90,58 @@ impl Store {
         Ok(self.conn.execute("DELETE FROM repositories WHERE id = ?1", [id])? > 0)
     }
 
+    pub fn set_favorite(&self, id: i64, favorite: bool) -> Result<(), StoreError> {
+        self.conn.execute("UPDATE repositories SET is_favorite = ?2 WHERE id = ?1", (id, favorite))?;
+        Ok(())
+    }
+
+    /// Puts the repository in a group, or in none.
+    pub fn set_group(&self, id: i64, group: Option<i64>) -> Result<(), StoreError> {
+        self.conn.execute("UPDATE repositories SET group_id = ?2 WHERE id = ?1", (id, group))?;
+        Ok(())
+    }
+
+    /// Groups in their order.
+    pub fn list_groups(&self) -> Result<Vec<RepoGroup>, StoreError> {
+        let mut stmt = self.conn.prepare("SELECT id, name FROM repo_groups ORDER BY position, name")?;
+        let rows = stmt.query_map([], |row| Ok(RepoGroup { id: row.get(0)?, name: row.get(1)? }))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    fn group_name(name: &str) -> Result<&str, StoreError> {
+        let name = name.trim();
+        if name.is_empty() || name.chars().count() > 100 || name.chars().any(char::is_control) {
+            return Err(StoreError::InvalidSetting("invalid group name"));
+        }
+        Ok(name)
+    }
+
+    /// Creates a group, or returns the one that already has this name.
+    pub fn create_group(&self, name: &str) -> Result<RepoGroup, StoreError> {
+        let name = Self::group_name(name)?;
+        self.conn.execute(
+            "INSERT INTO repo_groups (name, position)
+             SELECT ?1, COALESCE(MAX(position), 0) + 1 FROM repo_groups WHERE true
+             ON CONFLICT (name) DO NOTHING",
+            [name],
+        )?;
+        Ok(self.conn.query_row("SELECT id, name FROM repo_groups WHERE name = ?1", [name], |row| {
+            Ok(RepoGroup { id: row.get(0)?, name: row.get(1)? })
+        })?)
+    }
+
+    pub fn rename_group(&self, id: i64, name: &str) -> Result<(), StoreError> {
+        let name = Self::group_name(name)?;
+        self.conn.execute("UPDATE repo_groups SET name = ?2 WHERE id = ?1", (id, name))?;
+        Ok(())
+    }
+
+    /// Deletes the group; its repositories stay, without a group.
+    pub fn delete_group(&self, id: i64) -> Result<(), StoreError> {
+        self.conn.execute("DELETE FROM repo_groups WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
     /// Replaces the saved tab list. Unknown repository ids are skipped.
     pub fn save_open_tabs(&self, repository_ids: &[i64], active: Option<i64>) -> Result<(), StoreError> {
         let tx = self.conn.unchecked_transaction()?;
@@ -86,10 +160,10 @@ impl Store {
     }
 
     pub fn load_open_tabs(&self) -> Result<Vec<OpenTab>, StoreError> {
-        let sql = "SELECT r.id, r.path, r.display_name, r.last_opened_at, t.is_active
+        let sql = "SELECT r.id, r.path, r.display_name, r.last_opened_at, r.is_favorite, r.group_id, t.is_active
                    FROM open_tabs t JOIN repositories r ON r.id = t.repository_id ORDER BY t.position";
         let mut stmt = self.conn.prepare(sql)?;
-        let rows = stmt.query_map([], |row| Ok(OpenTab { repository: record(row)?, active: row.get(4)? }))?;
+        let rows = stmt.query_map([], |row| Ok(OpenTab { repository: record(row)?, active: row.get(6)? }))?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 }
@@ -122,6 +196,31 @@ mod tests {
         assert!(!store.forget_repository(b.id).unwrap());
         assert_eq!(store.repository(a.id).unwrap().unwrap().path, "/a");
         assert_eq!(store.repository(b.id).unwrap(), None);
+    }
+
+    #[test]
+    fn favorites_and_groups() {
+        let store = Store::open_in_memory().unwrap();
+        let a = store.remember_repository("/a", 1).unwrap();
+        assert!(!a.favorite && a.group_id.is_none());
+        store.set_favorite(a.id, true).unwrap();
+        let work = store.create_group(" Work ").unwrap();
+        assert_eq!(work.name, "Work");
+        assert_eq!(store.create_group("Work").unwrap().id, work.id, "same name, same group");
+        let other = store.create_group("Other").unwrap();
+        store.set_group(a.id, Some(work.id)).unwrap();
+        let a = store.repository(a.id).unwrap().unwrap();
+        assert!(a.favorite);
+        assert_eq!(a.group_id, Some(work.id));
+        let names: Vec<_> = store.list_groups().unwrap().into_iter().map(|g| g.name).collect();
+        assert_eq!(names, ["Work", "Other"]);
+        store.rename_group(other.id, "Personal").unwrap();
+        assert!(store.create_group("  ").is_err());
+        store.delete_group(work.id).unwrap();
+        assert_eq!(store.repository(a.id).unwrap().unwrap().group_id, None, "the repository stays");
+        // A forgotten tab keeps working with the new columns.
+        store.save_open_tabs(&[a.id], Some(a.id)).unwrap();
+        assert!(store.load_open_tabs().unwrap()[0].repository.favorite);
     }
 
     #[test]

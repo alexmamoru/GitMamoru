@@ -16,6 +16,7 @@ import type { WorktreeBranch } from "../types/generated/WorktreeBranch";
 import type { Blame } from "../types/generated/Blame";
 import type { FileCommit } from "../types/generated/FileCommit";
 import type { Comparison } from "../types/generated/Comparison";
+import type { RepoGroup } from "../types/generated/RepoGroup";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -150,6 +151,16 @@ export const ipc = {
     run("identity_set", { path, name, email }),
 
   reposList: () => call<RepositoryRecord[]>("repos_list"),
+  reposSetFavorite: (id: number, favorite: boolean) =>
+    run("repos_set_favorite", { id, favorite }),
+  reposSetGroup: (id: number, group: number | null) =>
+    run("repos_set_group", { id, group }),
+  repoGroupsList: () => call<RepoGroup[]>("repo_groups_list"),
+  repoGroupCreate: (name: string) =>
+    call<RepoGroup>("repo_group_create", { name }),
+  repoGroupRename: (id: number, name: string) =>
+    run("repo_group_rename", { id, name }),
+  repoGroupDelete: (id: number) => run("repo_group_delete", { id }),
   reposForget: (id: number) => run("repos_forget", { id }),
   repoOpen: (path: string) => call<OpenedRepository>("repo_open", { path }),
   /** `entryLimit` 0 returns status counts only. */

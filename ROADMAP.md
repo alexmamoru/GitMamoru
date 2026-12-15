@@ -60,7 +60,11 @@ Legend as in Phase 3.
       (merges, no merges, or a Conventional Commits type such as `feat:`, with or without
       scope and `!`). Composable with the other filters; typed text is matched literally.
       Tests on real Git.
-- [ ] Favourite repositories and repository groups (DASH-2, DASH-3).
+- [~] Favourites and groups (DASH-2, DASH-3): a star on each dashboard row; sections
+      Favourites, then each group, then the other repositories, collapsible; row menu
+      (right click or "…"): favourite, move to a group / no group / new group, remove from
+      the list; groups can be created, renamed and deleted (repositories stay). Stored in
+      the application database. In the window: favourite, new group from the menu. Tests.
 - [ ] Tabs: state kept when switching, background safety, close warnings (TABS-3, 4, 6).
 - [ ] Embedded terminal (TERM-1..3).
 - [ ] Editing a working tree file (EDIT-1..3).

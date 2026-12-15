@@ -37,6 +37,28 @@
     "empty": {
       "title": "No repositories yet",
       "description": "Open a repository on this computer, clone one, or create a new one."
+    },
+    "more": "More actions",
+    "removeShort": "Remove from the list",
+    "favorites": {
+      "title": "Favourites",
+      "add": "Add to favourites",
+      "remove": "Remove from favourites"
+    },
+    "groups": {
+      "other": "Other repositories",
+      "moveTo": "Move to group",
+      "none": "No group",
+      "new": "New group",
+      "newEllipsis": "New group…",
+      "rename": "Rename group",
+      "renameShort": "Rename",
+      "deleteShort": "Delete",
+      "name": "Group name",
+      "save": "Save",
+      "deleteTitle": "Delete the group {{name}}?",
+      "deleteText": "Its repositories stay on the dashboard, without a group.",
+      "failed": "The dashboard could not be updated."
     }
   },
   "toolbar": {

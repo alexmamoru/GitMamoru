@@ -8,4 +8,12 @@ path: string, name: string,
 /**
  * Unix seconds.
  */
-lastOpenedAt: number | null, };
+lastOpenedAt: number | null, 
+/**
+ * Shown first on the dashboard (DASH-2).
+ */
+favorite: boolean, 
+/**
+ * The dashboard group it belongs to (DASH-3).
+ */
+groupId: number | null, };

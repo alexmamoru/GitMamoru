@@ -8,7 +8,7 @@ use gitmamoru_core::git::config::{self, ConfigEntry};
 use gitmamoru_core::git::remotes::{self, Remote};
 use gitmamoru_core::git::repository::{self, RepositorySnapshot, STATUS_ENTRY_LIMIT};
 use gitmamoru_core::git::{Git, init, watch};
-use gitmamoru_core::store::repositories::{OpenTab, RepositoryRecord};
+use gitmamoru_core::store::repositories::{OpenTab, RepoGroup, RepositoryRecord};
 use gitmamoru_core::tasks::{TaskKind, TaskSnapshot};
 use tauri::{AppHandle, Emitter, State};
 
@@ -34,6 +34,45 @@ fn open(state: &AppState, git: &Git, path: &Path) -> Result<OpenedRepository, Ap
 pub async fn repos_list(state: State<'_, AppState>) -> Result<Vec<RepositoryRecord>, AppError> {
     let state = state.inner().clone();
     blocking(move || Ok(state.store()?.list_repositories()?)).await
+}
+
+/// Marks a repository as a favourite, or not (DASH-2).
+#[tauri::command]
+pub async fn repos_set_favorite(state: State<'_, AppState>, id: i64, favorite: bool) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.set_favorite(id, favorite)?)).await
+}
+
+/// Puts a repository in a dashboard group, or in none (DASH-3).
+#[tauri::command]
+pub async fn repos_set_group(state: State<'_, AppState>, id: i64, group: Option<i64>) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.set_group(id, group)?)).await
+}
+
+#[tauri::command]
+pub async fn repo_groups_list(state: State<'_, AppState>) -> Result<Vec<RepoGroup>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.list_groups()?)).await
+}
+
+#[tauri::command]
+pub async fn repo_group_create(state: State<'_, AppState>, name: String) -> Result<RepoGroup, AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.create_group(&name)?)).await
+}
+
+#[tauri::command]
+pub async fn repo_group_rename(state: State<'_, AppState>, id: i64, name: String) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.rename_group(id, &name)?)).await
+}
+
+/// Deletes a group; its repositories stay on the dashboard without a group.
+#[tauri::command]
+pub async fn repo_group_delete(state: State<'_, AppState>, id: i64) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.delete_group(id)?)).await
 }
 
 /// Removes a repository from the dashboard. Its files are not touched (DASH-7).
