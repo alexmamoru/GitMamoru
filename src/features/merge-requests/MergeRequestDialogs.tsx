@@ -312,7 +312,7 @@ function MergeRequestForm({
   );
   const [labels, setLabels] = useState<string[]>(existing?.labels ?? []);
   const [removeSource, setRemoveSource] = useState(
-    existing?.forceRemoveSourceBranch ?? true,
+    existing?.forceRemoveSourceBranch ?? false,
   );
   const [squash, setSquash] = useState(existing?.squash ?? false);
   const [projectLabels, setProjectLabels] = useState<ProjectLabel[]>([]);
