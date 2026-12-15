@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- "Commit & push" next to the commit button (Ctrl+Shift+Enter): commits, then pushes
+  the branch; hidden when "Push after committing" is on.
 - Task trackers in Settings: each field has a label and an explanation with an example
   below it, and the link takes the full width; a tracker just added shows no error.
 - A "Copy link" button next to "Open on GitLab" in merge requests, issues, pipelines

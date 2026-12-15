@@ -2,7 +2,7 @@ import { recorded } from "../../app/undoActions";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronRight } from "lucide-react";
 
 import { syncActions } from "../../app/syncActions";
 import { Button } from "../../components/ui/Button";
@@ -113,7 +113,8 @@ export function CommitForm({
   const ready =
     (summaryLength > 0 || keepMessage) && (staged > 0 || draft.amend) && !busy;
 
-  const submit = () => {
+  /** `push`: push afterwards whatever the "push after committing" option says. */
+  const submit = (push = false) => {
     if (!ready) return;
     setBusy(true);
     setError(null);
@@ -128,7 +129,7 @@ export function CommitForm({
         (result) => {
           clear(path);
           // "Push after committing": the push reports itself.
-          if (useSettings.getState().commitPushAfter)
+          if (push || useSettings.getState().commitPushAfter)
             void syncActions.push(path);
           notifySuccess(
             t(draft.amend ? "commit.amended" : "commit.created", {
@@ -165,7 +166,7 @@ export function CommitForm({
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.ctrlKey) {
           event.preventDefault();
-          submit();
+          submit(event.shiftKey);
         }
       }}
     >
@@ -296,21 +297,38 @@ export function CommitForm({
           ) : null}
         </div>
       ) : null}
-      <Button
-        type="submit"
-        variant="primary"
-        disabled={!ready}
-        className="h-8 justify-center"
-        title="Ctrl+Enter"
-      >
-        {busy
-          ? t("commit.working")
-          : draft.amend
-            ? t("commit.amendButton")
-            : staged > 0
-              ? t("commit.button", { count: staged })
-              : t("commit.nothingStaged")}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!ready}
+          className="h-8 min-w-0 flex-1 justify-center"
+          title="Ctrl+Enter"
+        >
+          {busy
+            ? t("commit.working")
+            : draft.amend
+              ? t("commit.amendButton")
+              : staged > 0
+                ? t("commit.button", { count: staged })
+                : t("commit.nothingStaged")}
+        </Button>
+        {/* With "push after committing" on, the main button already pushes. */}
+        {pushAfter ? null : (
+          <Button
+            variant="primary"
+            disabled={!ready}
+            className="h-8 shrink-0 justify-center px-2 text-[11px]"
+            title={`${t("commit.andPushHint")} (Ctrl+Shift+Enter)`}
+            onClick={() => {
+              submit(true);
+            }}
+          >
+            <ArrowUp size={13} />
+            {t(draft.amend ? "commit.amendAndPush" : "commit.andPush")}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

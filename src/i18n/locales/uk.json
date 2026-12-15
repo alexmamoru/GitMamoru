@@ -654,7 +654,10 @@
     "skipHooks": "Пропустити Git hooks",
     "skipHooksShort": "без hooks",
     "skipHooksHint": "git commit --no-verify: хуки pre-commit і commit-msg не запускаються. Діє, поки застосунок відкритий.",
-    "skipHooksWarn": "(хуки не запустяться)"
+    "skipHooksWarn": "(хуки не запустяться)",
+    "andPush": "Коміт + push",
+    "amendAndPush": "Amend + push",
+    "andPushHint": "Зробити коміт, потім push гілки"
   },
   "diff": {
     "close": "Закрити diff (Esc)",

@@ -636,7 +636,10 @@
     "skipHooks": "Skip Git hooks",
     "skipHooksShort": "no hooks",
     "skipHooksHint": "git commit --no-verify: the pre-commit and commit-msg hooks are not run. Kept until the application is closed.",
-    "skipHooksWarn": "(hooks will not run)"
+    "skipHooksWarn": "(hooks will not run)",
+    "andPush": "Commit & push",
+    "amendAndPush": "Amend & push",
+    "andPushHint": "Commit, then push the branch"
   },
   "diff": {
     "close": "Close the diff (Esc)",
