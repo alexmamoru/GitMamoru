@@ -1,3 +1,4 @@
+import { runningSessions, useAgents } from "../stores/agents";
 import { useEditor } from "../stores/editor";
 import { disposeTerminal } from "../features/terminal/terminals";
 import { useTerminalUi } from "../stores/terminalUi";
@@ -107,6 +108,11 @@ export function attentionReasons(path: string): string[] {
         operation: operationLabel(operation, i18n.t.bind(i18n)),
       }),
     );
+  const worktrees = (
+    useRepoState.getState().repos[path]?.worktrees ?? []
+  ).map((w) => w.path);
+  for (const session of runningSessions(worktrees))
+    reasons.push(i18n.t("tabs.attention.agent", { name: session.name }));
   if (useEditor.getState().dirty[path])
     reasons.push(i18n.t("tabs.attention.unsavedEdit"));
   const conflicted = snapshot?.changes?.conflicted ?? 0;
@@ -129,10 +135,17 @@ export function requestCloseTab(tabId: string) {
 
 export function closeTab(tabId: string) {
   const tab = useTabs.getState().tabs.find((t) => t.id === tabId);
+  const worktreePaths = tab
+    ? (useRepoState.getState().repos[tab.path]?.worktrees ?? []).map(
+        (w) => w.path,
+      )
+    : [];
   useTabs.getState().close(tabId);
   if (!tab) return;
   useRepoState.getState().drop(tab.path);
   useGraph.getState().close(tab.path);
+  // Agent sessions of the repository's worktrees end with it (AGENT-6).
+  for (const w of worktreePaths) useAgents.getState().close(w);
   // The terminal of the tab ends with it (TERM-2).
   disposeTerminal(tab.path);
   useTerminalUi.getState().close(tab.path);

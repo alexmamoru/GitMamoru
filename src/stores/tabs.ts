@@ -31,7 +31,8 @@ export interface TabUi {
     | "conflict"
     | "file"
     | "compare"
-    | "editor";
+    | "editor"
+    | "agent";
 }
 
 export interface RepoTab extends TabRepository {

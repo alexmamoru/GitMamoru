@@ -27,7 +27,18 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [ ] Agents in worktrees (AGENT-1..6), added 2026-12-15.
+- [~] Agents in worktrees (AGENT-1..6), added by the owner on 2026-12-15: a List /
+      Agents switch at the top of the left panel; Agents shows a card per worktree
+      (main marked, branch, folder, +added / ✎modified, session state); "Start Claude
+      Code Session" creates a worktree with a new branch and starts the agent in it, ⚡
+      starts it in the current worktree, a card's menu starts any configured agent, stops
+      or closes the session, opens the worktree, removes it. Clicking a card shows the
+      session's terminal in the centre. Claude Code gets hooks through `--settings` for
+      that session only and its card shows Waiting for input / Thinking / Done; other
+      agents show Running / Ended. Settings > Agents: list of commands, default first.
+      Closing the tab with a running agent asks and ends the sessions. In the window
+      (with a stand-in `claude` that writes the states): states followed, stop, new
+      worktree with a session, close warning.
 - [~] Worktrees (WT-1..6): Worktrees section in the left panel (folder, branch, number of
       changed files, the current one marked); "Add worktree…" with a new branch from HEAD or
       a free existing branch (branches used by a worktree are not offered, Git's refusal

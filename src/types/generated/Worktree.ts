@@ -29,4 +29,9 @@ prunable: boolean,
  * Files with uncommitted changes, untracked ones included; `None` when
  * unknown (missing or bare).
  */
-changes: number | null, };
+changes: number | null, 
+/**
+ * Of those, new files (untracked or added); the rest are modified,
+ * deleted or renamed (AGENT-1).
+ */
+added: number | null, };

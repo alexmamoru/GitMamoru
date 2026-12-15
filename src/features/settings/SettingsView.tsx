@@ -20,8 +20,11 @@ import { SyncSettings } from "./SyncSettings";
 import { availableLanguages } from "../../i18n";
 import { useSettings } from "../../stores/settings";
 import {
+  type AgentCommand,
+  DEFAULT_AGENTS,
   NOTIFY_SECONDS,
   type Theme,
+  agentHasHooks,
   clamp,
 } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
@@ -34,6 +37,7 @@ const SECTIONS = [
   "diff",
   "shortcuts",
   "notifications",
+  "agents",
   "planned",
 ] as const;
 type SettingsSection = (typeof SECTIONS)[number];
@@ -300,6 +304,107 @@ function Notifications() {
   );
 }
 
+/** The agent programs that can be started in worktrees (AGENT-3). */
+function Agents() {
+  const { t } = useTranslation();
+  const agents = useSettings((state) => state.agents);
+  const update = useSettings((state) => state.update);
+  const [draft, setDraft] = useState(agents);
+  const valid = (list: AgentCommand[]) =>
+    list.length > 0 &&
+    list.every((a) => a.name.trim() && a.command.trim() && !/[\n\r]/.test(a.command));
+  const save = (list: AgentCommand[]) => {
+    setDraft(list);
+    if (valid(list))
+      update({
+        agents: list.map((a) => ({
+          name: a.name.trim(),
+          command: a.command.trim(),
+        })),
+      });
+  };
+  const change = (index: number, patch: Partial<AgentCommand>) => {
+    save(draft.map((a, i) => (i === index ? { ...a, ...patch } : a)));
+  };
+  return (
+    <>
+      <p className="py-3 text-muted">{t("settings.agents.intro")}</p>
+      <ul className="flex flex-col gap-2">
+        {draft.map((agent, index) => (
+          <li key={index} className="flex items-center gap-2">
+            <input
+              aria-label={t("settings.agents.name")}
+              placeholder={t("settings.agents.name")}
+              className="h-8 w-40 rounded border border-subtle bg-raised px-2 text-fg outline-none focus:border-accent"
+              value={agent.name}
+              onChange={(event) => {
+                change(index, { name: event.target.value });
+              }}
+            />
+            <input
+              aria-label={t("settings.agents.command")}
+              placeholder="claude"
+              className="h-8 min-w-0 flex-1 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
+              value={agent.command}
+              onChange={(event) => {
+                change(index, { command: event.target.value });
+              }}
+            />
+            <span className="w-28 shrink-0 text-xs text-muted">
+              {index === 0
+                ? t("settings.agents.default")
+                : agentHasHooks(agent.command)
+                  ? t("settings.agents.withState")
+                  : ""}
+            </span>
+            {index > 0 ? (
+              <Button
+                className="h-7"
+                onClick={() => {
+                  save([agent, ...draft.filter((_, i) => i !== index)]);
+                }}
+              >
+                {t("settings.agents.makeDefault")}
+              </Button>
+            ) : null}
+            <Button
+              className="h-7"
+              disabled={draft.length === 1}
+              onClick={() => {
+                save(draft.filter((_, i) => i !== index));
+              }}
+            >
+              {t("settings.agents.remove")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {!valid(draft) ? (
+        <p className="mt-2 text-xs text-danger">{t("settings.agents.invalid")}</p>
+      ) : null}
+      <div className="mt-3 flex gap-2">
+        <Button
+          className="border border-subtle"
+          onClick={() => {
+            setDraft([...draft, { name: "", command: "" }]);
+          }}
+        >
+          {t("settings.agents.add")}
+        </Button>
+        <Button
+          className="border border-subtle"
+          onClick={() => {
+            save(DEFAULT_AGENTS);
+          }}
+        >
+          {t("settings.agents.reset")}
+        </Button>
+      </div>
+      <p className="mt-4 text-xs text-muted">{t("settings.agents.privacy")}</p>
+    </>
+  );
+}
+
 function Planned() {
   const { t } = useTranslation();
   return (
@@ -328,6 +433,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   diff: DiffSettings,
   shortcuts: Shortcuts,
   notifications: Notifications,
+  agents: Agents,
   planned: Planned,
 };
 

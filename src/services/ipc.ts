@@ -394,8 +394,14 @@ export const ipc = {
   askpassAnswer: (id: number, answer: string | null) =>
     run("askpass_answer", { id, answer }),
 
-  terminalOpen: (path: string, cols: number, rows: number) =>
-    call<number>("terminal_open", { path, cols, rows }),
+  terminalOpen: (
+    path: string,
+    cols: number,
+    rows: number,
+    agent: { command: string; hooks: boolean } | null,
+  ) => call<number>("terminal_open", { path, cols, rows, agent }),
+  terminalAgentStatus: (id: number) =>
+    call<string | null>("terminal_agent_status", { id }),
   terminalWrite: (id: number, data: string) =>
     run("terminal_write", { id, data }),
   terminalResize: (id: number, cols: number, rows: number) =>

@@ -32,7 +32,8 @@
         "pull": "A pull is running",
         "push": "A push is running"
       },
-      "unsavedEdit": "A file has unsaved edits"
+      "unsavedEdit": "A file has unsaved edits",
+      "agent": "{{name}} is still running in a worktree"
     }
   },
   "dashboard": {
@@ -241,7 +242,8 @@
       "graph": "Commit graph",
       "diff": "Diff",
       "sync": "Pull and push",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "agents": "Agents"
     },
     "theme": {
       "label": "Theme",
@@ -343,6 +345,19 @@
       "successLabel": "Show a notice when an operation succeeds",
       "seconds": "How long notices stay (seconds)",
       "secondsHint": "For information and success notices; warnings stay half as long again."
+    },
+    "agents": {
+      "intro": "Coding agents you installed yourself, started in a terminal in a worktree. The first one is the default. Claude Code reports \"Thinking\", \"Waiting for input\" and \"Done\"; other programs show \"Running\".",
+      "name": "Name",
+      "command": "Command",
+      "default": "default",
+      "withState": "shows its state",
+      "makeDefault": "Make default",
+      "remove": "Remove",
+      "add": "Add agent",
+      "reset": "Restore Claude Code only",
+      "invalid": "Every agent needs a name and a one-line command.",
+      "privacy": "GitMamoru starts the command as your own program and sends nothing to any service itself."
     }
   },
   "commands": {
@@ -1213,6 +1228,30 @@
       "binary": "Binary files are not edited here.",
       "notUtf8": "Only UTF-8 text files are edited here.",
       "notAFile": "This is not a regular file."
+    }
+  },
+  "agents": {
+    "title": "Agent",
+    "mode": {
+      "list": "List",
+      "agents": "Agents"
+    },
+    "startSession": "Start {{name}} Session",
+    "startNamed": "Start {{name}}",
+    "quickStart": "Start {{name}} in the current worktree",
+    "more": "More actions",
+    "stop": "Stop",
+    "closeSession": "Close session",
+    "backToGraph": "Back to the graph (the session keeps running)",
+    "noSession": "No agent runs in this worktree.",
+    "createHint": "A worktree with a new branch is created, then \"{{command}}\" starts in it.",
+    "state": {
+      "starting": "Starting",
+      "thinking": "Thinking",
+      "waiting": "Waiting for input",
+      "done": "Done",
+      "running": "Running",
+      "ended": "Ended"
     }
   }
 }

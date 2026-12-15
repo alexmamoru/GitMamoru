@@ -32,6 +32,9 @@ pub struct Worktree {
     /// Files with uncommitted changes, untracked ones included; `None` when
     /// unknown (missing or bare).
     pub changes: Option<u32>,
+    /// Of those, new files (untracked or added); the rest are modified,
+    /// deleted or renamed (AGENT-1).
+    pub added: Option<u32>,
 }
 
 /// How a new worktree gets its branch.
@@ -81,6 +84,7 @@ pub fn list(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
                 locked: None,
                 prunable: false,
                 changes: None,
+                added: None,
             });
             continue;
         }
@@ -107,24 +111,31 @@ pub fn list(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
             RunOptions::read().ok_codes(&[0, 128]),
         )?;
         if status.code == 0 {
-            worktree.changes = Some(count_changes(&status.stdout));
+            let (total, added) = count_changes(&status.stdout);
+            worktree.changes = Some(total);
+            worktree.added = Some(added);
         }
     }
     Ok(worktrees)
 }
 
-/// Files in `git status --porcelain -z` output. A rename or copy is followed
-/// by its old path as a separate record, which is not counted.
-fn count_changes(output: &[u8]) -> u32 {
+/// Files in `git status --porcelain -z` output, and how many of them are new
+/// (untracked or added). A rename or copy is followed by its old path as a
+/// separate record, which is not counted.
+fn count_changes(output: &[u8]) -> (u32, u32) {
     let mut count = 0u32;
+    let mut added = 0u32;
     let mut records = output.split(|b| *b == 0).filter(|r| !r.is_empty());
     while let Some(record) = records.next() {
         count = count.saturating_add(1);
+        if record.starts_with(b"??") || record.first() == Some(&b'A') {
+            added = added.saturating_add(1);
+        }
         if record.first().is_some_and(|x| *x == b'R' || *x == b'C') {
             records.next();
         }
     }
-    count
+    (count, added)
 }
 
 /// A folder for a new worktree: absolute, and missing or empty.

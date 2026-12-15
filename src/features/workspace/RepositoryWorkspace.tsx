@@ -14,6 +14,8 @@ import { FileView } from "../history/FileView";
 import { CompareView } from "../compare/CompareView";
 import { TerminalPanel } from "../terminal/TerminalPanel";
 import { FileEditor } from "../editor/FileEditor";
+import { AgentView } from "../agents/AgentView";
+import { useAgents } from "../../stores/agents";
 import { useEditor } from "../../stores/editor";
 import { useTerminalUi } from "../../stores/terminalUi";
 import { useCompare } from "../../stores/compare";
@@ -52,6 +54,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const fileTarget = useFileView((state) => state.targets[tab.path]);
   const compareTarget = useCompare((state) => state.targets[tab.path]);
   const editorFile = useEditor((state) => state.files[tab.path]);
+  const agentWorktree = useAgents((state) => state.shown[tab.path]);
   const terminalOpen = useTerminalUi((state) => state.open[tab.path] ?? false);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
@@ -159,6 +162,8 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               path={tab.path}
               file={conflictFile}
             />
+          ) : tab.ui.centre === "agent" && agentWorktree ? (
+            <AgentView path={tab.path} worktree={agentWorktree} />
           ) : tab.ui.centre === "editor" && editorFile ? (
             <FileEditor key={editorFile} path={tab.path} file={editorFile} />
           ) : tab.ui.centre === "compare" && compareTarget ? (

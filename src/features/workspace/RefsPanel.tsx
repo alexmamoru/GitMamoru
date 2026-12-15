@@ -8,9 +8,12 @@ import {
   Search,
   Tag,
   Archive,
+  Bot,
   Folder,
   FolderGit2,
   House,
+  List,
+  Loader2,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +35,8 @@ import type { StashEntry } from "../../types/generated/StashEntry";
 import { stashActions, stashName } from "../../app/stashActions";
 import { useStashDialogs } from "../../stores/stashDialogs";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
+import { useAgents } from "../../stores/agents";
+import { AgentsPanel } from "../agents/AgentsPanel";
 import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
 import { ipc, toAppError } from "../../services/ipc";
@@ -218,6 +223,13 @@ function SectionResizer({
 export function RefsPanel({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
   const refsCollapsed = useSettings((state) => state.refsCollapsed);
+  const refsMode = useSettings((state) => state.refsMode);
+  const activeAgents = useAgents(
+    (state) =>
+      Object.values(state.sessions).filter(
+        (s) => s && (s.state === "thinking" || s.state === "starting"),
+      ).length,
+  );
   const refsHeights = useSettings((state) => state.refsHeights);
   const updateSettings = useSettings((state) => state.update);
   const previewSettings = useSettings((state) => state.preview);
@@ -614,6 +626,36 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
 
   return (
     <nav aria-label={t("workspace.refs")} className="flex h-full flex-col">
+      {/* As in the reference: the branch list, or worktrees with their agents. */}
+      <div
+        role="tablist"
+        className="mx-2 mt-2 flex shrink-0 overflow-hidden rounded border border-subtle text-xs"
+      >
+        {(["list", "agents"] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            role="tab"
+            aria-selected={refsMode === mode}
+            className={`flex h-7 flex-1 items-center justify-center gap-1.5 ${refsMode === mode ? "bg-accent/20 text-fg" : "text-muted hover:bg-raised hover:text-fg"}`}
+            onClick={() => {
+              updateSettings({ refsMode: mode });
+            }}
+          >
+            {mode === "list" ? <List size={13} /> : <Bot size={13} />}
+            {t(`agents.mode.${mode}`)}
+            {mode === "agents" && activeAgents > 0 ? (
+              <Loader2 size={11} className="animate-spin text-accent" />
+            ) : null}
+          </button>
+        ))}
+      </div>
+      {refsMode === "agents" ? (
+        <div className="mt-2 flex min-h-0 flex-1 flex-col">
+          <AgentsPanel path={tab.path} />
+        </div>
+      ) : (
+        <>
       <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
         <Search size={12} className="text-muted" />
         <input
@@ -736,6 +778,8 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           }}
         />
       ) : null}
+        </>
+      )}
     </nav>
   );
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   PANEL_LIMITS,
+  agentHasHooks,
   clamp,
   decodeSettings,
   nextZoom,
@@ -52,6 +53,9 @@ describe("decodeSettings", () => {
         "keys.shortcuts": '{"repo.undo":"Alt+Z","tab.close":null,"bad":"Ctrl+ +"}',
         "notify.success": "false",
         "notify.seconds": "99",
+        "agents.commands":
+          '[{"name":"Codex","command":"codex"},{"name":"bad","command":""}]',
+        "layout.refs_mode": '"agents"',
         "repo.default_branch": '" trunk "',
       }),
     ).toEqual({
@@ -90,6 +94,8 @@ describe("decodeSettings", () => {
       shortcuts: { "repo.undo": "Alt+Z", "tab.close": null },
       notifySuccess: false,
       notifySeconds: 30,
+      agents: [{ name: "Codex", command: "codex" }],
+      refsMode: "agents",
       fetchPrune: false,
       defaultBranch: "trunk",
     });
@@ -133,5 +139,14 @@ describe("graph zoom", () => {
     expect(nextZoom(0.6, -1)).toBe(0.6);
     expect(nextZoom(1.7, 0)).toBe(1);
     expect(decodeSettings({ "graph.zoom": "9" }).graphZoom).toBe(2);
+  });
+});
+
+describe("agents", () => {
+  it("recognises Claude Code for its hooks", () => {
+    expect(agentHasHooks("claude")).toBe(true);
+    expect(agentHasHooks(" /usr/local/bin/claude --model x")).toBe(true);
+    expect(agentHasHooks("codex")).toBe(false);
+    expect(agentHasHooks("claude-like")).toBe(false);
   });
 });

@@ -72,6 +72,26 @@ export interface Settings {
   notifySuccess: boolean;
   /** Seconds a notice other than an error stays (SET-10). */
   notifySeconds: number;
+  /** Coding agents that can be started in a worktree; the first is the default (AGENT-3). */
+  agents: AgentCommand[];
+  /** What the left panel shows: branches, or worktrees with their agents (AGENT-1). */
+  refsMode: "list" | "agents";
+}
+
+export interface AgentCommand {
+  name: string;
+  /** The command line, e.g. `claude` or `codex`. */
+  command: string;
+}
+
+export const DEFAULT_AGENTS: AgentCommand[] = [
+  { name: "Claude Code", command: "claude" },
+];
+
+/** Claude Code reports its state through hooks (AGENT-4); other programs do not. */
+export function agentHasHooks(command: string): boolean {
+  const program = command.trim().split(/\s+/)[0] ?? "";
+  return (program.split("/").pop() ?? "") === "claude";
 }
 
 /** Shortest and longest time a notice stays, in seconds. */
@@ -165,6 +185,8 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: {},
   notifySuccess: true,
   notifySeconds: 6,
+  agents: DEFAULT_AGENTS,
+  refsMode: "list",
   refsHeights: {},
   deleteOrigFiles: false,
   conflictDetection: true,
@@ -320,6 +342,26 @@ const SCHEMA: {
     },
   },
   notifySuccess: { key: "notify.success", decode: bool },
+  agents: {
+    key: "agents.commands",
+    decode: (v) => {
+      if (!Array.isArray(v)) return undefined;
+      const list = v.filter(
+        (item): item is AgentCommand =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as AgentCommand).name === "string" &&
+          typeof (item as AgentCommand).command === "string" &&
+          (item as AgentCommand).command.trim() !== "" &&
+          !/[\n\r\0]/.test((item as AgentCommand).command),
+      );
+      return list.length > 0 ? list : undefined;
+    },
+  },
+  refsMode: {
+    key: "layout.refs_mode",
+    decode: (v) => (v === "list" || v === "agents" ? v : undefined),
+  },
   notifySeconds: {
     key: "notify.seconds",
     decode: (v) =>

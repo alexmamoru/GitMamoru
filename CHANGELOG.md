@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Agents view: worktree cards with Claude Code (or any configured CLI agent) sessions,
+  their state (Thinking / Waiting for input / Done) and terminal; start a session in a new
+  worktree with one click.
 - Configurable keyboard shortcuts and notification settings.
 - Edit working tree files inside the application (syntax colours, search, line endings
   kept, no silent overwrite of changes made on disk).

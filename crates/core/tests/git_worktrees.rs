@@ -36,6 +36,7 @@ fn create_list_and_remove_worktrees() {
     assert!(list[0].main && list[0].current && list[0].branch.as_deref() == Some("main"));
     let first = list.iter().find(|w| w.branch.as_deref() == Some("feature")).unwrap();
     assert_eq!(first.changes, Some(2));
+    assert_eq!(first.added, Some(1), "new.txt is new, README.md modified");
     assert!(!first.main && !first.current);
     let second = list.iter().find(|w| w.branch.as_deref() == Some("topic")).unwrap();
     assert_eq!(second.changes, Some(0));
