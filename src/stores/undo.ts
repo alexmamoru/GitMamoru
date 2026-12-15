@@ -6,6 +6,7 @@
 import { create } from "zustand";
 
 import type { UndoMode } from "../types/generated/UndoMode";
+import type { FileContent } from "../types/generated/FileContent";
 import type { UndoStep } from "../types/generated/UndoStep";
 
 /** What an entry did, for the button's tooltip ("Undo commit abc1234"). */
@@ -25,6 +26,7 @@ export type UndoKind =
   | "revert"
   | "reset"
   | "reword"
+  | "discard"
   | "push"
   | "pull";
 
@@ -32,8 +34,15 @@ export interface UndoEntry {
   kind: UndoKind;
   values: Record<string, string>;
   mode: UndoMode;
-  /** `null` for a barrier. */
+  /** Branches and HEAD before and after; `null` for a barrier or a discard. */
   step: UndoStep | null;
+  /** Contents of discarded files before and after the discard. */
+  files?: { before: FileContent[]; after: FileContent[] };
+}
+
+/** Whether the entry can be undone or redone (a barrier cannot). */
+export function replayable(entry: UndoEntry | undefined): boolean {
+  return Boolean(entry && (entry.step ?? entry.files));
 }
 
 export interface UndoHistory {

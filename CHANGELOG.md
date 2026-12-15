@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Undo of a discard: the discarded file contents are kept as Git objects and put back
+  with Undo (refused if the files changed since). Undoing a commit puts its message back
+  in the commit form.
 - Cherry-pick and revert stash uncommitted changes first and put them back afterwards,
   as merge and rebase do; when the operation stops on conflicts the changes come back
   after Continue or Abort.

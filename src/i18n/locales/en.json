@@ -459,7 +459,7 @@
     "discardTitle_other": "Discard changes in {{count}} files?",
     "discardDeletes_one": "{{count}} untracked file will be deleted.",
     "discardDeletes_other": "{{count}} untracked files will be deleted.",
-    "discardText": "Unstaged changes are lost and cannot be recovered. Staged changes are kept.",
+    "discardText": "Unstaged changes are removed from the files. Undo (Ctrl+Z) brings them back until the application is closed. Staged changes are kept.",
     "discardConfirm": "Discard",
     "failed": {
       "stage": "Staging failed.",
@@ -978,7 +978,8 @@
     "failedRedo": "Could not redo {{what}}.",
     "blocked": {
       "push": "The last push cannot be undone: it changed the remote.",
-      "pull": "The last pull cannot be undone here."
+      "pull": "The last pull cannot be undone here.",
+      "discard": "The discard included a folder or a link and cannot be undone."
     },
     "what": {
       "commit": "commit {{commit}}",
@@ -997,7 +998,8 @@
       "reword": "message edit of {{commit}}",
       "push": "push",
       "pull": "pull",
-      "interactiveRebase": "interactive rebase onto {{onto}}"
+      "interactiveRebase": "interactive rebase onto {{onto}}",
+      "discard": "discard of {{count}} file(s)"
     }
   },
   "rebaseEditor": {

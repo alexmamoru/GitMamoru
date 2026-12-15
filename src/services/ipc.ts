@@ -10,6 +10,7 @@ import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
 import type { ConflictVersions } from "../types/generated/ConflictVersions";
+import type { FileContent } from "../types/generated/FileContent";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -273,6 +274,13 @@ export const ipc = {
     call<PlanCommit[]>("rebase_plan", { path, base }),
   rebaseInteractive: (path: string, base: string, steps: RebaseStep[]) =>
     call<boolean>("rebase_interactive", { path, base, steps }),
+  undoFilesSnapshot: (path: string, files: string[]) =>
+    call<FileContent[] | null>("undo_files_snapshot", { path, files }),
+  undoFilesRestore: (
+    path: string,
+    expect: FileContent[],
+    target: FileContent[],
+  ) => run("undo_files_restore", { path, expect, target }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),

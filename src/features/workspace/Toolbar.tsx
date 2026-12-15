@@ -38,7 +38,7 @@ import { syncActions, syncRunning } from "../../app/syncActions";
 import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
-import { EMPTY_HISTORY, useUndo } from "../../stores/undo";
+import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
 import { undoActions, undoTitle } from "../../app/undoActions";
 
 /** A toolbar action with its label above the icon. */
@@ -293,14 +293,14 @@ function UndoActions({ path }: { path: string }) {
         label={t("toolbar.undo")}
         title={undoTitle(last, false)}
         icon={<Undo2 size={15} />}
-        disabled={history.busy || !last?.step}
+        disabled={history.busy || !replayable(last)}
         onClick={() => void undoActions.undo(path)}
       />
       <Action
         label={t("toolbar.redo")}
         title={undoTitle(next, true)}
         icon={<Redo2 size={15} />}
-        disabled={history.busy || !next?.step}
+        disabled={history.busy || !replayable(next)}
         onClick={() => void undoActions.redo(path)}
       />
     </>

@@ -11,8 +11,10 @@ import {
   EMPTY_HISTORY,
   type UndoEntry,
   type UndoKind,
+  replayable,
   useUndo,
 } from "../stores/undo";
+import { splitMessage, useCommitDrafts } from "../stores/commitDrafts";
 import type { RefState } from "../types/generated/RefState";
 import type { UndoMode } from "../types/generated/UndoMode";
 import { shortOid } from "../utils/git";
@@ -55,8 +57,32 @@ export async function recorded<T>(
   return result;
 }
 
+/**
+ * Discards files with their contents kept, so the discard can be undone.
+ * When a file cannot be kept (a folder, a link) the discard still runs and
+ * undo stops there.
+ */
+export async function recordedDiscard(
+  path: string,
+  files: string[],
+  discard: () => Promise<void>,
+): Promise<void> {
+  const before = await ipc.undoFilesSnapshot(path, files).catch(() => null);
+  await discard();
+  const after = before
+    ? await ipc.undoFilesSnapshot(path, files).catch(() => null)
+    : null;
+  useUndo.getState().record(path, {
+    kind: "discard",
+    values: { count: String(files.length) },
+    mode: "keep",
+    step: null,
+    files: before && after ? { before, after } : undefined,
+  });
+}
+
 /** An operation that cannot be undone: undo stops here and says why. */
-export function recordBarrier(path: string, kind: "push" | "pull") {
+export function recordBarrier(path: string, kind: "push" | "pull" | "discard") {
   useUndo
     .getState()
     .record(path, { kind, values: {}, mode: "keep", step: null });
@@ -70,10 +96,29 @@ export function describeEntry(entry: UndoEntry): string {
 /** The tooltip of the Undo or Redo button. */
 export function undoTitle(entry: UndoEntry | undefined, redo: boolean) {
   if (!entry) return i18n.t(redo ? "undo.nothingToRedo" : "undo.nothingToUndo");
-  if (!entry.step) return i18n.t(`undo.blocked.${entry.kind}`);
+  if (!replayable(entry)) return i18n.t(`undo.blocked.${entry.kind}`);
   return i18n.t(redo ? "undo.redoTitle" : "undo.undoTitle", {
     what: describeEntry(entry),
   });
+}
+
+/**
+ * Undoing a commit puts its message back in the commit form, as the
+ * reference does; redoing it clears the form if it still holds that message.
+ */
+async function commitMessageBack(path: string, oid: string, undo: boolean) {
+  const drafts = useCommitDrafts.getState();
+  const draft = drafts.drafts[path];
+  try {
+    const { message } = await ipc.commitDetails(path, oid);
+    const parts = splitMessage(message.trim());
+    if (undo && !draft?.summary.trim() && !draft?.description.trim())
+      drafts.update(path, { ...parts, amend: false });
+    else if (!undo && draft?.summary.trim() === parts.summary.trim())
+      drafts.clear(path);
+  } catch {
+    // The form only misses a convenience.
+  }
 }
 
 async function replay(path: string, direction: "undo" | "redo") {
@@ -87,18 +132,26 @@ async function replay(path: string, direction: "undo" | "redo") {
     );
     return;
   }
-  if (!entry.step) {
+  if (!replayable(entry)) {
     notifyInfo(i18n.t(`undo.blocked.${entry.kind}`));
     return;
   }
-  const { before, after } = entry.step;
   const what = describeEntry(entry);
   store.setBusy(path, true);
   try {
-    if (direction === "undo")
-      await ipc.undoRestore(path, after, before, entry.mode);
-    else await ipc.undoRestore(path, before, after, entry.mode);
+    const undo = direction === "undo";
+    if (entry.files) {
+      const { before, after } = entry.files;
+      if (undo) await ipc.undoFilesRestore(path, after, before);
+      else await ipc.undoFilesRestore(path, before, after);
+    } else if (entry.step) {
+      const { before, after } = entry.step;
+      if (undo) await ipc.undoRestore(path, after, before, entry.mode);
+      else await ipc.undoRestore(path, before, after, entry.mode);
+    }
     useUndo.getState().moved(path, direction);
+    if (entry.kind === "commit" && entry.step?.after.headOid)
+      await commitMessageBack(path, entry.step.after.headOid, undo);
     notifySuccess(
       i18n.t(direction === "undo" ? "undo.undone" : "undo.redone", { what }),
     );

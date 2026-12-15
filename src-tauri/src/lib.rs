@@ -155,6 +155,8 @@ pub fn run() {
             commands::undo::undo_snapshot,
             commands::undo::undo_finish,
             commands::undo::undo_restore,
+            commands::undo::undo_files_snapshot,
+            commands::undo::undo_files_restore,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

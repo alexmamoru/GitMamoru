@@ -83,8 +83,10 @@ Legend as in Phase 3.
       the local branches before and after it; undo and redo compare the repository with
       the recorded state and refuse when it moved, and never overwrite local changes
       (commit and soft reset move only the branch, mixed reset the index, the rest uses
-      `reset --keep` or a checkout). Push and pull stop the history. Not covered yet:
-      discarding staged-only changes. In the window: checkout undone and redone, commit
+      `reset --keep` or a checkout). Push and pull stop the history. A discard keeps the
+      file contents as Git objects and is undone from them (refused when the files changed
+      since); undoing a commit puts its message back in the form. In the window: discard
+      undone, commit undone with its message back; checkout undone and redone, commit
       undone (changes staged) and redone. Tests on real Git.
 
 ## Phase 4

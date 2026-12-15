@@ -8,6 +8,7 @@ import {
 } from "../stores/notifications";
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import { useRepoState } from "../stores/repoState";
+import { recordedDiscard } from "./undoActions";
 
 async function run(
   path: string,
@@ -36,7 +37,11 @@ export const staging = {
   unstageAll: (path: string) =>
     run(path, () => ipc.unstageAll(path), "staging.failed.unstage"),
   discard: (path: string, files: string[]) =>
-    run(path, () => ipc.discardPaths(path, files), "staging.failed.discard"),
+    run(
+      path,
+      () => recordedDiscard(path, files, () => ipc.discardPaths(path, files)),
+      "staging.failed.discard",
+    ),
   ignore: (path: string, rule: IgnoreRule) =>
     run(
       path,

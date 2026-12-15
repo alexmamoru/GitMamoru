@@ -130,3 +130,36 @@ fn refuses_when_the_repository_moved_or_changes_would_be_lost() {
     forged.after.head_oid = Some("--all".to_owned());
     assert!(matches!(redo_step(&git, &root, &forged, UndoMode::Keep), Err(GitError::InvalidInput(_))));
 }
+
+#[test]
+fn a_discard_is_undone_from_stored_contents() {
+    use gitmamoru_core::git::staging;
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "unstaged edit\n");
+    std::fs::create_dir_all(root.join("dir")).unwrap();
+    write(&root.join("dir/new.txt"), "untracked\n");
+    let files = vec!["README.md".to_owned(), "dir/new.txt".to_owned()];
+
+    let before = undo::files_snapshot(&git, &root, &files).unwrap().unwrap();
+    staging::discard(&git, &root, &files).unwrap();
+    let after = undo::files_snapshot(&git, &root, &files).unwrap().unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "hello\n");
+    assert!(!root.join("dir/new.txt").exists());
+
+    undo::files_restore(&git, &root, &after, &before).unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "unstaged edit\n");
+    assert_eq!(std::fs::read_to_string(root.join("dir/new.txt")).unwrap(), "untracked\n");
+
+    // Redo discards again; a file edited in between blocks it.
+    write(&root.join("README.md"), "edited again\n");
+    assert!(matches!(undo::files_restore(&git, &root, &before, &after), Err(GitError::Stale(_))));
+    write(&root.join("README.md"), "unstaged edit\n");
+    undo::files_restore(&git, &root, &before, &after).unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "hello\n");
+
+    // Paths outside the repository are refused.
+    let outside = vec!["../x".to_owned()];
+    assert!(undo::files_snapshot(&git, &root, &outside).is_err());
+}

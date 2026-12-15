@@ -232,3 +232,112 @@ pub fn restore(git: &Git, root: &Path, expect: &RefState, target: &RefState, mod
     }
     Ok(())
 }
+
+/// The content of one working tree file, stored as a Git object so a discard
+/// can be undone. `blob` is `None` when the file does not exist.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FileContent {
+    pub path: String,
+    pub blob: Option<String>,
+    pub executable: bool,
+}
+
+/// A file inside the working tree, with no symbolic link on the way, so
+/// writing it can never reach outside the repository.
+fn inside(root: &Path, path: &str) -> Result<std::path::PathBuf, GitError> {
+    super::staging::validate_path(path)?;
+    let root = root.canonicalize()?;
+    let full = root.join(path);
+    let mut current = root.clone();
+    for component in Path::new(path).components() {
+        current.push(component);
+        if current != full && current.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
+            return Err(GitError::InvalidInput("invalid file path"));
+        }
+    }
+    Ok(full)
+}
+
+/// Stores the current content of `paths` in the object database. `None` when
+/// one of them is not a regular file or missing (a folder, a symbolic link):
+/// such a discard is not offered for undo.
+pub fn files_snapshot(git: &Git, root: &Path, paths: &[String]) -> Result<Option<Vec<FileContent>>, GitError> {
+    use std::os::unix::fs::PermissionsExt;
+    let mut contents = Vec::new();
+    let mut existing = Vec::new();
+    for path in paths {
+        let full = inside(root, path)?;
+        match full.symlink_metadata() {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                contents.push(FileContent { path: path.clone(), blob: None, executable: false });
+            }
+            Err(err) => return Err(err.into()),
+            Ok(meta) if meta.is_file() => {
+                existing.push(contents.len());
+                contents.push(FileContent {
+                    path: path.clone(),
+                    blob: None,
+                    executable: meta.permissions().mode() & 0o111 != 0,
+                });
+            }
+            Ok(_) => return Ok(None),
+        }
+    }
+    for chunk in existing.chunks(500) {
+        let mut args = vec!["hash-object", "-w", "--no-filters", "--"];
+        args.extend(chunk.iter().map(|&i| contents[i].path.as_str()));
+        let output = git.run_with(root, args, RunOptions::write())?;
+        let oids: Vec<String> = output.stdout_str()?.lines().map(str::to_owned).collect();
+        if oids.len() != chunk.len() {
+            return Err(GitError::Unexpected("hash-object"));
+        }
+        for (&index, oid) in chunk.iter().zip(oids) {
+            contents[index].blob = Some(oid);
+        }
+    }
+    Ok(Some(contents))
+}
+
+/// Brings the files from `expect` to `target`, refusing when any of them is
+/// not exactly as expected (it was edited since).
+pub fn files_restore(git: &Git, root: &Path, expect: &[FileContent], target: &[FileContent]) -> Result<(), GitError> {
+    use std::os::unix::fs::PermissionsExt;
+    let paths: Vec<String> = expect.iter().map(|f| f.path.clone()).collect();
+    let current = files_snapshot(git, root, &paths)?.ok_or(GitError::Stale("a file is no longer a regular file"))?;
+    let same = current
+        .iter()
+        .zip(expect)
+        .all(|(now, then)| now.blob == then.blob && (now.blob.is_none() || now.executable == then.executable));
+    if !same || current.len() != expect.len() {
+        return Err(GitError::Stale("a file changed since then"));
+    }
+    for file in target {
+        let full = inside(root, &file.path)?;
+        match &file.blob {
+            Some(oid) => {
+                if !is_object_id(oid) {
+                    return Err(GitError::InvalidInput("invalid object id"));
+                }
+                let content = git.run(root, ["cat-file", "blob", oid])?.stdout;
+                if let Some(parent) = full.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                // The folders were created above; check again that none is a link.
+                inside(root, &file.path)?;
+                std::fs::write(&full, content)?;
+                let mut permissions = std::fs::metadata(&full)?.permissions();
+                let mode = permissions.mode();
+                permissions.set_mode(if file.executable { mode | 0o111 } else { mode & !0o111 });
+                std::fs::set_permissions(&full, permissions)?;
+            }
+            None => {
+                if full.symlink_metadata().is_ok() {
+                    std::fs::remove_file(&full)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
