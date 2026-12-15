@@ -903,7 +903,7 @@
     "count_other": "{{count}} conflicts",
     "saveShort": "Save",
     "output": "Output",
-    "editedHint": "Edited by hand: the check boxes are off.",
+    "editedHint": "Edited by hand: changed lines are not highlighted.",
     "resetOutput": "Reset output",
     "position": "conflict {{index}} of {{total}}",
     "markAllResolved": "Mark all resolved",

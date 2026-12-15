@@ -1030,6 +1030,7 @@ export function GraphView({
       headIndex,
       wipColor,
       headColor,
+      conflict: conflictNotice !== null,
     });
   }, [
     view,
@@ -1047,6 +1048,7 @@ export function GraphView({
     headIndex,
     wipColor,
     headColor,
+    conflictNotice,
   ]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).

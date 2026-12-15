@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  lineMap,
+  replaceRegion,
   togglePick,
   composeResult,
   conflictLines,
@@ -120,6 +122,26 @@ describe("composing a result", () => {
     expect(conflictLines(parts, (b) => b.ours)).toEqual([
       { start: 1, count: 1 },
       { start: 3, count: 1 },
+    ]);
+  });
+});
+
+describe("hand edits", () => {
+  it("maps unchanged lines and leaves edited ones out", () => {
+    const from = ["a", "b", "c", "d", "e"];
+    const to = ["a", "b", "C!", "d", "x", "e"];
+    expect(lineMap(from, to)).toEqual([0, 1, null, 3, 5]);
+  });
+
+  it("replaces one conflict's region and keeps edits elsewhere", () => {
+    const composed = ["top", "mine", "mid", "end"];
+    const edited = ["top edited", "mine", "mid", "end"];
+    expect(replaceRegion(composed, edited, 1, 1, ["theirs", "mine"])).toEqual([
+      "top edited",
+      "theirs",
+      "mine",
+      "mid",
+      "end",
     ]);
   });
 });

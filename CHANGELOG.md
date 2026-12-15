@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Conflict view: after a hand edit unchanged lines keep their A/B highlight and the check
+  boxes still work, rewriting only their conflict. While files conflict, the
+  uncommitted-changes node is small, as in the reference.
 - Graph labels show remote branches without the remote name (the cloud icon says it is
   remote); a local branch and its upstream at the same commit share one label with both
   icons.

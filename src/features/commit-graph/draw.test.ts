@@ -70,6 +70,7 @@ const options: DrawOptions = {
   headIndex: null,
   wipColor: null,
   headColor: null,
+  conflict: false,
 };
 
 describe("graph geometry", () => {

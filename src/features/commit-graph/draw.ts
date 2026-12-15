@@ -99,6 +99,8 @@ export interface DrawOptions {
   wipColor: number | null;
   /** Colour of the checked-out branch's line: drawn thicker, so it stands out. */
   headColor: number | null;
+  /** Files are in conflict: the uncommitted-changes node is drawn small, as in the reference. */
+  conflict: boolean;
 }
 
 /** Width of lines; the checked-out branch's line is thicker. */
@@ -477,7 +479,14 @@ function drawCompact(
       }
       ctx.beginPath();
       if (row.kind === "workingTree") {
-        dottedCircle(ctx, cx, cy, radius + 1, color, options.background);
+        dottedCircle(
+          ctx,
+          cx,
+          cy,
+          options.conflict ? radius - 1 : radius + 1,
+          color,
+          options.background,
+        );
       } else if (row.kind === "stash") {
         stashNode(ctx, cx, cy, radius + 2, color, options.background);
       } else if (row.parents.length > 1) {
@@ -596,7 +605,9 @@ function drawFull(
       }
       let radius: number;
       if (row.kind === "workingTree") {
-        radius = avatarRadius - 1;
+        radius = options.conflict
+          ? Math.max(4, Math.round(h * 0.18))
+          : avatarRadius - 1;
         dottedCircle(ctx, cx, cy, radius, color, options.background);
       } else if (row.kind === "stash") {
         radius = avatarRadius - 2;

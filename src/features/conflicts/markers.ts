@@ -238,3 +238,119 @@ export function conflictLines(
   }
   return out;
 }
+
+/** Largest middle part (lines × lines) compared exactly; beyond it lines there are unmatched. */
+const MAX_DIFF_CELLS = 4_000_000;
+
+/**
+ * For each line of `from`, the index of the same unchanged line in `to`, or
+ * null when it was edited or removed. Common lines at the start and end are
+ * matched directly (hand edits are usually small); the rest by longest common
+ * subsequence.
+ */
+export function lineMap(
+  from: readonly string[],
+  to: readonly string[],
+): (number | null)[] {
+  const map: (number | null)[] = from.map(() => null);
+  let head = 0;
+  while (head < from.length && head < to.length && from[head] === to[head]) {
+    map[head] = head;
+    head++;
+  }
+  let tail = 0;
+  while (
+    tail < from.length - head &&
+    tail < to.length - head &&
+    from[from.length - 1 - tail] === to[to.length - 1 - tail]
+  ) {
+    map[from.length - 1 - tail] = to.length - 1 - tail;
+    tail++;
+  }
+  const a = from.slice(head, from.length - tail);
+  const b = to.slice(head, to.length - tail);
+  if (a.length === 0 || b.length === 0 || a.length * b.length > MAX_DIFF_CELLS)
+    return map;
+  // Longest common subsequence table, filled from the end.
+  const width = b.length + 1;
+  const table = new Uint32Array((a.length + 1) * width);
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      table[i * width + j] =
+        a[i] === b[j]
+          ? (table[(i + 1) * width + j + 1] ?? 0) + 1
+          : Math.max(
+              table[(i + 1) * width + j] ?? 0,
+              table[i * width + j + 1] ?? 0,
+            );
+    }
+  }
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      map[head + i] = head + j;
+      i++;
+      j++;
+    } else if (
+      (table[(i + 1) * width + j] ?? 0) >= (table[i * width + j + 1] ?? 0)
+    ) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  return map;
+}
+
+/**
+ * Replaces, in a hand-edited result, the part that a conflict occupies in the
+ * composed result (lines `start` to `start + count`) by `replacement`. The
+ * part is found between the nearest unchanged lines around it, so edits made
+ * elsewhere are kept.
+ */
+export function replaceRegion(
+  composed: readonly string[],
+  edited: readonly string[],
+  start: number,
+  count: number,
+  replacement: readonly string[],
+): string[] {
+  const map = lineMap(composed, edited);
+  // The conflict's lines are untouched: replace exactly them.
+  const own = map.slice(start, start + count);
+  const first = own[0];
+  if (
+    count > 0 &&
+    first !== null &&
+    first !== undefined &&
+    own.every((to, k) => to === first + k)
+  ) {
+    return [
+      ...edited.slice(0, first),
+      ...replacement,
+      ...edited.slice(first + count),
+    ];
+  }
+  let before = -1;
+  for (let line = start - 1; line >= 0; line--) {
+    const to = map[line];
+    if (to !== null && to !== undefined) {
+      before = to;
+      break;
+    }
+  }
+  let after = edited.length;
+  for (let line = start + count; line < composed.length; line++) {
+    const to = map[line];
+    if (to !== null && to !== undefined) {
+      after = to;
+      break;
+    }
+  }
+  return [
+    ...edited.slice(0, before + 1),
+    ...replacement,
+    ...edited.slice(after),
+  ];
+}

@@ -27,6 +27,8 @@ import {
   composeResult,
   conflictLines,
   conflictResult,
+  lineMap,
+  replaceRegion,
   parseConflicts,
   segments,
   sideText,
@@ -114,27 +116,30 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     }),
     [parts],
   );
-  const result = edited ?? composeResult(parts, picks);
+  const composed = useMemo(() => composeResult(parts, picks), [parts, picks]);
+  const result = edited ?? composed;
   const left = parseConflicts(result).length;
   const outputStarts = useMemo(
     () =>
       conflictLines(parts, (block, i) => conflictResult(block, picks[i] ?? [])),
     [parts, picks],
   );
+  /** Where each line of the composed result is in the hand-edited one; null when edited. */
+  const editedMap = useMemo(
+    () =>
+      edited === null
+        ? null
+        : lineMap(composed.split("\n"), edited.split("\n")),
+    [composed, edited],
+  );
 
   /**
    * Output highlights, as in the reference: lines taken from A in its colour
    * with "A" in the gutter, from B likewise, and unresolved conflicts (still
-   * with markers) in purple.
+   * with markers) in purple. After a hand edit, unchanged lines keep their
+   * highlight and edited lines lose it.
    */
   const outputBands = useMemo((): Band[] => {
-    if (edited !== null) {
-      return parseConflicts(edited).map((block) => ({
-        start: edited.slice(0, block.start).split("\n").length - 1,
-        count: edited.slice(block.start, block.end).split("\n").length - 1,
-        tone: "bg-[#9b4dca]/25",
-      }));
-    }
     const bands: Band[] = [];
     blocks.forEach((block, i) => {
       const pick = picks[i] ?? [];
@@ -167,26 +172,65 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         line += count;
       }
     });
-    return bands;
-  }, [edited, blocks, outputStarts, picks, current]);
+    if (!editedMap) return bands;
+    // Follow the unchanged lines into the edited text, one line per band.
+    return bands.flatMap((band) => {
+      const moved: Band[] = [];
+      for (let line = band.start; line < band.start + band.count; line++) {
+        const to = editedMap[line];
+        if (to !== null && to !== undefined)
+          moved.push({ ...band, start: to, count: 1 });
+      }
+      return moved;
+    });
+  }, [blocks, outputStarts, picks, current, editedMap]);
 
+  /**
+   * Applies new picks. After a hand edit only the changed conflicts are
+   * rewritten in the edited text, so edits elsewhere are kept.
+   */
+  const applyPicks = (next: Pick[]) => {
+    if (edited !== null) {
+      const oldLines = composed.split("\n");
+      let lines = edited.split("\n");
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const before = picks[i] ?? [];
+        const after = next[i] ?? [];
+        const block = blocks[i];
+        if (!block || before.join() === after.join()) continue;
+        const range = outputStarts[i] ?? { start: 0, count: 0 };
+        const replacement = conflictResult(block, after)
+          .replace(/\n$/, "")
+          .split("\n");
+        lines = replaceRegion(
+          oldLines,
+          lines,
+          range.start,
+          range.count,
+          replacement,
+        );
+      }
+      setEdited(lines.join("\n"));
+    }
+    setPicks(next);
+  };
   const toggle = (index: number, side: Side) => {
-    setPicks((all) =>
-      all.map((pick, i) => (i === index ? togglePick(pick, side) : pick)),
+    applyPicks(
+      picks.map((pick, i) => (i === index ? togglePick(pick, side) : pick)),
     );
   };
   /** The check box of a pane: this side in every conflict, or in none. */
   const toggleAll = (side: Side) => {
-    setPicks((all) => {
-      const every = all.every((pick) => pick.includes(side));
-      return all.map((pick) =>
+    const every = picks.every((pick) => pick.includes(side));
+    applyPicks(
+      picks.map((pick) =>
         every
           ? pick.filter((s) => s !== side)
           : pick.includes(side)
             ? pick
             : [...pick, side],
-      );
-    });
+      ),
+    );
   };
   const sideState = (side: Side) => {
     const count = picks.filter((pick) => pick.includes(side)).length;
@@ -206,8 +250,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     setCurrent(i);
     paneA.current?.scrollToLine(where.a[i]?.start ?? 0);
     paneB.current?.scrollToLine(where.b[i]?.start ?? 0);
-    if (edited === null)
-      output.current?.scrollToLine(outputStarts[i]?.start ?? 0);
+    const line = outputStarts[i]?.start ?? 0;
+    output.current?.scrollToLine(editedMap ? (editedMap[line] ?? line) : line);
   };
 
   /** After a file is resolved, open the next conflicted one, or go back to the graph. */
@@ -243,7 +287,6 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             index: index + 1,
           })}
           checked={checked}
-          disabled={edited !== null}
           onChange={() => {
             toggle(index, side);
           }}
@@ -372,7 +415,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           ref={(element) => {
             if (element) element.indeterminate = state.some;
           }}
-          disabled={edited !== null || blocks.length === 0}
+          disabled={blocks.length === 0}
           onChange={() => {
             toggleAll(side);
           }}
