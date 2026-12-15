@@ -202,6 +202,57 @@ const LABEL_ICON = {
   head: GitBranch,
 } as const;
 
+/** How long the pointer rests on a label before its full names show. */
+const TIP_DELAY_MS = 450;
+
+/**
+ * The full names of a label, in the application's style (not the system
+ * tooltip): to the right of the label, or of the open list of labels, so it
+ * never covers that list.
+ */
+function useLabelTip(text: string | null) {
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(
+    null,
+  );
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => clear, []);
+  const show = (event: MouseEvent) => {
+    if (!text) return;
+    const element = event.currentTarget as HTMLElement;
+    clear();
+    timer.current = setTimeout(() => {
+      const box = element.getBoundingClientRect();
+      const list = element.closest('[role="list"]')?.getBoundingClientRect();
+      setPosition({
+        left: Math.max(box.right, list?.right ?? 0) + 8,
+        top: box.top + box.height / 2,
+      });
+    }, TIP_DELAY_MS);
+  };
+  const hide = () => {
+    clear();
+    setPosition(null);
+  };
+  const tip =
+    position && text
+      ? createPortal(
+          <div
+            role="tooltip"
+            className="pointer-events-none fixed z-[60] -translate-y-1/2 whitespace-pre rounded border border-subtle bg-raised px-2 py-1 font-mono text-[11px] leading-snug text-fg shadow-xl"
+            style={{ left: position.left, top: position.top }}
+          >
+            {text}
+          </div>,
+          document.body,
+        )
+      : null;
+  return { show, hide, tip };
+}
+
 /** One branch or tag label: lane colour on the left, kind icon, name. */
 function LabelChip({
   label,
@@ -215,16 +266,18 @@ function LabelChip({
   onContextMenu?: (event: MouseEvent) => void;
 }) {
   const Icon = LABEL_ICON[label.kind];
+  const tip =
+    label.kind === "head"
+      ? null
+      : label.worktree
+        ? `${label.title}\n${i18n.t("worktrees.inWorktree", { folder: label.worktree })}`
+        : label.title;
+  const hover = useLabelTip(tip);
   return (
     <span
       role="listitem"
-      title={
-        label.kind === "head"
-          ? undefined
-          : label.worktree
-            ? `${label.title}\n${i18n.t("worktrees.inWorktree", { folder: label.worktree })}`
-            : label.title
-      }
+      onMouseEnter={hover.show}
+      onMouseLeave={hover.hide}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       style={
@@ -261,6 +314,7 @@ function LabelChip({
           ? `✓ ${label.text}`
           : label.text}
       </span>
+      {hover.tip}
     </span>
   );
 }
