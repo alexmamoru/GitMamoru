@@ -33,6 +33,8 @@ import { MergeRequestView } from "../merge-requests/MergeRequestView";
 import { MergeRequestDialogs } from "../merge-requests/MergeRequestDialogs";
 import { IssueView } from "../issues/IssueView";
 import { IssueDialogs } from "../issues/IssueDialogs";
+import { PipelineView } from "../pipelines/PipelineView";
+import { usePipelines } from "../../stores/pipelines";
 import { useIssues } from "../../stores/issues";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
@@ -67,6 +69,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const diffTarget = useDiff((state) => state.targets[tab.path]);
   const shownMergeRequest = useMergeRequests((state) => state.shown[tab.path]);
   const shownIssue = useIssues((state) => state.shown[tab.path]);
+  const shownPipeline = usePipelines((state) => state.shown[tab.path]);
   const conflictFile = useConflicts((state) => state.files[tab.path]);
   const fileTarget = useFileView((state) => state.targets[tab.path]);
   const compareTarget = useCompare((state) => state.targets[tab.path]);
@@ -223,6 +226,12 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
             />
           ) : tab.ui.centre === "issue" && shownIssue !== undefined ? (
             <IssueView key={shownIssue} path={tab.path} iid={shownIssue} />
+          ) : tab.ui.centre === "pipeline" && shownPipeline !== undefined ? (
+            <PipelineView
+              key={shownPipeline}
+              path={tab.path}
+              id={shownPipeline}
+            />
           ) : tab.ui.centre === "diff" && diffTarget ? (
             <DiffView
               key={`${diffTarget.source.kind}:${diffTarget.file}`}

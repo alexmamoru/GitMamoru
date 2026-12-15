@@ -7,5 +7,6 @@ pub mod client;
 pub mod issues;
 pub mod links;
 pub mod merge_requests;
+pub mod pipelines;
 pub mod projects;
 pub mod types;

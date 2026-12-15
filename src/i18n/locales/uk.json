@@ -99,7 +99,8 @@
       "mergeRequests": "Merge requests",
       "issues": "Issues",
       "tags": "Теги",
-      "stashes": "Stash"
+      "stashes": "Stash",
+      "pipelines": "Пайплайни"
     },
     "graph": {
       "title": "Граф комітів",
@@ -1698,5 +1699,58 @@
     "closed": "Задачу закрито.",
     "stateFailed": "Не вдалося закрити або відкрити задачу.",
     "commentFailed": "Не вдалося додати коментар."
+  },
+  "pipelines": {
+    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити пайплайни проєкту цього репозиторію.",
+    "whichFilter": "Пайплайни",
+    "ofBranch": "Гілки {{branch}}",
+    "ofHead": "HEAD",
+    "allBranches": "Усіх гілок",
+    "runFor": "Запустити пайплайн для {{branch}}",
+    "none": "Немає пайплайнів.",
+    "more": "Показати ще",
+    "close": "Назад до графа",
+    "title": "Пайплайн #{{id}}",
+    "refresh": "Оновити",
+    "openOnGitlab": "Відкрити в GitLab",
+    "took": "тривав {{time}}",
+    "cancel": "Скасувати пайплайн",
+    "retry": "Перезапустити пайплайн",
+    "noJobs": "Немає завдань.",
+    "refreshLog": "Перечитати лог",
+    "openJob": "Відкрити завдання в GitLab",
+    "emptyLog": "Лог порожній.",
+    "chooseJob": "Виберіть завдання, щоб побачити його лог.",
+    "started": "Пайплайн #{{id}} запущено для {{ref}}.",
+    "runFailed": "Не вдалося запустити пайплайн.",
+    "actionFailed": "GitLab відмовив у дії.",
+    "done": {
+      "retry": "Пайплайн перезапущено.",
+      "cancel": "Пайплайн скасовано.",
+      "play": "Пайплайн запущено."
+    },
+    "jobDone": {
+      "retry": "Завдання перезапущено.",
+      "cancel": "Завдання скасовано.",
+      "play": "Завдання запущено."
+    },
+    "jobAction": {
+      "retry": "Перезапустити {{name}}",
+      "cancel": "Скасувати {{name}}",
+      "play": "Запустити {{name}}"
+    },
+    "status": {
+      "created": "Створено",
+      "waiting_for_resource": "Чекає ресурс",
+      "preparing": "Підготовка",
+      "pending": "У черзі",
+      "running": "Виконується",
+      "success": "Пройдено",
+      "failed": "Впав",
+      "canceled": "Скасовано",
+      "skipped": "Пропущено",
+      "manual": "Ручний",
+      "scheduled": "Заплановано"
+    }
   }
 }

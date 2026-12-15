@@ -99,7 +99,8 @@
       "mergeRequests": "Merge requests",
       "issues": "Issues",
       "tags": "Теги",
-      "stashes": "Stash"
+      "stashes": "Stash",
+      "pipelines": "Пайплайны"
     },
     "graph": {
       "title": "Граф коммитов",
@@ -1698,5 +1699,58 @@
     "closed": "Задача закрыта.",
     "stateFailed": "Не удалось закрыть или открыть задачу.",
     "commentFailed": "Не удалось добавить комментарий."
+  },
+  "pipelines": {
+    "notLinked": "Подключите аккаунт GitLab в Настройки > Интеграции, чтобы видеть пайплайны проекта этого репозитория.",
+    "whichFilter": "Пайплайны",
+    "ofBranch": "Ветки {{branch}}",
+    "ofHead": "HEAD",
+    "allBranches": "Всех веток",
+    "runFor": "Запустить пайплайн для {{branch}}",
+    "none": "Нет пайплайнов.",
+    "more": "Показать ещё",
+    "close": "Назад к графу",
+    "title": "Пайплайн #{{id}}",
+    "refresh": "Обновить",
+    "openOnGitlab": "Открыть в GitLab",
+    "took": "длился {{time}}",
+    "cancel": "Отменить пайплайн",
+    "retry": "Перезапустить пайплайн",
+    "noJobs": "Нет заданий.",
+    "refreshLog": "Перечитать лог",
+    "openJob": "Открыть задание в GitLab",
+    "emptyLog": "Лог пуст.",
+    "chooseJob": "Выберите задание, чтобы увидеть его лог.",
+    "started": "Пайплайн #{{id}} запущен для {{ref}}.",
+    "runFailed": "Не удалось запустить пайплайн.",
+    "actionFailed": "GitLab отказал в действии.",
+    "done": {
+      "retry": "Пайплайн перезапущен.",
+      "cancel": "Пайплайн отменён.",
+      "play": "Пайплайн запущен."
+    },
+    "jobDone": {
+      "retry": "Задание перезапущено.",
+      "cancel": "Задание отменено.",
+      "play": "Задание запущено."
+    },
+    "jobAction": {
+      "retry": "Перезапустить {{name}}",
+      "cancel": "Отменить {{name}}",
+      "play": "Запустить {{name}}"
+    },
+    "status": {
+      "created": "Создан",
+      "waiting_for_resource": "Ждёт ресурс",
+      "preparing": "Подготовка",
+      "pending": "В очереди",
+      "running": "Выполняется",
+      "success": "Пройден",
+      "failed": "Упал",
+      "canceled": "Отменён",
+      "skipped": "Пропущен",
+      "manual": "Ручной",
+      "scheduled": "Запланирован"
+    }
   }
 }

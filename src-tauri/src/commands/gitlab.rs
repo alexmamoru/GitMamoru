@@ -462,3 +462,87 @@ pub async fn gitlab_issue_set_open(
     let state = state.inner().clone();
     blocking(move || with_client(&state, id, |client| Ok(issues::set_open(client, project, iid, open)?))).await
 }
+
+use gitmamoru_core::providers::gitlab::pipelines::{self, CiAction, Pipeline, PipelineView};
+
+/// A project's pipelines, of one branch or tag when `git_ref` is given (GL-CI-1).
+#[tauri::command]
+pub async fn gitlab_pipelines(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    git_ref: Option<String>,
+    page: u32,
+) -> Result<Paged<Pipeline>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(pipelines::list(client, project, git_ref.as_deref(), page)?)))
+        .await
+}
+
+/// One pipeline and its jobs (GL-CI-1, 2).
+#[tauri::command]
+pub async fn gitlab_pipeline(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    pipeline: u64,
+) -> Result<PipelineView, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        with_client(&state, id, |client| {
+            Ok(PipelineView {
+                pipeline: pipelines::details(client, project, pipeline)?,
+                jobs: pipelines::jobs(client, project, pipeline)?,
+            })
+        })
+    })
+    .await
+}
+
+/// A job's log, cleaned for reading (GL-CI-3).
+#[tauri::command]
+pub async fn gitlab_job_log(state: State<'_, AppState>, id: i64, project: u64, job: u64) -> Result<String, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(pipelines::log(client, project, job)?))).await
+}
+
+/// Runs a pipeline for a branch or tag (GL-CI-4).
+#[tauri::command]
+pub async fn gitlab_pipeline_run(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    git_ref: String,
+) -> Result<Pipeline, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(pipelines::run(client, project, &git_ref)?))).await
+}
+
+/// Retries or cancels a pipeline (GL-CI-5).
+#[tauri::command]
+pub async fn gitlab_pipeline_action(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    pipeline: u64,
+    action: CiAction,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        with_client(&state, id, |client| Ok(pipelines::pipeline_action(client, project, pipeline, action)?))
+    })
+    .await
+}
+
+/// Retries, cancels or plays a job (GL-CI-5).
+#[tauri::command]
+pub async fn gitlab_job_action(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    job: u64,
+    action: CiAction,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(pipelines::job_action(client, project, job, action)?))).await
+}

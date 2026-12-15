@@ -16,6 +16,7 @@ export const SECTIONS = [
   "stashes",
   "worktrees",
   "mergeRequests",
+  "pipelines",
   "issues",
 ] as const;
 export type SectionId = (typeof SECTIONS)[number];
@@ -34,7 +35,8 @@ export interface TabUi {
     | "editor"
     | "agent"
     | "mergeRequest"
-    | "issue";
+    | "issue"
+    | "pipeline";
 }
 
 export interface RepoTab extends TabRepository {

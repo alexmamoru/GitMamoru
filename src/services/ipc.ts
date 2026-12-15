@@ -32,6 +32,9 @@ import type { IssueFields } from "../types/generated/IssueFields";
 import type { IssueScope } from "../types/generated/IssueScope";
 import type { IssueState } from "../types/generated/IssueState";
 import type { Note } from "../types/generated/Note";
+import type { CiAction } from "../types/generated/CiAction";
+import type { Pipeline } from "../types/generated/Pipeline";
+import type { PipelineView } from "../types/generated/PipelineView";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
@@ -570,6 +573,30 @@ export const ipc = {
     iid: number,
     open: boolean,
   ) => call<Issue>("gitlab_issue_set_open", { id, project, iid, open }),
+  gitlabPipelines: (
+    id: number,
+    project: number,
+    gitRef: string | null,
+    page: number,
+  ) => call<Paged<Pipeline>>("gitlab_pipelines", { id, project, gitRef, page }),
+  gitlabPipeline: (id: number, project: number, pipeline: number) =>
+    call<PipelineView>("gitlab_pipeline", { id, project, pipeline }),
+  gitlabJobLog: (id: number, project: number, job: number) =>
+    call<string>("gitlab_job_log", { id, project, job }),
+  gitlabPipelineRun: (id: number, project: number, gitRef: string) =>
+    call<Pipeline>("gitlab_pipeline_run", { id, project, gitRef }),
+  gitlabPipelineAction: (
+    id: number,
+    project: number,
+    pipeline: number,
+    action: CiAction,
+  ) => run("gitlab_pipeline_action", { id, project, pipeline, action }),
+  gitlabJobAction: (
+    id: number,
+    project: number,
+    job: number,
+    action: CiAction,
+  ) => run("gitlab_job_action", { id, project, job, action }),
   gitlabProjectUsers: (id: number, project: number, search: string) =>
     call<MrUser[]>("gitlab_project_users", { id, project, search }),
   gitlabProject: (id: number, project: number) =>

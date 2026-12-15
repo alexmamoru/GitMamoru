@@ -97,7 +97,8 @@
       "mergeRequests": "Merge requests",
       "issues": "Issues",
       "tags": "Tags",
-      "stashes": "Stashes"
+      "stashes": "Stashes",
+      "pipelines": "Pipelines"
     },
     "graph": {
       "title": "Commit graph",
@@ -1604,5 +1605,58 @@
     "closed": "Issue closed.",
     "stateFailed": "The issue could not be closed or reopened.",
     "commentFailed": "The comment could not be added."
+  },
+  "pipelines": {
+    "notLinked": "Connect a GitLab account in Settings > Integrations to see the pipelines of this repository's project.",
+    "whichFilter": "Pipelines of",
+    "ofBranch": "Of {{branch}}",
+    "ofHead": "Of HEAD",
+    "allBranches": "All branches",
+    "runFor": "Run pipeline for {{branch}}",
+    "none": "No pipelines.",
+    "more": "Show more",
+    "close": "Back to the graph",
+    "title": "Pipeline #{{id}}",
+    "refresh": "Refresh",
+    "openOnGitlab": "Open on GitLab",
+    "took": "took {{time}}",
+    "cancel": "Cancel pipeline",
+    "retry": "Retry pipeline",
+    "noJobs": "No jobs.",
+    "refreshLog": "Read the log again",
+    "openJob": "Open the job on GitLab",
+    "emptyLog": "The log is empty.",
+    "chooseJob": "Choose a job to see its log.",
+    "started": "Pipeline #{{id}} started for {{ref}}.",
+    "runFailed": "The pipeline could not be started.",
+    "actionFailed": "GitLab refused the action.",
+    "done": {
+      "retry": "Pipeline retried.",
+      "cancel": "Pipeline canceled.",
+      "play": "Pipeline started."
+    },
+    "jobDone": {
+      "retry": "Job retried.",
+      "cancel": "Job canceled.",
+      "play": "Job started."
+    },
+    "jobAction": {
+      "retry": "Retry {{name}}",
+      "cancel": "Cancel {{name}}",
+      "play": "Run {{name}}"
+    },
+    "status": {
+      "created": "Created",
+      "waiting_for_resource": "Waiting for resource",
+      "preparing": "Preparing",
+      "pending": "Pending",
+      "running": "Running",
+      "success": "Passed",
+      "failed": "Failed",
+      "canceled": "Canceled",
+      "skipped": "Skipped",
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    }
   }
 }

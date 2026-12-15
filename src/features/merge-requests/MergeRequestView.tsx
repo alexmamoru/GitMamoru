@@ -33,6 +33,7 @@ import { useGitlab } from "../../stores/gitlab";
 import { useGraph } from "../../stores/graph";
 import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
+import { usePipelines } from "../../stores/pipelines";
 import { useTabs } from "../../stores/tabs";
 import type { DiffTarget } from "../../stores/diff";
 import type { MrFile } from "../../types/generated/MrFile";
@@ -90,7 +91,13 @@ function People({
   );
 }
 
-function PipelineMark({ pipeline }: { pipeline: PipelineInfo }) {
+function PipelineMark({
+  path,
+  pipeline,
+}: {
+  path: string;
+  pipeline: PipelineInfo;
+}) {
   const { t } = useTranslation();
   const ok = pipeline.status === "success";
   const failed = pipeline.status === "failed" || pipeline.status === "canceled";
@@ -101,7 +108,8 @@ function PipelineMark({ pipeline }: { pipeline: PipelineInfo }) {
       type="button"
       className={`inline-flex items-center gap-1.5 hover:underline ${color}`}
       onClick={() => {
-        if (pipeline.webUrl) void ipc.openUrl(pipeline.webUrl);
+        // Shown in the application, with its jobs and logs (GL-CI-1..3).
+        usePipelines.getState().show(path, pipeline.id);
       }}
     >
       <Icon size={14} />
@@ -428,7 +436,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                     <span className="w-28 shrink-0 text-muted">
                       {t("mergeRequests.pipelineLabel")}
                     </span>
-                    <PipelineMark pipeline={mr.headPipeline} />
+                    <PipelineMark path={path} pipeline={mr.headPipeline} />
                   </div>
                 ) : null}
                 {view.approvals ? (

@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- GitLab CI/CD: the Pipelines section of the left panel (current branch or all, run a
+  pipeline) and the pipeline in the centre: jobs by stage, readable job logs, retry,
+  cancel and run manual jobs; running pipelines refresh themselves.
 - GitLab issues: the Issues section of the left panel (filters, search, new issue) and
   the issue in the centre with its comments; create, edit, assign, label, comment,
   close and reopen.

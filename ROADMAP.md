@@ -91,7 +91,17 @@ Legend as in Phase 3.
       labels, due date, confidential) and Close / Reopen. Tests against a stand-in
       server. In the window against a stand-in instance: list, details, comment, close,
       edit.
-- [ ] CI/CD pipelines and jobs (GL-CI-1..5).
+- [~] CI/CD pipelines and jobs (GL-CI-1..5): the left panel's "Pipelines" section lists
+      the pipelines of the checked-out branch (or of all branches), newest first, read
+      again when branches move; "Run pipeline for <branch>". A click (also on the
+      pipeline status of a merge request) shows it in the centre: status, branch,
+      commit, who started it, when, how long; its jobs by stage with Retry, Cancel or
+      Run (manual jobs) on hover; Retry or Cancel the pipeline; the chosen job's log,
+      cleaned (colours, GitLab's section markers, progress rewrites) and opened at its
+      end, only the last 2 MB of a long one. While it runs, the pipeline and the log of a
+      running job are read again every 5 seconds. Tests (log cleaning; API against a
+      stand-in). In the window against a stand-in instance: list, jobs, log, run,
+      cancel.
 - [ ] Releases (GL-REL-1..3).
 - [ ] API behaviour: pagination, rate limits, permissions, old versions, network
       failures, expired tokens, clear errors; local Git never blocked (GL-API-1..11).

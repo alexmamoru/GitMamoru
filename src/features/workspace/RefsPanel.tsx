@@ -18,6 +18,7 @@ import {
   GitPullRequest,
   Laptop,
   ListTodo,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
@@ -30,6 +31,7 @@ import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { useHoverTip } from "../../components/ui/hoverTip";
 import { MergeRequestList } from "../merge-requests/MergeRequestList";
 import { IssueList } from "../issues/IssueList";
+import { PipelineList } from "../pipelines/PipelineList";
 import { useIssues } from "../../stores/issues";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
@@ -64,6 +66,7 @@ const SECTION_ICONS: Record<SectionId, LucideIcon> = {
   stashes: Archive,
   worktrees: TreeDeciduous,
   mergeRequests: GitPullRequest,
+  pipelines: Workflow,
   issues: ListTodo,
 };
 
@@ -618,6 +621,8 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
       return <MergeRequestList path={tab.path} filter={filter} />;
     if (section === "issues")
       return <IssueList path={tab.path} filter={filter} />;
+    if (section === "pipelines")
+      return <PipelineList path={tab.path} filter={filter} />;
     return list(section === "local" ? "local" : "tag");
   };
 
@@ -629,7 +634,8 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     if (section === "stashes") return stashes?.length ?? null;
     if (section === "worktrees") return worktrees?.length ?? null;
     if (section === "mergeRequests") return mergeRequestCount ?? null;
-    return issueCount ?? null;
+    if (section === "issues") return issueCount ?? null;
+    return null;
   };
 
   return (

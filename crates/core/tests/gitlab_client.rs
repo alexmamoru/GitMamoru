@@ -466,3 +466,61 @@ fn issues_list_details_notes_and_changes() {
     let closed: serde_json::Value = serde_json::from_str(&writes[2].2).unwrap();
     assert_eq!(closed, serde_json::json!({"state_event": "close"}));
 }
+
+fn ci_api(path: &str, _token: &str) -> Answer {
+    let pipeline = r#"{"id":40,"status":"failed","ref":"topic","sha":"abc123","web_url":"https://g/p/-/pipelines/40",
+        "user":{"id":11,"username":"ann","name":"Ann"},"duration":75.5}"#;
+    if path.starts_with("/api/v4/projects/5/pipelines?") {
+        assert!(path.contains("ref=topic"), "{path}");
+        return (200, format!("[{pipeline}]"), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/pipelines/40/jobs") {
+        // Newest first, as GitLab lists them.
+        return (
+            200,
+            r#"[{"id":2,"name":"test","stage":"test","status":"failed","web_url":"w2"},
+                {"id":1,"name":"build","stage":"build","status":"success","web_url":"w1","duration":12.0}]"#
+                .into(),
+            vec![],
+        );
+    }
+    if path.starts_with("/api/v4/projects/5/jobs/2/trace") {
+        return (200, "\u{1b}[31;1mERROR\u{1b}[0;m: tests failed\r\n".into(), vec![]);
+    }
+    if path == "/api/v4/projects/5/pipeline" {
+        return (201, pipeline.replace("\"id\":40", "\"id\":41").replace("failed", "pending"), vec![]);
+    }
+    if path.ends_with("/retry") || path.ends_with("/cancel") || path.ends_with("/play") {
+        return (201, "{}".into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/pipelines/40") {
+        return (200, pipeline.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn pipelines_jobs_logs_and_actions() {
+    use gitmamoru_core::providers::gitlab::pipelines::{self, CiAction};
+    let (address, _, requests) = server_with_bodies(ci_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let found = pipelines::list(&client, 5, Some("topic"), 1).unwrap();
+    assert_eq!((found.items[0].id, found.items[0].git_ref.as_str()), (40, "topic"));
+    let details = pipelines::details(&client, 5, 40).unwrap();
+    assert_eq!(details.duration, Some(75.5));
+    let jobs = pipelines::jobs(&client, 5, 40).unwrap();
+    assert_eq!(jobs.iter().map(|j| j.name.as_str()).collect::<Vec<_>>(), ["build", "test"], "oldest first");
+    assert_eq!(pipelines::log(&client, 5, 2).unwrap(), "ERROR: tests failed");
+    assert!(pipelines::run(&client, 5, "bad ref").is_err());
+    assert_eq!(pipelines::run(&client, 5, "topic").unwrap().status, "pending");
+    pipelines::pipeline_action(&client, 5, 40, CiAction::Retry).unwrap();
+    pipelines::job_action(&client, 5, 2, CiAction::Cancel).unwrap();
+    pipelines::job_action(&client, 5, 3, CiAction::Play).unwrap();
+    assert!(pipelines::pipeline_action(&client, 5, 40, CiAction::Play).is_err());
+    let paths: Vec<String> =
+        requests.lock().unwrap().iter().filter(|(m, _, _)| m == "POST").map(|(_, p, b)| format!("{p} {b}")).collect();
+    assert!(paths[0].starts_with("/api/v4/projects/5/pipeline ") && paths[0].contains("\"ref\""), "{paths:?}");
+    assert!(paths[1].starts_with("/api/v4/projects/5/pipelines/40/retry"));
+    assert!(paths[2].starts_with("/api/v4/projects/5/jobs/2/cancel"));
+    assert!(paths[3].starts_with("/api/v4/projects/5/jobs/3/play"));
+}
