@@ -56,6 +56,9 @@ struct Lane {
     color: u16,
     /// A stash's line: dotted, and never continued by the commit it ends at.
     dashed: bool,
+    /// The uncommitted changes' line to HEAD: other lines waiting for HEAD do
+    /// not join it, so it stays dotted down to HEAD; they meet at HEAD.
+    own: bool,
 }
 
 #[derive(Debug, Default)]
@@ -103,16 +106,23 @@ impl LaneLayout {
 
     /// Places the next commit and returns how to draw its row.
     pub fn push<P: AsRef<str>>(&mut self, oid: &str, parents: &[P]) -> RowLayout {
-        self.place(oid, parents, false)
+        self.place(oid, parents, false, false)
+    }
+
+    /// Places the uncommitted changes above HEAD. Their line to HEAD is their
+    /// own: merges whose other parent is HEAD keep their line in their own
+    /// lane down to HEAD instead of joining it, as the reference does.
+    pub fn push_working_tree<P: AsRef<str>>(&mut self, parents: &[P]) -> RowLayout {
+        self.place("", parents, false, true)
     }
 
     /// Places a stash: a row in its own lane whose dotted line runs down to
     /// the commit it was made on, and ends there.
     pub fn push_stash(&mut self, oid: &str, parent: &str) -> RowLayout {
-        self.place(oid, &[parent], true)
+        self.place(oid, &[parent], true, false)
     }
 
-    fn place<P: AsRef<str>>(&mut self, oid: &str, parents: &[P], dashed: bool) -> RowLayout {
+    fn place<P: AsRef<str>>(&mut self, oid: &str, parents: &[P], dashed: bool, own: bool) -> RowLayout {
         let waiting: Vec<usize> = self
             .lanes
             .iter()
@@ -143,17 +153,18 @@ impl LaneLayout {
 
         // Lower half: lines leaving towards the parents.
         if let Some((first, others)) = parents.split_first() {
-            self.put(lane, Lane { expects: first.as_ref().to_owned(), color, dashed });
+            self.put(lane, Lane { expects: first.as_ref().to_owned(), color, dashed, own });
             edges.push(Edge { from: index(lane), to: index(lane), color, kind: EdgeKind::Out, dashed });
             for parent in others {
                 let parent = parent.as_ref();
-                let existing = self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent));
+                let existing =
+                    self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent && !l.own));
                 let (target, target_color) = match existing {
                     Some(j) => (j, self.lanes[j].as_ref().map_or(0, |l| l.color)),
                     None => {
                         let j = self.free_lane(Some(lane));
                         let c = self.new_color();
-                        self.put(j, Lane { expects: parent.to_owned(), color: c, dashed: false });
+                        self.put(j, Lane { expects: parent.to_owned(), color: c, dashed: false, own: false });
                         (j, c)
                     }
                 };
@@ -228,6 +239,27 @@ mod tests {
         let last = rows.last().unwrap();
         assert_eq!(last.lane, 0);
         assert_eq!(last.edges, [e(0, 0, 0, In), e(1, 0, 1, In)]);
+    }
+
+    #[test]
+    fn merges_into_head_keep_their_lane_below_the_uncommitted_changes() {
+        // Uncommitted changes on h; m merges h into p (prod into which HEAD
+        // was merged): m's line to h stays in its own lane and meets h there.
+        let mut l = LaneLayout::new();
+        let wip = l.push_working_tree(&["h"]);
+        assert_eq!(wip.lane, 0);
+        let m = l.push("m", &["p", "h"]);
+        assert_eq!(m.lane, 1);
+        let to_head = m.edges.iter().find(|e| e.kind == Out && e.from == 1 && e.to != 1).unwrap();
+        assert_ne!(to_head.to, 0, "not into the dotted lane");
+        let h = l.push("h", &["g"]);
+        assert_eq!(h.lane, 0);
+        assert!(h.edges.iter().any(|e| e.kind == In && e.from == to_head.to && e.to == 0));
+        // Without uncommitted changes the merge joins the lane waiting for h.
+        let mut plain = LaneLayout::new();
+        plain.push("t", &["h"]);
+        let m = plain.push("m", &["p", "h"]);
+        assert!(m.edges.contains(&e(1, 0, 0, Out)));
     }
 
     #[test]

@@ -310,7 +310,7 @@ impl GraphSession {
     }
 
     fn push_working_tree(&mut self, parents: Vec<String>) {
-        let row = self.layout.push("", &parents);
+        let row = self.layout.push_working_tree(&parents);
         self.width = self.width.max(u16::try_from(self.layout.width()).unwrap_or(u16::MAX));
         let nobody = self.people.intern(String::new(), String::new());
         self.rows.push(StoredRow {
