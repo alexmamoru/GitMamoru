@@ -8,7 +8,8 @@ import {
   Search,
   Tag,
   Archive,
-  FolderGit2,
+  Folder,
+  House,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -483,22 +484,29 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 });
               }}
             >
-              {w.current ? (
-                <CurrentMark />
+              {/* As in the reference: a house for the main worktree, then the
+                  branch, then the folder in a muted colour. */}
+              {w.main ? (
+                <House size={12} className="shrink-0 text-muted" />
               ) : (
-                <FolderGit2 size={12} className="shrink-0 text-muted" />
+                <span className="w-3 shrink-0" />
               )}
+              <GitBranch
+                size={12}
+                className={`shrink-0 ${w.current ? "text-success" : "text-muted"}`}
+              />
               <span
-                className={`min-w-0 flex-1 truncate ${w.current ? "font-semibold" : ""}`}
+                className={`max-w-[55%] shrink-0 truncate ${w.current ? "font-semibold" : ""}`}
               >
+                {w.branch ?? t("worktrees.detachedShort")}
+              </span>
+              <Folder size={12} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate text-muted">
                 {folderName(w)}
               </span>
               {w.changes ? (
                 <span className="shrink-0 text-warning">{w.changes}</span>
               ) : null}
-              <span className="max-w-[45%] shrink-0 truncate text-muted">
-                {w.branch ?? t("worktrees.detachedShort")}
-              </span>
             </button>
           </li>
         ))}
