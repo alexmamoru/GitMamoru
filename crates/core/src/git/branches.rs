@@ -145,21 +145,6 @@ pub fn set_upstream(git: &Git, root: &Path, branch: &str, upstream: Option<&str>
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn start_points() {
-        for ok in ["HEAD", "refs/heads/main", "refs/remotes/origin/x", "refs/tags/v1", "0123abcd"] {
-            assert!(validate_start(ok).is_ok(), "{ok}");
-        }
-        for bad in ["main", "--all", "refs/heads/a b", "HEAD~1", ""] {
-            assert!(validate_start(bad).is_err(), "{bad}");
-        }
-    }
-}
-
 /// Fast-forwards the local branch `branch`, not checked out here, to the
 /// commit of the local branch `to` (as the reference's "Fast-forward prod to
 /// <current>"). Git refuses anything but a fast-forward, and a branch checked
@@ -173,4 +158,19 @@ pub fn fast_forward_branch(git: &Git, root: &Path, branch: &str, to: &str) -> Re
     let refspec = format!("refs/heads/{to}:refs/heads/{branch}");
     git.run_with(root, ["fetch", "--quiet", "--no-write-fetch-head", ".", &refspec], RunOptions::write())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn start_points() {
+        for ok in ["HEAD", "refs/heads/main", "refs/remotes/origin/x", "refs/tags/v1", "0123abcd"] {
+            assert!(validate_start(ok).is_ok(), "{ok}");
+        }
+        for bad in ["main", "--all", "refs/heads/a b", "HEAD~1", ""] {
+            assert!(validate_start(bad).is_err(), "{bad}");
+        }
+    }
 }
