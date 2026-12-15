@@ -134,3 +134,20 @@ pub async fn file_write_text(
     })
     .await
 }
+
+/// Which of these commits the repository has.
+#[tauri::command]
+pub async fn commits_present(
+    state: State<'_, AppState>,
+    path: String,
+    oids: Vec<String>,
+) -> Result<Vec<bool>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(history::commits_present(&git, &root, &oids)?)
+    })
+    .await
+}

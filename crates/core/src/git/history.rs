@@ -223,3 +223,18 @@ pub fn file_at(git: &Git, root: &Path, rev: &str, path: &str) -> Result<Vec<u8>,
     }
     Ok(git.run(root, ["cat-file", "blob", &format!("{rev}:{path}")])?.stdout)
 }
+
+/// Which of these commits are in the repository (a merge request's commits
+/// may not have been fetched yet). Anything that is not a commit id is `false`.
+pub fn commits_present(git: &Git, root: &Path, oids: &[String]) -> Result<Vec<bool>, GitError> {
+    oids.iter()
+        .map(|oid| {
+            if !is_object_id(oid) {
+                return Ok(false);
+            }
+            let spec = format!("{oid}^{{commit}}");
+            let found = git.run_with(root, ["cat-file", "-e", &spec], RunOptions::read().ok_codes(&[0, 1, 128]))?;
+            Ok(found.code == 0)
+        })
+        .collect()
+}

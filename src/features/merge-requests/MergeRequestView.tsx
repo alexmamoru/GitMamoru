@@ -1,0 +1,506 @@
+/**
+ * A merge request in the centre of the tab (GL-MR-4, GL-MR-5): its state,
+ * branches, author, pipeline, approvals and description; its commits; its
+ * changed files, with the diff read from the local repository once the
+ * compared commits are here (a fetch brings them).
+ */
+import {
+  ArrowRight,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  ExternalLink,
+  GitBranch,
+  Loader2,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { syncActions } from "../../app/syncActions";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
+import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
+import { ipc } from "../../services/ipc";
+import { useGitlab } from "../../stores/gitlab";
+import { useGraph } from "../../stores/graph";
+import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
+import { useRepoState } from "../../stores/repoState";
+import { useTabs } from "../../stores/tabs";
+import type { DiffTarget } from "../../stores/diff";
+import type { MrFile } from "../../types/generated/MrFile";
+import type { MrUser } from "../../types/generated/MrUser";
+import type { PipelineInfo } from "../../types/generated/PipelineInfo";
+import { splitPath } from "../../utils/paths";
+import { formatDateTime, formatRelative } from "../../utils/time";
+import { DiffView } from "../diff/DiffView";
+import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { MrStateIcon } from "./MergeRequestList";
+
+type Section = "overview" | "commits" | "changes";
+
+function fileMark(file: MrFile): ChangeMark {
+  if (file.newFile) return "added";
+  if (file.deletedFile) return "deleted";
+  if (file.renamedFile) return "renamed";
+  return "modified";
+}
+
+function seconds(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
+}
+
+function People({
+  account,
+  label,
+  people,
+}: {
+  account: number;
+  label: string;
+  people: MrUser[];
+}) {
+  if (people.length === 0) return null;
+  return (
+    <div className="flex items-start gap-3">
+      <span className="w-28 shrink-0 text-muted">{label}</span>
+      <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+        {people.map((person) => (
+          <span key={person.id} className="inline-flex items-center gap-1.5">
+            <GitlabAvatar
+              account={account}
+              url={person.avatarUrl}
+              seed={person.username}
+              size={16}
+              rounded="rounded-full"
+            />
+            {person.name}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function PipelineMark({ pipeline }: { pipeline: PipelineInfo }) {
+  const { t } = useTranslation();
+  const ok = pipeline.status === "success";
+  const failed = pipeline.status === "failed" || pipeline.status === "canceled";
+  const Icon = ok ? CircleCheck : failed ? CircleX : CircleDashed;
+  const color = ok ? "text-success" : failed ? "text-danger" : "text-warning";
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center gap-1.5 hover:underline ${color}`}
+      onClick={() => {
+        if (pipeline.webUrl) void ipc.openUrl(pipeline.webUrl);
+      }}
+    >
+      <Icon size={14} />
+      {t(`mergeRequests.pipeline.${pipeline.status}`, {
+        defaultValue: pipeline.status,
+      })}
+    </button>
+  );
+}
+
+function Branch({ name }: { name: string }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1 rounded bg-raised px-1.5 font-mono text-[11px]">
+      <GitBranch size={11} className="shrink-0 text-muted" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
+export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
+  const { t, i18n } = useTranslation();
+  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const detail = useMergeRequests(
+    (state) => state.details[detailKey(path, iid)],
+  );
+  const { hide, loadDetail, checkLocal } = useMergeRequests.getState();
+  const [section, setSection] = useState<Section>("overview");
+  // Relative dates are counted from when the view opened.
+  const [now] = useState(() => Math.floor(Date.now() / 1000));
+  const [file, setFile] = useState<string | null>(null);
+  // Fetches and other changes of the repository may bring the commits.
+  const refsFingerprint = useRepoState(
+    (state) => state.repos[path]?.snapshot?.refsFingerprint,
+  );
+  const local = detail?.local;
+  useEffect(() => {
+    if (local === false) void checkLocal(path, iid);
+    // Only when the refs change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refsFingerprint]);
+
+  const view = detail?.view;
+  const mr = view?.details;
+  const files = detail?.files;
+  const chosen = file ?? files?.[0]?.newPath ?? null;
+
+  const diffTarget: DiffTarget | null = useMemo(() => {
+    const refs = mr?.diffRefs;
+    const entry = files?.find((f) => f.newPath === chosen);
+    if (!refs || !entry || !local) return null;
+    return {
+      file: entry.newPath,
+      source: {
+        kind: "versions",
+        from: refs.baseSha,
+        to: refs.headSha,
+        fromPath: entry.oldPath,
+      },
+      siblings: [],
+    };
+  }, [mr?.diffRefs, files, chosen, local]);
+
+  if (!link) return null;
+  const account = link.accountId;
+  const when = (iso: string | null | undefined) => {
+    const s = seconds(iso);
+    return s === null ? "" : formatRelative(s, now, i18n.language);
+  };
+  const whenTitle = (iso: string | null | undefined) => {
+    const s = seconds(iso);
+    return s === null ? undefined : formatDateTime(s, i18n.language);
+  };
+
+  const tabs: { id: Section; label: string; count?: number }[] = [
+    { id: "overview", label: t("mergeRequests.overview") },
+    {
+      id: "commits",
+      label: t("mergeRequests.commits"),
+      count: detail?.commits?.length,
+    },
+    { id: "changes", label: t("mergeRequests.changes"), count: files?.length },
+  ];
+
+  return (
+    <div
+      className="flex h-full flex-col"
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) hide(path);
+      }}
+    >
+      <div className="flex shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2 py-1.5">
+        <IconButton
+          label={t("mergeRequests.close")}
+          onClick={() => {
+            hide(path);
+          }}
+        >
+          <X size={15} />
+        </IconButton>
+        {mr ? <MrStateIcon mr={mr} size={15} /> : null}
+        <span className="min-w-0 flex-1 truncate font-semibold">
+          {mr ? (
+            <>
+              {mr.draft ? (
+                <span className="mr-1.5 font-normal text-muted">
+                  {t("mergeRequests.draft")}
+                </span>
+              ) : null}
+              {mr.title}
+              <span className="ml-2 font-normal text-muted">!{iid}</span>
+            </>
+          ) : (
+            `!${String(iid)}`
+          )}
+        </span>
+        <IconButton
+          label={t("mergeRequests.refresh")}
+          onClick={() => {
+            void loadDetail(path, iid);
+          }}
+        >
+          <RefreshCw size={14} />
+        </IconButton>
+        {mr ? (
+          <Button
+            onClick={() => {
+              void ipc.openUrl(mr.webUrl);
+            }}
+          >
+            <ExternalLink size={13} />
+            {t("mergeRequests.openOnGitlab")}
+          </Button>
+        ) : null}
+      </div>
+      {detail?.error ? (
+        <p role="alert" className="select-text p-6 text-danger">
+          {t(`errors.${detail.error.code}`)} {detail.error.detail ?? ""}
+        </p>
+      ) : !mr ? (
+        <p className="flex items-center gap-2 p-6 text-muted">
+          <Loader2 size={14} className="animate-spin" />
+          {t("common.loading")}
+        </p>
+      ) : (
+        <>
+          {/* Source and target branches, author (GL-MR-4). */}
+          <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-2 text-xs">
+            <GitlabAvatar
+              account={account}
+              url={mr.author.avatarUrl}
+              seed={mr.author.username}
+              size={18}
+              rounded="rounded-full"
+            />
+            <span className="font-medium">{mr.author.name}</span>
+            <span className="text-muted">
+              {t("mergeRequests.wantsToMerge")}
+            </span>
+            <Branch name={mr.sourceBranch} />
+            <ArrowRight size={12} className="text-muted" />
+            <Branch name={mr.targetBranch} />
+            <span className="text-muted" title={whenTitle(mr.createdAt)}>
+              · {t("mergeRequests.opened", { when: when(mr.createdAt) })}
+            </span>
+          </div>
+          <div
+            role="tablist"
+            className="flex shrink-0 gap-1 border-b border-subtle px-2"
+          >
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={section === tab.id}
+                className={`-mb-px flex h-8 items-center gap-1.5 border-b-2 px-2 text-xs ${section === tab.id ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"}`}
+                onClick={() => {
+                  setSection(tab.id);
+                }}
+              >
+                {tab.label}
+                {tab.count !== undefined ? (
+                  <span className="rounded bg-raised px-1.5 text-[11px]">
+                    {tab.count}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          {section === "overview" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 text-xs">
+              <div className="flex max-w-3xl flex-col gap-2">
+                <div className="flex items-start gap-3">
+                  <span className="w-28 shrink-0 text-muted">
+                    {t("mergeRequests.status")}
+                  </span>
+                  <span>
+                    {t(`mergeRequests.stateNames.${mr.state}`, {
+                      defaultValue: mr.state,
+                    })}
+                    {mr.state === "merged" && mr.mergedBy
+                      ? ` · ${t("mergeRequests.mergedBy", { name: mr.mergedBy.name, when: when(mr.mergedAt) })}`
+                      : ""}
+                    {mr.hasConflicts ? (
+                      <span className="ml-2 text-danger">
+                        {t("mergeRequests.hasConflicts")}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+                {mr.headPipeline ? (
+                  <div className="flex items-start gap-3">
+                    <span className="w-28 shrink-0 text-muted">
+                      {t("mergeRequests.pipelineLabel")}
+                    </span>
+                    <PipelineMark pipeline={mr.headPipeline} />
+                  </div>
+                ) : null}
+                {view.approvals ? (
+                  <div className="flex items-start gap-3">
+                    <span className="w-28 shrink-0 text-muted">
+                      {t("mergeRequests.approvals")}
+                    </span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span
+                        className={
+                          view.approvals.approved ? "text-success" : undefined
+                        }
+                      >
+                        {view.approvals.approvalsRequired > 0
+                          ? t("mergeRequests.approvalsLeft", {
+                              count: view.approvals.approvalsLeft,
+                              required: view.approvals.approvalsRequired,
+                            })
+                          : view.approvals.approvedBy.length > 0
+                            ? t("mergeRequests.approved")
+                            : t("mergeRequests.notApproved")}
+                      </span>
+                      {view.approvals.approvedBy.map((person) => (
+                        <span
+                          key={person.id}
+                          className="inline-flex items-center gap-1.5"
+                        >
+                          <GitlabAvatar
+                            account={account}
+                            url={person.avatarUrl}
+                            seed={person.username}
+                            size={16}
+                            rounded="rounded-full"
+                          />
+                          {person.name}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                ) : null}
+                <People
+                  account={account}
+                  label={t("mergeRequests.assignees")}
+                  people={mr.assignees}
+                />
+                <People
+                  account={account}
+                  label={t("mergeRequests.reviewers")}
+                  people={mr.reviewers}
+                />
+                {mr.labels.length > 0 ? (
+                  <div className="flex items-start gap-3">
+                    <span className="w-28 shrink-0 text-muted">
+                      {t("mergeRequests.labels")}
+                    </span>
+                    <span className="flex flex-wrap gap-1">
+                      {mr.labels.map((label) => (
+                        <span
+                          key={label}
+                          className="rounded-full border border-subtle px-2"
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                ) : null}
+                <div className="flex items-start gap-3">
+                  <span className="w-28 shrink-0 text-muted">
+                    {t("mergeRequests.updated")}
+                  </span>
+                  <span title={whenTitle(mr.updatedAt)}>
+                    {when(mr.updatedAt)}
+                  </span>
+                </div>
+                <div className="mt-2 border-t border-subtle pt-3">
+                  {mr.description?.trim() ? (
+                    <p className="select-text whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg">
+                      {mr.description}
+                    </p>
+                  ) : (
+                    <p className="text-muted">
+                      {t("mergeRequests.noDescription")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : section === "commits" ? (
+            <ul className="min-h-0 flex-1 overflow-y-auto py-1 text-xs">
+              {(detail?.commits ?? []).map((commit) => (
+                <li key={commit.id}>
+                  <button
+                    type="button"
+                    className="flex h-7 w-full items-center gap-3 px-3 text-left hover:bg-raised"
+                    title={t("mergeRequests.showInGraph")}
+                    onClick={() => {
+                      void useGraph
+                        .getState()
+                        .revealCommit(path, commit.id)
+                        .then((found) => {
+                          if (!found) return;
+                          const tab = useTabs
+                            .getState()
+                            .tabs.find((x) => x.path === path);
+                          if (tab)
+                            useTabs.getState().setCentre(tab.id, "graph");
+                        });
+                    }}
+                  >
+                    <span className="shrink-0 font-mono text-muted">
+                      {commit.shortId}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {commit.title}
+                    </span>
+                    <span className="shrink-0 text-muted">
+                      {commit.authorName}
+                    </span>
+                    <span
+                      className="w-28 shrink-0 text-right text-muted"
+                      title={whenTitle(commit.authoredDate)}
+                    >
+                      {when(commit.authoredDate)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex min-h-0 flex-1">
+              <ul className="w-[30%] min-w-56 max-w-md shrink-0 overflow-y-auto border-r border-subtle py-1">
+                {(files ?? []).map((entry) => {
+                  const [directory, name] = splitPath(entry.newPath);
+                  return (
+                    <li key={`${entry.oldPath}\n${entry.newPath}`}>
+                      <button
+                        type="button"
+                        className={`flex h-6 w-full items-center gap-2 px-3 text-left text-xs ${chosen === entry.newPath ? "bg-selection" : "hover:bg-raised"}`}
+                        title={
+                          entry.renamedFile
+                            ? `${entry.oldPath} → ${entry.newPath}`
+                            : entry.newPath
+                        }
+                        onClick={() => {
+                          setFile(entry.newPath);
+                        }}
+                      >
+                        <ChangeIcon mark={fileMark(entry)} />
+                        <span className="min-w-0 truncate">
+                          {name}
+                          {directory ? (
+                            <span className="ml-1.5 text-muted">
+                              {directory}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex min-w-0 flex-1 flex-col">
+                {diffTarget ? (
+                  <DiffView
+                    key={`${diffTarget.file}:${mr.diffRefs?.headSha ?? ""}`}
+                    path={path}
+                    target={diffTarget}
+                    embedded
+                  />
+                ) : local === false ? (
+                  <div className="flex flex-col items-start gap-3 p-6 text-xs text-muted">
+                    <p>{t("mergeRequests.notFetched")}</p>
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        void syncActions.fetch(path);
+                      }}
+                    >
+                      {t("mergeRequests.fetch")}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

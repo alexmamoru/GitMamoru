@@ -1506,5 +1506,68 @@
       "drop_other": "Удалить {{count}} коммитов",
       "copyShas": "Скопировать SHA коммитов"
     }
+  },
+  "mergeRequests": {
+    "notLinked": "Подключите аккаунт GitLab в Настройки > Интеграции, чтобы видеть merge requests проекта этого репозитория.",
+    "stateFilter": "Состояние",
+    "scopeFilter": "Чьи",
+    "states": {
+      "opened": "Открытые",
+      "merged": "Слитые",
+      "closed": "Закрытые",
+      "all": "Все"
+    },
+    "scopes": {
+      "all": "Все авторы",
+      "createdByMe": "Созданы мной",
+      "assignedToMe": "Назначены мне",
+      "reviewRequested": "Ждут моего ревью"
+    },
+    "draft": "Черновик:",
+    "none": "Нет merge requests.",
+    "more": "Показать ещё",
+    "close": "Назад к графу",
+    "refresh": "Обновить",
+    "openOnGitlab": "Открыть в GitLab",
+    "overview": "Обзор",
+    "commits": "Коммиты",
+    "changes": "Изменения",
+    "wantsToMerge": "хочет слить",
+    "opened": "открыт {{when}}",
+    "status": "Состояние",
+    "stateNames": {
+      "opened": "Открыт",
+      "merged": "Слит",
+      "closed": "Закрыт",
+      "locked": "Заблокирован"
+    },
+    "mergedBy": "слил {{name}} {{when}}",
+    "hasConflicts": "Есть конфликты",
+    "pipelineLabel": "Пайплайн",
+    "pipeline": {
+      "success": "Пройден",
+      "failed": "Упал",
+      "running": "Выполняется",
+      "pending": "В очереди",
+      "canceled": "Отменён",
+      "skipped": "Пропущен",
+      "manual": "Ручной",
+      "created": "Создан"
+    },
+    "approvals": "Одобрения",
+    "approvalsLeft_one": "Нужно ещё {{count}} одобрение из {{required}}",
+    "approvalsLeft_few": "Нужно ещё {{count}} одобрения из {{required}}",
+    "approvalsLeft_many": "Нужно ещё {{count}} одобрений из {{required}}",
+    "approvalsLeft_other": "Нужно ещё {{count}} одобрения из {{required}}",
+    "approved": "Одобрен",
+    "notApproved": "Пока не одобрен",
+    "assignees": "Исполнители",
+    "reviewers": "Ревьюеры",
+    "labels": "Метки",
+    "updated": "Обновлён",
+    "noDescription": "Нет описания.",
+    "showInGraph": "Показать в графе",
+    "notFetched": "Коммитов этого merge request ещё нет в репозитории. Сделайте fetch, чтобы увидеть изменения.",
+    "fetch": "Fetch"
   }
 }

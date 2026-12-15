@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Merge requests of the linked GitLab project in the left panel (state and "whose"
+  filters, search) and in the centre: branches, author, pipeline, approvals, reviewers,
+  labels, description, commits and changes with local diffs.
 - "Pull" in the menu of a local branch opens its modes: fast-forward if possible,
   fast-forward only, rebase. A branch that is not checked out can be pulled too, by
   fast-forward only (rebase is unavailable there).

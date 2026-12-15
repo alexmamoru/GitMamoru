@@ -29,6 +29,8 @@ import {
   useGraph,
 } from "../../stores/graph";
 import { WorktreeRowPanel } from "../worktrees/WorktreeRowPanel";
+import { MergeRequestView } from "../merge-requests/MergeRequestView";
+import { useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
@@ -58,6 +60,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const snapshot = view?.snapshot ?? null;
   const graph = useGraph((state) => state.graphs[tab.path]);
   const diffTarget = useDiff((state) => state.targets[tab.path]);
+  const shownMergeRequest = useMergeRequests((state) => state.shown[tab.path]);
   const conflictFile = useConflicts((state) => state.files[tab.path]);
   const fileTarget = useFileView((state) => state.targets[tab.path]);
   const compareTarget = useCompare((state) => state.targets[tab.path]);
@@ -190,6 +193,13 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
             <CompareView path={tab.path} target={compareTarget} />
           ) : tab.ui.centre === "file" && fileTarget ? (
             <FileView path={tab.path} target={fileTarget} />
+          ) : tab.ui.centre === "mergeRequest" &&
+            shownMergeRequest !== undefined ? (
+            <MergeRequestView
+              key={shownMergeRequest}
+              path={tab.path}
+              iid={shownMergeRequest}
+            />
           ) : tab.ui.centre === "diff" && diffTarget ? (
             <DiffView
               key={`${diffTarget.source.kind}:${diffTarget.file}`}

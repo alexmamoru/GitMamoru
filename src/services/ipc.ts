@@ -26,6 +26,12 @@ import type { AccountStatus } from "../types/generated/AccountStatus";
 import type { Group } from "../types/generated/Group";
 import type { Paged } from "../types/generated/Paged";
 import type { Project } from "../types/generated/Project";
+import type { MergeRequest } from "../types/generated/MergeRequest";
+import type { MergeRequestView } from "../types/generated/MergeRequestView";
+import type { MrCommit } from "../types/generated/MrCommit";
+import type { MrFile } from "../types/generated/MrFile";
+import type { MrScope } from "../types/generated/MrScope";
+import type { MrState } from "../types/generated/MrState";
 import type { ProjectDetails } from "../types/generated/ProjectDetails";
 import type { RepoGitlab } from "../types/generated/RepoGitlab";
 import type { PlanCommit } from "../types/generated/PlanCommit";
@@ -323,6 +329,8 @@ export const ipc = {
   worktreeRemove: (path: string, target: string) =>
     run("worktree_remove", { path, target }),
   worktreePrune: (path: string) => run("worktree_prune", { path }),
+  commitsPresent: (path: string, oids: string[]) =>
+    call<boolean[]>("commits_present", { path, oids }),
   fileHistory: (path: string, file: string) =>
     call<FileCommit[]>("file_history", { path, file }),
   fileBlame: (path: string, file: string, rev: string | null) =>
@@ -459,6 +467,28 @@ export const ipc = {
   gitlabGroupProjects: (id: number, group: number, page: number) =>
     call<Paged<Project>>("gitlab_group_projects", { id, group, page }),
   gitlabRepo: (path: string) => call<RepoGitlab>("gitlab_repo", { path }),
+  gitlabMergeRequests: (
+    id: number,
+    project: number,
+    mrState: MrState,
+    scope: MrScope,
+    search: string,
+    page: number,
+  ) =>
+    call<Paged<MergeRequest>>("gitlab_merge_requests", {
+      id,
+      project,
+      mrState,
+      scope,
+      search,
+      page,
+    }),
+  gitlabMergeRequest: (id: number, project: number, iid: number) =>
+    call<MergeRequestView>("gitlab_merge_request", { id, project, iid }),
+  gitlabMrCommits: (id: number, project: number, iid: number) =>
+    call<MrCommit[]>("gitlab_mr_commits", { id, project, iid }),
+  gitlabMrFiles: (id: number, project: number, iid: number) =>
+    call<MrFile[]>("gitlab_mr_files", { id, project, iid }),
   gitlabProject: (id: number, project: number) =>
     call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),

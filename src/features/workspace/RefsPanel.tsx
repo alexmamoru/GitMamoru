@@ -28,6 +28,8 @@ import { syncActions } from "../../app/syncActions";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { useHoverTip } from "../../components/ui/hoverTip";
+import { MergeRequestList } from "../merge-requests/MergeRequestList";
+import { useMergeRequests } from "../../stores/mergeRequests";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
@@ -84,7 +86,6 @@ function RemoteIcon({ path, remote }: { path: string; remote: string }) {
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
-  mergeRequests: 7,
   issues: 7,
 };
 
@@ -276,6 +277,11 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const remotes = useRepoState((state) => state.repos[tab.path]?.remotes);
   const stashes = useRepoState((state) => state.repos[tab.path]?.stashes);
   const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
+  // GitLab may leave out the total (large lists); the loaded ones count then.
+  const mergeRequestCount = useMergeRequests((state) => {
+    const list = state.lists[tab.path];
+    return list ? (list.total ?? list.items.length) : undefined;
+  });
   const openWorktree = useWorktreeDialogs((state) => state.open);
   const [worktreeMenu, setWorktreeMenu] = useState<{
     x: number;
@@ -601,6 +607,8 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     if (section === "remote") return remoteContent();
     if (section === "stashes") return stashList();
     if (section === "worktrees") return worktreeList();
+    if (section === "mergeRequests")
+      return <MergeRequestList path={tab.path} filter={filter} />;
     return list(section === "local" ? "local" : "tag");
   };
 
@@ -611,6 +619,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     if (section === "tags") return of("tag").length;
     if (section === "stashes") return stashes?.length ?? null;
     if (section === "worktrees") return worktrees?.length ?? null;
+    if (section === "mergeRequests") return mergeRequestCount ?? null;
     return null;
   };
 

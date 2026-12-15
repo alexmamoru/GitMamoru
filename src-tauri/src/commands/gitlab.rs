@@ -216,3 +216,73 @@ pub async fn gitlab_repo(
     })
     .await
 }
+
+use gitmamoru_core::providers::gitlab::merge_requests::{
+    self, MergeRequest, MergeRequestView, MrCommit, MrFile, MrScope, MrState,
+};
+
+/// A project's merge requests (GL-MR-1).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn gitlab_merge_requests(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    mr_state: MrState,
+    scope: MrScope,
+    search: String,
+    page: u32,
+) -> Result<Paged<MergeRequest>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let (account, token) = {
+            let store = state.store()?;
+            accounts::credentials(&store, &state.secrets, id)?
+        };
+        let client = gitmamoru_core::providers::gitlab::client::GitlabClient::new(&account.instance_url, token)?;
+        Ok(merge_requests::list(&client, project, mr_state, scope, &search, &account.username, page)?)
+    })
+    .await
+}
+
+/// One merge request with its approvals (GL-MR-4, GL-MR-5).
+#[tauri::command]
+pub async fn gitlab_merge_request(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+) -> Result<MergeRequestView, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        with_client(&state, id, |client| {
+            let details = merge_requests::details(client, project, iid)?;
+            // Approvals are extra: without them the merge request still shows.
+            let approvals = merge_requests::approvals(client, project, iid).ok().flatten();
+            Ok(MergeRequestView { details, approvals })
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn gitlab_mr_commits(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+) -> Result<Vec<MrCommit>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::commits(client, project, iid)?))).await
+}
+
+#[tauri::command]
+pub async fn gitlab_mr_files(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+) -> Result<Vec<MrFile>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::files(client, project, iid)?))).await
+}

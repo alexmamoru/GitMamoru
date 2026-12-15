@@ -57,7 +57,16 @@ Legend as in Phase 3.
       GitLab show the project's avatar (linked remote) or the GitLab mark, in the left
       panel and on graph labels. Read again when remotes or accounts change; a GitLab
       failure only leaves the project unknown. Tests. In the window against a stand-in.
-- [ ] Merge requests: list, details (GL-MR-1, 4, 5).
+- [~] Merge requests: list, details (GL-MR-1, 4, 5): the left panel's "Merge requests"
+      section lists the linked project's merge requests (state: open, merged, closed,
+      all; whose: everyone's, created by me, assigned to me, review requested; the panel
+      search filters by title, number, author, branch; more pages on demand). A click
+      shows it in the centre: state, draft, source → target branches, author, pipeline,
+      approvals (who, how many still needed), assignees, reviewers, labels, description;
+      its commits (a click shows the commit in the graph); its changed files (`/diffs`,
+      `/changes` on older servers), with the diff read locally between the merge
+      request's base and head once they are in the repository, else a Fetch button.
+      Tests against a stand-in server. In the window against a stand-in instance.
 - [ ] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8).
 - [ ] Code review and discussions (GL-CR-1..5).
 - [ ] Issues (GL-ISS-1..5).

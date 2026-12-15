@@ -5,5 +5,6 @@
 pub mod accounts;
 pub mod client;
 pub mod links;
+pub mod merge_requests;
 pub mod projects;
 pub mod types;

@@ -227,3 +227,59 @@ fn author_pictures_by_email() {
     assert_eq!(accounts::avatar_for_email(&client, "Bob", 80).unwrap(), None);
     assert_eq!(seen.lock().unwrap().len(), asked);
 }
+
+fn mr_api(path: &str, _token: &str) -> Answer {
+    let mr = r#"{"id":100,"iid":7,"project_id":5,"title":"Fix menu","state":"opened","draft":true,
+        "author":{"id":11,"username":"ann","name":"Ann","avatar_url":null},"source_branch":"fix-menu","target_branch":"3.x",
+        "web_url":"https://g/p/-/merge_requests/7","labels":["bug"],"user_notes_count":2,"has_conflicts":false,
+        "description":"Fixes the menu.","head_pipeline":{"id":3,"status":"success","web_url":"https://g/p/-/pipelines/3"},
+        "diff_refs":{"base_sha":"aaa","head_sha":"bbb","start_sha":"aaa"},"changes_count":"2","reviewers":[]}"#;
+    if path.starts_with("/api/v4/projects/5/merge_requests?") {
+        assert!(path.contains("state=opened") && path.contains("reviewer_username=me"), "{path}");
+        return (200, format!("[{mr}]"), vec![("x-total", "1".into())]);
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests/7/diffs") {
+        // An older server: no /diffs.
+        return (404, r#"{"message":"404 Not found"}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests/7/changes") {
+        return (
+            200,
+            r#"{"changes":[{"old_path":"a.php","new_path":"a.php","diff":"@@ -1 +1 @@"},{"old_path":"b","new_path":"c","renamed_file":true}]}"#.into(),
+            vec![],
+        );
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests/7/approvals") {
+        return (200, r#"{"approved":false,"approvals_required":2,"approvals_left":1,"approved_by":[{"user":{"id":12,"username":"bob","name":"Bob"}}]}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests/7/commits") {
+        return (200, r#"[{"id":"bbb","short_id":"bbb","title":"Fix menu","author_name":"Ann","author_email":"ann@example.org"}]"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/merge_requests/7") {
+        return (200, mr.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn merge_requests_list_details_files_and_approvals() {
+    use gitmamoru_core::providers::gitlab::merge_requests::{self, MrScope, MrState};
+    let (address, _) = server(mr_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let page = merge_requests::list(&client, 5, MrState::Opened, MrScope::ReviewRequested, "", "me", 1).unwrap();
+    assert_eq!(page.total, Some(1));
+    let mr = &page.items[0];
+    assert!(mr.draft);
+    assert_eq!((mr.source_branch.as_str(), mr.target_branch.as_str()), ("fix-menu", "3.x"));
+    let details = merge_requests::details(&client, 5, 7).unwrap();
+    assert_eq!(details.summary.iid, 7);
+    assert_eq!(details.diff_refs.unwrap().head_sha, "bbb");
+    assert_eq!(details.head_pipeline.unwrap().status, "success");
+    let files = merge_requests::files(&client, 5, 7).unwrap();
+    assert_eq!(files.len(), 2);
+    assert!(files[1].renamed_file);
+    let approvals = merge_requests::approvals(&client, 5, 7).unwrap().unwrap();
+    assert_eq!((approvals.approvals_left, approvals.approved_by[0].username.as_str()), (1, "bob"));
+    assert!(!approvals.approved);
+    assert_eq!(merge_requests::commits(&client, 5, 7).unwrap()[0].title, "Fix menu");
+}

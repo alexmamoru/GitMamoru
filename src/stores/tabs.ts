@@ -32,7 +32,8 @@ export interface TabUi {
     | "file"
     | "compare"
     | "editor"
-    | "agent";
+    | "agent"
+    | "mergeRequest";
 }
 
 export interface RepoTab extends TabRepository {

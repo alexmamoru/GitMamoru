@@ -1506,5 +1506,68 @@
       "drop_other": "Видалити {{count}} комітів",
       "copyShas": "Скопіювати SHA комітів"
     }
+  },
+  "mergeRequests": {
+    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити merge requests проєкту цього репозиторію.",
+    "stateFilter": "Стан",
+    "scopeFilter": "Чиї",
+    "states": {
+      "opened": "Відкриті",
+      "merged": "Злиті",
+      "closed": "Закриті",
+      "all": "Усі"
+    },
+    "scopes": {
+      "all": "Усі автори",
+      "createdByMe": "Створені мною",
+      "assignedToMe": "Призначені мені",
+      "reviewRequested": "Чекають мого рев'ю"
+    },
+    "draft": "Чернетка:",
+    "none": "Немає merge requests.",
+    "more": "Показати ще",
+    "close": "Назад до графа",
+    "refresh": "Оновити",
+    "openOnGitlab": "Відкрити в GitLab",
+    "overview": "Огляд",
+    "commits": "Коміти",
+    "changes": "Зміни",
+    "wantsToMerge": "хоче злити",
+    "opened": "відкрито {{when}}",
+    "status": "Стан",
+    "stateNames": {
+      "opened": "Відкритий",
+      "merged": "Злитий",
+      "closed": "Закритий",
+      "locked": "Заблокований"
+    },
+    "mergedBy": "злив {{name}} {{when}}",
+    "hasConflicts": "Є конфлікти",
+    "pipelineLabel": "Пайплайн",
+    "pipeline": {
+      "success": "Пройдено",
+      "failed": "Впав",
+      "running": "Виконується",
+      "pending": "У черзі",
+      "canceled": "Скасовано",
+      "skipped": "Пропущено",
+      "manual": "Ручний",
+      "created": "Створено"
+    },
+    "approvals": "Схвалення",
+    "approvalsLeft_one": "Потрібне ще {{count}} схвалення з {{required}}",
+    "approvalsLeft_few": "Потрібні ще {{count}} схвалення з {{required}}",
+    "approvalsLeft_many": "Потрібно ще {{count}} схвалень з {{required}}",
+    "approvalsLeft_other": "Потрібно ще {{count}} схвалення з {{required}}",
+    "approved": "Схвалено",
+    "notApproved": "Ще не схвалено",
+    "assignees": "Виконавці",
+    "reviewers": "Рецензенти",
+    "labels": "Мітки",
+    "updated": "Оновлено",
+    "noDescription": "Немає опису.",
+    "showInGraph": "Показати в графі",
+    "notFetched": "Комітів цього merge request ще немає в репозиторії. Зробіть fetch, щоб побачити зміни.",
+    "fetch": "Fetch"
   }
 }

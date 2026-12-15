@@ -1418,5 +1418,66 @@
       "drop_other": "Drop {{count}} commits",
       "copyShas": "Copy commit SHAs"
     }
+  },
+  "mergeRequests": {
+    "notLinked": "Connect a GitLab account in Settings > Integrations to see the merge requests of this repository's project.",
+    "stateFilter": "State",
+    "scopeFilter": "Whose",
+    "states": {
+      "opened": "Open",
+      "merged": "Merged",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "scopes": {
+      "all": "Everyone's",
+      "createdByMe": "Created by me",
+      "assignedToMe": "Assigned to me",
+      "reviewRequested": "Review requested"
+    },
+    "draft": "Draft:",
+    "none": "No merge requests.",
+    "more": "Show more",
+    "close": "Back to the graph",
+    "refresh": "Refresh",
+    "openOnGitlab": "Open on GitLab",
+    "overview": "Overview",
+    "commits": "Commits",
+    "changes": "Changes",
+    "wantsToMerge": "wants to merge",
+    "opened": "opened {{when}}",
+    "status": "Status",
+    "stateNames": {
+      "opened": "Open",
+      "merged": "Merged",
+      "closed": "Closed",
+      "locked": "Locked"
+    },
+    "mergedBy": "merged by {{name}} {{when}}",
+    "hasConflicts": "Has conflicts",
+    "pipelineLabel": "Pipeline",
+    "pipeline": {
+      "success": "Passed",
+      "failed": "Failed",
+      "running": "Running",
+      "pending": "Pending",
+      "canceled": "Canceled",
+      "skipped": "Skipped",
+      "manual": "Manual",
+      "created": "Created"
+    },
+    "approvals": "Approvals",
+    "approvalsLeft_one": "{{count}} more approval needed of {{required}}",
+    "approvalsLeft_other": "{{count}} more approvals needed of {{required}}",
+    "approved": "Approved",
+    "notApproved": "Not approved yet",
+    "assignees": "Assignees",
+    "reviewers": "Reviewers",
+    "labels": "Labels",
+    "updated": "Updated",
+    "noDescription": "No description.",
+    "showInGraph": "Show in the graph",
+    "notFetched": "The commits of this merge request are not in the repository yet. Fetch to see the changes.",
+    "fetch": "Fetch"
   }
 }
