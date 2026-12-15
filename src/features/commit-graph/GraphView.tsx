@@ -112,6 +112,22 @@ interface Label {
   text: string;
   kind: RefInfo["kind"] | "head";
   current: boolean;
+  /** Full names shown on hover, e.g. "refs/heads/test, refs/remotes/origin/test". */
+  title: string;
+  /** A local branch whose upstream points at the same commit: one label, two icons. */
+  withRemote: boolean;
+}
+
+/**
+ * The name shown for a reference: remote branches without "origin/", as in
+ * the reference (the cloud icon says it is remote; the full name is in the tooltip).
+ */
+function shownName(ref: RefInfo): string {
+  return ref.kind === "remote" &&
+    ref.remote &&
+    ref.name.startsWith(`${ref.remote}/`)
+    ? ref.name.slice(ref.remote.length + 1)
+    : ref.name;
 }
 
 function labelsByCommit(
@@ -128,19 +144,40 @@ function labelsByCommit(
       text: "HEAD",
       kind: "head",
       current: true,
+      title: "HEAD",
+      withRemote: false,
     });
   const order = { local: 0, remote: 1, tag: 2 } as const;
+  // Remote branches that a local branch at the same commit tracks are shown
+  // in that local branch's label.
+  const merged = new Set<string>();
+  const byName = new Map(info.refs.map((ref) => [ref.name, ref]));
+  for (const ref of info.refs) {
+    if (ref.kind !== "local" || !ref.upstream) continue;
+    const remote = byName.get(ref.upstream);
+    if (remote?.kind === "remote" && remote.oid === ref.oid)
+      merged.add(remote.fullName);
+  }
   [...info.refs]
+    .filter((ref) => !merged.has(ref.fullName))
     .sort(
       (a, b) =>
         Number(b.isHead) - Number(a.isHead) || order[a.kind] - order[b.kind],
     )
     .forEach((ref) => {
+      const upstream =
+        ref.kind === "local" && ref.upstream
+          ? byName.get(ref.upstream)
+          : undefined;
+      const shared =
+        upstream && merged.has(upstream.fullName) ? upstream : null;
       add(ref.oid, {
         key: ref.fullName,
-        text: ref.name,
+        text: shownName(ref),
         kind: ref.kind,
         current: ref.isHead,
+        title: shared ? `${ref.fullName}\n${shared.fullName}` : ref.fullName,
+        withRemote: shared !== null,
       });
     });
   return map;
@@ -169,7 +206,7 @@ function LabelChip({
   return (
     <span
       role="listitem"
-      title={label.kind === "head" ? undefined : label.key}
+      title={label.kind === "head" ? undefined : label.title}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       style={
@@ -187,6 +224,13 @@ function LabelChip({
         size={11}
         className={`shrink-0 ${label.current ? "" : "text-muted"}`}
       />
+      {label.withRemote ? (
+        <Cloud
+          size={11}
+          className={`shrink-0 ${label.current ? "" : "text-muted"}`}
+          aria-hidden
+        />
+      ) : null}
       <span className="truncate">
         {label.current && label.kind === "local"
           ? `✓ ${label.text}`
@@ -940,9 +984,11 @@ export function GraphView({
           ref.fullName,
           {
             key: ref.fullName,
-            text: ref.name,
+            text: shownName(ref),
             kind: ref.kind,
             current: ref.isHead,
+            title: ref.fullName,
+            withRemote: false,
           } satisfies Label,
         ]),
       ),

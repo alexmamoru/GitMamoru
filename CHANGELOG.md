@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Graph labels show remote branches without the remote name (the cloud icon says it is
+  remote); a local branch and its upstream at the same commit share one label with both
+  icons.
 - Conflict view: a check box per pane takes that side in every conflict; chosen
   conflicts show a green check; Output marks lines from A and B with their letter and
   colour, in the order they were chosen; unresolved conflicts are purple; Reset.
