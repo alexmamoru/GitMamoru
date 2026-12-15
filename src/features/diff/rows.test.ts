@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import type { DiffLine } from "../../types/generated/DiffLine";
 import type { FileDiff } from "../../types/generated/FileDiff";
-import { hunkRows, lineKey, partners, splitRows, unifiedRows } from "./rows";
+import {
+  hunkRows,
+  lineKey,
+  partners,
+  splitRows,
+  unifiedRows,
+  widestLine,
+} from "./rows";
 import { tokenize, wordDiff } from "./wordDiff";
 
 const line = (kind: DiffLine["kind"], text: string): DiffLine => ({ kind, old: null, new: null, text, noNewline: false });
@@ -90,5 +97,16 @@ describe("word diff", () => {
   it("gives up on unrelated or very long lines", () => {
     expect(wordDiff("alpha beta gamma", "one two three")).toBeNull();
     expect(wordDiff("x ".repeat(500), "y ".repeat(500))).toBeNull();
+  });
+});
+
+describe("widestLine", () => {
+  it("counts the columns of the longest line, tabs to the next stop", () => {
+    const line = (text: string) => ({ text }) as DiffLine;
+    const diff = {
+      hunks: [{ lines: [line("abc"), line("\tx"), line("ab\tcd")] }],
+    } as unknown as FileDiff;
+    // "\tx" is 9 columns; "ab\tcd" is 10.
+    expect(widestLine(diff)).toBe(10);
   });
 });

@@ -44,7 +44,12 @@ function gapBefore(diff: FileDiff, index: number): number {
 export function unifiedRows(diff: FileDiff): Row[] {
   const rows: Row[] = [];
   diff.hunks.forEach((hunk, h) => {
-    rows.push({ type: "hunk", hunk: h, header: header(diff, h), gap: gapBefore(diff, h) });
+    rows.push({
+      type: "hunk",
+      hunk: h,
+      header: header(diff, h),
+      gap: gapBefore(diff, h),
+    });
     hunk.lines.forEach((line, i) => {
       rows.push({ type: "line", side: { ref: { hunk: h, line: i }, line } });
     });
@@ -59,12 +64,21 @@ export function unifiedRows(diff: FileDiff): Row[] {
 export function splitRows(diff: FileDiff): Row[] {
   const rows: Row[] = [];
   diff.hunks.forEach((hunk, h) => {
-    rows.push({ type: "hunk", hunk: h, header: header(diff, h), gap: gapBefore(diff, h) });
+    rows.push({
+      type: "hunk",
+      hunk: h,
+      header: header(diff, h),
+      gap: gapBefore(diff, h),
+    });
     let removed: Side[] = [];
     let added: Side[] = [];
     const flush = () => {
       for (let k = 0; k < Math.max(removed.length, added.length); k++) {
-        rows.push({ type: "pair", left: removed[k] ?? null, right: added[k] ?? null });
+        rows.push({
+          type: "pair",
+          left: removed[k] ?? null,
+          right: added[k] ?? null,
+        });
       }
       removed = [];
       added = [];
@@ -93,7 +107,12 @@ export function splitRows(diff: FileDiff): Row[] {
 export function partners(diff: FileDiff): Map<string, DiffLine> {
   const map = new Map<string, DiffLine>();
   for (const row of splitRows(diff)) {
-    if (row.type === "pair" && row.left && row.right && row.left !== row.right) {
+    if (
+      row.type === "pair" &&
+      row.left &&
+      row.right &&
+      row.left !== row.right
+    ) {
       map.set(lineKey(row.left.ref), row.right.line);
       map.set(lineKey(row.right.ref), row.left.line);
     }
@@ -104,4 +123,24 @@ export function partners(diff: FileDiff): Map<string, DiffLine> {
 /** Row indexes of hunk headers, for previous/next change navigation. */
 export function hunkRows(rows: readonly Row[]): number[] {
   return rows.flatMap((row, index) => (row.type === "hunk" ? [index] : []));
+}
+
+/** Browsers show a tab up to the next multiple of 8 columns. */
+const TAB_SIZE = 8;
+
+/** Columns of the widest line of a diff, tabs expanded, for horizontal scrolling. */
+export function widestLine(diff: FileDiff): number {
+  let widest = 0;
+  for (const hunk of diff.hunks) {
+    for (const line of hunk.lines) {
+      let columns = 0;
+      for (const char of line.text)
+        columns =
+          char === "\t"
+            ? (Math.floor(columns / TAB_SIZE) + 1) * TAB_SIZE
+            : columns + 1;
+      if (columns > widest) widest = columns;
+    }
+  }
+  return widest;
 }

@@ -47,6 +47,7 @@ import {
   partners,
   splitRows,
   unifiedRows,
+  widestLine,
 } from "./rows";
 import { type Range, wordDiff } from "./wordDiff";
 
@@ -149,7 +150,7 @@ function Code({ side, rendering }: { side: Side; rendering: Rendering }) {
         {sign}
       </span>
       <span
-        className="min-w-0 flex-1 overflow-hidden whitespace-pre"
+        className="min-w-0 flex-1 whitespace-pre"
         // The HTML comes from highlightLine/markRanges, which escape all text.
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -202,7 +203,9 @@ const RowView = memo(function RowView({
             {t("diff.hidden", { count: row.gap })}
           </button>
         ) : null}
-        <span className="min-w-0 flex-1 truncate">{row.header}</span>
+        {/* Not stretched: the row is as wide as the longest line, and the
+            hunk button must stay in view without scrolling sideways. */}
+        <span className="min-w-0 truncate">{row.header}</span>
         {hunkAction ? (
           <Button
             className="h-4 shrink-0 px-1.5 text-[11px]"
@@ -428,6 +431,13 @@ export function DiffView({
     [diff],
   );
   const hunks = useMemo(() => hunkRows(rows), [rows]);
+  const widest = useMemo(() => (diff ? widestLine(diff) : 0), [diff]);
+  // Wide enough for the longest line, so long lines scroll sideways instead of
+  // being cut. The extra room is the selection box, line numbers and sign of
+  // each side.
+  const contentWidth = split
+    ? `max(100%, calc(${String(widest * 2)}ch + 14rem))`
+    : `max(100%, calc(${String(widest)}ch + 10rem))`;
   const selectable =
     Boolean(diff?.partial) &&
     target.source.kind !== "commit" &&
@@ -640,7 +650,7 @@ export function DiffView({
       >
         <div
           className="relative min-w-full"
-          style={{ height: rows.length * ROW_HEIGHT }}
+          style={{ height: rows.length * ROW_HEIGHT, width: contentWidth }}
         >
           {views}
         </div>
