@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Closing a tab with unfinished work (running task, operation in progress, conflicts)
+  always asks and lists what is unfinished.
 - Dashboard: favourite repositories and named groups.
 - Graph filters by file or folder and by commit type (merges, Conventional Commits).
 - Compare branches, tags and commits with each other or with the working tree: commits

@@ -65,7 +65,12 @@ Legend as in Phase 3.
       (right click or "…"): favourite, move to a group / no group / new group, remove from
       the list; groups can be created, renamed and deleted (repositories stay). Stored in
       the application database. In the window: favourite, new group from the menu. Tests.
-- [ ] Tabs: state kept when switching, background safety, close warnings (TABS-3, 4, 6).
+- [~] Tabs (TABS-3, 4, 6): every view state (diff, file history, comparison, commit form,
+      selections) is kept per repository, so switching tabs loses nothing; Git work is
+      locked per repository, so a background task never touches another one; closing a
+      tab with a running fetch / pull / push, an operation in progress or unresolved
+      conflicts always asks, listing what is unfinished (even with the question turned
+      off). In the window: merge with a conflict, close asked with both reasons.
 - [ ] Embedded terminal (TERM-1..3).
 - [ ] Editing a working tree file (EDIT-1..3).
 - [ ] Configurable keyboard shortcuts (SET-8) and notification settings (SET-10).

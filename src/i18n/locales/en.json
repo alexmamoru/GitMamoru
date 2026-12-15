@@ -20,6 +20,18 @@
       "text": "The tab closes; the repository and its files are not changed. You can open it again from the repository list.",
       "confirm": "Close tab",
       "dontAsk": "Don't ask again"
+    },
+    "attention": {
+      "intro": "Closing this tab leaves work unfinished:",
+      "after": "The repository stays as it is; you can reopen it and continue.",
+      "operation": "{{operation}}",
+      "conflicts": "{{count}} file(s) with unresolved conflicts",
+      "task": {
+        "clone": "A clone is running",
+        "fetch": "A fetch is running",
+        "pull": "A pull is running",
+        "push": "A push is running"
+      }
     }
   },
   "dashboard": {

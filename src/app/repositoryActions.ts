@@ -1,3 +1,4 @@
+import { operationLabel } from "../utils/git";
 /**
  * User-level repository actions shared by the dashboard, dialogs, tabs and
  * commands. They combine backend calls with the stores they affect.
@@ -83,9 +84,40 @@ export async function initRepository(
 }
 
 /** Closes a tab and stops watching its repository. */
-/** Closes a tab after asking, unless the user turned the question off. */
+/**
+ * What would be left unfinished by closing the tab of `path` (TABS-6): a
+ * running fetch / pull / push, an operation waiting on conflicts, or files
+ * with unresolved conflicts. Translated, one line each.
+ */
+export function attentionReasons(path: string): string[] {
+  const reasons: string[] = [];
+  const running = Object.values(useTasks.getState().running).filter(
+    (task) => task?.target === path,
+  );
+  for (const task of running)
+    if (task) reasons.push(i18n.t(`tabs.attention.task.${task.kind}`));
+  const snapshot = useRepoState.getState().repos[path]?.snapshot;
+  const operation = snapshot?.info.operation;
+  if (operation)
+    reasons.push(
+      i18n.t("tabs.attention.operation", {
+        operation: operationLabel(operation, i18n.t.bind(i18n)),
+      }),
+    );
+  const conflicted = snapshot?.changes?.conflicted ?? 0;
+  if (conflicted > 0)
+    reasons.push(i18n.t("tabs.attention.conflicts", { count: conflicted }));
+  return reasons;
+}
+
+/**
+ * Closes a tab after asking, unless the user turned the question off. A tab
+ * that needs attention always asks, and says why.
+ */
 export function requestCloseTab(tabId: string) {
-  if (useSettings.getState().confirmCloseTab)
+  const tab = useTabs.getState().tabs.find((t) => t.id === tabId);
+  const attention = tab ? attentionReasons(tab.path).length > 0 : false;
+  if (attention || useSettings.getState().confirmCloseTab)
     useUi.getState().setClosingTab(tabId);
   else closeTab(tabId);
 }
