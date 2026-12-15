@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Choosing a branch (its label in the graph or the left panel) keeps the commits of its
+  line bright and fades the others, as in the reference; choosing a commit ends it.
 - Branches with an open merge request show its mark on graph labels (its number and
   target in the tip); the commit details and the toolbar link to the merge requests of
   the branch, with the target branch when there are several.

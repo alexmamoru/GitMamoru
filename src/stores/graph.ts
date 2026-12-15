@@ -47,6 +47,34 @@ export interface GraphView {
    * empty for a single selection.
    */
   multi: readonly string[];
+  /**
+   * The tip of the branch chosen in a label or the refs panel: the commits of
+   * its line stay bright, the others are faded, as in the reference.
+   */
+  focus: string | null;
+}
+
+/**
+ * Commits of a branch's line: from its tip down its first parents while they
+ * stay in the tip's lane (the line drawn for the branch), up to where it
+ * leaves another line. Only loaded rows are known.
+ */
+export function branchLine(
+  pages: GraphView["pages"],
+  tip: string,
+): Set<string> {
+  const byOid = new Map<string, GraphRow>();
+  for (const rows of pages.values())
+    for (const row of rows) if (row.kind === "commit") byOid.set(row.oid, row);
+  const line = new Set<string>();
+  let row = byOid.get(tip);
+  const lane = row?.lane;
+  while (row && row.lane === lane && !line.has(row.oid)) {
+    line.add(row.oid);
+    const parent = row.parents[0];
+    row = parent === undefined ? undefined : byOid.get(parent);
+  }
+  return line;
 }
 
 /** Keys of the loaded rows between two indexes, both included, in graph order. */
@@ -139,6 +167,7 @@ function emptyView(query: GraphQuery): GraphView {
     width: 1,
     selected: null,
     multi: [],
+    focus: null,
   };
 }
 
@@ -149,6 +178,8 @@ interface GraphStore {
   /** Makes sure rows `start..end` are loaded or being loaded. */
   ensure: (path: string, start: number, end: number) => void;
   select: (path: string, key: string, index: number | null) => void;
+  /** Keeps the commits of the branch whose tip is `tip` bright, the rest faded. */
+  focusBranch: (path: string, tip: string | null) => void;
   /** Ctrl+click: adds a row to the selection or takes it out. */
   toggleSelect: (path: string, key: string, index: number) => void;
   /** Shift+click: the rows from the selected one to this one. */
@@ -361,7 +392,14 @@ export const useGraph = create<GraphStore>((set, get) => {
       }
     },
     select: (path, key, index) => {
-      patch(path, null, () => ({ selected: { key, index }, multi: [] }));
+      patch(path, null, () => ({
+        selected: { key, index },
+        multi: [],
+        focus: null,
+      }));
+    },
+    focusBranch: (path, tip) => {
+      patch(path, null, () => ({ focus: tip }));
     },
     toggleSelect: (path, key, index) => {
       patch(path, null, (view) => {
@@ -401,6 +439,7 @@ export const useGraph = create<GraphStore>((set, get) => {
               ? null
               : { key: kept, index: kept === key ? index : order(kept) },
           multi: next.length > 1 ? next : [],
+          focus: null,
         };
       });
     },
@@ -411,12 +450,13 @@ export const useGraph = create<GraphStore>((set, get) => {
       patch(path, null, (view) => {
         const anchor = view.selected?.index;
         if (anchor === null || anchor === undefined)
-          return { selected: { key, index }, multi: [] };
+          return { selected: { key, index }, multi: [], focus: null };
         const keys = rowsBetween(view, anchor, index);
         return {
           // The anchor stays, so further Shift+clicks extend from it.
           selected: view.selected,
           multi: keys.length > 1 ? keys : [],
+          focus: null,
         };
       });
     },

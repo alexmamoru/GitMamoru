@@ -167,6 +167,9 @@ function RefItem({
           onChoose(info.fullName);
           void revealCommit(path, info.oid).then((found) => {
             if (!found) notifyInfo(t("refs.notInGraph", { name: info.name }));
+            // A branch brings its line forward in the graph, as in the reference.
+            else if (info.kind !== "tag")
+              useGraph.getState().focusBranch(path, info.oid);
           });
         }}
       >

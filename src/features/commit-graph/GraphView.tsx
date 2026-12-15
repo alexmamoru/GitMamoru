@@ -54,6 +54,7 @@ import {
   type GraphView as GraphViewState,
   PAGE_SIZE,
   WORKING_TREE,
+  branchLine,
   graphRow,
   rowKey,
   useGraph,
@@ -355,11 +356,13 @@ function RequestMark({
 function LabelChip({
   label,
   color,
+  onClick,
   onDoubleClick,
   onContextMenu,
 }: {
   label: Label;
   color: string;
+  onClick?: (event: MouseEvent) => void;
   onDoubleClick?: () => void;
   onContextMenu?: (event: MouseEvent) => void;
 }) {
@@ -380,6 +383,7 @@ function LabelChip({
       role="listitem"
       onMouseEnter={hover.show}
       onMouseLeave={hover.hide}
+      onClick={onClick}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       style={
@@ -425,6 +429,8 @@ function LabelChip({
 
 /** What can be done with a label: double click checks out, right click opens its menu. */
 interface LabelActions {
+  /** Click: selects the commit and, for a branch, brings its line forward. */
+  onChoose: (fullName: string) => void;
   onActivate: (fullName: string) => void;
   onMenu: (x: number, y: number, fullName: string) => void;
 }
@@ -483,6 +489,11 @@ function Labels({
       key={label.key}
       label={label}
       color={color}
+      onClick={(event) => {
+        event.stopPropagation();
+        onDone?.();
+        actions.onChoose(label.key);
+      }}
       onDoubleClick={() => {
         onDone?.();
         actions.onActivate(label.key);
@@ -1218,6 +1229,24 @@ export function GraphView({
       });
   };
   const selectedIndex = view?.selected?.index ?? null;
+  // A chosen branch keeps its line bright; the other rows fade like rows a
+  // filter leaves out.
+  const focus = view?.focus ?? null;
+  const loadedPages = view?.pages;
+  const focusLine = useMemo(
+    () =>
+      focus && loadedPages
+        ? branchLine(loadedPages, focus)
+        : null,
+    [focus, loadedPages],
+  );
+  const shown = useCallback(
+    (row: GraphRow | undefined): GraphRow | undefined =>
+      focusLine && row && !(row.kind === "commit" && focusLine.has(row.oid))
+        ? { ...row, matched: false }
+        : row,
+    [focusLine],
+  );
   const avatarAccount = useAvatarAccount(tab.path);
   const avatarsVersion = useAuthorAvatarsVersion();
   const multiList = view?.multi;
@@ -1319,7 +1348,7 @@ export function GraphView({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, columns.graph, height);
     const rows = Array.from({ length: last - first }, (_, k) =>
-      graphRow(view, first + k),
+      shown(graphRow(view, first + k)),
     );
     const style = getComputedStyle(document.documentElement);
     drawGraph(ctx, rows, first, {
@@ -1355,6 +1384,7 @@ export function GraphView({
     columns.graph,
     selectedIndex,
     multi,
+    shown,
     theme,
     graphAvatars,
     avatarAccount,
@@ -1460,6 +1490,15 @@ export function GraphView({
     const find = (fullName: string) =>
       refInfos?.find((ref) => ref.fullName === fullName);
     return {
+      onChoose: (fullName) => {
+        const ref = find(fullName);
+        if (!ref) return;
+        const graph = useGraph.getState();
+        void graph.revealCommit(tab.path, ref.oid).then((found) => {
+          if (found && ref.kind !== "tag")
+            useGraph.getState().focusBranch(tab.path, ref.oid);
+        });
+      },
       onActivate: (fullName) => {
         const ref = find(fullName);
         if (ref) activateRef(tab.path, ref);
@@ -1937,7 +1976,7 @@ export function GraphView({
 
   const rows = [];
   for (let index = first; index < last; index++) {
-    const row = graphRow(view, index);
+    const row = shown(graphRow(view, index));
     rows.push(
       <Row
         key={index}

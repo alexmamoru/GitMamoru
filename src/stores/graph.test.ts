@@ -5,6 +5,7 @@ import {
   MAX_PAGES,
   PAGE_SIZE,
   type GraphView,
+  branchLine,
   graphRow,
   rowsBetween,
   useGraph,
@@ -86,5 +87,28 @@ describe("choosing rows with Shift", () => {
     expect(rowsBetween(view, 4, 0)).toEqual(["a", "b", "c"]);
     // From the other branch: its own line.
     expect(rowsBetween(view, 1, 5)).toEqual(["x", "y", "c", "d"]);
+  });
+});
+
+describe("branchLine", () => {
+  it("follows the tip's first parents while they stay in its lane", () => {
+    const row = (oid: string, lane: number, parents: string[]) =>
+      ({ kind: "commit", oid, lane, parents }) as unknown as GraphRow;
+    // f2 - f1 on lane 1 branch off m1 (lane 0); m2 is on lane 0 too.
+    const pages = new Map([
+      [
+        0,
+        [
+          row("m2", 0, ["m1"]),
+          row("f2", 1, ["f1"]),
+          row("f1", 1, ["m1"]),
+          row("m1", 0, ["m0"]),
+          row("m0", 0, []),
+        ],
+      ],
+    ]);
+    expect([...branchLine(pages, "f2")]).toEqual(["f2", "f1"]);
+    expect([...branchLine(pages, "m2")]).toEqual(["m2", "m1", "m0"]);
+    expect(branchLine(pages, "unknown").size).toBe(0);
   });
 });
