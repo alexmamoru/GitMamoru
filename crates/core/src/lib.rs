@@ -9,6 +9,7 @@ pub mod error;
 pub mod git;
 pub mod identity;
 pub mod locales;
+pub mod providers;
 pub mod security;
 pub mod store;
 pub mod tasks;

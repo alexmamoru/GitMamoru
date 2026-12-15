@@ -48,6 +48,16 @@ pub enum ErrorCode {
     InOtherWorktree,
     /// The worktree has uncommitted or untracked files.
     WorktreeDirty,
+    /// GitLab refused: a missing permission or token scope (GL-API-4).
+    Forbidden,
+    /// GitLab asked to slow down (GL-API-3).
+    RateLimited,
+    /// GitLab answered with an error not covered above.
+    GitlabFailed,
+    /// No Secret Service to keep tokens in (GL-SEC-9).
+    SecretsUnavailable,
+    /// The account's token is not available (a session token after a restart).
+    NoToken,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -148,6 +158,50 @@ impl From<GitError> for AppError {
 impl From<std::io::Error> for AppError {
     fn from(err: std::io::Error) -> Self {
         AppError::new(ErrorCode::Io, "A file operation failed.").with_detail(err.to_string())
+    }
+}
+
+impl From<crate::providers::gitlab::client::GitlabError> for AppError {
+    fn from(err: crate::providers::gitlab::client::GitlabError) -> Self {
+        use crate::providers::gitlab::client::GitlabError as G;
+        use ErrorCode as C;
+        let (code, message) = match &err {
+            G::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
+            G::Unauthorized => (C::AuthFailed, "GitLab refused the token: it is wrong, expired or revoked."),
+            G::Forbidden(_) => (C::Forbidden, "GitLab does not allow this with this account or token."),
+            G::NotFound => (C::NotFound, "GitLab did not find it."),
+            G::RateLimited(_) => (C::RateLimited, "GitLab asked to wait before trying again."),
+            G::Network(_) => (C::Network, "GitLab could not be reached."),
+            G::Failed { .. } | G::Unexpected(_) => (C::GitlabFailed, "GitLab answered with an error."),
+        };
+        let detail = match &err {
+            G::RateLimited(Some(seconds)) => format!("Retry after {seconds} s."),
+            other => other.to_string(),
+        };
+        AppError::new(code, message).with_detail(redact(&detail).into_owned())
+    }
+}
+
+impl From<crate::security::secrets::SecretError> for AppError {
+    fn from(err: crate::security::secrets::SecretError) -> Self {
+        use crate::security::secrets::SecretError as S;
+        match err {
+            S::Unavailable => AppError::new(ErrorCode::SecretsUnavailable, "No Secret Service is available."),
+            S::Failed => AppError::new(ErrorCode::Internal, "The token could not be stored or read."),
+        }
+    }
+}
+
+impl From<crate::providers::gitlab::accounts::AccountError> for AppError {
+    fn from(err: crate::providers::gitlab::accounts::AccountError) -> Self {
+        use crate::providers::gitlab::accounts::AccountError as A;
+        match err {
+            A::Gitlab(e) => e.into(),
+            A::Secret(e) => e.into(),
+            A::Store(e) => e.into(),
+            A::NoAccount => AppError::new(ErrorCode::NotFound, "The account does not exist."),
+            A::NoToken => AppError::new(ErrorCode::NoToken, "The token of this account is not available."),
+        }
     }
 }
 

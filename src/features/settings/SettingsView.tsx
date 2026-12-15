@@ -14,6 +14,7 @@ import { shortcutOf } from "../../app/shortcuts";
 import { Button } from "../../components/ui/Button";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { GitSettings } from "./GitSettings";
+import { GitlabSettings } from "./GitlabSettings";
 import { DiffSettings } from "./DiffSettings";
 import { GraphSettings } from "./GraphSettings";
 import { SyncSettings } from "./SyncSettings";
@@ -37,6 +38,7 @@ const SECTIONS = [
   "diff",
   "shortcuts",
   "notifications",
+  "gitlab",
   "agents",
   "planned",
 ] as const;
@@ -44,7 +46,6 @@ type SettingsSection = (typeof SECTIONS)[number];
 
 /** Settings that depend on features of later phases, with the phase that adds them. */
 const PLANNED: { key: string; phase: number }[] = [
-  { key: "gitlab", phase: 7 },
   { key: "updates", phase: 9 },
 ];
 
@@ -433,6 +434,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   diff: DiffSettings,
   shortcuts: Shortcuts,
   notifications: Notifications,
+  gitlab: GitlabSettings,
   agents: Agents,
   planned: Planned,
 };

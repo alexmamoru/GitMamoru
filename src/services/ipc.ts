@@ -21,6 +21,8 @@ import type { LineEnding } from "../types/generated/LineEnding";
 import type { NotEditable } from "../types/generated/NotEditable";
 import type { TextFile } from "../types/generated/TextFile";
 import type { RewordImpact } from "../types/generated/RewordImpact";
+import type { Account } from "../types/generated/Account";
+import type { AccountStatus } from "../types/generated/AccountStatus";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -87,6 +89,11 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   stale: true,
   in_other_worktree: true,
   worktree_dirty: true,
+  forbidden: true,
+  rate_limited: true,
+  gitlab_failed: true,
+  secrets_unavailable: true,
+  no_token: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -410,6 +417,24 @@ export const ipc = {
   terminalResize: (id: number, cols: number, rows: number) =>
     run("terminal_resize", { id, cols, rows }),
   terminalClose: (id: number) => run("terminal_close", { id }),
+
+  gitlabAccounts: () => call<Account[]>("gitlab_accounts"),
+  gitlabKeyringAvailable: () => call<boolean>("gitlab_keyring_available"),
+  /** The token goes to the backend once and is never sent back (GL-SEC-8). */
+  gitlabAccountAdd: (
+    instanceUrl: string,
+    tokenValue: string,
+    sessionOnly: boolean,
+  ) =>
+    call<Account>("gitlab_account_add", {
+      instanceUrl,
+      tokenValue,
+      sessionOnly,
+    }),
+  gitlabAccountStatus: (id: number) =>
+    call<AccountStatus>("gitlab_account_status", { id }),
+  gitlabAccountRemove: (id: number) => run("gitlab_account_remove", { id }),
+  openUrl: (url: string) => run("open_url", { url }),
 
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>

@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased] — 0.7.x (Phase 7)
 
+### Added
+
+- GitLab accounts (GitLab.com and self-hosted) in Settings > GitLab: personal access
+  token checked against the instance and kept in the Secret Service; account state, token
+  expiry and scopes.
+
 ## [0.6.6] — 2026-12-15 (Phase 6, approved)
 
 ### Changed

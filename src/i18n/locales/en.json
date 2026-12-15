@@ -243,7 +243,8 @@
       "diff": "Diff",
       "sync": "Pull and push",
       "notifications": "Notifications",
-      "agents": "Agents"
+      "agents": "Agents",
+      "gitlab": "GitLab"
     },
     "theme": {
       "label": "Theme",
@@ -284,7 +285,6 @@
     "planned": {
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
-        "gitlab": "GitLab accounts and instances",
         "updates": "Application updates"
       }
     },
@@ -432,7 +432,12 @@
     "unmerged": "Some files still have unresolved conflicts. Resolve them and mark them resolved first.",
     "stale": "The repository changed since then (a new commit, another branch, or an operation in progress), so this step cannot be reversed safely.",
     "in_other_worktree": "The branch is checked out in another worktree. Git allows a branch in one worktree only.",
-    "worktree_dirty": "The worktree has uncommitted or untracked files, so it is not removed. Commit, stash or delete them there first."
+    "worktree_dirty": "The worktree has uncommitted or untracked files, so it is not removed. Commit, stash or delete them there first.",
+    "forbidden": "GitLab does not allow this with this account or token (permission or token scope).",
+    "rate_limited": "GitLab asked to wait before trying again.",
+    "gitlab_failed": "GitLab answered with an error.",
+    "secrets_unavailable": "No Secret Service (GNOME Keyring, KWallet) is available to keep the token.",
+    "no_token": "The token of this account is not available; give it again in Settings > GitLab."
   },
   "graph": {
     "title": "Commit graph",
@@ -1266,6 +1271,39 @@
       "done": "Done",
       "running": "Running",
       "ended": "Ended"
+    }
+  },
+  "gitlab": {
+    "intro": "Accounts on GitLab.com and self-hosted GitLab instances. Each uses a personal access token with the \"api\" scope.",
+    "addAccount": "Add account",
+    "newTokenFor": "New token for {{user}}",
+    "instance": "Instance",
+    "instanceHint": "https://gitlab.com, or the address of your own GitLab.",
+    "token": "Personal access token",
+    "tokenHint": "Checked against the instance, then kept in the Secret Service. It is never shown again.",
+    "createToken": "Create a token",
+    "noKeyring": "No Secret Service is available. The token can be kept in memory for this session only; it is never written to a file.",
+    "sessionOnly": "Keep the token for this session only",
+    "connect": "Connect",
+    "connected": "Connected as {{user}} on {{instance}}.",
+    "newToken": "New token",
+    "remove": "Remove",
+    "removeTitle": "Remove {{user}} on {{instance}}?",
+    "removeText": "The token is deleted from the Secret Service. Repositories linked to this account lose the link; nothing changes on GitLab.",
+    "storedInKeyring": "Token in the Secret Service",
+    "storedInSession": "Token for this session only",
+    "tokenName": "Token \"{{name}}\"",
+    "expires": "expires {{date}}",
+    "noExpiry": "does not expire",
+    "scopes": "scopes: {{scopes}}",
+    "missingScope": "This token lacks the \"api\" scope: browsing works, actions do not.",
+    "checkAgain": "Check again",
+    "privacy": "GitMamoru talks to your GitLab instances only. Git itself keeps using your SSH keys and credential helpers.",
+    "state": {
+      "connected": "Connected",
+      "tokenRefused": "Token refused",
+      "noToken": "Token needed",
+      "unreachable": "Unreachable"
     }
   }
 }

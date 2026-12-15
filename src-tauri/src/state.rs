@@ -35,6 +35,8 @@ pub struct AppState {
     pub prompts: Arc<Mutex<HashMap<u32, mpsc::Sender<Option<String>>>>>,
     /// Embedded terminals, by id.
     pub terminals: Arc<Mutex<crate::commands::terminal::Terminals>>,
+    /// Provider tokens: Secret Service items and session-only ones (GL-SEC).
+    pub secrets: Arc<gitmamoru_core::security::secrets::Secrets>,
 }
 
 /// Open commit graphs, at most one per repository.
@@ -85,6 +87,7 @@ impl AppState {
             askpass: Arc::default(),
             prompts: Arc::default(),
             terminals: Arc::default(),
+            secrets: Arc::default(),
         }
     }
 

@@ -2,6 +2,7 @@ pub mod app;
 pub mod branches;
 pub mod diff;
 pub mod git;
+pub mod gitlab;
 pub mod graph;
 pub mod history;
 pub mod locales;

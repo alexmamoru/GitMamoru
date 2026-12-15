@@ -1,0 +1,138 @@
+//! The GitLab client against a stand-in server on localhost: tokens in the
+//! header only, errors mapped, pagination read from the headers.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+use gitmamoru_core::providers::gitlab::accounts::{self, AccountStatus};
+use gitmamoru_core::providers::gitlab::client::{GitlabClient, GitlabError};
+use gitmamoru_core::security::secrets::Token;
+use gitmamoru_core::store::accounts::Account;
+
+/// Answers requests with `respond(path, token)` until the test ends; keeps the
+/// request lines seen.
+fn server(respond: fn(&str, &str) -> (u16, String, Vec<(&'static str, String)>)) -> (String, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&seen);
+    thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut first = String::new();
+            reader.read_line(&mut first).unwrap();
+            let mut token = String::new();
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                    break;
+                }
+                if let Some(value) = line.to_ascii_lowercase().strip_prefix("private-token:") {
+                    token = value.trim().to_owned();
+                }
+            }
+            let path = first.split_whitespace().nth(1).unwrap_or_default().to_owned();
+            log.lock().unwrap().push(path.clone());
+            let (status, body, headers) = respond(&path, &token);
+            let mut response = format!(
+                "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
+                body.len()
+            );
+            for (name, value) in headers {
+                response.push_str(&format!("{name}: {value}\r\n"));
+            }
+            response.push_str("\r\n");
+            response.push_str(&body);
+            let _ = stream.write_all(response.as_bytes());
+        }
+    });
+    (address, seen)
+}
+
+fn gitlab(path: &str, token: &str) -> (u16, String, Vec<(&'static str, String)>) {
+    if token != "good" {
+        return (401, r#"{"message":"401 Unauthorized"}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/user") {
+        return (200, r#"{"id":7,"username":"ann","name":"Ann Smith","avatar_url":null,"web_url":"https://x/ann"}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/personal_access_tokens/self") {
+        return (200, r#"{"name":"GitMamoru","scopes":["read_api"],"expires_at":"2027-01-31","active":true}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects?") && path.contains("page=1") {
+        return (200, r#"[{"id":1},{"id":2}]"#.into(), vec![("X-Next-Page", "2".into()), ("X-Total", "3".into())]);
+    }
+    if path.starts_with("/api/v4/projects?") {
+        return (200, r#"[{"id":3}]"#.into(), vec![("X-Next-Page", String::new())]);
+    }
+    if path.starts_with("/api/v4/forbidden") {
+        return (403, r#"{"message":"insufficient_scope"}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/busy") {
+        return (429, "{}".into(), vec![("Retry-After", "12".into())]);
+    }
+    (404, r#"{"message":"404 Not Found"}"#.into(), vec![])
+}
+
+#[derive(serde::Deserialize)]
+struct Id {
+    id: u64,
+}
+
+#[test]
+fn talks_to_gitlab_with_the_token_in_the_header_only() {
+    let (address, seen) = server(gitlab);
+    let (instance, user) = accounts::verify(&format!("{address}/"), &Token::new("good".into())).unwrap();
+    assert_eq!(instance, address, "trailing slash removed");
+    assert_eq!(user.username, "ann");
+    assert!(seen.lock().unwrap().iter().all(|path| !path.contains("good")), "never in the URL");
+
+    // A wrong token is refused as such (GL-ACC-6, GL-ACC-8).
+    assert!(matches!(
+        accounts::verify(&address, &Token::new("bad".into())),
+        Err(accounts::AccountError::Gitlab(GitlabError::Unauthorized))
+    ));
+
+    let client = GitlabClient::new(&address, Token::new("good".into())).unwrap();
+    // Pagination from the headers (GL-API-2).
+    let first = client.page::<Id>("/projects", &[("search", "x")], 1).unwrap();
+    assert_eq!(first.items.iter().map(|p| p.id).collect::<Vec<_>>(), [1, 2]);
+    assert_eq!((first.next, first.total), (Some(2), Some(3)));
+    let second = client.page::<Id>("/projects", &[], 2).unwrap();
+    assert_eq!(second.next, None);
+    // Permission, rate limit and missing resources (GL-API-3, GL-API-4).
+    assert!(matches!(client.get::<Id>("/forbidden", &[]), Err(GitlabError::Forbidden(m)) if m == "insufficient_scope"));
+    assert!(matches!(client.get::<Id>("/busy", &[]), Err(GitlabError::RateLimited(Some(12)))));
+    assert!(matches!(client.get::<Id>("/nothing", &[]), Err(GitlabError::NotFound)));
+}
+
+#[test]
+fn account_status_reports_scope_and_refusal() {
+    let (address, _) = server(gitlab);
+    let account = Account {
+        id: 1,
+        provider: "gitlab".into(),
+        instance_url: address.clone(),
+        user_id: "7".into(),
+        username: "ann".into(),
+        display_name: None,
+        avatar_url: None,
+        storage: gitmamoru_core::store::accounts::TokenStorage::Session,
+        secret_ref: "x".into(),
+    };
+    match accounts::status(&account, Token::new("good".into())).unwrap() {
+        AccountStatus::Connected { user, token, missing_scope } => {
+            assert_eq!(user.id, 7);
+            assert_eq!(token.unwrap().expires_at.as_deref(), Some("2027-01-31"));
+            assert!(missing_scope, "read_api only");
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(accounts::status(&account, Token::new("bad".into())).unwrap(), AccountStatus::TokenRefused);
+    // Nothing listens there any more.
+    let gone = Account { instance_url: "http://127.0.0.1:9".into(), ..account };
+    assert!(matches!(accounts::status(&gone, Token::new("good".into())).unwrap(), AccountStatus::Unreachable { .. }));
+}

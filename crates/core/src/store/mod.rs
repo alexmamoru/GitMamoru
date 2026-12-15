@@ -1,6 +1,7 @@
 //! SQLite storage for application metadata: known repositories, groups, open
 //! tabs and settings. Git stays the source of truth for repository data.
 
+pub mod accounts;
 pub mod repositories;
 mod settings;
 
@@ -10,7 +11,8 @@ use rusqlite::Connection;
 
 /// Schema migrations in order. A migration is never edited after release;
 /// changes go into a new file. `PRAGMA user_version` records how many ran.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/0001_initial.sql")];
+const MIGRATIONS: &[&str] =
+    &[include_str!("migrations/0001_initial.sql"), include_str!("migrations/0002_providers.sql")];
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -84,7 +86,18 @@ mod tests {
     fn fresh_database_gets_the_full_schema() {
         let store = Store::open_in_memory().unwrap();
         assert_eq!(store.schema_version().unwrap(), MIGRATIONS.len() as u32);
-        assert_eq!(table_names(&store), ["open_tabs", "repo_groups", "repo_settings", "repositories", "settings"]);
+        assert_eq!(
+            table_names(&store),
+            [
+                "open_tabs",
+                "provider_accounts",
+                "repo_groups",
+                "repo_provider_links",
+                "repo_settings",
+                "repositories",
+                "settings"
+            ]
+        );
     }
 
     #[test]

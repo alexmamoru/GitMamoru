@@ -26,8 +26,20 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [ ] Instances, secure credential storage, authentication, accounts (GL-ACC-1..8,
-      GL-SEC-1..9, SET-9).
+- [~] Instances, secure credential storage, authentication, accounts (GL-ACC-1..8,
+      GL-SEC-1..9, SET-9): Settings > GitLab: add an account on GitLab.com or a
+      self-hosted instance with a personal access token ("Create a token" opens the
+      instance's token page with the `api` scope); the token is checked (`GET /user`),
+      kept in the Secret Service (keyring crate, pure Rust D-Bus) or, without one, in
+      memory for the session only; the database keeps a secret name only. Each account
+      shows its user, instance, state (connected, token refused, token needed,
+      unreachable), token name, expiry and scopes, a warning without `api`; new token,
+      remove (secret deleted first). Tokens are a type without Debug / Display /
+      Serialize and travel only in the `PRIVATE-TOKEN` header; HTTP with the system
+      certificate store (native TLS) for company certificate authorities. Tests:
+      store, client against a stand-in server (401 / 403 / 404 / 429, pagination,
+      unreachable), session tokens. In the window: account added against a stand-in
+      instance, removed, no token in the database.
 - [ ] Projects: list, search, groups, details, clone (GL-PROJ-1..4, 6, 7).
 - [ ] Repository association (GL-PROJ-5).
 - [ ] Merge requests: list, details (GL-MR-1, 4, 5).
