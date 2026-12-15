@@ -22,6 +22,7 @@ import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { type FileViewTarget, useFileView } from "../../stores/fileView";
+import { useEditor } from "../../stores/editor";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo, reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -565,9 +566,18 @@ export function FileView({
               : t("fileView.workingFile")}
           </span>
         ) : null}
+        <Button
+          className="ml-auto h-6"
+          title={t("editor.editWorkingFile")}
+          onClick={() => {
+            useEditor.getState().open(path, target.file);
+          }}
+        >
+          {t("files.menu.edit")}
+        </Button>
         <span
           role="tablist"
-          className="ml-auto flex rounded border border-subtle"
+          className="flex rounded border border-subtle"
         >
           {(["history", "blame"] as const).map((mode) => (
             <button

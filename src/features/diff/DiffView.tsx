@@ -25,6 +25,7 @@ import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { type DiffTarget, useDiff } from "../../stores/diff";
 import { openFileView } from "../../stores/fileView";
+import { useEditor } from "../../stores/editor";
 import { reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
@@ -688,6 +689,16 @@ export function DiffView({
           ) : null}
           {embedded ? null : (
             <>
+              {workingFile && !diff?.deletedFile ? (
+                <Button
+                  className="h-6"
+                  onClick={() => {
+                    useEditor.getState().open(path, target.file);
+                  }}
+                >
+                  {t("files.menu.edit")}
+                </Button>
+              ) : null}
               <Button
                 className="h-6"
                 onClick={() => {

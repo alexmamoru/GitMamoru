@@ -79,7 +79,14 @@ Legend as in Phase 3.
       user's environment is kept; the application's askpass variables are removed. Git
       commands typed there refresh the view through the file watcher. In the window:
       git status, git switch (graph followed), hide / show, exit and restart.
-- [ ] Editing a working tree file (EDIT-1..3).
+- [~] Editing a working tree file (EDIT-1..3): "Edit file" in the file menu, "Edit" in
+      the diff of a working file and in file history; CodeMirror with syntax colours, line
+      numbers, folding, search (Ctrl+F), Ctrl+S saves. Line endings (LF / CRLF) and a
+      UTF-8 byte order mark are kept; a clean editor follows changes on disk, an edited
+      one offers "Reload from disk" or "Overwrite with my version" and is never
+      overwritten silently; closing with unsaved edits asks, and so does closing the tab.
+      Binary, non-UTF-8, over 2 MiB, `.git` and symlinked paths are refused. In the
+      window: CRLF file edited and saved, conflicting change on disk. Tests.
 - [ ] Configurable keyboard shortcuts (SET-8) and notification settings (SET-10).
 
 ## Phase 5

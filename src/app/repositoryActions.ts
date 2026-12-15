@@ -1,3 +1,4 @@
+import { useEditor } from "../stores/editor";
 import { disposeTerminal } from "../features/terminal/terminals";
 import { useTerminalUi } from "../stores/terminalUi";
 import { operationLabel } from "../utils/git";
@@ -106,6 +107,8 @@ export function attentionReasons(path: string): string[] {
         operation: operationLabel(operation, i18n.t.bind(i18n)),
       }),
     );
+  if (useEditor.getState().dirty[path])
+    reasons.push(i18n.t("tabs.attention.unsavedEdit"));
   const conflicted = snapshot?.changes?.conflicted ?? 0;
   if (conflicted > 0)
     reasons.push(i18n.t("tabs.attention.conflicts", { count: conflicted }));

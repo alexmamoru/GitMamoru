@@ -32,6 +32,7 @@ import { CommitForm } from "../staging/CommitForm";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { useRepoState } from "../../stores/repoState";
 import { openFileView } from "../../stores/fileView";
+import { useEditor } from "../../stores/editor";
 import { useSettings } from "../../stores/settings";
 import { treeOrder } from "../../utils/fileTree";
 import {
@@ -560,7 +561,15 @@ export function WorkingTreePanel({
                 openFileView(path, entry.path, "blame");
               },
       },
-      { label: t("files.menu.edit"), phase: 6, separatorBefore: true },
+      {
+        label: t("files.menu.edit"),
+        separatorBefore: true,
+        onSelect: exists
+          ? () => {
+              useEditor.getState().open(path, entry.path);
+            }
+          : undefined,
+      },
       {
         label: t("files.menu.delete"),
         danger: true,

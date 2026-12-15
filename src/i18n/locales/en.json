@@ -31,7 +31,8 @@
         "fetch": "A fetch is running",
         "pull": "A pull is running",
         "push": "A push is running"
-      }
+      },
+      "unsavedEdit": "A file has unsaved edits"
     }
   },
   "dashboard": {
@@ -1177,5 +1178,26 @@
     "exited": "The shell ended (exit code {{code}}).",
     "restart": "Start again",
     "failed": "The terminal could not be started."
+  },
+  "editor": {
+    "close": "Close the editor",
+    "hint": "Ctrl+S save · Ctrl+F search",
+    "save": "Save",
+    "saved": "{{file}} saved.",
+    "saveFailed": "{{file}} could not be saved.",
+    "changedOnDisk": "The file changed on disk since it was opened.",
+    "reload": "Reload from disk",
+    "overwrite": "Overwrite with my version",
+    "discardTitle": "Close {{file}} without saving?",
+    "discard": "Close without saving",
+    "discardText": "Your edits will be lost.",
+    "editWorkingFile": "Edit the file in the working tree",
+    "notEditable": {
+      "missing": "The file does not exist in the working tree.",
+      "tooLarge": "The file is larger than 2 MiB and is not edited here.",
+      "binary": "Binary files are not edited here.",
+      "notUtf8": "Only UTF-8 text files are edited here.",
+      "notAFile": "This is not a regular file."
+    }
   }
 }

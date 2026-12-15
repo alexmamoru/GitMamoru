@@ -12,6 +12,7 @@ pub mod conflict_check;
 pub mod conflicts;
 pub mod detect;
 pub mod diff;
+pub mod edit;
 pub mod files;
 pub mod graph;
 pub mod history;

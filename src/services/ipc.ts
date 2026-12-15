@@ -17,6 +17,9 @@ import type { Blame } from "../types/generated/Blame";
 import type { FileCommit } from "../types/generated/FileCommit";
 import type { Comparison } from "../types/generated/Comparison";
 import type { RepoGroup } from "../types/generated/RepoGroup";
+import type { LineEnding } from "../types/generated/LineEnding";
+import type { NotEditable } from "../types/generated/NotEditable";
+import type { TextFile } from "../types/generated/TextFile";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -313,6 +316,27 @@ export const ipc = {
     run("file_version_open", { path, rev, file }),
   compareRefs: (path: string, base: string, target: string | null) =>
     call<Comparison>("compare_refs", { path, base, target }),
+  fileReadText: (path: string, file: string) =>
+    call<{ Ok: TextFile } | { Err: NotEditable }>("file_read_text", {
+      path,
+      file,
+    }),
+  fileWriteText: (
+    path: string,
+    file: string,
+    content: string,
+    lineEnding: LineEnding,
+    bom: boolean,
+    expected: string | null,
+  ) =>
+    call<string>("file_write_text", {
+      path,
+      file,
+      content,
+      lineEnding,
+      bom,
+      expected,
+    }),
   conflictCheck: (path: string, target: string | null) =>
     call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),

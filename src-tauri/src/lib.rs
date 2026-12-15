@@ -171,6 +171,8 @@ pub fn run() {
             commands::history::file_blame,
             commands::history::file_version_open,
             commands::history::compare_refs,
+            commands::history::file_read_text,
+            commands::history::file_write_text,
             commands::terminal::terminal_open,
             commands::terminal::terminal_write,
             commands::terminal::terminal_resize,

@@ -102,3 +102,35 @@ pub async fn compare_refs(
     })
     .await
 }
+
+/// Reads a working tree file for editing (EDIT-1, EDIT-3): the text, or why
+/// it cannot be edited.
+#[tauri::command]
+pub async fn file_read_text(
+    path: String,
+    file: String,
+) -> Result<Result<gitmamoru_core::git::edit::TextFile, gitmamoru_core::git::edit::NotEditable>, AppError> {
+    blocking(move || {
+        let root = absolute_path(&path)?;
+        Ok(gitmamoru_core::git::edit::read(&root, &file)?)
+    })
+    .await
+}
+
+/// Saves edited text in place (EDIT-2); refused (`stale`) when the file changed
+/// on disk since `expected`, unless `expected` is `None`. Returns the new version.
+#[tauri::command]
+pub async fn file_write_text(
+    state: State<'_, AppState>,
+    path: String,
+    file: String,
+    content: String,
+    line_ending: gitmamoru_core::git::edit::LineEnding,
+    bom: bool,
+    expected: Option<String>,
+) -> Result<String, AppError> {
+    super::staging::write(&state, path, move |_git, root| {
+        Ok(gitmamoru_core::git::edit::write(root, &file, &content, line_ending, bom, expected.as_deref())?)
+    })
+    .await
+}
