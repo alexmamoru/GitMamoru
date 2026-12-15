@@ -39,6 +39,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Shift takes the commits of one line only (the newer commit's first parents): commits
+  of other branches in between are left out.
 - The Pull modes are also in the menu of branch labels on the graph; a branch that is
   not checked out offers the fast-forward only.
 - The line of a merge whose other parent is the checked-out commit is no longer dotted

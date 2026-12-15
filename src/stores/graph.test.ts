@@ -6,6 +6,7 @@ import {
   PAGE_SIZE,
   type GraphView,
   graphRow,
+  rowsBetween,
   useGraph,
   withPage,
 } from "./graph";
@@ -58,5 +59,32 @@ describe("choosing rows with Ctrl", () => {
     expect(single?.selected?.key).toBe(
       after?.selected?.key === "a" ? "c" : "a",
     );
+  });
+});
+
+describe("choosing rows with Shift", () => {
+  it("takes the line of the newer row, not other branches in between", () => {
+    // a - b - c - d on one line; x and y (another branch) sit in between.
+    const row = (oid: string, parents: string[]) =>
+      ({ kind: "commit", oid, parents }) as unknown as GraphRow;
+    const view = {
+      pages: new Map([
+        [
+          0,
+          [
+            row("a", ["b"]),
+            row("x", ["y"]),
+            row("b", ["c"]),
+            row("y", ["c"]),
+            row("c", ["d"]),
+            row("d", []),
+          ],
+        ],
+      ]),
+    } as unknown as GraphView;
+    expect(rowsBetween(view, 0, 4)).toEqual(["a", "b", "c"]);
+    expect(rowsBetween(view, 4, 0)).toEqual(["a", "b", "c"]);
+    // From the other branch: its own line.
+    expect(rowsBetween(view, 1, 5)).toEqual(["x", "y", "c", "d"]);
   });
 });

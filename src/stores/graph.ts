@@ -51,11 +51,32 @@ export interface GraphView {
 
 /** Keys of the loaded rows between two indexes, both included, in graph order. */
 export function rowsBetween(view: GraphView, a: number, b: number): string[] {
-  const keys: string[] = [];
-  for (let index = Math.min(a, b); index <= Math.max(a, b); index++) {
+  const top = Math.min(a, b);
+  const bottom = Math.max(a, b);
+  const byOid = new Map<string, number>();
+  for (let index = top; index <= bottom; index++) {
     const row = graphRow(view, index);
-    if (!row || row.kind === "stash" || row.kind === "worktree") continue;
+    if (row?.kind === "commit") byOid.set(row.oid, index);
+  }
+  const first = graphRow(view, top);
+  const last = graphRow(view, bottom);
+  if (!first || !last) return [];
+  // As in the reference, only the line of the newer row is taken: its
+  // first parents down to the older row. Commits of other branches that sit
+  // in between are left out.
+  const keys: string[] = [];
+  let index: number | undefined = top;
+  while (index !== undefined) {
+    const row = graphRow(view, index);
+    if (!row || row.kind === "stash" || row.kind === "worktree") break;
     keys.push(rowKey(row));
+    const parent = row.parents[0];
+    index = parent === undefined ? undefined : byOid.get(parent);
+  }
+  // Both ends are taken: the older one even when it is off that line.
+  if (last.kind !== "stash" && last.kind !== "worktree") {
+    const lastKey = rowKey(last);
+    if (!keys.includes(lastKey)) keys.push(lastKey);
   }
   return keys;
 }
