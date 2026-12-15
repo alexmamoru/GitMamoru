@@ -75,6 +75,11 @@ pub struct CommitFilter {
     pub since: Option<String>,
     /// Last day, `YYYY-MM-DD`, inclusive.
     pub until: Option<String>,
+    /// A file or folder the commit changed, relative to the repository root.
+    pub path: Option<String>,
+    /// Commit type (GRAPH-14): `merge`, `noMerge`, or a Conventional Commits
+    /// type such as `feat` or `fix` (the subject's prefix).
+    pub kind: Option<String>,
 }
 
 fn clean(value: Option<&String>) -> Option<&str> {
@@ -88,6 +93,18 @@ fn pattern(value: &str) -> Result<&str, GitError> {
     Ok(value)
 }
 
+/// `value` as a literal in an extended regular expression.
+fn literal(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for c in value.chars() {
+        if "\\.^$|?*+()[]{}".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn date(value: &str) -> Result<&str, GitError> {
     let b = value.as_bytes();
     let ok = b.len() == 10
@@ -99,21 +116,47 @@ fn date(value: &str) -> Result<&str, GitError> {
 
 impl CommitFilter {
     pub fn is_empty(&self) -> bool {
-        [&self.author, &self.text, &self.since, &self.until].iter().all(|v| clean(v.as_ref()).is_none())
+        [&self.author, &self.text, &self.since, &self.until, &self.path, &self.kind]
+            .iter()
+            .all(|v| clean(v.as_ref()).is_none())
     }
 
-    /// `git log` options for this filter. Patterns are plain text, not regular expressions.
+    /// The file or folder to filter by, checked to stay inside the repository.
+    pub fn pathspec(&self) -> Result<Option<String>, GitError> {
+        let Some(path) = clean(self.path.as_ref()) else { return Ok(None) };
+        let path = path.trim_matches('/');
+        super::staging::validate_path(path)?;
+        Ok(Some(path.to_owned()))
+    }
+
+    /// `git log` options for this filter. Typed text is matched literally.
     pub fn args(&self) -> Result<Vec<String>, GitError> {
         let mut args = Vec::new();
+        let mut greps = 0;
         if let Some(author) = clean(self.author.as_ref()) {
-            args.push(format!("--author={}", pattern(author)?));
+            args.push(format!("--author={}", literal(pattern(author)?)));
         }
         if let Some(text) = clean(self.text.as_ref()) {
-            args.push(format!("--grep={}", pattern(text)?));
+            args.push(format!("--grep={}", literal(pattern(text)?)));
+            greps += 1;
         }
-        if !args.is_empty() {
-            args.push("--fixed-strings".into());
+        match clean(self.kind.as_ref()) {
+            None => {}
+            Some("merge") => args.push("--merges".into()),
+            Some("noMerge") => args.push("--no-merges".into()),
+            Some(kind) if (1..=20).contains(&kind.len()) && kind.bytes().all(|b| b.is_ascii_lowercase()) => {
+                // "feat: …", "feat(scope): …", "feat!: …" at the start of the subject.
+                args.push(format!("--grep=^{kind}(\\([^)]*\\))?!?:"));
+                greps += 1;
+            }
+            Some(_) => return Err(GitError::InvalidInput("invalid commit type")),
+        }
+        if args.iter().any(|a| a.starts_with("--author=") || a.starts_with("--grep=")) {
+            args.push("--extended-regexp".into());
             args.push("--regexp-ignore-case".into());
+        }
+        if greps > 1 {
+            args.push("--all-match".into());
         }
         if let Some(since) = clean(self.since.as_ref()) {
             args.push(format!("--since={} 00:00:00", date(since)?));
@@ -169,17 +212,27 @@ mod tests {
             author: Some(" ann ".into()),
             text: Some("fix(core): [x]".into()),
             since: Some("2026-01-31".into()),
-            until: None,
+            kind: Some("feat".into()),
+            ..Default::default()
         };
         assert_eq!(
             filter.args().unwrap(),
             [
                 "--author=ann",
-                "--grep=fix(core): [x]",
-                "--fixed-strings",
+                "--grep=fix\\(core\\): \\[x\\]",
+                "--grep=^feat(\\([^)]*\\))?!?:",
+                "--extended-regexp",
                 "--regexp-ignore-case",
+                "--all-match",
                 "--since=2026-01-31 00:00:00"
             ]
+        );
+        assert_eq!(CommitFilter { kind: Some("merge".into()), ..Default::default() }.args().unwrap(), ["--merges"]);
+        assert!(CommitFilter { kind: Some("Feat;".into()), ..Default::default() }.args().is_err());
+        assert!(CommitFilter { path: Some("../x".into()), ..Default::default() }.pathspec().is_err());
+        assert_eq!(
+            CommitFilter { path: Some("src/".into()), ..Default::default() }.pathspec().unwrap().as_deref(),
+            Some("src")
         );
         assert!(CommitFilter { author: Some("  ".into()), ..Default::default() }.is_empty());
         assert!(CommitFilter { since: Some("31.01.2026".into()), ..Default::default() }.args().is_err());

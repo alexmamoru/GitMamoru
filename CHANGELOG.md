@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Graph filters by file or folder and by commit type (merges, Conventional Commits).
 - Compare branches, tags and commits with each other or with the working tree: commits
   only on each side, changed files, diffs.
 - File history (following renames, comparing two versions, opening an old version) and

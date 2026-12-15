@@ -16,7 +16,28 @@ export interface Draft {
   text: string;
   since: string;
   until: string;
+  /** A file or folder. */
+  path: string;
+  /** "", "merge", "noMerge" or a Conventional Commits type. */
+  kind: string;
 }
+
+/** Commit types offered (GRAPH-14): merges, and Conventional Commits prefixes. */
+const KINDS = [
+  "merge",
+  "noMerge",
+  "feat",
+  "fix",
+  "docs",
+  "refactor",
+  "perf",
+  "test",
+  "build",
+  "ci",
+  "chore",
+  "style",
+  "revert",
+] as const;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,6 +55,8 @@ export function toFilter(draft: Draft): CommitFilter {
     text: value(draft.text),
     since: date(draft.since),
     until: date(draft.until),
+    path: value(draft.path),
+    kind: value(draft.kind),
   };
 }
 
@@ -42,7 +65,9 @@ function sameFilter(a: CommitFilter, b: CommitFilter) {
     a.author === b.author &&
     a.text === b.text &&
     a.since === b.since &&
-    a.until === b.until
+    a.until === b.until &&
+    a.path === b.path &&
+    a.kind === b.kind
   );
 }
 
@@ -68,6 +93,8 @@ export function GraphFilters({
     text: query.filter.text ?? "",
     since: query.filter.since ?? "",
     until: query.filter.until ?? "",
+    path: query.filter.path ?? "",
+    kind: query.filter.kind ?? "",
   });
 
   // Apply the typed filter after a pause.
@@ -137,7 +164,7 @@ export function GraphFilters({
           ) : null,
         )}
       </select>
-      <label className="flex min-w-40 flex-1 items-center gap-1.5">
+      <label className="flex min-w-32 flex-1 items-center gap-1.5">
         <Search size={13} className="shrink-0 text-muted" />
         <input
           ref={searchRef}
@@ -155,10 +182,36 @@ export function GraphFilters({
       <input
         aria-label={t("graph.filter.author")}
         placeholder={t("graph.filter.author")}
-        className={`${inputClass} w-36`}
+        className={`${inputClass} w-28`}
         value={draft.author}
         onChange={set("author")}
       />
+      <input
+        aria-label={t("graph.filter.path")}
+        placeholder={t("graph.filter.path")}
+        title={t("graph.filter.pathHint")}
+        className={`${inputClass} w-28 font-mono`}
+        value={draft.path}
+        onChange={set("path")}
+      />
+      <select
+        aria-label={t("graph.filter.kind")}
+        title={t("graph.filter.kind")}
+        className={`${inputClass} w-24`}
+        value={draft.kind}
+        onChange={(event) => {
+          setDraft((current) => ({ ...current, kind: event.target.value }));
+        }}
+      >
+        <option value="">{t("graph.filter.anyKind")}</option>
+        {KINDS.map((kind) => (
+          <option key={kind} value={kind}>
+            {kind === "merge" || kind === "noMerge"
+              ? t(`graph.filter.kinds.${kind}`)
+              : `${kind}:`}
+          </option>
+        ))}
+      </select>
       {(["since", "until"] as const).map((key) => (
         <input
           key={key}
@@ -166,7 +219,7 @@ export function GraphFilters({
           title={`${t(`graph.filter.${key}`)} (YYYY-MM-DD)`}
           placeholder={t(`graph.filter.${key}`)}
           aria-invalid={dateProblem(draft[key]) || undefined}
-          className={`${inputClass} w-28 font-mono aria-invalid:border-danger`}
+          className={`${inputClass} w-[5.5rem] font-mono aria-invalid:border-danger`}
           value={draft[key]}
           onChange={set(key)}
         />
@@ -214,7 +267,14 @@ export function GraphFilters({
             label={t("graph.filter.clear")}
             className="size-6"
             onClick={() => {
-              setDraft({ author: "", text: "", since: "", until: "" });
+              setDraft({
+                author: "",
+                text: "",
+                since: "",
+                until: "",
+                path: "",
+                kind: "",
+              });
             }}
           >
             <X size={14} />

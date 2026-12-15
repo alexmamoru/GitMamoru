@@ -345,3 +345,51 @@ fn stashes_take_their_place_in_time_among_other_branches() {
     let subjects: Vec<String> = session.rows(0, 10).unwrap().rows.iter().map(|r| r.subject.clone()).collect();
     assert_eq!(subjects[..4], ["newer than stash", "same second", "on main", "older than stash"]);
 }
+
+#[test]
+fn path_and_commit_type_filters() {
+    use gitmamoru_core::git::log::CommitFilter;
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    write(&root.join("src/a.txt"), "a\n");
+    sandbox.sh(&root, &["add", "."]);
+    sandbox.sh(&root, &["commit", "-qm", "feat(core): add a"]);
+    write(&root.join("doc.md"), "d\n");
+    sandbox.sh(&root, &["add", "."]);
+    sandbox.sh(&root, &["commit", "-qm", "docs: describe"]);
+    sandbox.sh(&root, &["switch", "-q", "-c", "side"]);
+    write(&root.join("src/b.txt"), "b\n");
+    sandbox.sh(&root, &["add", "."]);
+    sandbox.sh(&root, &["commit", "-qm", "fix!: b"]);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    sandbox.sh(&root, &["merge", "-q", "--no-ff", "-m", "Merge side", "side"]);
+
+    let subjects = |filter: CommitFilter| -> Vec<String> {
+        let query = GraphQuery { filter, flat: true, ..GraphQuery::default() };
+        let (mut session, _) = GraphSession::start(&git, &root, &query).unwrap();
+        session.rows(0, 50).unwrap().rows.iter().map(|r| r.subject.clone()).collect()
+    };
+    assert_eq!(
+        subjects(CommitFilter { path: Some("src".into()), ..Default::default() }),
+        ["fix!: b", "feat(core): add a"]
+    );
+    assert_eq!(subjects(CommitFilter { kind: Some("merge".into()), ..Default::default() }), ["Merge side"]);
+    assert_eq!(subjects(CommitFilter { kind: Some("fix".into()), ..Default::default() }), ["fix!: b"]);
+    assert_eq!(
+        subjects(CommitFilter { kind: Some("feat".into()), text: Some("add".into()), ..Default::default() }),
+        ["feat(core): add a"]
+    );
+    assert!(
+        subjects(CommitFilter { kind: Some("feat".into()), text: Some("describe".into()), ..Default::default() })
+            .is_empty()
+    );
+    // Marking in the graph: the merge and two commits touch src... only the two change it.
+    let query = GraphQuery {
+        filter: CommitFilter { path: Some("src/b.txt".into()), ..Default::default() },
+        ..GraphQuery::default()
+    };
+    let (_, info) = GraphSession::start(&git, &root, &query).unwrap();
+    assert_eq!(info.match_count, Some(1));
+}

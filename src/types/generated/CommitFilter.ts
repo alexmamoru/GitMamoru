@@ -19,4 +19,13 @@ since: string | null,
 /**
  * Last day, `YYYY-MM-DD`, inclusive.
  */
-until: string | null, };
+until: string | null, 
+/**
+ * A file or folder the commit changed, relative to the repository root.
+ */
+path: string | null, 
+/**
+ * Commit type (GRAPH-14): `merge`, `noMerge`, or a Conventional Commits
+ * type such as `feat` or `fix` (the subject's prefix).
+ */
+kind: string | null, };

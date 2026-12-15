@@ -217,7 +217,7 @@ fn revisions(query: &GraphQuery, head: &Head) -> Result<Vec<String>, GitError> {
 }
 
 /// `git log` arguments: options, then `--end-of-options`, then the revisions.
-fn log_args(extra: &[String], revisions: &[String]) -> Vec<String> {
+fn log_args(extra: &[String], revisions: &[String], path: Option<&String>) -> Vec<String> {
     let (options, names): (Vec<&String>, Vec<&String>) = revisions.iter().partition(|r| r.starts_with("--"));
     let mut args = vec!["log".to_owned(), "--date-order".into(), "--no-show-signature".into()];
     args.extend(extra.iter().cloned());
@@ -225,6 +225,7 @@ fn log_args(extra: &[String], revisions: &[String]) -> Vec<String> {
     args.push("--end-of-options".into());
     args.extend(names.into_iter().cloned());
     args.push("--".into());
+    args.extend(path.cloned());
     args
 }
 
@@ -236,10 +237,15 @@ impl GraphSession {
         let fingerprint = refs::fingerprint(git, root, &head)?;
         let revisions = revisions(query, &head)?;
         let filter_args = query.filter.args()?;
-        let filtering = !filter_args.is_empty();
+        let path = query.filter.pathspec()?;
+        let filtering = !filter_args.is_empty() || path.is_some();
 
         let matches = if filtering && !query.flat {
-            let args = log_args(&[["--format=%H"].map(str::to_owned).as_slice(), &filter_args].concat(), &revisions);
+            let args = log_args(
+                &[["--format=%H"].map(str::to_owned).as_slice(), &filter_args].concat(),
+                &revisions,
+                path.as_ref(),
+            );
             let output = git.run(root, args)?;
             Some(output.stdout_str()?.lines().map(str::to_owned).collect::<HashSet<_>>())
         } else {
@@ -249,7 +255,9 @@ impl GraphSession {
         if query.flat {
             extra.extend(filter_args);
         }
-        let stream = git.stream(root, log_args(&extra, &revisions))?;
+        // A flat list shows only matching commits, so the path limits the log itself.
+        let stream_path = if query.flat { path.as_ref() } else { None };
+        let stream = git.stream(root, log_args(&extra, &revisions, stream_path))?;
 
         let match_count = matches.as_ref().map(|m| u32::try_from(m.len()).unwrap_or(u32::MAX));
         let (ref_names, ref_at) = index_refs(&refs);
@@ -477,7 +485,7 @@ mod tests {
 
     #[test]
     fn log_arguments_separate_options_from_revisions() {
-        let args = log_args(&["--format=%H".into()], &["--branches".into(), "HEAD".into()]);
+        let args = log_args(&["--format=%H".into()], &["--branches".into(), "HEAD".into()], None);
         assert_eq!(
             args,
             [

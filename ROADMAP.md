@@ -55,7 +55,11 @@ Legend as in Phase 3.
       (exact counts), the common ancestor, the files that differ (renames paired) and the
       diff of the chosen file; sides can be swapped; it refreshes when refs or files
       change. In the window: main against topic. Tests on real Git.
-- [ ] Graph filters: tag, file path, commit type (GRAPH-12 rest, GRAPH-14).
+- [~] Graph filters (GRAPH-12 rest, GRAPH-14): tags were already in the branch list; new
+      "File or folder" (commits that changed it, path from the root) and "Commit type"
+      (merges, no merges, or a Conventional Commits type such as `feat:`, with or without
+      scope and `!`). Composable with the other filters; typed text is matched literally.
+      Tests on real Git.
 - [ ] Favourite repositories and repository groups (DASH-2, DASH-3).
 - [ ] Tabs: state kept when switching, background safety, close warnings (TABS-3, 4, 6).
 - [ ] Embedded terminal (TERM-1..3).

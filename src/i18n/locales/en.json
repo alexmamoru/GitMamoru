@@ -400,7 +400,15 @@
       "previous": "Previous match",
       "next": "Next match",
       "clear": "Clear filters",
-      "noMoreMatches": "No further matching commit."
+      "noMoreMatches": "No further matching commit.",
+      "path": "File or folder",
+      "pathHint": "Commits that changed this file or folder (path from the repository root)",
+      "kind": "Commit type",
+      "anyKind": "Any type",
+      "kinds": {
+        "merge": "Merges",
+        "noMerge": "No merges"
+      }
     },
     "menu": {
       "copySha": "Copy commit SHA",

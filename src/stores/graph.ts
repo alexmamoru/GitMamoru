@@ -62,6 +62,8 @@ export const EMPTY_FILTER: CommitFilter = {
   text: null,
   since: null,
   until: null,
+  path: null,
+  kind: null,
 };
 
 export function defaultQuery(workingTree: boolean): GraphQuery {

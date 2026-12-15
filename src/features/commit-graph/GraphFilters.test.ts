@@ -17,12 +17,16 @@ describe("graph filter drafts", () => {
         text: "",
         since: "2026-01",
         until: "2026-02-01",
+        path: " src/ ",
+        kind: "",
       }),
     ).toEqual({
       author: "ann",
       text: null,
       since: null,
       until: "2026-02-01",
+      path: "src/",
+      kind: null,
     });
   });
 });
