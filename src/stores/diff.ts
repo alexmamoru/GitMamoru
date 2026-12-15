@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { DiffSource } from "../types/generated/DiffSource";
+import type { StatusEntry } from "../types/generated/StatusEntry";
 import { useTabs } from "./tabs";
 
 /** The file whose diff a tab shows in its centre. */
@@ -37,4 +38,21 @@ export function sameSource(a: DiffSource, b: DiffSource): boolean {
   if (a.kind === "versions" && b.kind === "versions")
     return a.from === b.from && a.to === b.to && a.fromPath === b.fromPath;
   return a.kind === b.kind;
+}
+
+/**
+ * Whether `file` no longer has changes on that side: nothing left to stage
+ * for an unstaged diff, nothing staged for a staged one.
+ */
+export function diffGone(
+  entries: readonly StatusEntry[],
+  file: string,
+  side: "unstaged" | "staged",
+): boolean {
+  const entry = entries.find((e) => e.path === file);
+  if (!entry) return true;
+  if (entry.conflict !== null) return false;
+  return side === "unstaged"
+    ? entry.worktree === null && !entry.untracked
+    : entry.index === null;
 }

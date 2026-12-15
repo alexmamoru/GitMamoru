@@ -53,6 +53,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- A diff of uncommitted changes closes, back to the graph, once the file has none left
+  on that side (staged or unstaged whole, discarded).
+- Side by side, long lines no longer push the right half out of view: both halves stay
+  and their code scrolls sideways together (bar under them, Shift+wheel).
 - Push from the merge request dialog (and "Push … and start a merge request") pushes
   straight to the project's remote and sets the upstream, instead of opening a push
   dialog hidden beneath it.

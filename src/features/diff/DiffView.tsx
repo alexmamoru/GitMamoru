@@ -103,6 +103,8 @@ interface Rendering {
   selected: ReadonlySet<string>;
   selectable: boolean;
   onToggle: (key: string, range: boolean) => void;
+  /** Side by side: how far both halves' code is scrolled sideways, in pixels. */
+  shift: number;
 }
 
 function Gutter({
@@ -149,11 +151,18 @@ function Code({ side, rendering }: { side: Side; rendering: Rendering }) {
       <span className="w-4 shrink-0 select-none text-center text-muted">
         {sign}
       </span>
-      <span
-        className="min-w-0 flex-1 whitespace-pre"
-        // The HTML comes from highlightLine/markRanges, which escape all text.
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      <span className="min-w-0 flex-1 overflow-hidden">
+        <span
+          className="block whitespace-pre"
+          style={
+            rendering.shift
+              ? { transform: `translateX(${String(-rendering.shift)}px)` }
+              : undefined
+          }
+          // The HTML comes from highlightLine/markRanges, which escape all text.
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      </span>
       {line.noNewline ? (
         <span className="shrink-0 px-1 text-[10px] text-muted">⏎̸</span>
       ) : null}
@@ -432,12 +441,15 @@ export function DiffView({
   );
   const hunks = useMemo(() => hunkRows(rows), [rows]);
   const widest = useMemo(() => (diff ? widestLine(diff) : 0), [diff]);
-  // Wide enough for the longest line, so long lines scroll sideways instead of
-  // being cut. The extra room is the selection box, line numbers and sign of
-  // each side.
+  // Unified: wide enough for the longest line, so long lines scroll sideways
+  // instead of being cut (the extra room is the selection box, line numbers
+  // and sign). Side by side: both halves stay in view and their code scrolls
+  // sideways together, by the bar under them.
   const contentWidth = split
-    ? `max(100%, calc(${String(widest * 2)}ch + 14rem))`
+    ? "100%"
     : `max(100%, calc(${String(widest)}ch + 10rem))`;
+  const [shift, setShift] = useState(0);
+  const sideBar = useRef<HTMLDivElement>(null);
   const selectable =
     Boolean(diff?.partial) &&
     target.source.kind !== "commit" &&
@@ -487,8 +499,11 @@ export function DiffView({
       selected,
       selectable,
       onToggle,
+      shift: split ? shift : 0,
     }),
     [
+      split,
+      shift,
       diffSyntax,
       target.file,
       diffWordDiff,
@@ -641,20 +656,51 @@ export function DiffView({
       );
     }
     return (
-      <div
-        ref={scrollRef}
-        className="relative min-h-0 flex-1 overflow-auto font-mono text-xs leading-5 focus:outline-none"
-        onScroll={(event) => {
-          setScrollTop(event.currentTarget.scrollTop);
-        }}
-      >
+      <>
         <div
-          className="relative min-w-full"
-          style={{ height: rows.length * ROW_HEIGHT, width: contentWidth }}
+          ref={scrollRef}
+          className={`relative min-h-0 flex-1 font-mono text-xs leading-5 focus:outline-none ${split ? "overflow-y-auto overflow-x-hidden" : "overflow-auto"}`}
+          onScroll={(event) => {
+            setScrollTop(event.currentTarget.scrollTop);
+          }}
+          onWheel={(event) => {
+            // Sideways wheel or Shift+wheel moves both halves together.
+            const bar = sideBar.current;
+            if (!split || !bar) return;
+            const delta =
+              event.deltaX !== 0
+                ? event.deltaX
+                : event.shiftKey
+                  ? event.deltaY
+                  : 0;
+            if (delta !== 0) bar.scrollLeft += delta;
+          }}
         >
-          {views}
+          <div
+            className="relative min-w-full"
+            style={{ height: rows.length * ROW_HEIGHT, width: contentWidth }}
+          >
+            {views}
+          </div>
         </div>
-      </div>
+        {split ? (
+          <div
+            ref={sideBar}
+            aria-hidden
+            className="shrink-0 overflow-x-auto overflow-y-hidden font-mono text-xs"
+            onScroll={(event) => {
+              setShift(event.currentTarget.scrollLeft);
+            }}
+          >
+            {/* Its range is how much a half's longest line overflows: the
+                code of a half is half the width less its gutter. */}
+            <div
+              className="h-px"
+              style={{ width: `calc(50% + ${String(widest)}ch + 6rem)` }}
+            />
+          </div>
+        ) : null}
+      </>
     );
   };
 
@@ -767,26 +813,26 @@ export function DiffView({
           </IconButton>
           {embedded ? null : (
             <>
-          <IconButton
-            label={t("diff.previousFile")}
-            disabled={siblingIndex <= 0}
-            onClick={() => {
-              openSibling(-1);
-            }}
-          >
-            <ArrowLeft size={14} />
-          </IconButton>
-          <IconButton
-            label={t("diff.nextFile")}
-            disabled={
-              siblingIndex < 0 || siblingIndex >= target.siblings.length - 1
-            }
-            onClick={() => {
-              openSibling(1);
-            }}
-          >
-            <ArrowRight size={14} />
-          </IconButton>
+              <IconButton
+                label={t("diff.previousFile")}
+                disabled={siblingIndex <= 0}
+                onClick={() => {
+                  openSibling(-1);
+                }}
+              >
+                <ArrowLeft size={14} />
+              </IconButton>
+              <IconButton
+                label={t("diff.nextFile")}
+                disabled={
+                  siblingIndex < 0 || siblingIndex >= target.siblings.length - 1
+                }
+                onClick={() => {
+                  openSibling(1);
+                }}
+              >
+                <ArrowRight size={14} />
+              </IconButton>
             </>
           )}
           <IconButton

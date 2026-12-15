@@ -20,7 +20,7 @@ import { useEditor } from "../../stores/editor";
 import { useTerminalUi } from "../../stores/terminalUi";
 import { useCompare } from "../../stores/compare";
 import { useFileView } from "../../stores/fileView";
-import { useDiff } from "../../stores/diff";
+import { diffGone, useDiff } from "../../stores/diff";
 import { GraphView } from "../commit-graph/GraphView";
 import {
   WORKING_TREE,
@@ -71,6 +71,20 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const terminalOpen = useTerminalUi((state) => state.open[tab.path] ?? false);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
+
+  // A diff of uncommitted changes closes, back to the graph, once the file
+  // has no such changes left: staged (or unstaged) whole, discarded.
+  const changes = snapshot?.changes ?? null;
+  const diffFile = diffTarget?.file ?? null;
+  const diffSide = diffTarget?.source.kind ?? null;
+  useEffect(() => {
+    if (!changes || !diffFile || tab.ui.centre !== "diff") return;
+    if (diffSide !== "unstaged" && diffSide !== "staged") return;
+    // A cut-down list cannot tell that a file is gone.
+    if (changes.entries.length < changes.total) return;
+    if (!diffGone(changes.entries, diffFile, diffSide)) return;
+    useDiff.getState().close(tab.path);
+  }, [changes, diffFile, diffSide, tab.ui.centre, tab.path]);
 
   // Its GitLab side (GL-PROJ-5): read again when remotes or accounts change.
   const remoteUrls = (view?.remotes ?? [])
