@@ -27,6 +27,7 @@ import { identiconImage } from "./avatar";
 import { useAuthorAvatar } from "./authorAvatars";
 import { CommitMessage } from "./CommitMessage";
 import { CommitRequests } from "../merge-requests/CommitRequests";
+import { TaskLinks } from "../trackers/TaskLinks";
 import { formatDateTime } from "../../utils/time";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
@@ -93,6 +94,15 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   const revealCommit = useGraph((state) => state.revealCommit);
   const openDiff = useDiff((state) => state.open);
   const target = useDiff((state) => state.targets[path]);
+  // Branches at this commit: their names may name tasks too.
+  const refs = useGraph((state) => state.graphs[path]?.info?.refs);
+  const branchesAt = useMemo(
+    () =>
+      (refs ?? [])
+        .filter((ref) => ref.oid === oid && ref.kind !== "tag")
+        .map((ref) => ref.name),
+    [refs, oid],
+  );
   const [fileMenu, setFileMenu] = useState<{
     x: number;
     y: number;
@@ -213,6 +223,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
             />
           )}
           <CommitRequests path={path} oid={details.oid} />
+          <TaskLinks texts={[details.message, ...branchesAt]} />
         </div>
       </div>
       <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-xs text-muted">

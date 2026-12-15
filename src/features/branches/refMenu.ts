@@ -9,10 +9,7 @@ import {
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
 import { operationActions } from "../../app/operationActions";
-import {
-  branchesInOtherWorktrees,
-  useRepoState,
-} from "../../stores/repoState";
+import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
 import { openRepository } from "../../app/repositoryActions";
 import { compareWithHead, useCompare } from "../../stores/compare";
 import { useTagDialogs } from "../../stores/tagDialogs";
@@ -23,8 +20,10 @@ import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { useGitlab } from "../../stores/gitlab";
+import { isAncestorOf, useGraph } from "../../stores/graph";
 import { useReleases } from "../../stores/releases";
 import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
+import { taskMenuItems } from "../trackers/taskMenu";
 
 /** Double click: check out a local branch, or a remote one as a local branch. */
 export function activateRef(path: string, info: RefInfo) {
@@ -155,6 +154,23 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
     useRepoState.getState().repos[path]?.snapshot?.info.operation,
   );
   const usable = current !== null && !info.isHead && !busy;
+  // As in the commit menu: fast-forward only when HEAD is behind the branch;
+  // merge and rebase not onto a branch HEAD already contains. Only the
+  // loaded part of the graph is known; unknown counts as "maybe".
+  const pages = useGraph.getState().graphs[path]?.pages;
+  const headOid = head && head.kind !== "unborn" ? head.oid : null;
+  const known = Boolean(
+    pages &&
+    headOid &&
+    [...pages.values()].some((rows) =>
+      rows.some((row) => row.kind === "commit" && row.oid === info.oid),
+    ),
+  );
+  const ahead =
+    !known ||
+    (pages && headOid ? isAncestorOf(pages, headOid, info.oid) : true);
+  const contained =
+    known && pages && headOid ? isAncestorOf(pages, info.oid, headOid) : false;
   const combine: MenuItem[] = [
     {
       label: t("operations.menu.fastForward", {
@@ -162,28 +178,31 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         target: info.name,
       }),
       separatorBefore: true,
-      onSelect: usable
-        ? () =>
-            void operationActions.fastForward(path, info.fullName, info.name)
-        : undefined,
+      onSelect:
+        usable && ahead
+          ? () =>
+              void operationActions.fastForward(path, info.fullName, info.name)
+          : undefined,
     },
     {
       label: t("operations.menu.merge", {
         source: info.name,
         target: current ?? "HEAD",
       }),
-      onSelect: usable
-        ? () => void operationActions.merge(path, info.fullName, info.name)
-        : undefined,
+      onSelect:
+        usable && !contained
+          ? () => void operationActions.merge(path, info.fullName, info.name)
+          : undefined,
     },
     {
       label: t("operations.menu.rebase", {
         branch: current ?? "HEAD",
         onto: info.name,
       }),
-      onSelect: usable
-        ? () => void operationActions.rebase(path, info.fullName, info.name)
-        : undefined,
+      onSelect:
+        usable && !contained
+          ? () => void operationActions.rebase(path, info.fullName, info.name)
+          : undefined,
     },
     // Comparison with the checked-out branch, and of a branch with its upstream (CMP-1).
     {
@@ -242,6 +261,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         children: pullItems(path, info),
       },
       mergeRequestItem(path, info.name),
+      ...taskMenuItems(info.name),
       {
         label: t("branches.menu.rename"),
         separatorBefore: true,
@@ -290,6 +310,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
       },
       createHere,
       ...combine,
+      ...taskMenuItems(info.name),
       {
         label: t("sync.menu.deleteRemote"),
         separatorBefore: true,

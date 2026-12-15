@@ -16,6 +16,7 @@ import {
 } from "../../stores/commitDrafts";
 import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
+import { TaskLinks } from "../trackers/TaskLinks";
 import { useTabs } from "../../stores/tabs";
 import type { AppError } from "../../types/generated/AppError";
 import { shortOid } from "../../utils/git";
@@ -51,6 +52,10 @@ export function CommitForm({
   const [busy, setBusy] = useState(false);
   // While a merge, cherry-pick or revert waits, propose the message Git
   // prepared, as the reference does; a message already typed is kept.
+  const branchName = useRepoState((state) => {
+    const head = state.repos[path]?.snapshot?.head;
+    return head?.kind === "branch" ? head.name : null;
+  });
   const operationKind = useRepoState(
     (state) => state.repos[path]?.snapshot?.info.operation?.kind ?? null,
   );
@@ -201,28 +206,39 @@ export function CommitForm({
         }}
       />
       <div className="flex flex-col gap-1">
-        <button
-          type="button"
-          aria-expanded={optionsOpen}
-          className="flex items-center gap-1 self-start text-xs text-muted hover:text-fg"
-          onClick={() => {
-            updateSettings({ commitOptionsOpen: !optionsOpen });
-          }}
-        >
-          {optionsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          {t("commit.options")}
-          {!optionsOpen && (pushAfter || skipHooks) ? (
-            <span className="text-accent">
-              ·{" "}
-              {[
-                pushAfter ? t("commit.pushAfterShort") : null,
-                skipHooks ? t("commit.skipHooksShort") : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            </span>
-          ) : null}
-        </button>
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={optionsOpen}
+            className="flex shrink-0 items-center gap-1 self-start text-xs text-muted hover:text-fg"
+            onClick={() => {
+              updateSettings({ commitOptionsOpen: !optionsOpen });
+            }}
+          >
+            {optionsOpen ? (
+              <ChevronDown size={13} />
+            ) : (
+              <ChevronRight size={13} />
+            )}
+            {t("commit.options")}
+            {!optionsOpen && (pushAfter || skipHooks) ? (
+              <span className="text-accent">
+                ·{" "}
+                {[
+                  pushAfter ? t("commit.pushAfterShort") : null,
+                  skipHooks ? t("commit.skipHooksShort") : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            ) : null}
+          </button>
+          {/* Tasks named in the message or the branch, as links to their
+              tracker; on the same line, so the form keeps its height. */}
+          <div className="ml-auto flex min-w-0 justify-end overflow-hidden">
+            <TaskLinks texts={[draft.summary, draft.description, branchName]} />
+          </div>
+        </div>
         {optionsOpen ? (
           <div className="flex flex-col gap-1 pl-4">
             <label className="flex items-center gap-2 text-xs">

@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Settings > Task trackers: a regular expression finds task numbers in commit titles
+  and branch names, a link template with {id} makes the address. Links show in the
+  commit details and form, and as "Open task #123456 in Jira" in the menus of commits
+  and branches; a test line shows what a sample gives.
 - GitLab releases: the Releases section of the left panel and the release in the
   centre (tag, commit, notes, assets); new release from an existing or a new tag, also
   from a tag's menu.
@@ -68,6 +72,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- The branch menu of the left panel offers fast-forward, merge and rebase only when
+  they can change something, as the commit menu does.
 - The code in diffs can be selected and copied: one line per line, without line numbers
   or signs; side by side, from the column where the selection starts.
 - Changes stashed around a cherry-pick or revert come back as they were: staged ones

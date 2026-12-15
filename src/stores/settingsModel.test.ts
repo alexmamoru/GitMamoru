@@ -61,6 +61,8 @@ describe("decodeSettings", () => {
         "agents.commands":
           '[{"name":"Codex","command":"codex"},{"name":"bad","command":""}]',
         "layout.refs_mode": '"agents"',
+        "trackers.list":
+          '[{"name":"Tracker","pattern":"#(\\\\d+)","url":"https://g/{id}"},{"name":3}]',
         "repo.default_branch": '" trunk "',
       }),
     ).toEqual({
@@ -104,6 +106,9 @@ describe("decodeSettings", () => {
       notifySeconds: 30,
       agents: [{ name: "Codex", command: "codex" }],
       refsMode: "agents",
+      taskTrackers: [
+        { name: "Tracker", pattern: "#(\\d+)", url: "https://g/{id}" },
+      ],
       fetchPrune: false,
       commitPushAfter: true,
       commitOptionsOpen: true,

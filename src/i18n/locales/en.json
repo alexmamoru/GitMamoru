@@ -258,7 +258,8 @@
       "sync": "Pull and push",
       "notifications": "Notifications",
       "agents": "Agents",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "trackers": "Task trackers"
     },
     "theme": {
       "label": "Theme",
@@ -379,6 +380,20 @@
       "hint": "Contrast keeps the original colours; Soft is greyer and calmer for the eyes.",
       "contrast": "Contrast",
       "soft": "Soft"
+    },
+    "trackers": {
+      "intro": "Task numbers in commit titles and branch names become links to your tracker (Jira, Redmine, YouTrack…): a regular expression finds the number (its first group, or the whole match) and the link template gets it in place of {id}.",
+      "name": "Name",
+      "pattern": "Regular expression",
+      "url": "Link with {id}",
+      "remove": "Remove",
+      "add": "Add a tracker",
+      "test": "Try it on a title or branch name",
+      "noMatch": "No task number found.",
+      "needName": "A name is needed.",
+      "badPattern": "The regular expression is not valid.",
+      "badUrl": "The link must start with http:// or https:// and contain {id}.",
+      "help": "Links show in the commit details and form, and in the menus of commits and branches: \"Open task #123456 in Jira\"."
     }
   },
   "commands": {
@@ -1690,5 +1705,8 @@
     "createFailed": "The release could not be created.",
     "fromTag": "Create release from tag…",
     "showRelease": "Show the release"
+  },
+  "trackers": {
+    "open": "Open task #{{id}} in {{tracker}}"
   }
 }

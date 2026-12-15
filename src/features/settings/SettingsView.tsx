@@ -22,6 +22,7 @@ import { availableLanguages } from "../../i18n";
 import { useSettings } from "../../stores/settings";
 import {
   type AgentCommand,
+  type TaskTracker,
   DEFAULT_AGENTS,
   NOTIFY_SECONDS,
   type DarkPalette,
@@ -32,6 +33,7 @@ import {
 import { useUi } from "../../stores/ui";
 import { useTabs } from "../../stores/tabs";
 import { LogOut } from "lucide-react";
+import { taskLinks, trackerPattern, validTemplate } from "../../utils/trackers";
 
 const SECTIONS = [
   "appearance",
@@ -43,6 +45,7 @@ const SECTIONS = [
   "notifications",
   "integrations",
   "agents",
+  "trackers",
   "planned",
 ] as const;
 type SettingsSection = (typeof SECTIONS)[number];
@@ -343,7 +346,9 @@ function Agents() {
   const [draft, setDraft] = useState(agents);
   const valid = (list: AgentCommand[]) =>
     list.length > 0 &&
-    list.every((a) => a.name.trim() && a.command.trim() && !/[\n\r]/.test(a.command));
+    list.every(
+      (a) => a.name.trim() && a.command.trim() && !/[\n\r]/.test(a.command),
+    );
   const save = (list: AgentCommand[]) => {
     setDraft(list);
     if (valid(list))
@@ -411,7 +416,9 @@ function Agents() {
         ))}
       </ul>
       {!valid(draft) ? (
-        <p className="mt-2 text-xs text-danger">{t("settings.agents.invalid")}</p>
+        <p className="mt-2 text-xs text-danger">
+          {t("settings.agents.invalid")}
+        </p>
       ) : null}
       <div className="mt-3 flex gap-2">
         <Button
@@ -432,6 +439,133 @@ function Agents() {
         </Button>
       </div>
       <p className="mt-4 text-xs text-muted">{t("settings.agents.privacy")}</p>
+    </>
+  );
+}
+
+/**
+ * Task trackers: each has a name, a regular expression that finds a task id
+ * in commit titles and branch names, and a link template with `{id}`. A test
+ * line shows the links a sample text gives.
+ */
+function Trackers() {
+  const { t } = useTranslation();
+  const trackers = useSettings((state) => state.taskTrackers);
+  const update = useSettings((state) => state.update);
+  const [draft, setDraft] = useState(trackers);
+  const [sample, setSample] = useState(
+    "#123456 - #98765 - Fix the menu",
+  );
+  const problem = (tracker: TaskTracker): string | null => {
+    if (!tracker.name.trim()) return t("settings.trackers.needName");
+    if (!trackerPattern(tracker.pattern))
+      return t("settings.trackers.badPattern");
+    if (!validTemplate(tracker.url)) return t("settings.trackers.badUrl");
+    return null;
+  };
+  const save = (list: TaskTracker[]) => {
+    setDraft(list);
+    if (list.every((tracker) => problem(tracker) === null))
+      update({
+        taskTrackers: list.map((tracker) => ({
+          name: tracker.name.trim(),
+          pattern: tracker.pattern,
+          url: tracker.url.trim(),
+        })),
+      });
+  };
+  const change = (index: number, patch: Partial<TaskTracker>) => {
+    save(
+      draft.map((tracker, i) =>
+        i === index ? { ...tracker, ...patch } : tracker,
+      ),
+    );
+  };
+  const links = taskLinks(
+    sample,
+    draft.filter((tracker) => problem(tracker) === null),
+  );
+  const input =
+    "h-8 rounded border border-subtle bg-raised px-2 text-fg outline-none focus:border-accent";
+  return (
+    <>
+      <p className="py-3 text-muted">{t("settings.trackers.intro")}</p>
+      <ul className="flex flex-col gap-3">
+        {draft.map((tracker, index) => {
+          const wrong = problem(tracker);
+          return (
+            <li key={index} className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label={t("settings.trackers.name")}
+                  placeholder={t("settings.trackers.name")}
+                  className={`${input} w-32`}
+                  value={tracker.name}
+                  onChange={(event) => {
+                    change(index, { name: event.target.value });
+                  }}
+                />
+                <input
+                  aria-label={t("settings.trackers.pattern")}
+                  placeholder="#(\d{6,})"
+                  className={`${input} w-44 font-mono text-xs`}
+                  value={tracker.pattern}
+                  onChange={(event) => {
+                    change(index, { pattern: event.target.value });
+                  }}
+                />
+                <input
+                  aria-label={t("settings.trackers.url")}
+                  placeholder="https://tracker.example.org/tasks/{id}"
+                  className={`${input} min-w-0 flex-1 font-mono text-xs`}
+                  value={tracker.url}
+                  onChange={(event) => {
+                    change(index, { url: event.target.value });
+                  }}
+                />
+                <Button
+                  className="h-7"
+                  onClick={() => {
+                    save(draft.filter((_, i) => i !== index));
+                  }}
+                >
+                  {t("settings.trackers.remove")}
+                </Button>
+              </div>
+              {wrong ? <p className="text-xs text-danger">{wrong}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3">
+        <Button
+          className="border border-subtle"
+          onClick={() => {
+            setDraft([...draft, { name: "", pattern: "", url: "" }]);
+          }}
+        >
+          {t("settings.trackers.add")}
+        </Button>
+      </div>
+      <div className="mt-5 flex flex-col gap-1.5 border-t border-subtle pt-4">
+        <span className="font-medium">{t("settings.trackers.test")}</span>
+        <input
+          aria-label={t("settings.trackers.test")}
+          className={`${input} font-mono text-xs`}
+          value={sample}
+          onChange={(event) => {
+            setSample(event.target.value);
+          }}
+        />
+        <p className="text-xs text-muted">
+          {links.length === 0
+            ? t("settings.trackers.noMatch")
+            : links
+                .map((link) => `${link.tracker} #${link.id} → ${link.url}`)
+                .join("\n")}
+        </p>
+      </div>
+      <p className="mt-4 text-xs text-muted">{t("settings.trackers.help")}</p>
     </>
   );
 }
@@ -466,6 +600,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   notifications: Notifications,
   integrations: IntegrationsSettings,
   agents: Agents,
+  trackers: Trackers,
   planned: Planned,
 };
 

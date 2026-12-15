@@ -90,6 +90,19 @@ export interface Settings {
   agents: AgentCommand[];
   /** What the left panel shows: branches, or worktrees with their agents (AGENT-1). */
   refsMode: "list" | "agents";
+  /** Task trackers whose task numbers are found in commit titles and branch names. */
+  taskTrackers: TaskTracker[];
+}
+
+/**
+ * A task tracker (e.g. a company's own): a regular expression finds a task
+ * id in a commit title or branch name (its first group, or the whole match),
+ * and the link template gets it in place of `{id}`.
+ */
+export interface TaskTracker {
+  name: string;
+  pattern: string;
+  url: string;
 }
 
 export interface AgentCommand {
@@ -208,6 +221,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySuccess: true,
   notifySeconds: 6,
   agents: DEFAULT_AGENTS,
+  taskTrackers: [],
   refsMode: "list",
   refsHeights: {},
   deleteOrigFiles: false,
@@ -382,6 +396,20 @@ const SCHEMA: {
           !/[\n\r\0]/.test((item as AgentCommand).command),
       );
       return list.length > 0 ? list : undefined;
+    },
+  },
+  taskTrackers: {
+    key: "trackers.list",
+    decode: (v) => {
+      if (!Array.isArray(v)) return undefined;
+      return v.filter(
+        (item): item is TaskTracker =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof (item as TaskTracker).name === "string" &&
+          typeof (item as TaskTracker).pattern === "string" &&
+          typeof (item as TaskTracker).url === "string",
+      );
     },
   },
   refsMode: {

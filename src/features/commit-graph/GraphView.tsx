@@ -87,6 +87,7 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import { taskMenuItems } from "../trackers/taskMenu";
 import { useCherryPickPrompt } from "../../stores/cherryPickPrompt";
 import {
   requestsByBranch,
@@ -1995,6 +1996,11 @@ export function GraphView({
         label: t("graph.menu.createPatch"),
         onSelect: () => void savePatch(tab.path, row),
       },
+      // Tasks named in the title or in the branches here: open in the tracker.
+      ...taskMenuItems(
+        row.subject,
+        ...refs.filter((ref) => ref.kind !== "tag").map((ref) => ref.name),
+      ),
       {
         label: t("graph.menu.compareWorkingTree"),
         separatorBefore: true,
