@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import i18n from "../i18n";
+import { useSettings } from "./settings";
 import type { AppError } from "../types/generated/AppError";
 
 /** Errors stay until dismissed; the other kinds disappear on their own. */
@@ -21,12 +22,14 @@ interface NotificationsState {
 
 let nextId = 1;
 
-/** How long notices other than errors stay; errors stay until dismissed so none is missed. */
-const LIFETIME_MS: Record<Exclude<NotificationKind, "error">, number> = {
-  success: 4000,
-  info: 6000,
-  warning: 9000,
-};
+/**
+ * How long notices other than errors stay (SET-10); errors stay until
+ * dismissed so none is missed. Warnings stay half as long again.
+ */
+function lifetime(kind: Exclude<NotificationKind, "error">): number {
+  const seconds = useSettings.getState().notifySeconds;
+  return (kind === "warning" ? seconds * 1.5 : seconds) * 1000;
+}
 /** Oldest notices other than errors are dropped beyond this count. */
 const MAX_INFO = 3;
 
@@ -45,7 +48,7 @@ export const useNotifications = create<NotificationsState>((set, get) => ({
     if (item.kind !== "error") {
       setTimeout(() => {
         get().dismiss(id);
-      }, LIFETIME_MS[item.kind]);
+      }, lifetime(item.kind));
     }
   },
   dismiss: (id) => {
@@ -60,6 +63,8 @@ export function notifyInfo(text: string, detail: string | null = null) {
 
 /** An operation the user started has finished, e.g. "Pushed main". */
 export function notifySuccess(text: string, detail: string | null = null) {
+  // Success notices can be turned off; the result is visible anyway (SET-10).
+  if (!useSettings.getState().notifySuccess) return;
   useNotifications.getState().push({ kind: "success", text, detail });
 }
 

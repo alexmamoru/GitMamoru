@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type KeyEventLike, matchesShortcut } from "./shortcuts";
+import { type KeyEventLike, matchesShortcut, shortcutOf } from "./shortcuts";
 
 const press = (
   code: string,
@@ -80,5 +80,31 @@ describe("matchesShortcut", () => {
       matchesShortcut(press("NumpadAdd", { ctrlKey: true }), "Ctrl+NumpadAdd"),
     ).toBe(true);
     expect(matchesShortcut(press("F5", { ctrlKey: true }), "F5")).toBe(false);
+  });
+});
+
+describe("recording a shortcut", () => {
+  const key = (code: string, mods: Partial<KeyEventLike> = {}): KeyEventLike => ({
+    code,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    metaKey: false,
+    ...mods,
+  });
+
+  it("turns key presses into shortcut strings that match them again", () => {
+    const press = key("KeyK", { ctrlKey: true, shiftKey: true });
+    expect(shortcutOf(press)).toBe("Ctrl+Shift+K");
+    expect(matchesShortcut(press, "Ctrl+Shift+K")).toBe(true);
+    expect(shortcutOf(key("F6"))).toBe("F6");
+    expect(shortcutOf(key("Backquote", { ctrlKey: true }))).toBe("Ctrl+`");
+  });
+
+  it("refuses plain keys and lone modifiers", () => {
+    expect(shortcutOf(key("KeyK"))).toBeNull();
+    expect(shortcutOf(key("KeyK", { shiftKey: true }))).toBeNull();
+    expect(shortcutOf(key("ControlLeft", { ctrlKey: true }))).toBeNull();
+    expect(shortcutOf(key("KeyK", { metaKey: true, ctrlKey: true }))).toBeNull();
   });
 });

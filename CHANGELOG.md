@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Configurable keyboard shortcuts and notification settings.
 - Edit working tree files inside the application (syntax colours, search, line endings
   kept, no silent overwrite of changes made on disk).
 - Embedded terminal per repository tab (Ctrl+`), with the user's login shell.

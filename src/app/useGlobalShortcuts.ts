@@ -5,7 +5,7 @@ import { useDiff } from "../stores/diff";
 import { useFileView } from "../stores/fileView";
 import { useCompare } from "../stores/compare";
 import { activeTab, useTabs } from "../stores/tabs";
-import { allCommands, isEnabled } from "./commands";
+import { allCommands, commandKeys, isEnabled } from "./commands";
 import { matchesShortcut } from "./shortcuts";
 
 /** Runs the command bound to a pressed shortcut, anywhere in the window. */
@@ -20,10 +20,10 @@ export function useGlobalShortcuts() {
       if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code))
         return;
       // Ctrl+F belongs to the application even inside text fields; other Ctrl keys too.
+      // A shortcut being recorded in the settings is not a command.
+      if (document.querySelector("[data-recording-shortcut]")) return;
       const command = allCommands().find((c) =>
-        [c.shortcut, ...(c.alternatives ?? [])].some(
-          (s) => s !== undefined && matchesShortcut(event, s),
-        ),
+        commandKeys(c).some((s) => matchesShortcut(event, s)),
       );
       if (!command) return;
       if (command.notInText && isTextField(event.target)) return;

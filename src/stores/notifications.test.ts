@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useNotifications } from "./notifications";
+import { notifySuccess, reportError, useNotifications } from "./notifications";
+import { useSettings } from "./settings";
 
 const push = (kind: "info" | "error" | "success" | "warning", text: string) => {
   useNotifications.getState().push({ kind, text, detail: null });
@@ -24,12 +25,21 @@ describe("notifications", () => {
   });
 
   it("success and warnings go away on their own, warnings later", () => {
+    // Default: 6 seconds, warnings half as long again (SET-10).
     push("success", "s");
     push("warning", "w");
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(7_000);
     expect(texts()).toEqual(["w"]);
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(3_000);
     expect(texts()).toEqual([]);
+  });
+
+  it("success notices can be turned off; errors cannot", () => {
+    useSettings.setState({ notifySuccess: false });
+    notifySuccess("done");
+    reportError({ code: "internal", message: "", detail: null });
+    expect(texts()).toHaveLength(1);
+    useSettings.setState({ notifySuccess: true });
   });
 
   it("keeps only the newest information notices", () => {

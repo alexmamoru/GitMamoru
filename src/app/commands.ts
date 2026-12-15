@@ -305,6 +305,33 @@ export function allCommands(): readonly Command[] {
   return COMMANDS;
 }
 
+/** The shortcut in use: the user's choice when there is one (SET-8). */
+export function effectiveShortcut(command: Command): string | undefined {
+  const overrides = useSettings.getState().shortcuts;
+  if (command.id in overrides) return overrides[command.id] ?? undefined;
+  return command.shortcut;
+}
+
+/** Every key combination that runs `command`; alternatives only with the default. */
+export function commandKeys(command: Command): string[] {
+  const overridden = command.id in useSettings.getState().shortcuts;
+  const main = effectiveShortcut(command);
+  return [
+    ...(main ? [main] : []),
+    ...(overridden ? [] : (command.alternatives ?? [])),
+  ];
+}
+
+/** The command that already uses `shortcut`, other than `except`. */
+export function commandUsing(
+  shortcut: string,
+  except: string,
+): Command | undefined {
+  return COMMANDS.find(
+    (command) => command.id !== except && commandKeys(command).includes(shortcut),
+  );
+}
+
 export function isEnabled(command: Command): boolean {
   return command.enabled?.() ?? true;
 }

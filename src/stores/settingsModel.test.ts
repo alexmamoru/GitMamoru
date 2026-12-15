@@ -49,6 +49,9 @@ describe("decodeSettings", () => {
         "layout.refs_collapsed": '{"remote":true,"tags":"x"}',
         "layout.refs_heights": '{"local":10,"remote":300}',
         "sync.fetch_prune": "false",
+        "keys.shortcuts": '{"repo.undo":"Alt+Z","tab.close":null,"bad":"Ctrl+ +"}',
+        "notify.success": "false",
+        "notify.seconds": "99",
         "repo.default_branch": '" trunk "',
       }),
     ).toEqual({
@@ -84,6 +87,9 @@ describe("decodeSettings", () => {
       conflictTargets: { "/r/a": "origin/develop", "/r/b": false },
       refsCollapsed: { remote: true },
       refsHeights: { local: 56, remote: 300 },
+      shortcuts: { "repo.undo": "Alt+Z", "tab.close": null },
+      notifySuccess: false,
+      notifySeconds: 30,
       fetchPrune: false,
       defaultBranch: "trunk",
     });

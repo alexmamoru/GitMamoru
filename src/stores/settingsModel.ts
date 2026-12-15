@@ -66,7 +66,19 @@ export interface Settings {
   conflictDetection: boolean;
   /** Per repository path: the merge target chosen by the user, or false to turn the check off. */
   conflictTargets: Record<string, string | false>;
+  /** Keyboard shortcuts changed by the user, by command id; `null` removes one (SET-8). */
+  shortcuts: Record<string, string | null>;
+  /** Show a notice when an operation succeeds (SET-10). Errors are always shown. */
+  notifySuccess: boolean;
+  /** Seconds a notice other than an error stays (SET-10). */
+  notifySeconds: number;
 }
+
+/** Shortest and longest time a notice stays, in seconds. */
+export const NOTIFY_SECONDS = { min: 2, max: 30 } as const;
+
+/** `Ctrl+Shift+P`, `F5`, `Alt+Left`: modifiers in this order, then one key. */
+const SHORTCUT = /^((Ctrl|Shift|Alt)\+)*[^+\s]+$/;
 
 /** Height limits of a left panel section set by dragging. */
 export const REFS_SECTION_LIMITS = { min: 56, max: 2000 } as const;
@@ -150,6 +162,9 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalHeight: 260,
   confirmCloseTab: true,
   refsCollapsed: {},
+  shortcuts: {},
+  notifySuccess: true,
+  notifySeconds: 6,
   refsHeights: {},
   deleteOrigFiles: false,
   conflictDetection: true,
@@ -290,6 +305,27 @@ const SCHEMA: {
         ),
       );
     },
+  },
+  shortcuts: {
+    key: "keys.shortcuts",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).filter(
+          (entry): entry is [string, string | null] =>
+            entry[1] === null ||
+            (typeof entry[1] === "string" && SHORTCUT.test(entry[1])),
+        ),
+      );
+    },
+  },
+  notifySuccess: { key: "notify.success", decode: bool },
+  notifySeconds: {
+    key: "notify.seconds",
+    decode: (v) =>
+      typeof v === "number" && Number.isFinite(v)
+        ? clamp(v, NOTIFY_SECONDS)
+        : undefined,
   },
   refsCollapsed: {
     key: "layout.refs_collapsed",

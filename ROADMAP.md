@@ -87,7 +87,13 @@ Legend as in Phase 3.
       overwritten silently; closing with unsaved edits asks, and so does closing the tab.
       Binary, non-UTF-8, over 2 MiB, `.git` and symlinked paths are refused. In the
       window: CRLF file edited and saved, conflicting change on disk. Tests.
-- [ ] Configurable keyboard shortcuts (SET-8) and notification settings (SET-10).
+- [~] Shortcuts (SET-8) and notifications (SET-10): Settings > Keyboard shortcuts lists
+      every command; click, press a combination (Ctrl or Alt, or a function key; Escape
+      cancels), a combination used by another command is refused and named; remove,
+      back to default, restore all. The palette shows the shortcuts in use. Settings >
+      Notifications: success notices on / off, how long notices stay (2 to 30 s, warnings
+      half as long again); errors always stay until closed. In the window: Ctrl+R for
+      Refresh, Ctrl+P refused. Tests.
 
 ## Phase 5
 

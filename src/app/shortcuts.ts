@@ -44,3 +44,22 @@ export function matchesShortcut(
     !event.metaKey
   );
 }
+
+/**
+ * The shortcut string for a key press, or `null` when it cannot be a shortcut:
+ * a lone modifier, or a plain key without Ctrl or Alt (those belong to text
+ * fields), except function keys.
+ */
+export function shortcutOf(event: KeyEventLike): string | null {
+  if (/^(Control|Shift|Alt|Meta)(Left|Right)$/.test(event.code)) return null;
+  if (event.metaKey) return null;
+  const key = keyName(event.code);
+  const functionKey = /^F\d{1,2}$/.test(key);
+  if (!event.ctrlKey && !event.altKey && !functionKey) return null;
+  const parts: string[] = [];
+  if (event.ctrlKey) parts.push("Ctrl");
+  if (event.shiftKey) parts.push("Shift");
+  if (event.altKey) parts.push("Alt");
+  parts.push(key);
+  return parts.join("+");
+}

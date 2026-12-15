@@ -8,7 +8,12 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useUi } from "../stores/ui";
-import { allCommands, filterCommands, isEnabled } from "./commands";
+import {
+  allCommands,
+  effectiveShortcut,
+  filterCommands,
+  isEnabled,
+} from "./commands";
 
 /** Searchable list of every command that can run right now. */
 export function CommandPalette() {
@@ -104,9 +109,9 @@ export function CommandPalette() {
             onClick={() => run(index)}
           >
             <span className="truncate">{title}</span>
-            {command.shortcut ? (
+            {effectiveShortcut(command) ? (
               <kbd className="ml-auto font-mono text-xs text-muted">
-                {command.shortcut}
+                {effectiveShortcut(command)}
               </kbd>
             ) : null}
           </li>

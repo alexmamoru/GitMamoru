@@ -240,7 +240,8 @@
       "planned": "Planned settings",
       "graph": "Commit graph",
       "diff": "Diff",
-      "sync": "Pull and push"
+      "sync": "Pull and push",
+      "notifications": "Notifications"
     },
     "theme": {
       "label": "Theme",
@@ -266,15 +267,21 @@
       "defaultDirectoryHint": "Where the open, clone and new repository dialogs start."
     },
     "shortcuts": {
-      "note": "Shortcuts cannot be changed yet.",
       "command": "Command",
-      "shortcut": "Shortcut"
+      "shortcut": "Shortcut",
+      "how": "Click a shortcut, then press the new key combination (with Ctrl or Alt, or a function key). Escape cancels.",
+      "change": "Change the shortcut",
+      "press": "Press keys…",
+      "none": "none",
+      "changed": "changed",
+      "remove": "Remove",
+      "reset": "Default",
+      "resetAll": "Restore all default shortcuts",
+      "taken": "{{shortcut}} is already used by \"{{command}}\"."
     },
     "planned": {
       "intro": "These settings arrive together with the features they belong to.",
       "items": {
-        "customShortcuts": "Custom keyboard shortcuts",
-        "notifications": "Notifications",
         "gitlab": "GitLab accounts and instances",
         "updates": "Application updates"
       }
@@ -329,6 +336,13 @@
       "deleteOrig": "Delete \".orig\" files after merging (untracked backups left by merge tools)",
       "conflictDetection": "Warn when the current branch would conflict with its merge target",
       "conflictDetectionHint": "Checked in the background after commits, fetch and checkout, with git merge-tree; nothing is changed. The target is the remote's default branch unless you pick another."
+    },
+    "notifications": {
+      "success": "Success notices",
+      "successHint": "Errors are always shown, and stay until closed.",
+      "successLabel": "Show a notice when an operation succeeds",
+      "seconds": "How long notices stay (seconds)",
+      "secondsHint": "For information and success notices; warnings stay half as long again."
     }
   },
   "commands": {
