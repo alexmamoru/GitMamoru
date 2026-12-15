@@ -112,3 +112,16 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
     },
   };
 });
+
+/**
+ * Branches checked out in another worktree of the repository, with that
+ * worktree's folder (WT-5): Git does not let them be checked out here.
+ */
+export function branchesInOtherWorktrees(
+  worktrees: Worktree[] | null | undefined,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const w of worktrees ?? [])
+    if (!w.current && !w.prunable && w.branch) map.set(w.branch, w.path);
+  return map;
+}

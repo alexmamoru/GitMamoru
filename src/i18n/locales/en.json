@@ -1132,7 +1132,8 @@
     "remove": "Remove",
     "removeText": "The folder is deleted; the branch and its commits stay. Git refuses if the worktree has uncommitted or untracked files.",
     "removeDirty": "It has {{count}} changed file(s): Git will refuse until they are committed, stashed or deleted.",
-    "removed": "Worktree {{folder}} removed."
+    "removed": "Worktree {{folder}} removed.",
+    "inWorktree": "Checked out in the worktree {{folder}} (double click opens it)"
   },
   "fileView": {
     "history": "History",

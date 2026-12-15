@@ -9,7 +9,11 @@ import {
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
 import { operationActions } from "../../app/operationActions";
-import { useRepoState } from "../../stores/repoState";
+import {
+  branchesInOtherWorktrees,
+  useRepoState,
+} from "../../stores/repoState";
+import { openRepository } from "../../app/repositoryActions";
 import { compareWithHead, useCompare } from "../../stores/compare";
 import { useTagDialogs } from "../../stores/tagDialogs";
 import type { MenuItem } from "../../components/ui/ContextMenu";
@@ -20,7 +24,15 @@ import type { RefInfo } from "../../types/generated/RefInfo";
 
 /** Double click: check out a local branch, or a remote one as a local branch. */
 export function activateRef(path: string, info: RefInfo) {
-  if (info.kind === "local" && !info.isHead)
+  // A branch checked out in another worktree opens that worktree (WT-4, WT-5).
+  const worktree =
+    info.kind === "local"
+      ? branchesInOtherWorktrees(
+          useRepoState.getState().repos[path]?.worktrees,
+        ).get(info.name)
+      : undefined;
+  if (worktree) void openRepository(worktree);
+  else if (info.kind === "local" && !info.isHead)
     void branchActions.checkout(path, info.name);
   else if (info.kind === "remote" && info.remote)
     void branchActions.checkoutRemote(path, info.name, info.remote);

@@ -9,6 +9,7 @@ import {
   Tag,
   Archive,
   Folder,
+  FolderGit2,
   House,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
@@ -21,7 +22,10 @@ import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
-import { useRepoState } from "../../stores/repoState";
+import {
+  branchesInOtherWorktrees,
+  useRepoState,
+} from "../../stores/repoState";
 import { type RepoTab, SECTIONS, type SectionId } from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
@@ -77,6 +81,13 @@ function RefItem({
 }: RefItemProps) {
   const { t } = useTranslation();
   const revealCommit = useGraph((state) => state.revealCommit);
+  const worktree = useRepoState((state) =>
+    info.kind === "local"
+      ? (branchesInOtherWorktrees(state.repos[path]?.worktrees).get(
+          info.name,
+        ) ?? null)
+      : null,
+  );
   const Icon = info.kind === "tag" ? Tag : GitBranch;
   const background = selected
     ? "bg-selection"
@@ -99,6 +110,7 @@ function RefItem({
         title={[
           info.fullName,
           info.upstream ? t("refs.upstream", { name: info.upstream }) : null,
+          worktree ? t("worktrees.inWorktree", { folder: worktree }) : null,
         ]
           .filter(Boolean)
           .join("\n")}
@@ -122,6 +134,9 @@ function RefItem({
           <Icon size={12} className="shrink-0 text-muted" />
         )}
         <span className="min-w-0 flex-1 truncate">{label}</span>
+        {worktree ? (
+          <FolderGit2 size={12} className="shrink-0 text-accent" />
+        ) : null}
         {tracking ? (
           <span className="shrink-0 text-muted">{tracking}</span>
         ) : null}

@@ -1,6 +1,7 @@
 import {
   Archive,
   Cloud,
+  FolderGit2,
   GitBranch,
   Pencil,
   Tag,
@@ -36,7 +37,10 @@ import {
   commitWebUrl,
   repositoryWebUrl,
 } from "../../utils/remoteLinks";
-import { useRepoState } from "../../stores/repoState";
+import {
+  branchesInOtherWorktrees,
+  useRepoState,
+} from "../../stores/repoState";
 import { useCommitDrafts } from "../../stores/commitDrafts";
 import { compareWithHead, useCompare } from "../../stores/compare";
 import { useBranchDialogs } from "../../stores/branchDialogs";
@@ -118,6 +122,8 @@ interface Label {
   title: string;
   /** A local branch whose upstream points at the same commit: one label, two icons. */
   withRemote: boolean;
+  /** Folder of the other worktree where this local branch is checked out. */
+  worktree: string | null;
 }
 
 /**
@@ -134,6 +140,7 @@ function shownName(ref: RefInfo): string {
 
 function labelsByCommit(
   info: GraphInfo | null | undefined,
+  inWorktrees: Map<string, string>,
 ): Map<string, Label[]> {
   const map = new Map<string, Label[]>();
   const add = (oid: string, label: Label) => {
@@ -148,6 +155,7 @@ function labelsByCommit(
       current: true,
       title: "HEAD",
       withRemote: false,
+      worktree: null,
     });
   const order = { local: 0, remote: 1, tag: 2 } as const;
   // Remote branches that a local branch at the same commit tracks are shown
@@ -180,6 +188,8 @@ function labelsByCommit(
         current: ref.isHead,
         title: shared ? `${ref.fullName}\n${shared.fullName}` : ref.fullName,
         withRemote: shared !== null,
+        worktree:
+          ref.kind === "local" ? (inWorktrees.get(ref.name) ?? null) : null,
       });
     });
   return map;
@@ -208,7 +218,13 @@ function LabelChip({
   return (
     <span
       role="listitem"
-      title={label.kind === "head" ? undefined : label.title}
+      title={
+        label.kind === "head"
+          ? undefined
+          : label.worktree
+            ? `${label.title}\n${i18n.t("worktrees.inWorktree", { folder: label.worktree })}`
+            : label.title
+      }
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       style={
@@ -231,6 +247,13 @@ function LabelChip({
           size={12}
           className={`shrink-0 ${label.current ? "" : "text-muted"}`}
           aria-hidden
+        />
+      ) : null}
+      {label.worktree ? (
+        <FolderGit2
+          size={12}
+          className={`shrink-0 ${label.current ? "" : "text-accent"}`}
+          aria-label={i18n.t("worktrees.inWorktree", { folder: label.worktree })}
         />
       ) : null}
       <span className="truncate">
@@ -986,7 +1009,15 @@ export function GraphView({
     return t(`operations.conflictNotice.${kind}`, { branch });
   });
   const info = view?.info;
-  const labels = useMemo(() => labelsByCommit(info), [info]);
+  const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
+  const inWorktrees = useMemo(
+    () => branchesInOtherWorktrees(worktrees),
+    [worktrees],
+  );
+  const labels = useMemo(
+    () => labelsByCommit(info, inWorktrees),
+    [info, inWorktrees],
+  );
   const labelledOids = useMemo(() => new Set(labels.keys()), [labels]);
   // The checked-out commit among the loaded rows, and the colour of the line
   // joining it to the uncommitted-changes row.
@@ -1013,10 +1044,14 @@ export function GraphView({
             current: ref.isHead,
             title: ref.fullName,
             withRemote: false,
+            worktree:
+              ref.kind === "local"
+                ? (inWorktrees.get(ref.name) ?? null)
+                : null,
           } satisfies Label,
         ]),
       ),
-    [info],
+    [info, inWorktrees],
   );
 
   useEffect(() => {
