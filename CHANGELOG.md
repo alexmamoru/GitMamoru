@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- Remote branches with the same name on the same commit (several remotes with one URL)
+  are one label in the graph; a name on different commits keeps its remote, except origin.
 - Folders in file trees are headings, as in the reference: no folder icon, a muted name;
   they never take the focus or the selection, and arrow keys move between files only.
 
