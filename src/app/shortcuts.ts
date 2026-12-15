@@ -19,6 +19,7 @@ const CODE_NAMES: Record<string, string> = {
   Backslash: "\\",
   Minus: "-",
   Equal: "=",
+  Backquote: "`",
 };
 
 /** Name of the pressed key as used in shortcut strings, e.g. `KeyP` -> `P`. */

@@ -33,6 +33,8 @@ pub struct AppState {
     pub askpass: Arc<OnceLock<AskpassEnv>>,
     /// Prompts waiting for the user, by id.
     pub prompts: Arc<Mutex<HashMap<u32, mpsc::Sender<Option<String>>>>>,
+    /// Embedded terminals, by id.
+    pub terminals: Arc<Mutex<crate::commands::terminal::Terminals>>,
 }
 
 /// Open commit graphs, at most one per repository.
@@ -82,6 +84,7 @@ impl AppState {
             graphs: Arc::default(),
             askpass: Arc::default(),
             prompts: Arc::default(),
+            terminals: Arc::default(),
         }
     }
 

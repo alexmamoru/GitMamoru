@@ -1,3 +1,5 @@
+import { disposeTerminal } from "../features/terminal/terminals";
+import { useTerminalUi } from "../stores/terminalUi";
 import { operationLabel } from "../utils/git";
 /**
  * User-level repository actions shared by the dashboard, dialogs, tabs and
@@ -128,6 +130,9 @@ export function closeTab(tabId: string) {
   if (!tab) return;
   useRepoState.getState().drop(tab.path);
   useGraph.getState().close(tab.path);
+  // The terminal of the tab ends with it (TERM-2).
+  disposeTerminal(tab.path);
+  useTerminalUi.getState().close(tab.path);
   ipc.watchStop(tab.path).catch(() => {
     // The watch ends with the application anyway.
   });

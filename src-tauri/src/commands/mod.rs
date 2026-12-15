@@ -13,6 +13,7 @@ pub mod stash;
 pub mod sync;
 pub mod system;
 pub mod tags;
+pub mod terminal;
 pub mod undo;
 pub mod worktrees;
 

@@ -80,7 +80,8 @@
     "push": "Push",
     "branch": "Branch",
     "stash": "Stash",
-    "pop": "Pop"
+    "pop": "Pop",
+    "terminal": "Terminal"
   },
   "workspace": {
     "refs": "Branches and remotes",
@@ -359,7 +360,8 @@
       "moveTabLeft": "Move tab left",
       "moveTabRight": "Move tab right",
       "undo": "Undo last operation",
-      "redo": "Redo"
+      "redo": "Redo",
+      "terminal": "Show or hide the terminal"
     }
   },
   "status": {
@@ -1166,5 +1168,14 @@
       "withCurrent": "Compare with {{name}}",
       "withUpstream": "Compare with {{name}}"
     }
+  },
+  "terminal": {
+    "title": "Terminal",
+    "resize": "Resize the terminal",
+    "hide": "Hide the terminal (the shell keeps running)",
+    "toggle": "Show or hide the terminal",
+    "exited": "The shell ended (exit code {{code}}).",
+    "restart": "Start again",
+    "failed": "The terminal could not be started."
   }
 }

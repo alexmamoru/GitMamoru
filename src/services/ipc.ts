@@ -370,6 +370,14 @@ export const ipc = {
   askpassAnswer: (id: number, answer: string | null) =>
     run("askpass_answer", { id, answer }),
 
+  terminalOpen: (path: string, cols: number, rows: number) =>
+    call<number>("terminal_open", { path, cols, rows }),
+  terminalWrite: (id: number, data: string) =>
+    run("terminal_write", { id, data }),
+  terminalResize: (id: number, cols: number, rows: number) =>
+    run("terminal_resize", { id, cols, rows }),
+  terminalClose: (id: number) => run("terminal_close", { id }),
+
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>
     call<string | null>("pick_directory", { title, directory }),
@@ -388,6 +396,18 @@ export const events = {
     }),
   onAskpassClosed: (handler: (id: number) => void): Promise<UnlistenFn> =>
     listen<number>("askpass-closed", (event) => {
+      handler(event.payload);
+    }),
+  onTerminalOutput: (
+    handler: (output: { id: number; data: string }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ id: number; data: string }>("terminal-output", (event) => {
+      handler(event.payload);
+    }),
+  onTerminalExit: (
+    handler: (exit: { id: number; code: number | null }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ id: number; code: number | null }>("terminal-exit", (event) => {
       handler(event.payload);
     }),
   onRepoChanged: (

@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Embedded terminal per repository tab (Ctrl+`), with the user's login shell.
 - Closing a tab with unfinished work (running task, operation in progress, conflicts)
   always asks and lists what is unfinished.
 - Dashboard: favourite repositories and named groups.

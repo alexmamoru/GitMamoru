@@ -12,6 +12,8 @@ import { BranchDialogs } from "../branches/BranchDialogs";
 import { DiffView } from "../diff/DiffView";
 import { FileView } from "../history/FileView";
 import { CompareView } from "../compare/CompareView";
+import { TerminalPanel } from "../terminal/TerminalPanel";
+import { useTerminalUi } from "../../stores/terminalUi";
 import { useCompare } from "../../stores/compare";
 import { useFileView } from "../../stores/fileView";
 import { useDiff } from "../../stores/diff";
@@ -47,6 +49,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const conflictFile = useConflicts((state) => state.files[tab.path]);
   const fileTarget = useFileView((state) => state.targets[tab.path]);
   const compareTarget = useCompare((state) => state.targets[tab.path]);
+  const terminalOpen = useTerminalUi((state) => state.open[tab.path] ?? false);
   const openGraph = useGraph((state) => state.open);
   const reactedTo = useRef<string | null>(null);
 
@@ -206,6 +209,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
           </>
         ) : null}
       </div>
+      {terminalOpen ? <TerminalPanel path={tab.path} /> : null}
       <BranchDialogs path={tab.path} />
       <SyncDialogs path={tab.path} />
       <StashDialogs path={tab.path} />

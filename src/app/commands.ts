@@ -17,6 +17,7 @@ import {
   refreshActiveRepository,
 } from "./repositoryActions";
 import { undoActions } from "./undoActions";
+import { useTerminalUi } from "../stores/terminalUi";
 
 export interface Command {
   id: string;
@@ -129,6 +130,16 @@ const COMMANDS: Command[] = [
     run: () => {
       const tab = activeTab(tabs());
       if (tab) void undoActions.redo(tab.path);
+    },
+  },
+  {
+    id: "terminal.toggle",
+    titleKey: "commands.items.terminal",
+    shortcut: "Ctrl+`",
+    enabled: () => activeTab(tabs()) !== undefined,
+    run: () => {
+      const tab = activeTab(tabs());
+      if (tab) useTerminalUi.getState().toggle(tab.path);
     },
   },
   {

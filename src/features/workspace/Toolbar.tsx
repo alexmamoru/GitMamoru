@@ -13,6 +13,7 @@ import {
   PanelRight,
   RefreshCw,
   Redo2,
+  SquareTerminal,
   Undo2,
 } from "lucide-react";
 import {
@@ -38,6 +39,7 @@ import { syncActions, syncRunning } from "../../app/syncActions";
 import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
+import { useTerminalUi } from "../../stores/terminalUi";
 import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
 import { undoActions, undoTitle } from "../../app/undoActions";
 
@@ -420,6 +422,14 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
           icon={<PackageMinus size={15} />}
           disabled={!view?.stashes?.length}
           onClick={() => void stashActions.popLatest(tab.path)}
+        />
+        <Action
+          label={t("toolbar.terminal")}
+          title={`${t("terminal.toggle")} (Ctrl+\`)`}
+          icon={<SquareTerminal size={15} />}
+          onClick={() => {
+            useTerminalUi.getState().toggle(tab.path);
+          }}
         />
       </div>
       <IconButton

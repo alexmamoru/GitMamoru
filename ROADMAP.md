@@ -71,7 +71,14 @@ Legend as in Phase 3.
       tab with a running fetch / pull / push, an operation in progress or unresolved
       conflicts always asks, listing what is unfinished (even with the question turned
       off). In the window: merge with a conflict, close asked with both reasons.
-- [ ] Embedded terminal (TERM-1..3).
+- [~] Embedded terminal (TERM-1..3): toolbar "Terminal" and Ctrl+` show a panel at the
+      bottom of the tab with the user's login shell in the repository root
+      (pseudo-terminal, xterm.js); one per tab, kept with its scrollback while hidden or
+      in a background tab, ended with the tab; resizable (height remembered); Ctrl+Shift+C
+      / Ctrl+Shift+V copy and paste; the end of the shell is shown with "Start again". The
+      user's environment is kept; the application's askpass variables are removed. Git
+      commands typed there refresh the view through the file watcher. In the window:
+      git status, git switch (graph followed), hide / show, exit and restart.
 - [ ] Editing a working tree file (EDIT-1..3).
 - [ ] Configurable keyboard shortcuts (SET-8) and notification settings (SET-10).
 
