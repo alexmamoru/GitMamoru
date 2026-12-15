@@ -492,39 +492,57 @@ function Trackers() {
       <p className="py-3 text-muted">{t("settings.trackers.intro")}</p>
       <ul className="flex flex-col gap-3">
         {draft.map((tracker, index) => {
-          const wrong = problem(tracker);
+          // A tracker just added says nothing until something is typed.
+          const blank =
+            !tracker.name.trim() && !tracker.pattern && !tracker.url.trim();
+          const wrong = blank ? null : problem(tracker);
+          const field = (
+            label: string,
+            hint: string,
+            control: ReactNode,
+          ) => (
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium">{label}</span>
+              {control}
+              <span className="select-text text-xs text-muted">{hint}</span>
+            </label>
+          );
           return (
-            <li key={index} className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <input
-                  aria-label={t("settings.trackers.name")}
-                  placeholder={t("settings.trackers.name")}
-                  className={`${input} w-32`}
-                  value={tracker.name}
-                  onChange={(event) => {
-                    change(index, { name: event.target.value });
-                  }}
-                />
-                <input
-                  aria-label={t("settings.trackers.pattern")}
-                  placeholder="#(\d{6,})"
-                  className={`${input} w-44 font-mono text-xs`}
-                  value={tracker.pattern}
-                  onChange={(event) => {
-                    change(index, { pattern: event.target.value });
-                  }}
-                />
-                <input
-                  aria-label={t("settings.trackers.url")}
-                  placeholder="https://tracker.example.org/tasks/{id}"
-                  className={`${input} min-w-0 flex-1 font-mono text-xs`}
-                  value={tracker.url}
-                  onChange={(event) => {
-                    change(index, { url: event.target.value });
-                  }}
-                />
+            <li
+              key={index}
+              className="flex flex-col gap-3 rounded border border-subtle p-3"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-48">
+                  {field(
+                    t("settings.trackers.name"),
+                    t("settings.trackers.nameHint"),
+                    <input
+                      className={input}
+                      placeholder="Jira"
+                      value={tracker.name}
+                      onChange={(event) => {
+                        change(index, { name: event.target.value });
+                      }}
+                    />,
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  {field(
+                    t("settings.trackers.pattern"),
+                    t("settings.trackers.patternHint"),
+                    <input
+                      className={`${input} font-mono text-xs`}
+                      placeholder="#(\d{6,})"
+                      value={tracker.pattern}
+                      onChange={(event) => {
+                        change(index, { pattern: event.target.value });
+                      }}
+                    />,
+                  )}
+                </div>
                 <Button
-                  className="h-7"
+                  className="mt-5 h-7"
                   onClick={() => {
                     save(draft.filter((_, i) => i !== index));
                   }}
@@ -532,6 +550,18 @@ function Trackers() {
                   {t("settings.trackers.remove")}
                 </Button>
               </div>
+              {field(
+                t("settings.trackers.url"),
+                t("settings.trackers.urlHint"),
+                <input
+                  className={`${input} font-mono text-xs`}
+                  placeholder="https://tracker.example.org/tasks/{id}"
+                  value={tracker.url}
+                  onChange={(event) => {
+                    change(index, { url: event.target.value });
+                  }}
+                />,
+              )}
               {wrong ? <p className="text-xs text-danger">{wrong}</p> : null}
             </li>
           );

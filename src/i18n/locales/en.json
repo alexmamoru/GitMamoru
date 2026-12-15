@@ -385,7 +385,7 @@
       "intro": "Task numbers in commit titles and branch names become links to your tracker (Jira, Redmine, YouTrack…): a regular expression finds the number (its first group, or the whole match) and the link template gets it in place of {id}.",
       "name": "Name",
       "pattern": "Regular expression",
-      "url": "Link with {id}",
+      "url": "Link",
       "remove": "Remove",
       "add": "Add a tracker",
       "test": "Try it on a title or branch name",
@@ -393,7 +393,10 @@
       "needName": "A name is needed.",
       "badPattern": "The regular expression is not valid.",
       "badUrl": "The link must start with http:// or https:// and contain {id}.",
-      "help": "Links show in the commit details and form, and in the menus of commits and branches: \"Open task #123456 in Jira\"."
+      "help": "Links show in the commit details and form, and in the menus of commits and branches: \"Open task #123456 in Jira\".",
+      "nameHint": "Shown in the menus: \"Open task #123456 in Jira\".",
+      "patternHint": "Finds the task number in a title or branch name; its first group (in brackets) is the number, else the whole match. Example: #(\\d{6,}) finds 123456 in \"#123456 - Fix menu\".",
+      "urlHint": "The address of a task, with {id} where the number goes. Example: https://tracker.example.org/tasks/{id}"
     }
   },
   "commands": {
