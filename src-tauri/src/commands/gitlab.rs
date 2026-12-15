@@ -546,3 +546,41 @@ pub async fn gitlab_job_action(
     let state = state.inner().clone();
     blocking(move || with_client(&state, id, |client| Ok(pipelines::job_action(client, project, job, action)?))).await
 }
+
+use gitmamoru_core::providers::gitlab::releases::{self, NewRelease, Release};
+
+/// A project's releases (GL-REL-1).
+#[tauri::command]
+pub async fn gitlab_releases(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    page: u32,
+) -> Result<Paged<Release>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(releases::list(client, project, page)?))).await
+}
+
+/// The release of a tag (GL-REL-1, 3).
+#[tauri::command]
+pub async fn gitlab_release(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    tag: String,
+) -> Result<Release, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(releases::details(client, project, &tag)?))).await
+}
+
+/// Creates a release (GL-REL-2).
+#[tauri::command]
+pub async fn gitlab_release_create(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    release: NewRelease,
+) -> Result<Release, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(releases::create(client, project, &release)?))).await
+}

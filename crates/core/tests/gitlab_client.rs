@@ -524,3 +524,44 @@ fn pipelines_jobs_logs_and_actions() {
     assert!(paths[2].starts_with("/api/v4/projects/5/jobs/2/cancel"));
     assert!(paths[3].starts_with("/api/v4/projects/5/jobs/3/play"));
 }
+
+fn releases_api(path: &str, _token: &str) -> Answer {
+    let release = r#"{"tag_name":"v3.1.0","name":"3.1.0","description":"Notes","released_at":"2026-12-01T10:00:00Z",
+        "author":{"id":11,"username":"ann","name":"Ann"},"commit":{"id":"abc","short_id":"abc","title":"Bump"},
+        "assets":{"links":[{"name":"Package","url":"https://g/pkg.zip","link_type":"package"}],
+                  "sources":[{"format":"zip","url":"https://g/src.zip"}]},
+        "_links":{"self":"https://g/p/-/releases/v3.1.0"}}"#;
+    if path.starts_with("/api/v4/projects/5/releases?") {
+        return (200, format!("[{release}]"), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/releases/v3.1.0") || path == "/api/v4/projects/5/releases" {
+        return (if path.ends_with("releases") { 201 } else { 200 }, release.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn releases_list_details_and_create() {
+    use gitmamoru_core::providers::gitlab::releases::{self, NewRelease};
+    let (address, _, requests) = server_with_bodies(releases_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    let found = releases::list(&client, 5, 1).unwrap();
+    assert_eq!(found.items[0].tag_name, "v3.1.0");
+    let release = releases::details(&client, 5, "v3.1.0").unwrap();
+    assert_eq!(release.assets.links[0].name, "Package");
+    assert_eq!(release.assets.sources[0].format, "zip");
+    assert_eq!(release.links.web.as_deref(), Some("https://g/p/-/releases/v3.1.0"));
+    assert!(releases::details(&client, 5, "bad tag").is_err());
+    let new = NewRelease {
+        tag_name: "v3.1.0".into(),
+        git_ref: Some("main".into()),
+        name: Some("3.1.0".into()),
+        description: None,
+    };
+    releases::create(&client, 5, &new).unwrap();
+    let requests = requests.lock().unwrap();
+    let (method, path, body) = requests.last().unwrap();
+    assert_eq!((method.as_str(), path.as_str()), ("POST", "/api/v4/projects/5/releases"));
+    let sent: serde_json::Value = serde_json::from_str(body).unwrap();
+    assert_eq!(sent, serde_json::json!({"tag_name": "v3.1.0", "ref": "main", "name": "3.1.0"}));
+}

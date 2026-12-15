@@ -35,6 +35,8 @@ import type { Note } from "../types/generated/Note";
 import type { CiAction } from "../types/generated/CiAction";
 import type { Pipeline } from "../types/generated/Pipeline";
 import type { PipelineView } from "../types/generated/PipelineView";
+import type { NewRelease } from "../types/generated/NewRelease";
+import type { Release } from "../types/generated/Release";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
@@ -597,6 +599,12 @@ export const ipc = {
     job: number,
     action: CiAction,
   ) => run("gitlab_job_action", { id, project, job, action }),
+  gitlabReleases: (id: number, project: number, page: number) =>
+    call<Paged<Release>>("gitlab_releases", { id, project, page }),
+  gitlabRelease: (id: number, project: number, tag: string) =>
+    call<Release>("gitlab_release", { id, project, tag }),
+  gitlabReleaseCreate: (id: number, project: number, release: NewRelease) =>
+    call<Release>("gitlab_release_create", { id, project, release }),
   gitlabProjectUsers: (id: number, project: number, search: string) =>
     call<MrUser[]>("gitlab_project_users", { id, project, search }),
   gitlabProject: (id: number, project: number) =>

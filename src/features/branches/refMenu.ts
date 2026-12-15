@@ -22,6 +22,8 @@ import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
+import { useGitlab } from "../../stores/gitlab";
+import { useReleases } from "../../stores/releases";
 import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
 
 /** Double click: check out a local branch, or a remote one as a local branch. */
@@ -38,6 +40,33 @@ export function activateRef(path: string, info: RefInfo) {
     void branchActions.checkout(path, info.name);
   else if (info.kind === "remote" && info.remote)
     void branchActions.checkoutRemote(path, info.name, info.remote);
+}
+
+/**
+ * "Create release from tag…" (GL-REL-2): for a repository linked to a GitLab
+ * project; the release of a tag that has one is shown instead.
+ */
+function releaseItem(path: string, tag: string): MenuItem {
+  const t = i18n.t.bind(i18n);
+  const linked = Boolean(useGitlab.getState().repos[path]?.link);
+  const known = useReleases
+    .getState()
+    .lists[path]?.items.some((release) => release.tagName === tag);
+  return known
+    ? {
+        label: t("releases.showRelease"),
+        onSelect: () => {
+          useReleases.getState().show(path, tag);
+        },
+      }
+    : {
+        label: t("releases.fromTag"),
+        onSelect: linked
+          ? () => {
+              useReleases.getState().openDialog(path, tag);
+            }
+          : undefined,
+      };
 }
 
 /** The context menu of a branch or tag in the refs panel: its actions, then copying. */
@@ -295,6 +324,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         openTag(path, { kind: "details", name: info.name });
       },
     },
+    releaseItem(path, info.name),
     {
       label: t("tags.menu.copyName"),
       onSelect: () => {
@@ -382,6 +412,7 @@ export function refExtraItems(path: string, info: RefInfo): MenuItem[] {
           openTag(path, { kind: "details", name: info.name });
         },
       },
+      releaseItem(path, info.name),
       ...remotes.map((remote) => ({
         label: t("tags.menu.push", { remote: remote.name }),
         onSelect: () => void tagActions.push(path, remote.name, info.name),

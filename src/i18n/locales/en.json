@@ -98,7 +98,8 @@
       "issues": "Issues",
       "tags": "Tags",
       "stashes": "Stashes",
-      "pipelines": "Pipelines"
+      "pipelines": "Pipelines",
+      "releases": "Releases"
     },
     "graph": {
       "title": "Commit graph",
@@ -1658,5 +1659,33 @@
       "manual": "Manual",
       "scheduled": "Scheduled"
     }
+  },
+  "releases": {
+    "notLinked": "Connect a GitLab account in Settings > Integrations to see the releases of this repository's project.",
+    "new": "New release…",
+    "none": "No releases.",
+    "more": "Show more",
+    "close": "Back to the graph",
+    "upcoming": "Upcoming",
+    "openOnGitlab": "Open on GitLab",
+    "showInGraph": "Show in the graph",
+    "noDescription": "No release notes.",
+    "assets": "Assets",
+    "source": "Source code ({{format}})",
+    "newTitle": "New release",
+    "create": "Create release",
+    "tag": "Tag",
+    "tagHint": "An existing tag, or a new one.",
+    "existingTag": "An existing tag.",
+    "newTag": "A new tag, made on GitLab from the branch on the right.",
+    "from": "Create the tag from",
+    "name": "Release name",
+    "notes": "Release notes",
+    "needTag": "A tag is needed.",
+    "badTag": "A tag name has no spaces.",
+    "created": "Release {{tag}} created.",
+    "createFailed": "The release could not be created.",
+    "fromTag": "Create release from tag…",
+    "showRelease": "Show the release"
   }
 }

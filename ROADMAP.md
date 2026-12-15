@@ -102,7 +102,14 @@ Legend as in Phase 3.
       running job are read again every 5 seconds. Tests (log cleaning; API against a
       stand-in). In the window against a stand-in instance: list, jobs, log, run,
       cancel.
-- [ ] Releases (GL-REL-1..3).
+- [~] Releases (GL-REL-1..3): the left panel's "Releases" section lists the linked
+      project's releases, newest first, and "New release…"; a tag's menu has "Create
+      release from tag…" (or "Show the release"). A click shows it in the centre: name,
+      tag, commit (a click shows it in the graph), author, date, upcoming, notes, assets
+      (links and source archives, opened in the browser). The dialog takes an existing
+      tag, or a new one made on GitLab from a branch (fetched afterwards), a name and
+      notes. Tests against a stand-in server. In the window against a stand-in instance:
+      list, details, create.
 - [ ] API behaviour: pagination, rate limits, permissions, old versions, network
       failures, expired tokens, clear errors; local Git never blocked (GL-API-1..11).
 

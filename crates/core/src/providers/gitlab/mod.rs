@@ -9,4 +9,5 @@ pub mod links;
 pub mod merge_requests;
 pub mod pipelines;
 pub mod projects;
+pub mod releases;
 pub mod types;
