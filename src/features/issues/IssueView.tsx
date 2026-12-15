@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { issueActions, useIssueDialogs } from "../../app/issueActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
+import { CopyLinkButton } from "../gitlab/CopyLinkButton";
 import { ipc } from "../../services/ipc";
 import { useGitlab } from "../../stores/gitlab";
 import { issueKey, useIssues } from "../../stores/issues";
@@ -97,14 +98,17 @@ export function IssueView({ path, iid }: { path: string; iid: number }) {
           <RefreshCw size={14} />
         </IconButton>
         {issue ? (
-          <Button
-            onClick={() => {
-              void ipc.openUrl(issue.webUrl);
-            }}
-          >
-            <ExternalLink size={13} />
-            {t("issues.openOnGitlab")}
-          </Button>
+          <>
+            <CopyLinkButton url={issue.webUrl} />
+            <Button
+              onClick={() => {
+                void ipc.openUrl(issue.webUrl);
+              }}
+            >
+              <ExternalLink size={13} />
+              {t("issues.openOnGitlab")}
+            </Button>
+          </>
         ) : null}
       </div>
       {detail?.error ? (

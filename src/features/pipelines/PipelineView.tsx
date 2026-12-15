@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { pipelineActions } from "../../app/pipelineActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
+import { CopyLinkButton } from "../gitlab/CopyLinkButton";
 import { ipc } from "../../services/ipc";
 import { useGitlab } from "../../stores/gitlab";
 import { ACTIVE, pipelineKey, usePipelines } from "../../stores/pipelines";
@@ -144,14 +145,17 @@ export function PipelineView({ path, id }: { path: string; id: number }) {
           <RefreshCw size={14} />
         </IconButton>
         {pipeline ? (
-          <Button
-            onClick={() => {
-              void ipc.openUrl(pipeline.webUrl);
-            }}
-          >
-            <ExternalLink size={13} />
-            {t("pipelines.openOnGitlab")}
-          </Button>
+          <>
+            <CopyLinkButton url={pipeline.webUrl} />
+            <Button
+              onClick={() => {
+                void ipc.openUrl(pipeline.webUrl);
+              }}
+            >
+              <ExternalLink size={13} />
+              {t("pipelines.openOnGitlab")}
+            </Button>
+          </>
         ) : null}
       </div>
       {detail?.error && !view ? (

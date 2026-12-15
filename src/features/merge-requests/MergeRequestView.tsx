@@ -27,6 +27,7 @@ import { syncActions } from "../../app/syncActions";
 import type { MergeRequestView as MrView } from "../../types/generated/MergeRequestView";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
+import { CopyLinkButton } from "../gitlab/CopyLinkButton";
 import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
 import { ipc } from "../../services/ipc";
 import { useGitlab } from "../../stores/gitlab";
@@ -356,14 +357,17 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
           <RefreshCw size={14} />
         </IconButton>
         {mr ? (
-          <Button
-            onClick={() => {
-              void ipc.openUrl(mr.webUrl);
-            }}
-          >
-            <ExternalLink size={13} />
-            {t("mergeRequests.openOnGitlab")}
-          </Button>
+          <>
+            <CopyLinkButton url={mr.webUrl} />
+            <Button
+              onClick={() => {
+                void ipc.openUrl(mr.webUrl);
+              }}
+            >
+              <ExternalLink size={13} />
+              {t("mergeRequests.openOnGitlab")}
+            </Button>
+          </>
         ) : null}
       </div>
       {detail?.error ? (

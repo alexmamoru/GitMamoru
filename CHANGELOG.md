@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- A "Copy link" button next to "Open on GitLab" in merge requests, issues, pipelines
+  and releases.
 - The changes of a merge request are shown as GitLab shows them by default,
   "<target> (HEAD)": the merge result against the target branch, so changes the target
   already has through other merges are left out. "<target> (base)" shows everything

@@ -1438,7 +1438,9 @@
     "introCom": "Акаунти на GitLab.com. Кожен використовує personal access token.",
     "introSelf": "Акаунти на ваших серверах GitLab. Кожен використовує personal access token.",
     "instanceHintSelf": "Адреса вашого сервера GitLab.",
-    "yourServer": "вашого сервера"
+    "yourServer": "вашого сервера",
+    "copyLink": "Копіювати посилання",
+    "linkCopied": "Посилання скопійовано"
   },
   "integrations": {
     "list": "Інтеграції",

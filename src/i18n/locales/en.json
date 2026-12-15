@@ -1376,7 +1376,9 @@
     "introCom": "Accounts on GitLab.com. Each uses a personal access token.",
     "introSelf": "Accounts on your own GitLab servers. Each uses a personal access token.",
     "instanceHintSelf": "The address of your GitLab server.",
-    "yourServer": "your server"
+    "yourServer": "your server",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied"
   },
   "integrations": {
     "list": "Integrations",

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
+import { CopyLinkButton } from "../gitlab/CopyLinkButton";
 import { ipc } from "../../services/ipc";
 import { useGitlab } from "../../stores/gitlab";
 import { useGraph } from "../../stores/graph";
@@ -59,14 +60,17 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
           ) : null}
         </span>
         {release?.links.web ? (
-          <Button
-            onClick={() => {
-              if (release.links.web) void ipc.openUrl(release.links.web);
-            }}
-          >
-            <ExternalLink size={13} />
-            {t("releases.openOnGitlab")}
-          </Button>
+          <>
+            <CopyLinkButton url={release.links.web} />
+            <Button
+              onClick={() => {
+                if (release.links.web) void ipc.openUrl(release.links.web);
+              }}
+            >
+              <ExternalLink size={13} />
+              {t("releases.openOnGitlab")}
+            </Button>
+          </>
         ) : null}
       </div>
       {error ? (
