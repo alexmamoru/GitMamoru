@@ -282,3 +282,13 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env))?;
     Ok(())
 }
+
+/// Deletes the untracked `*.orig` backups merge tools leave behind (SET-5f).
+/// Tracked and ignored files are never touched (`git clean` without `-x`).
+/// Returns the files removed.
+pub fn remove_orig_files(git: &Git, root: &Path) -> Result<Vec<String>, GitError> {
+    // A glob pathspec; literal pathspecs are turned off for this one command.
+    let env = [("GIT_LITERAL_PATHSPECS", "0".to_owned())];
+    let output = git.run_with(root, ["clean", "-f", "--", ":(glob)**/*.orig"], RunOptions::write().env(&env))?;
+    Ok(output.stdout_str()?.lines().filter_map(|line| line.strip_prefix("Removing ")).map(str::to_owned).collect())
+}

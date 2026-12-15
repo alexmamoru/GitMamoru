@@ -147,6 +147,7 @@ pub fn run() {
             commands::operations::op_message,
             commands::operations::op_is_published,
             commands::operations::op_reword,
+            commands::operations::op_remove_orig,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

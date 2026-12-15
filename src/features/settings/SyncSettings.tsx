@@ -118,6 +118,18 @@ export function SyncSettings() {
           {t("settings.sync.confirmCloseTab")}
         </label>
       </Field>
+      <Field label={t("settings.sync.merge")}>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={settings.deleteOrigFiles}
+            onChange={(event) => {
+              settings.update({ deleteOrigFiles: event.target.checked });
+            }}
+          />
+          {t("settings.sync.deleteOrig")}
+        </label>
+      </Field>
       <Field label={t("settings.sync.defaultBranchTitle")}>
         <TextField
           label={t("settings.sync.defaultBranch")}

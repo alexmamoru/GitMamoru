@@ -163,3 +163,9 @@ pub async fn op_is_published(state: State<'_, AppState>, path: String, oid: Stri
 pub async fn op_reword(state: State<'_, AppState>, path: String, oid: String, message: String) -> Result<(), AppError> {
     write(&state, path, move |git, root| Ok(operations::reword(git, root, &oid, &message)?)).await
 }
+
+/// Deletes untracked `*.orig` files left by merge tools; returns them.
+#[tauri::command]
+pub async fn op_remove_orig(state: State<'_, AppState>, path: String) -> Result<Vec<String>, AppError> {
+    write(&state, path, move |git, root| Ok(operations::remove_orig_files(git, root)?)).await
+}

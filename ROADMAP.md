@@ -41,7 +41,14 @@ Legend as in Phase 3.
       is resolved the next one opens. In the window: merge with two conflicts, one
       resolved with "use both", one with the incoming file, then Continue (merge commit
       made, untracked file untouched). Tests on real Git.
-- [ ] Interactive rebase (MERGE-3, COMMIT-11) and `.orig` clean-up (SET-5f).
+- [~] Reword (COMMIT-3, COMMIT-11): "Edit commit message…" in the commit menu; HEAD is
+      amended with its message only (staged changes stay out), an older commit is reworded
+      by a rebase that stops at it, refused when merges follow it; a warning when the
+      commit is already on a remote. Hooks run. Tests on real Git.
+- [~] `.orig` clean-up (SET-5f): setting, off by default; after a merge or Continue, untracked
+      `*.orig` files are removed with `git clean` (tracked and ignored files untouched).
+      Tests.
+- [ ] Interactive rebase (MERGE-3).
 - [ ] Proactive conflict detection with the merge target (CONF-10).
 - [~] Cherry-pick, revert, reset (COMMIT-5..9): commit menu, merge commits relative to
       their first parent; reset soft / mixed / hard from a submenu, always confirmed,

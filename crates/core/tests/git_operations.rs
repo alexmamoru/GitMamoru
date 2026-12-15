@@ -186,3 +186,21 @@ fn reword_the_last_and_an_older_commit() {
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s", "HEAD~2"]).trim(), "root, reworded");
     assert!(operations::reword(&git, &root, &initial, "  ").is_err());
 }
+
+#[test]
+fn removes_only_untracked_orig_files() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("a.txt.orig"), "backup\n");
+    write(&root.join("dir/b.php.orig"), "backup\n");
+    write(&root.join("tracked.orig"), "kept\n");
+    write(&root.join("note.txt"), "kept\n");
+    sandbox.sh(&root, &["add", "tracked.orig"]);
+    sandbox.sh(&root, &["commit", "-qm", "tracked orig"]);
+    let mut removed = operations::remove_orig_files(&git, &root).unwrap();
+    removed.sort();
+    assert_eq!(removed, ["a.txt.orig", "dir/b.php.orig"]);
+    assert!(root.join("tracked.orig").exists());
+    assert!(root.join("note.txt").exists());
+}

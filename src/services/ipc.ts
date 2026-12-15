@@ -237,6 +237,7 @@ export const ipc = {
     run("op_revert", { path, oid, mergeCommit }),
   opReset: (path: string, oid: string, mode: ResetMode) =>
     run("op_reset", { path, oid, mode }),
+  opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),
   opIsPublished: (path: string, oid: string) =>
     call<boolean>("op_is_published", { path, oid }),
   opReword: (path: string, oid: string, message: string) =>

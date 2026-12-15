@@ -286,7 +286,9 @@
       "autoFetchHint": "0 turns it off. Runs in the background without asking for passwords; use an SSH agent or a credential helper for remotes that need one.",
       "tabs": "Tabs",
       "rememberTabs": "Reopen the repository tabs of the last session at start",
-      "confirmCloseTab": "Ask before closing a repository tab"
+      "confirmCloseTab": "Ask before closing a repository tab",
+      "merge": "Merge",
+      "deleteOrig": "Delete \".orig\" files after merging (untracked backups left by merge tools)"
     }
   },
   "commands": {
@@ -826,7 +828,8 @@
       "continue": "Could not continue.",
       "skip": "Could not skip the commit.",
       "abort": "Could not abort.",
-      "fastForward": "Could not fast-forward {{branch}} to {{target}}."
+      "fastForward": "Could not fast-forward {{branch}} to {{target}}.",
+      "origRemove": "Could not delete the .orig files."
     },
     "resetModes": {
       "soft": "Soft — keep changes staged",
@@ -869,7 +872,9 @@
       "submit": "Save message",
       "hint": "Commits after it get new ids. Staged changes are not added to the commit.",
       "published": "This commit is already on a remote branch: after this change pushing needs a force push, and others who have the commit will see a different history."
-    }
+    },
+    "origRemoved_one": "{{count}} .orig file deleted.",
+    "origRemoved_other": "{{count}} .orig files deleted."
   },
   "conflicts": {
     "open": "Open conflict editor",

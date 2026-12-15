@@ -58,6 +58,8 @@ export interface Settings {
   refsCollapsed: Record<string, boolean>;
   /** Heights the user gave to left panel sections, in pixels, by section id. */
   refsHeights: Record<string, number>;
+  /** Delete untracked *.orig files left by merge tools after a merge (SET-5f). */
+  deleteOrigFiles: boolean;
 }
 
 /** Height limits of a left panel section set by dragging. */
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmCloseTab: true,
   refsCollapsed: {},
   refsHeights: {},
+  deleteOrigFiles: false,
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -263,6 +266,7 @@ const SCHEMA: {
   },
   rememberTabs: { key: "tabs.remember", decode: bool },
   confirmCloseTab: { key: "tabs.confirm_close", decode: bool },
+  deleteOrigFiles: { key: "merge.delete_orig", decode: bool },
   refsCollapsed: {
     key: "layout.refs_collapsed",
     decode: (v) => {

@@ -2,10 +2,12 @@
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import {
+  notifyInfo,
   notifySuccess,
   notifyWarning,
   reportError,
 } from "../stores/notifications";
+import { useSettings } from "../stores/settings";
 import { useRepoState } from "../stores/repoState";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
@@ -37,6 +39,18 @@ async function run(
   }
 }
 
+/** After a finished merge: delete *.orig backups when the user asked for it (SET-5f). */
+async function cleanOrigFiles(path: string) {
+  if (!useSettings.getState().deleteOrigFiles) return;
+  try {
+    const removed = await ipc.opRemoveOrig(path);
+    if (removed.length > 0)
+      notifyInfo(i18n.t("operations.origRemoved", { count: removed.length }));
+  } catch (error) {
+    reportError(toAppError(error), i18n.t("operations.failed.origRemove"));
+  }
+}
+
 /** Local changes were stashed for the operation but could not be put back. */
 function warnIfKept(kept: boolean) {
   if (kept) notifyWarning(i18n.t("operations.autostashKept"));
@@ -58,7 +72,11 @@ export const operationActions = {
   ) =>
     run(
       path,
-      () => ipc.opMerge(path, target, mode).then(warnIfKept),
+      () =>
+        ipc
+          .opMerge(path, target, mode)
+          .then(warnIfKept)
+          .then(() => cleanOrigFiles(path)),
       i18n.t("operations.merged", { source: label, target: current(path) }),
       i18n.t("operations.failed.merge", { source: label }),
     ),
@@ -120,7 +138,10 @@ export const operationActions = {
   step: (path: string, step: Step) =>
     run(
       path,
-      () => ipc.opStep(path, step),
+      () =>
+        ipc
+          .opStep(path, step)
+          .then(() => (step === "abort" ? undefined : cleanOrigFiles(path))),
       i18n.t(`operations.steps.${step}`),
       i18n.t(`operations.failed.${step}`),
     ),
