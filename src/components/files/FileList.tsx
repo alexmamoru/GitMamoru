@@ -1,8 +1,6 @@
 import {
   ChevronDown,
   ChevronRight,
-  Folder,
-  FolderOpen,
   FolderTree,
   List,
 } from "lucide-react";
@@ -59,25 +57,21 @@ export function FileList<T extends { path: string }>({
       if (node.kind === "file") return [renderFile(node.item, indentOf(depth))];
       const open = !collapsed.has(node.path);
       return [
+        // A folder is a heading over its files, as in the reference: no
+        // folder icon, a muted name, and it never takes the focus or the
+        // selection from the files (keyboard navigation skips it).
         <li
           key={`dir:${node.path}`}
-          className="group flex h-6 cursor-default items-center gap-1 pr-3 text-xs text-muted outline-none hover:bg-raised focus:bg-raised focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent"
+          className="group flex h-6 cursor-pointer select-none items-center gap-1 pr-3 text-xs text-muted hover:text-fg"
           style={{ paddingLeft: indentOf(depth) - 4 }}
           title={node.path}
           aria-expanded={open}
-          data-row="folder"
-          tabIndex={-1}
+          onMouseDown={(event) => {
+            // Keep the focus where it is (the list or a file).
+            event.preventDefault();
+          }}
           onClick={() => {
             toggle(node.path);
-          }}
-          onKeyDown={(event) => {
-            if (
-              (event.key === "ArrowLeft" && open) ||
-              (event.key === "ArrowRight" && !open)
-            ) {
-              event.preventDefault();
-              toggle(node.path);
-            }
           }}
         >
           {open ? (
@@ -85,12 +79,7 @@ export function FileList<T extends { path: string }>({
           ) : (
             <ChevronRight size={12} className="shrink-0" />
           )}
-          {open ? (
-            <FolderOpen size={13} className="shrink-0" />
-          ) : (
-            <Folder size={13} className="shrink-0" />
-          )}
-          <span className="min-w-0 truncate text-fg">{node.name}</span>
+          <span className="min-w-0 truncate">{node.name}</span>
           {folderSummary ? (
             <span className="ml-2 shrink-0">{folderSummary(node.files)}</span>
           ) : null}

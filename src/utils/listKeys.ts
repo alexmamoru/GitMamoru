@@ -1,13 +1,12 @@
 import type { KeyboardEvent } from "react";
 
 /**
- * Keyboard navigation of a list of rows marked with `data-row`
- * (`data-row="file"` or `data-row="folder"`):
+ * Keyboard navigation of a list of rows marked with `data-row="file"`
+ * (folder headings of a tree are not rows: they never take the focus):
  * - Up and Down move between rows; reaching a file opens it (clicks it);
  * - Home and End go to the first and last row;
- * - Enter opens the focused row (a folder opens or closes).
- * Folders handle Left and Right themselves. Rows have `tabIndex={-1}`; the
- * list itself is the tab stop.
+ * - Enter opens the focused row.
+ * Rows have `tabIndex={-1}`; the list itself is the tab stop.
  */
 export function onRowListKeyDown(event: KeyboardEvent<HTMLElement>) {
   const rows = [

@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased] — 0.6.x (Phase 6)
 
+### Changed
+
+- Folders in file trees are headings, as in the reference: no folder icon, a muted name;
+  they never take the focus or the selection, and arrow keys move between files only.
+
 ### Added
 
 - Agents view: worktree cards with Claude Code (or any configured CLI agent) sessions,
