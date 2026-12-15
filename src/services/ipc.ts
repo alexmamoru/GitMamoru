@@ -26,6 +26,7 @@ import type { AccountStatus } from "../types/generated/AccountStatus";
 import type { Group } from "../types/generated/Group";
 import type { Paged } from "../types/generated/Paged";
 import type { Project } from "../types/generated/Project";
+import type { RemoteCheckout } from "../types/generated/RemoteCheckout";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
@@ -231,7 +232,11 @@ export const ipc = {
     run("branch_checkout", { path, name }),
   /** Creates `local` tracking `remoteBranch` (e.g. `origin/x`) and switches to it. */
   branchCheckoutRemote: (path: string, remoteBranch: string, local: string) =>
-    run("branch_checkout_remote", { path, remoteBranch, local }),
+    call<RemoteCheckout>("branch_checkout_remote", {
+      path,
+      remoteBranch,
+      local,
+    }),
   branchCheckoutDetached: (path: string, oid: string) =>
     run("branch_checkout_detached", { path, oid }),
   branchRename: (path: string, old: string, newName: string) =>

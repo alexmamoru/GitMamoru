@@ -734,7 +734,9 @@
     "failed": {
       "checkout": "Не вдалося перемкнути гілку.",
       "upstream": "Не вдалося змінити upstream."
-    }
+    },
+    "switchedForwarded": "Перемкнуто на {{name}}, підтягнуто до {{upstream}}.",
+    "switchedDiverged": "Перемкнуто на {{name}}. У ній є коміти, яких немає в {{upstream}}: зробіть pull або rebase, щоб їх об'єднати."
   },
   "sync": {
     "busy": "Fetch, pull або push цього репозиторію вже виконується.",

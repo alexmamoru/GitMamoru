@@ -3,6 +3,7 @@ import type { RebaseAction } from "./RebaseAction";
 
 export type RebaseStep = { oid: string, action: RebaseAction, 
 /**
- * The new message of a reworded commit.
+ * The new message of a reworded commit, or of the commit a squash or
+ * fixup step melds into (Git's combined message without it).
  */
 message: string | null, };

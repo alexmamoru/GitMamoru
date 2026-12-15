@@ -8,11 +8,11 @@ use tauri::State;
 use super::{absolute_path, blocking};
 use crate::state::AppState;
 
-async fn write(
+async fn write<T: Send + 'static>(
     state: &State<'_, AppState>,
     path: String,
-    work: impl FnOnce(&Git, &PathBuf) -> Result<(), gitmamoru_core::git::GitError> + Send + 'static,
-) -> Result<(), AppError> {
+    work: impl FnOnce(&Git, &PathBuf) -> Result<T, gitmamoru_core::git::GitError> + Send + 'static,
+) -> Result<T, AppError> {
     let state = state.inner().clone();
     blocking(move || {
         let git = state.git()?;
@@ -45,7 +45,7 @@ pub async fn branch_checkout_remote(
     path: String,
     remote_branch: String,
     local: String,
-) -> Result<(), AppError> {
+) -> Result<branches::RemoteCheckout, AppError> {
     write(&state, path, move |git, root| branches::checkout_remote(git, root, &remote_branch, &local)).await
 }
 

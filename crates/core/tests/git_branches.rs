@@ -97,3 +97,46 @@ fn remote_branches_detached_head_and_upstream() {
     checkout_detached(&git, &clone, &oid).unwrap();
     assert!(matches!(head(&sandbox, &clone), Head::Detached { .. }));
 }
+
+#[test]
+fn a_remote_branch_with_a_local_namesake_uses_it() {
+    use gitmamoru_core::git::branches::RemoteCheckout;
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let origin = sandbox.repo("origin");
+    sandbox.sh(&origin, &["branch", "prod"]);
+    let clone = sandbox.path("clone");
+    let url = format!("file://{}", origin.display());
+    sandbox.sh(sandbox.dir.path(), &["clone", "-q", &url, clone.to_str().unwrap()]);
+    assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::Created);
+    sandbox.sh(&clone, &["switch", "-q", "main"]);
+    assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::Switched);
+    sandbox.sh(&clone, &["switch", "-q", "main"]);
+
+    // prod moves on the server: the local prod is behind.
+    sandbox.sh(&origin, &["switch", "-q", "prod"]);
+    write(&origin.join("new.txt"), "new\n");
+    sandbox.sh(&origin, &["add", "new.txt"]);
+    sandbox.sh(&origin, &["commit", "-qm", "on prod"]);
+    sandbox.sh(&clone, &["fetch", "-q"]);
+    let remote = sandbox.sh(&clone, &["rev-parse", "origin/prod"]).trim().to_owned();
+    assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::FastForwarded);
+    assert!(matches!(head(&sandbox, &clone), Head::Branch { ref name, .. } if name == "prod"));
+    assert_eq!(sandbox.sh(&clone, &["rev-parse", "HEAD"]).trim(), remote);
+
+    // Behind while checked out: fast-forwarded in place.
+    sandbox.sh(&origin, &["commit", "-q", "--allow-empty", "-m", "more"]);
+    sandbox.sh(&clone, &["fetch", "-q"]);
+    let remote = sandbox.sh(&clone, &["rev-parse", "origin/prod"]).trim().to_owned();
+    assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::FastForwarded);
+    assert_eq!(sandbox.sh(&clone, &["rev-parse", "HEAD"]).trim(), remote);
+
+    // A local commit of its own: switched to as it is, nothing lost.
+    sandbox.sh(&clone, &["commit", "-q", "--allow-empty", "-m", "mine"]);
+    let mine = sandbox.sh(&clone, &["rev-parse", "HEAD"]).trim().to_owned();
+    sandbox.sh(&origin, &["commit", "-q", "--allow-empty", "-m", "theirs"]);
+    sandbox.sh(&clone, &["fetch", "-q"]);
+    sandbox.sh(&clone, &["switch", "-q", "main"]);
+    assert_eq!(checkout_remote(&git, &clone, "origin/prod", "prod").unwrap(), RemoteCheckout::Diverged);
+    assert_eq!(sandbox.sh(&clone, &["rev-parse", "HEAD"]).trim(), mine);
+}

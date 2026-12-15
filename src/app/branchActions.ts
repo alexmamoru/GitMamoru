@@ -1,8 +1,13 @@
 /** Branch actions used from menus, with refresh and error reporting. */
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { notifySuccess, reportError } from "../stores/notifications";
+import {
+  notifySuccess,
+  notifyWarning,
+  reportError,
+} from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
+import type { RemoteCheckout } from "../types/generated/RemoteCheckout";
 import { recorded } from "./undoActions";
 
 async function run(
@@ -35,21 +40,49 @@ export const branchActions = {
       "branches.failed.checkout",
       i18n.t("branches.switched", { name }),
     ),
-  /** `remoteBranch` like `origin/feature`; the local branch gets the name after the remote. */
-  checkoutRemote: (path: string, remoteBranch: string, remote: string) => {
+  /**
+   * `remoteBranch` like `origin/feature`; the local branch gets the name after
+   * the remote. A local branch of that name is used, fast-forwarded when it
+   * is only behind, as in the reference.
+   */
+  checkoutRemote: async (
+    path: string,
+    remoteBranch: string,
+    remote: string,
+  ) => {
     const local = remoteBranch.slice(remote.length + 1);
-    return run(
+    // Set inside the action; read once it succeeded.
+    let outcome = "created" as RemoteCheckout;
+    const done = await run(
       path,
-      () =>
-        recorded(path, "checkout", { name: local }, "keep", () =>
-          ipc.branchCheckoutRemote(path, remoteBranch, local),
-        ),
+      async () => {
+        outcome = await recorded(
+          path,
+          "checkout",
+          { name: local },
+          "keep",
+          () => ipc.branchCheckoutRemote(path, remoteBranch, local),
+        );
+      },
       "branches.failed.checkout",
-      i18n.t("branches.switchedTracking", {
-        name: local,
-        upstream: remoteBranch,
-      }),
     );
+    if (done) {
+      const values = { name: local, upstream: remoteBranch };
+      if (outcome === "diverged")
+        notifyWarning(i18n.t("branches.switchedDiverged", values));
+      else
+        notifySuccess(
+          i18n.t(
+            outcome === "created"
+              ? "branches.switchedTracking"
+              : outcome === "fastForwarded"
+                ? "branches.switchedForwarded"
+                : "branches.switched",
+            values,
+          ),
+        );
+    }
+    return done;
   },
   unsetUpstream: (path: string, branch: string) =>
     run(

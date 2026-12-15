@@ -710,7 +710,9 @@
     "failed": {
       "checkout": "Switching branches failed.",
       "upstream": "The upstream could not be changed."
-    }
+    },
+    "switchedForwarded": "Switched to {{name}}, brought up to {{upstream}}.",
+    "switchedDiverged": "Switched to {{name}}. It has commits that {{upstream}} has not: pull or rebase to combine them."
   },
   "sync": {
     "busy": "A fetch, pull or push of this repository is already running.",

@@ -59,6 +59,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Checking out a remote branch whose local namesake exists switches to the local one,
+  fast-forwarded to the remote branch when it is only behind (no more "a branch named …
+  already exists"); with commits of its own it is kept and the user is told.
 - A double click on a branch in the open list of a commit's labels checks it out again
   (a single click no longer closes the list first).
 - Squashing several commits gives the result the oldest commit's title and, as the

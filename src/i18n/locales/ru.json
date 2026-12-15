@@ -734,7 +734,9 @@
     "failed": {
       "checkout": "Не удалось переключить ветку.",
       "upstream": "Не удалось изменить upstream."
-    }
+    },
+    "switchedForwarded": "Переключено на {{name}}, подтянута до {{upstream}}.",
+    "switchedDiverged": "Переключено на {{name}}. В ней есть коммиты, которых нет в {{upstream}}: сделайте pull или rebase, чтобы их объединить."
   },
   "sync": {
     "busy": "Fetch, pull или push этого репозитория уже выполняется.",
