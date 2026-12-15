@@ -231,7 +231,14 @@ export function dashedEdge(
   if (row.kind === "workingTree" || row.kind === "worktree" || edge.dashed)
     return true;
   const { wipColor, headIndex } = options;
-  if (wipColor === null || headIndex === null || edge.color !== wipColor)
+  // Only the vertical line of that lane: a merge whose other parent is HEAD
+  // joins it with an edge of the same colour, which stays solid.
+  if (
+    wipColor === null ||
+    headIndex === null ||
+    edge.color !== wipColor ||
+    edge.from !== edge.to
+  )
     return false;
   return index < headIndex || (index === headIndex && edge.kind === "in");
 }

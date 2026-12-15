@@ -224,6 +224,10 @@ describe("dashedEdge", () => {
       false,
     );
     expect(dashedEdge(5, commit, through, link)).toBe(false);
+    // A merge above HEAD whose other parent is HEAD joins its lane: solid.
+    expect(
+      dashedEdge(1, commit, { ...through, from: 1, kind: "out" }, link),
+    ).toBe(false);
     expect(dashedEdge(2, commit, through, { ...link, headIndex: null })).toBe(
       false,
     );

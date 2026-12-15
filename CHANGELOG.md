@@ -39,6 +39,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- The line of a merge whose other parent is the checked-out commit is no longer dotted
+  when there are uncommitted changes; only the line from them down to HEAD is.
 - A commit taken out of a Ctrl choice no longer stays highlighted.
 
 ## [0.6.6] — 2026-12-15 (Phase 6, approved)
