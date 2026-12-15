@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Conflict view: a check box per pane takes that side in every conflict; chosen
+  conflicts show a green check; Output marks lines from A and B with their letter and
+  colour, in the order they were chosen; unresolved conflicts are purple; Reset.
 - The checked-out branch stands out in the graph: a thicker line, a ring around its
   commit, a filled label and a tinted row.
 - Stashes show in the graph also when there are no uncommitted changes.

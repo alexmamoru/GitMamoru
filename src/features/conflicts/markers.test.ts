@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  togglePick,
   composeResult,
   conflictLines,
   lineOf,
@@ -98,20 +99,21 @@ describe("composing a result", () => {
   });
 
   it("uses the chosen sides and keeps markers where nothing is chosen", () => {
-    const result = composeResult(parts, [
-      { ours: true, theirs: true },
-      { ours: false, theirs: false },
-    ]);
+    const result = composeResult(parts, [["ours", "theirs"], []]);
     expect(
       result.startsWith("keep\nmine\ntheirs\nmiddle\n<<<<<<< HEAD\na\n"),
     ).toBe(true);
     expect(parseConflicts(result)).toHaveLength(1);
+    expect(composeResult(parts, [["theirs"], ["ours"]])).toBe(
+      "keep\ntheirs\nmiddle\na\nend\n",
+    );
+    // The order of choice decides the order of the lines.
     expect(
-      composeResult(parts, [
-        { ours: false, theirs: true },
-        { ours: true, theirs: false },
-      ]),
-    ).toBe("keep\ntheirs\nmiddle\na\nend\n");
+      composeResult(parts, [["theirs", "ours"], ["ours"]]).startsWith(
+        "keep\ntheirs\nmine\n",
+      ),
+    ).toBe(true);
+    expect(togglePick(["theirs", "ours"], "theirs")).toEqual(["ours"]);
   });
 
   it("finds where each conflict starts in a side", () => {

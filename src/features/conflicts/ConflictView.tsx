@@ -1,4 +1,11 @@
-import { ChevronDown, ChevronUp, Save, TriangleAlert, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleCheck,
+  Save,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,14 +20,17 @@ import type { AppError } from "../../types/generated/AppError";
 import type { ConflictVersions } from "../../types/generated/ConflictVersions";
 import type { Operation } from "../../types/generated/Operation";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
-import { OutputEditor, type OutputHandle } from "./OutputEditor";
+import { type Band, OutputEditor, type OutputHandle } from "./OutputEditor";
 import {
   type Pick,
+  type Side,
   composeResult,
   conflictLines,
+  conflictResult,
   parseConflicts,
   segments,
   sideText,
+  togglePick,
 } from "./markers";
 
 /** Names of the two sides: during a rebase "ours" is the branch being rebased onto. */
@@ -35,6 +45,11 @@ function sideNames(operation: Operation | null, t: (key: string) => string) {
     theirs: t("conflicts.sides.incoming"),
   };
 }
+
+/** Lines of a conflict side; the last line may lack its newline. */
+const lineCount = (text: string) =>
+  (text.match(/\n/g)?.length ?? 0) +
+  (text !== "" && !text.endsWith("\n") ? 1 : 0);
 
 const splitLines = (text: string) => {
   const lines = text.split("\n");
@@ -74,12 +89,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       (loaded) => {
         if (!live) return;
         setVersions(loaded);
-        setPicks(
-          parseConflicts(loaded.merged ?? "").map(() => ({
-            ours: false,
-            theirs: false,
-          })),
-        );
+        setPicks(parseConflicts(loaded.merged ?? "").map(() => []));
       },
       (thrown: unknown) => {
         if (live) setError(toAppError(thrown));
@@ -108,46 +118,86 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const left = parseConflicts(result).length;
   const outputStarts = useMemo(
     () =>
-      conflictLines(parts, (block, i) => {
-        const pick = picks[i] ?? { ours: false, theirs: false };
-        return composeResult([{ kind: "conflict", block }], [pick]);
-      }),
+      conflictLines(parts, (block, i) => conflictResult(block, picks[i] ?? [])),
     [parts, picks],
   );
 
-  /** Chosen conflicts in purple, unresolved ones (still with markers) in orange. */
-  const outputBands = useMemo(() => {
+  /**
+   * Output highlights, as in the reference: lines taken from A in its colour
+   * with "A" in the gutter, from B likewise, and unresolved conflicts (still
+   * with markers) in purple.
+   */
+  const outputBands = useMemo((): Band[] => {
     if (edited !== null) {
       return parseConflicts(edited).map((block) => ({
         start: edited.slice(0, block.start).split("\n").length - 1,
         count: edited.slice(block.start, block.end).split("\n").length - 1,
-        tone: "bg-caution/20",
+        tone: "bg-[#9b4dca]/25",
       }));
     }
-    return outputStarts.map((range, i) => {
-      const pick = picks[i];
-      const chosen = Boolean(pick && (pick.ours || pick.theirs));
+    const bands: Band[] = [];
+    blocks.forEach((block, i) => {
+      const pick = picks[i] ?? [];
+      const start = outputStarts[i]?.start ?? 0;
       const strong = i === current;
-      return {
-        start: range.start,
-        count: range.count,
-        tone: chosen
-          ? strong
-            ? "bg-[#9b4dca]/40"
-            : "bg-[#9b4dca]/25"
-          : strong
-            ? "bg-caution/30"
-            : "bg-caution/15",
-      };
+      if (pick.length === 0) {
+        bands.push({
+          start,
+          count: outputStarts[i]?.count ?? 0,
+          tone: strong ? "bg-[#9b4dca]/40" : "bg-[#9b4dca]/25",
+        });
+        return;
+      }
+      let line = start;
+      for (const side of pick) {
+        const count = lineCount(block[side]);
+        bands.push({
+          start: line,
+          count,
+          letter: side === "ours" ? "A" : "B",
+          tone:
+            side === "ours"
+              ? strong
+                ? "bg-accent/30"
+                : "bg-accent/15"
+              : strong
+                ? "bg-warning/30"
+                : "bg-warning/15",
+        });
+        line += count;
+      }
     });
-  }, [edited, outputStarts, picks, current]);
+    return bands;
+  }, [edited, blocks, outputStarts, picks, current]);
 
-  const toggle = (index: number, side: "ours" | "theirs") => {
+  const toggle = (index: number, side: Side) => {
     setPicks((all) =>
-      all.map((pick, i) =>
-        i === index ? { ...pick, [side]: !pick[side] } : pick,
-      ),
+      all.map((pick, i) => (i === index ? togglePick(pick, side) : pick)),
     );
+  };
+  /** The check box of a pane: this side in every conflict, or in none. */
+  const toggleAll = (side: Side) => {
+    setPicks((all) => {
+      const every = all.every((pick) => pick.includes(side));
+      return all.map((pick) =>
+        every
+          ? pick.filter((s) => s !== side)
+          : pick.includes(side)
+            ? pick
+            : [...pick, side],
+      );
+    });
+  };
+  const sideState = (side: Side) => {
+    const count = picks.filter((pick) => pick.includes(side)).length;
+    return {
+      all: count > 0 && count === picks.length,
+      some: count > 0 && count < picks.length,
+    };
+  };
+  const reset = () => {
+    setEdited(null);
+    setPicks(blocks.map(() => []));
   };
 
   const go = (index: number) => {
@@ -182,21 +232,33 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     finish(() => operationActions.save(path, file, result));
   };
 
-  const box = (index: number, side: "ours" | "theirs") => (
-    <input
-      type="checkbox"
-      aria-label={t("conflicts.include", {
-        side: side === "ours" ? names.ours : names.theirs,
-        index: index + 1,
-      })}
-      checked={picks[index]?.[side] ?? false}
-      disabled={edited !== null}
-      onChange={() => {
-        toggle(index, side);
-      }}
-    />
-  );
-  const marksFor = (side: "ours" | "theirs"): Marked[] =>
+  const box = (index: number, side: Side) => {
+    const checked = picks[index]?.includes(side) ?? false;
+    return (
+      <span className="flex items-center gap-0.5">
+        <input
+          type="checkbox"
+          aria-label={t("conflicts.include", {
+            side: side === "ours" ? names.ours : names.theirs,
+            index: index + 1,
+          })}
+          checked={checked}
+          disabled={edited !== null}
+          onChange={() => {
+            toggle(index, side);
+          }}
+        />
+        {checked ? (
+          <CircleCheck
+            size={12}
+            className="shrink-0 text-success"
+            aria-hidden
+          />
+        ) : null}
+      </span>
+    );
+  };
+  const marksFor = (side: Side): Marked[] =>
     (side === "ours" ? where.a : where.b).map((range, index) => ({
       start: range.start,
       count: range.count,
@@ -294,16 +356,36 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     );
   }
 
-  const paneTitle = (letter: string, title: string, tone: string) => (
-    <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle px-3 text-xs">
-      <span
-        className={`flex size-5 items-center justify-center rounded border font-bold ${tone}`}
-      >
-        {letter}
-      </span>
-      <span className="truncate text-fg">{title}</span>
-    </div>
-  );
+  const paneTitle = (
+    side: Side,
+    letter: string,
+    title: string,
+    tone: string,
+  ) => {
+    const state = sideState(side);
+    return (
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle px-2 text-xs">
+        <input
+          type="checkbox"
+          aria-label={t("conflicts.includeAll", { side: letter })}
+          checked={state.all}
+          ref={(element) => {
+            if (element) element.indeterminate = state.some;
+          }}
+          disabled={edited !== null || blocks.length === 0}
+          onChange={() => {
+            toggleAll(side);
+          }}
+        />
+        <span
+          className={`flex size-5 items-center justify-center rounded border font-bold ${tone}`}
+        >
+          {letter}
+        </span>
+        <span className="truncate text-fg">{title}</span>
+      </div>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -327,6 +409,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           aria-label={headLabel}
         >
           {paneTitle(
+            "ours",
             "A",
             `${headLabel} · ${blocks[0]?.oursLabel ?? ""}`,
             "border-accent text-accent",
@@ -338,6 +421,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           aria-label={names.theirs}
         >
           {paneTitle(
+            "theirs",
             "B",
             `${names.theirs} · ${blocks[0]?.theirsLabel ?? ""}`,
             "border-warning text-warning",
@@ -352,17 +436,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           </span>
           <span className="flex-1" />
           {edited !== null ? (
-            <>
-              <span className="text-muted">{t("conflicts.editedHint")}</span>
-              <Button
-                className="h-6 border border-subtle"
-                onClick={() => {
-                  setEdited(null);
-                }}
-              >
-                {t("conflicts.resetOutput")}
-              </Button>
-            </>
+            <span className="text-muted">{t("conflicts.editedHint")}</span>
           ) : null}
           <span className={left > 0 ? "text-caution" : "text-success"}>
             {blocks.length > 0
@@ -386,6 +460,13 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           >
             <ChevronDown size={14} />
           </IconButton>
+          <Button
+            className="h-6 border border-accent"
+            disabled={blocks.length === 0}
+            onClick={reset}
+          >
+            {t("conflicts.reset")}
+          </Button>
         </div>
         <OutputEditor
           ref={output}

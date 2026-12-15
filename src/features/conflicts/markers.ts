@@ -153,20 +153,39 @@ export function segments(text: string): Segment[] {
   return out;
 }
 
-/** Which sides of a conflict go into the result; neither keeps the conflict. */
-export interface Pick {
-  ours: boolean;
-  theirs: boolean;
-}
+/** A side of a conflict: the current one (A) or the incoming one (B). */
+export type Side = "ours" | "theirs";
+
+/**
+ * The sides of a conflict that go into the result, in the order they were
+ * chosen (as in the reference: B then A puts B's lines first). Empty keeps
+ * the conflict.
+ */
+export type Pick = Side[];
 
 /** The text of one side: common parts and that side of every conflict. */
-export function sideText(
-  parts: readonly Segment[],
-  side: "ours" | "theirs",
-): string {
+export function sideText(parts: readonly Segment[], side: Side): string {
   return parts
     .map((part) => (part.kind === "text" ? part.text : part.block[side]))
     .join("");
+}
+
+/** Adds or removes a side, keeping the order of choice. */
+export function togglePick(pick: Pick, side: Side): Pick {
+  return pick.includes(side) ? pick.filter((s) => s !== side) : [...pick, side];
+}
+
+function markers(block: ConflictBlock): string {
+  const base = block.base !== null ? `||||||| base\n${block.base}` : "";
+  return `<<<<<<< ${block.oursLabel}\n${block.ours}${base}=======\n${block.theirs}>>>>>>> ${block.theirsLabel}\n`;
+}
+
+/** What one conflict contributes to the result. */
+export function conflictResult(block: ConflictBlock, pick: Pick): string {
+  if (pick.length === 0) return markers(block);
+  return pick
+    .map((side) => block[side])
+    .reduce((all, text) => joinSides(all, text), "");
 }
 
 /**
@@ -179,15 +198,11 @@ export function composeResult(
 ): string {
   let conflict = 0;
   return parts
-    .map((part) => {
-      if (part.kind === "text") return part.text;
-      const pick = picks[conflict++] ?? { ours: false, theirs: false };
-      const { block } = part;
-      if (pick.ours && pick.theirs) return joinSides(block.ours, block.theirs);
-      if (pick.ours) return block.ours;
-      if (pick.theirs) return block.theirs;
-      return `<<<<<<< ${block.oursLabel}\n${block.ours}${block.base !== null ? `||||||| base\n${block.base}` : ""}=======\n${block.theirs}>>>>>>> ${block.theirsLabel}\n`;
-    })
+    .map((part) =>
+      part.kind === "text"
+        ? part.text
+        : conflictResult(part.block, picks[conflict++] ?? []),
+    )
     .join("");
 }
 

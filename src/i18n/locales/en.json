@@ -909,6 +909,8 @@
     "markAllResolved": "Mark all resolved",
     "markAllTitle_one": "Mark {{count}} file resolved?",
     "markAllTitle_other": "Mark {{count}} files resolved?",
-    "markAllText": "The files are staged as they are now. Check that they no longer contain conflict markers."
+    "markAllText": "The files are staged as they are now. Check that they no longer contain conflict markers.",
+    "includeAll": "Use side {{side}} in every conflict",
+    "reset": "Reset"
   }
 }

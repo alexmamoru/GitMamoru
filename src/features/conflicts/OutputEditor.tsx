@@ -12,10 +12,12 @@ export interface OutputHandle {
   scrollToLine: (line: number) => void;
 }
 
-interface Band {
+export interface Band {
   start: number;
   count: number;
   tone: string;
+  /** Shown in the gutter of every line of the band: where the lines come from. */
+  letter?: string;
 }
 
 const OVERSCAN = 20;
@@ -56,13 +58,19 @@ export const OutputEditor = forwardRef<
   );
   const numbers = [];
   for (let line = first; line < last; line++) {
+    const band = bands.find(
+      (b) => b.letter && line >= b.start && line < b.start + b.count,
+    );
     numbers.push(
       <div
         key={line}
-        className="absolute right-3 text-muted"
+        className="absolute inset-x-0 flex justify-between pl-1.5 pr-3 text-muted"
         style={{ top: line * LINE_HEIGHT - scroll.top }}
       >
-        {line + 1}
+        <span className={band?.letter === "A" ? "text-accent" : "text-warning"}>
+          {band?.letter ?? ""}
+        </span>
+        <span>{line + 1}</span>
       </div>,
     );
   }
@@ -74,7 +82,7 @@ export const OutputEditor = forwardRef<
       <div
         aria-hidden
         className="relative shrink-0 select-none overflow-hidden"
-        style={{ width: `calc(${String(digits + 2)}ch + 1.25rem)` }}
+        style={{ width: `calc(${String(digits + 4)}ch + 1.25rem)` }}
       >
         {numbers}
       </div>
