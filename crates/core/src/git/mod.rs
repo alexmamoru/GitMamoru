@@ -14,6 +14,7 @@ pub mod diff;
 pub mod files;
 pub mod graph;
 pub mod init;
+pub mod interactive;
 pub mod log;
 pub mod operations;
 pub mod progress;

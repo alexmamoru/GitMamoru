@@ -150,6 +150,8 @@ pub fn run() {
             commands::operations::op_reword,
             commands::operations::op_remove_orig,
             commands::operations::conflict_check,
+            commands::operations::rebase_plan,
+            commands::operations::rebase_interactive,
             commands::undo::undo_snapshot,
             commands::undo::undo_finish,
             commands::undo::undo_restore,

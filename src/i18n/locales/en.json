@@ -418,7 +418,8 @@
       "copyCommitLink": "Copy link to this commit on remote: {{remote}}",
       "createPatch": "Create patch from commit…",
       "compareWorkingTree": "Compare commit against working directory",
-      "reword": "Edit commit message…"
+      "reword": "Edit commit message…",
+      "interactiveRebase": "Interactive rebase of {{branch}} from here…"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width",
     "stashRow": "A stash: double click applies it, right click for more",
@@ -993,7 +994,36 @@
       "reset": "reset to {{commit}}",
       "reword": "message edit of {{commit}}",
       "push": "push",
-      "pull": "pull"
+      "pull": "pull",
+      "interactiveRebase": "interactive rebase onto {{onto}}"
+    }
+  },
+  "rebaseEditor": {
+    "title": "Interactive rebase of {{branch}} onto {{base}}",
+    "hint": "Newest commit at the top. Drag a row by its handle or use Alt+↑ / Alt+↓ to move it; P, R, E, S, F, D set the action of the selected row.",
+    "list": "Commits to rebase",
+    "drag": "Drag to move",
+    "action": "Action",
+    "newMessage": "New message",
+    "up": "Move up",
+    "down": "Move down",
+    "reset": "Reset",
+    "start": "Start rebase",
+    "base": "The commits are replayed on top of {{base}}.",
+    "published": "Some of these commits are already on a remote. Rewriting them changes history others may have; pushing will need force.",
+    "done": "Interactive rebase of {{branch}} finished.",
+    "stoppedToEdit": "The rebase stopped at a commit to edit. Change it, then press Continue.",
+    "actions": {
+      "pick": "Pick",
+      "reword": "Reword",
+      "edit": "Edit",
+      "squash": "Squash",
+      "fixup": "Fixup",
+      "drop": "Drop"
+    },
+    "problems": {
+      "squashFirst": "The oldest kept commit cannot be squashed: there is no commit below it to meld into.",
+      "emptyMessage": "A reworded commit needs a message."
     }
   }
 }

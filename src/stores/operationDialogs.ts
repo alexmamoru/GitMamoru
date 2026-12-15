@@ -12,7 +12,8 @@ export type OperationDialog =
       mode: ResetMode;
       branch: string | null;
     }
-  | { kind: "abort"; operation: string };
+  | { kind: "abort"; operation: string }
+  | { kind: "interactive"; base: string; label: string; branch: string };
 
 interface OperationDialogsState {
   dialogs: Record<string, OperationDialog | undefined>;

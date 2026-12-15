@@ -44,7 +44,7 @@ pub enum MergeMode {
 
 /// Whether Git could not put the automatically stashed local changes back:
 /// they stay in the stash list ("Applying autostash resulted in conflicts").
-fn autostash_kept(stderr: &str) -> bool {
+pub(super) fn autostash_kept(stderr: &str) -> bool {
     stderr.to_ascii_lowercase().contains("autostash resulted in conflicts")
 }
 

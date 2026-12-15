@@ -10,10 +10,12 @@ interface DialogProps {
   footer: ReactNode;
   /** Text shown above the buttons when the last attempt failed. */
   error?: ReactNode;
+  /** A wider dialog, for lists. */
+  wide?: boolean;
 }
 
 /** Modal form dialog. Escape and clicking the backdrop close it. */
-export function Dialog({ open, title, onClose, onSubmit, children, footer, error }: DialogProps) {
+export function Dialog({ open, title, onClose, onSubmit, children, footer, error, wide }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -33,7 +35,7 @@ export function Dialog({ open, title, onClose, onSubmit, children, footer, error
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto w-[34rem] max-w-[92vw] rounded-lg border border-subtle bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/40"
+      className={`m-auto ${wide ? "w-[56rem]" : "w-[34rem]"} max-w-[92vw] rounded-lg border border-subtle bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/40`}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === ref.current) onClose();

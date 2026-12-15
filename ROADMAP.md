@@ -49,7 +49,13 @@ Legend as in Phase 3.
 - [~] `.orig` clean-up (SET-5f): setting, off by default; after a merge or Continue, untracked
       `*.orig` files are removed with `git clean` (tracked and ignored files untouched).
       Tests.
-- [ ] Interactive rebase (MERGE-3).
+- [~] Interactive rebase (MERGE-3): "Interactive rebase of <branch> from here…" in the
+      commit menu opens the plan, newest on top: drag or Alt+↑/↓ to reorder, pick /
+      reword / edit / squash / fixup / drop per commit (keys P R E S F D), Reset, a warning
+      when the commits are published. The todo list is written by the application
+      (no editor); a reword is an `exec` amend right after its pick; refused when merges
+      follow the base or the plan does not match the branch. Undoable. In the window:
+      reorder, squash, reword, then undo. Tests on real Git.
 - [~] Proactive conflict detection (CONF-10): `git merge-tree` against origin/HEAD (or
       origin/main, origin/master, or a chosen branch) after HEAD or refs change; a bar
       names the conflicting files, target can be changed, off per repository or in

@@ -20,6 +20,7 @@ export type UndoKind =
   | "merge"
   | "fastForward"
   | "rebase"
+  | "interactiveRebase"
   | "cherryPick"
   | "revert"
   | "reset"

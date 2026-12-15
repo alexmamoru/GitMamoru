@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { operationActions } from "../../app/operationActions";
 import { recorded } from "../../app/undoActions";
+import { InteractiveRebase } from "../rebase/InteractiveRebase";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Dialog } from "../../components/ui/Dialog";
@@ -28,6 +29,17 @@ export function OperationDialogs({ path }: { path: string }) {
   if (dialog.kind === "reword") {
     return (
       <Reword path={path} oid={dialog.oid} label={dialog.label} onDone={done} />
+    );
+  }
+  if (dialog.kind === "interactive") {
+    return (
+      <InteractiveRebase
+        path={path}
+        base={dialog.base}
+        baseLabel={dialog.label}
+        branch={dialog.branch}
+        onDone={done}
+      />
     );
   }
   if (dialog.kind === "abort") {

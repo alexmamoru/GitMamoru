@@ -230,3 +230,31 @@ pub async fn conflict_check(
     })
     .await
 }
+
+/// The commits an interactive rebase onto `base` would replay, oldest first (MERGE-3).
+#[tauri::command]
+pub async fn rebase_plan(
+    state: State<'_, AppState>,
+    path: String,
+    base: String,
+) -> Result<Vec<gitmamoru_core::git::interactive::PlanCommit>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(gitmamoru_core::git::interactive::plan(&git, &root, &base)?)
+    })
+    .await
+}
+
+/// Runs an interactive rebase with the plan from the UI, oldest first.
+#[tauri::command]
+pub async fn rebase_interactive(
+    state: State<'_, AppState>,
+    path: String,
+    base: String,
+    steps: Vec<gitmamoru_core::git::interactive::RebaseStep>,
+) -> Result<bool, AppError> {
+    write(&state, path, move |git, root| Ok(gitmamoru_core::git::interactive::run(git, root, &base, &steps)?)).await
+}

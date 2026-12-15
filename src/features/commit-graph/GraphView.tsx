@@ -1409,6 +1409,17 @@ export function GraphView({
             })),
       },
       {
+        label: t("graph.menu.interactiveRebase", { branch: current }),
+        onSelect: when(row.kind === "commit" && branch !== null && !isHead, () => {
+          useOperationDialogs.getState().open(tab.path, {
+            kind: "interactive",
+            base: row.oid,
+            label: shortOid(row.oid),
+            branch: current,
+          });
+        }),
+      },
+      {
         label: t("graph.menu.reword"),
         onSelect: when(row.kind === "commit", () => {
           useOperationDialogs

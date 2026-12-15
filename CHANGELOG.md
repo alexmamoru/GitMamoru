@@ -16,6 +16,10 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Interactive rebase from the commit menu: reorder (drag or Alt+↑/↓), pick, reword, edit,
+  squash, fixup and drop the commits after the chosen one; P, R, E, S, F, D set the action.
+  A warning when the commits are already on a remote; undoable; stops for edits and
+  conflicts are continued as any rebase.
 - Stashes are placed by time among the commits of all branches; at the same second
   the commit stays above (an automatic stash is made just before its merge).
 - The uncommitted-changes row in the graph shows the summary typed for the next commit.
