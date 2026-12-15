@@ -371,7 +371,13 @@
       "invalid": "Every agent needs a name and a one-line command.",
       "privacy": "GitMamoru starts the command as your own program and sends nothing to any service itself."
     },
-    "exit": "Exit settings"
+    "exit": "Exit settings",
+    "palette": {
+      "label": "Dark theme colours",
+      "hint": "Contrast keeps the original colours; Soft is greyer and calmer for the eyes.",
+      "contrast": "Contrast",
+      "soft": "Soft"
+    }
   },
   "commands": {
     "palette": {

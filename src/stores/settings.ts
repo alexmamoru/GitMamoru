@@ -19,12 +19,14 @@ interface SettingsState extends Settings {
   preview: (patch: Partial<Settings>) => void;
 }
 
-function applyAppearance({ theme, language }: Settings) {
+function applyAppearance({ theme, darkPalette, language }: Settings) {
   // A stored language whose translation file has been removed falls back to English.
   const effective = isAvailableLanguage(language)
     ? language
     : DEFAULT_SETTINGS.language;
   document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.palette =
+    theme === "dark" ? darkPalette : "default";
   document.documentElement.lang = effective;
   if (i18n.language !== effective) void i18n.changeLanguage(effective);
 }

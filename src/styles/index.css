@@ -23,6 +23,26 @@
   --gm-selection: #1f3552;
 }
 
+/*
+ * The soft dark palette, as in the reference: grey rather than black, text
+ * less bright, accents and status colours toned down, easier on the eyes.
+ */
+:root[data-theme="dark"][data-palette="soft"] {
+  --gm-canvas: #1e2024;
+  --gm-surface: #232529;
+  --gm-raised: #2a2d32;
+  --gm-border: #34373d;
+  --gm-text: #c9ccd1;
+  --gm-muted: #858a93;
+  --gm-accent: #4f9fd4;
+  --gm-accent-contrast: #0c1822;
+  --gm-danger: #d0676e;
+  --gm-success: #63ad78;
+  --gm-warning: #cfae58;
+  --gm-caution: #d08a42;
+  --gm-selection: #26394d;
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
   --gm-canvas: #eef0f4;
@@ -99,6 +119,22 @@ body {
   --diff-removed: rgb(248 81 73 / 0.15);
   --diff-added-word: rgb(63 185 80 / 0.4);
   --diff-removed-word: rgb(248 81 73 / 0.4);
+}
+
+:root[data-theme="dark"][data-palette="soft"] {
+  --hl-keyword: #b392d6;
+  --hl-string: #a9c98a;
+  --hl-number: #d9946f;
+  --hl-comment: #6a7280;
+  --hl-title: #7fa6d9;
+  --hl-attr: #d9b46a;
+  --hl-type: #7cc3d6;
+  --hl-tag: #d27a7f;
+  --hl-meta: #7cc3d6;
+  --diff-added: rgb(99 173 120 / 0.12);
+  --diff-removed: rgb(208 103 110 / 0.12);
+  --diff-added-word: rgb(99 173 120 / 0.32);
+  --diff-removed-word: rgb(208 103 110 / 0.32);
 }
 
 :root[data-theme="light"] {

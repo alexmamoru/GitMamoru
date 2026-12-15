@@ -1054,7 +1054,11 @@ export function GraphView({
   const laneWidth = Math.round(
     laneWidthFor(GRAPH_ROW_HEIGHT[graphStyle], graphStyle) * zoom,
   );
-  const colors = LANE_COLORS[theme];
+  const darkPalette = useSettings((state) => state.darkPalette);
+  const colors =
+    theme === "dark" && darkPalette === "soft"
+      ? LANE_COLORS.darkSoft
+      : LANE_COLORS[theme];
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);

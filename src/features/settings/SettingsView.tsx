@@ -24,6 +24,7 @@ import {
   type AgentCommand,
   DEFAULT_AGENTS,
   NOTIFY_SECONDS,
+  type DarkPalette,
   type Theme,
   agentHasHooks,
   clamp,
@@ -71,9 +72,10 @@ function Field({
 
 function Appearance() {
   const { t } = useTranslation();
-  const { theme, language, update } = useSettings();
+  const { theme, darkPalette, language, update } = useSettings();
   const localesDirectory = useUi((state) => state.localesDirectory);
   const themes: Theme[] = ["dark", "light"];
+  const palettes: DarkPalette[] = ["contrast", "soft"];
 
   return (
     <>
@@ -96,6 +98,32 @@ function Appearance() {
                 onChange={() => update({ theme: option })}
               />
               {t(`settings.theme.${option}`)}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field
+        label={t("settings.palette.label")}
+        hint={t("settings.palette.hint")}
+      >
+        <div
+          role="radiogroup"
+          aria-label={t("settings.palette.label")}
+          className="flex gap-2"
+        >
+          {palettes.map((option) => (
+            <label
+              key={option}
+              className="flex h-7 cursor-default items-center gap-1.5 rounded border border-subtle px-2.5 has-checked:border-accent has-checked:text-accent"
+            >
+              <input
+                type="radio"
+                name="darkPalette"
+                className="sr-only"
+                checked={darkPalette === option}
+                onChange={() => update({ darkPalette: option })}
+              />
+              {t(`settings.palette.${option}`)}
             </label>
           ))}
         </div>

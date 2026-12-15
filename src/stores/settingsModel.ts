@@ -11,9 +11,12 @@ export type FileListView = "path" | "tree";
 export type PullButton = "fetchAll" | PullMode;
 
 export type Theme = "dark" | "light";
+/** Colours of the dark theme: the original contrast, or softer, as in the reference. */
+export type DarkPalette = "contrast" | "soft";
 
 export interface Settings {
   theme: Theme;
+  darkPalette: DarkPalette;
   language: string;
   leftWidth: number;
   rightWidth: number;
@@ -169,6 +172,7 @@ export const PANEL_LIMITS = {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
+  darkPalette: "contrast",
   language: "en",
   leftWidth: 260,
   rightWidth: 340,
@@ -235,6 +239,10 @@ const SCHEMA: {
   theme: {
     key: "theme",
     decode: (v) => (v === "dark" || v === "light" ? v : undefined),
+  },
+  darkPalette: {
+    key: "appearance.dark_palette",
+    decode: (v) => (v === "contrast" || v === "soft" ? v : undefined),
   },
   language: {
     key: "language",

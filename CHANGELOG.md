@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Settings > Appearance: colours of the dark theme, Contrast (the original) or Soft
+  (greyer, calmer text, toned-down accents, status, syntax and graph lane colours, as in
+  the reference).
 - A divider between the unstaged and staged files shares their height as dragged
   (kept in the settings; a double click shares it equally).
 - Before a cherry-pick (one commit or several) a bar asks, as in the reference, whether

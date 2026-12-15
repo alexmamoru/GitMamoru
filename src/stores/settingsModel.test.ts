@@ -18,6 +18,7 @@ describe("decodeSettings", () => {
     expect(
       decodeSettings({
         theme: '"light"',
+        "appearance.dark_palette": '"soft"',
         language: '"ru"',
         "layout.left_width": "300",
         "layout.right_width": "400",
@@ -64,6 +65,7 @@ describe("decodeSettings", () => {
       }),
     ).toEqual({
       theme: "light",
+      darkPalette: "soft",
       language: "ru",
       leftWidth: 300,
       rightWidth: 400,

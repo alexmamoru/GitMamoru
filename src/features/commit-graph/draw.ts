@@ -34,6 +34,21 @@ export const LANE_COLORS = {
     "#8bc34a",
     "#ff9f43",
   ],
+  /** The soft dark palette: the same hues, less saturated and less bright. */
+  darkSoft: [
+    "#2f9cc4",
+    "#8a5bb8",
+    "#c4578a",
+    "#d07548",
+    "#cfb04f",
+    "#4fb383",
+    "#3f78c9",
+    "#bf5555",
+    "#2fa496",
+    "#a874c0",
+    "#86ad54",
+    "#d39150",
+  ],
   light: [
     "#0b7fc0",
     "#7a2fab",
