@@ -172,10 +172,21 @@ function LabelChip({
       title={label.kind === "head" ? undefined : label.key}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
+      style={
+        label.current
+          ? {
+              borderLeftColor: color,
+              backgroundColor: color,
+              color: "var(--gm-canvas)",
+            }
+          : { borderLeftColor: color }
+      }
       className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-1.5 text-[0.92em] leading-[1.6] text-fg ${label.current ? "font-semibold" : ""}`}
-      style={{ borderLeftColor: color }}
     >
-      <Icon size={11} className="shrink-0 text-muted" />
+      <Icon
+        size={11}
+        className={`shrink-0 ${label.current ? "" : "text-muted"}`}
+      />
       <span className="truncate">
         {label.current && label.kind === "local"
           ? `✓ ${label.text}`
@@ -406,16 +417,24 @@ const Row = memo(function Row(props: RowProps) {
   // The selected row is highlighted in its lane colour across the text columns.
   // Behind the text the selection is a neutral colour, so text stays readable;
   // the graph column shows the lane colour.
-  const band = selected ? "var(--gm-selection)" : "transparent";
+  // The checked-out commit keeps a faint band in its lane colour.
+  const band = selected
+    ? "var(--gm-selection)"
+    : props.head
+      ? `${color}30`
+      : "transparent";
   return (
     <div
       role="row"
       aria-selected={selected}
       className={`group absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-selection" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
       style={
-        columns.band || selected
+        columns.band || selected || props.head
           ? {
               ...style,
+              ...(props.head && !selected && !columns.band
+                ? { background: `${color}26` }
+                : {}),
               // The highlight has the height of the graph's bands, centred in the row.
               background: columns.band
                 ? `linear-gradient(to right, transparent ${String(columns.refs + columns.graph)}px, ${band} ${String(columns.refs + columns.graph)}px) center / 100% ${String(Math.round(height * BAND_SHARE))}px no-repeat`
@@ -909,6 +928,11 @@ export function GraphView({
     () => headLink(pages, headOid),
     [pages, headOid],
   );
+  // The checked-out branch's line is drawn thicker (its colour is unique).
+  const headColor =
+    headIndex !== null && view
+      ? (graphRow(view, headIndex)?.color ?? null)
+      : null;
   const refsByName = useMemo(
     () =>
       new Map(
@@ -959,6 +983,7 @@ export function GraphView({
       gutter,
       headIndex,
       wipColor,
+      headColor,
     });
   }, [
     view,
@@ -975,6 +1000,7 @@ export function GraphView({
     gutter,
     headIndex,
     wipColor,
+    headColor,
   ]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).

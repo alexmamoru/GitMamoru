@@ -16,6 +16,8 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- The checked-out branch stands out in the graph: a thicker line, a ring around its
+  commit, a filled label and a tinted row.
 - Stashes show in the graph also when there are no uncommitted changes.
 - Stash is unavailable while files have unresolved conflicts (Git refuses), with a clear
   message; deleting any stash reloads the graph.

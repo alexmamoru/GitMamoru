@@ -97,6 +97,36 @@ export interface DrawOptions {
    * commit; that line is dashed. Null without that row.
    */
   wipColor: number | null;
+  /** Colour of the checked-out branch's line: drawn thicker, so it stands out. */
+  headColor: number | null;
+}
+
+/** Width of lines; the checked-out branch's line is thicker. */
+function lineWidthFor(color: number, options: DrawOptions): number {
+  return color === options.headColor ? 3.5 : 2;
+}
+
+/** A light ring around the checked-out commit, outside the selection ring. */
+function headRing(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius + 5.5, 0, Math.PI * 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Gap between the dots of the line to uncommitted changes, in CSS pixels. */
@@ -402,6 +432,7 @@ function drawCompact(
     const mid = top + h / 2;
     const bottom = top + h;
     for (const edge of row.edges) {
+      ctx.lineWidth = lineWidthFor(edge.color, options);
       ctx.strokeStyle = laneColor(colors, edge.color);
       ctx.beginPath();
       if (edge.kind === "through")
@@ -430,6 +461,9 @@ function drawCompact(
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      if (firstIndex + k === options.headIndex && row.kind === "commit") {
+        headRing(ctx, cx, cy, radius - 2, color);
+      }
       ctx.beginPath();
       if (row.kind === "workingTree") {
         dottedCircle(ctx, cx, cy, radius + 1, color, options.background);
@@ -482,11 +516,14 @@ function drawFull(
     if (!row) return;
     const selected = firstIndex + k === options.selectedIndex;
     const band = Math.round(h * BAND_SHARE);
+    const head = firstIndex + k === options.headIndex;
     ctx.globalAlpha = selected
       ? SELECTED_ALPHA
       : row.matched === false
         ? 0.03
-        : 0.09;
+        : head
+          ? 0.22
+          : 0.09;
     ctx.fillStyle = laneColor(colors, row.color);
     ctx.fillRect(
       node(row.lane),
@@ -505,6 +542,7 @@ function drawFull(
     const mid = top + h / 2;
     const bottom = top + h;
     for (const e of row.edges) {
+      ctx.lineWidth = lineWidthFor(e.color, options);
       ctx.strokeStyle = laneColor(colors, e.color);
       ctx.beginPath();
       if (e.kind === "through")
@@ -544,6 +582,9 @@ function drawFull(
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
       ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      if (firstIndex + k === options.headIndex && row.kind === "commit") {
+        headRing(ctx, cx, cy, avatarRadius - 3, color);
+      }
       let radius: number;
       if (row.kind === "workingTree") {
         radius = avatarRadius - 1;

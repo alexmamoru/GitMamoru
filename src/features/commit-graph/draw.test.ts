@@ -69,6 +69,7 @@ const options: DrawOptions = {
   gutter: 20,
   headIndex: null,
   wipColor: null,
+  headColor: null,
 };
 
 describe("graph geometry", () => {
@@ -178,7 +179,9 @@ describe("graph geometry", () => {
 
   it("compact style: S-curves, plain dots, no bands", () => {
     const { ctx, calls } = recorder();
-    const edges = [{ from: 0, to: 1, color: 1, kind: "out" as const, dashed: false }];
+    const edges = [
+      { from: 0, to: 1, color: 1, kind: "out" as const, dashed: false },
+    ];
     drawGraph(ctx, [row({ edges })], 0, { ...options, style: "compact" });
     expect(calls.filter((c) => c.startsWith("bezierCurveTo"))).toHaveLength(1);
     expect(
