@@ -306,7 +306,9 @@ impl GraphSession {
     fn place_stashes(&mut self, before: Option<(&str, i64)>) {
         while let Some(stash) = self.stashes.first() {
             let due = match before {
-                Some((oid, time)) => stash.base == oid || stash.time >= time,
+                // At the same second the commit is the newer one: an automatic
+                // stash is made just before the merge or rebase commit.
+                Some((oid, time)) => stash.base == oid || stash.time > time,
                 None => true,
             };
             if !due {

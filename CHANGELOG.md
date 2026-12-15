@@ -16,6 +16,8 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Stashes are placed by time among the commits of all branches; at the same second
+  the commit stays above (an automatic stash is made just before its merge).
 - The uncommitted-changes row in the graph shows the summary typed for the next commit.
   Applying or popping a stash, or a merge / rebase whose automatic stash could not be
   put back, fills an empty commit message with the stash's message.

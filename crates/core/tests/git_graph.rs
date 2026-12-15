@@ -334,4 +334,14 @@ fn stashes_take_their_place_in_time_among_other_branches() {
     let (mut session, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
     let subjects: Vec<String> = session.rows(0, 10).unwrap().rows.iter().map(|r| r.subject.clone()).collect();
     assert_eq!(subjects, ["newer than stash", "on main", "older than stash", "base", "Initial commit"]);
+
+    // A commit made in the same second as the stash (a merge after an automatic
+    // stash) stays above it.
+    sandbox.sh(&root, &["switch", "-q", "-c", "side", "other~1"]);
+    write(&root.join("d.txt"), "d\n");
+    sandbox.sh(&root, &["add", "d.txt"]);
+    sandbox.sh_dated(&root, &["commit", "-qm", "same second"], 3_000_000);
+    let (mut session, _) = GraphSession::start(&git, &root, &GraphQuery::default()).unwrap();
+    let subjects: Vec<String> = session.rows(0, 10).unwrap().rows.iter().map(|r| r.subject.clone()).collect();
+    assert_eq!(subjects[..4], ["newer than stash", "same second", "on main", "older than stash"]);
 }
