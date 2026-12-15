@@ -77,6 +77,56 @@ export function branchLine(
   return line;
 }
 
+function commitsByOid(pages: GraphView["pages"]): Map<string, GraphRow> {
+  const byOid = new Map<string, GraphRow>();
+  for (const rows of pages.values())
+    for (const row of rows) if (row.kind === "commit") byOid.set(row.oid, row);
+  return byOid;
+}
+
+/**
+ * Whether `oid` is on the checked-out branch's own line: reached from HEAD by
+ * first parents with no merge in between (what an interactive rebase of the
+ * branch can reorder or drop). Only loaded rows are known.
+ */
+export function onHeadLine(
+  pages: GraphView["pages"],
+  head: string | null,
+  oid: string,
+): boolean {
+  if (!head) return false;
+  const byOid = commitsByOid(pages);
+  let row = byOid.get(head);
+  while (row) {
+    if (row.oid === oid) return true;
+    if (row.parents.length !== 1) return false;
+    row = byOid.get(row.parents[0] ?? "");
+  }
+  return false;
+}
+
+/**
+ * Whether `ancestor` is reached from `descendant` through parents, among the
+ * loaded rows. Unknown (not loaded) counts as no.
+ */
+export function isAncestorOf(
+  pages: GraphView["pages"],
+  ancestor: string,
+  descendant: string,
+): boolean {
+  const byOid = commitsByOid(pages);
+  const seen = new Set<string>();
+  const queue = [descendant];
+  while (queue.length > 0) {
+    const oid = queue.pop() ?? "";
+    if (oid === ancestor) return true;
+    if (seen.has(oid)) continue;
+    seen.add(oid);
+    for (const parent of byOid.get(oid)?.parents ?? []) queue.push(parent);
+  }
+  return false;
+}
+
 /** Keys of the loaded rows between two indexes, both included, in graph order. */
 export function rowsBetween(view: GraphView, a: number, b: number): string[] {
   const top = Math.min(a, b);

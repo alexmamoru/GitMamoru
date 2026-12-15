@@ -68,6 +68,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- The commit menu offers only what can work: drop, move, edit message and interactive
+  rebase for the checked-out branch's own commits; fast-forward only when the branch is
+  behind the commit; merge and rebase not onto a commit the branch already has. The
+  same for squash and drop of several commits.
 - GitLab errors have their own messages: a refused token points to Settings >
   Integrations, "not found" and an unreachable server no longer read like Git or
   folder errors; a short "retry after" from GitLab is waited out once.

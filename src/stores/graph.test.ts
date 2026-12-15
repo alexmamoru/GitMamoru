@@ -7,6 +7,8 @@ import {
   type GraphView,
   branchLine,
   graphRow,
+  isAncestorOf,
+  onHeadLine,
   rowsBetween,
   useGraph,
   withPage,
@@ -110,5 +112,37 @@ describe("branchLine", () => {
     expect([...branchLine(pages, "f2")]).toEqual(["f2", "f1"]);
     expect([...branchLine(pages, "m2")]).toEqual(["m2", "m1", "m0"]);
     expect(branchLine(pages, "unknown").size).toBe(0);
+  });
+});
+
+describe("commit relations", () => {
+  const row = (oid: string, parents: string[]) =>
+    ({ kind: "commit", oid, parents, lane: 0 }) as unknown as GraphRow;
+  // h - g - m(merge of f) - e ; f on a side branch from e; x elsewhere.
+  const pages = new Map([
+    [
+      0,
+      [
+        row("x", ["e"]),
+        row("h", ["g"]),
+        row("g", ["m"]),
+        row("m", ["e", "f"]),
+        row("f", ["e"]),
+        row("e", []),
+      ],
+    ],
+  ]);
+  it("knows the branch's own commits, up to a merge", () => {
+    expect(onHeadLine(pages, "h", "h")).toBe(true);
+    expect(onHeadLine(pages, "h", "g")).toBe(true);
+    // Below the merge a rebase would refuse.
+    expect(onHeadLine(pages, "h", "e")).toBe(false);
+    expect(onHeadLine(pages, "h", "x")).toBe(false);
+    expect(onHeadLine(pages, null, "h")).toBe(false);
+  });
+  it("finds ancestors through all parents", () => {
+    expect(isAncestorOf(pages, "f", "h")).toBe(true);
+    expect(isAncestorOf(pages, "e", "x")).toBe(true);
+    expect(isAncestorOf(pages, "x", "h")).toBe(false);
   });
 });

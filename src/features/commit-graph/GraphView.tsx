@@ -55,6 +55,8 @@ import {
   PAGE_SIZE,
   WORKING_TREE,
   branchLine,
+  isAncestorOf,
+  onHeadLine,
   graphRow,
   rowKey,
   useGraph,
@@ -1626,7 +1628,12 @@ export function GraphView({
     const busy = Boolean(
       useRepoState.getState().repos[tab.path]?.snapshot?.info.operation,
     );
-    const onBranch = info?.head.kind === "branch";
+    const headOid =
+      info && info.head.kind !== "unborn" ? info.head.oid : null;
+    // Squash and drop rewrite the checked-out branch: its own commits only.
+    const onBranch =
+      info?.head.kind === "branch" &&
+      rows.every((row) => onHeadLine(view.pages, headOid, row.oid));
     return [
       {
         label: t("multi.menu.cherryPick", { count }),
@@ -1697,6 +1704,20 @@ export function GraphView({
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
     const combine = branch !== null && !isHead;
+    const headOid = head && head.kind !== "unborn" ? head.oid : null;
+    const pages = view.pages;
+    // HEAD is behind the commit: a fast-forward is possible; the commit is
+    // already in HEAD: merging or rebasing onto it changes nothing.
+    const ahead =
+      headOid !== null &&
+      row.kind === "commit" &&
+      isAncestorOf(pages, headOid, row.oid);
+    const contained =
+      headOid !== null &&
+      row.kind === "commit" &&
+      isAncestorOf(pages, row.oid, headOid);
+    // Only the branch's own commits can be dropped or moved.
+    const own = row.kind === "commit" && onHeadLine(pages, headOid, row.oid);
     // The merge request item is about the commit's local branch, else the
     // checked-out one.
     const requestBranch =
@@ -1781,7 +1802,7 @@ export function GraphView({
           target: targetName,
         }),
         onSelect: when(
-          combine,
+          combine && ahead,
           () => void operationActions.fastForward(tab.path, target, targetName),
         ),
       },
@@ -1791,7 +1812,7 @@ export function GraphView({
           target: current,
         }),
         onSelect: when(
-          combine,
+          combine && !contained,
           () => void operationActions.merge(tab.path, target, targetName),
         ),
       },
@@ -1801,7 +1822,7 @@ export function GraphView({
           onto: targetName,
         }),
         onSelect: when(
-          combine,
+          combine && !contained,
           () => void operationActions.rebase(tab.path, target, targetName),
         ),
       },
@@ -1859,7 +1880,7 @@ export function GraphView({
       {
         label: t("graph.menu.interactiveRebase", { branch: current }),
         onSelect: when(
-          row.kind === "commit" && branch !== null && !isHead,
+          own && branch !== null && !isHead,
           () => {
             useOperationDialogs.getState().open(tab.path, {
               kind: "interactive",
@@ -1872,7 +1893,8 @@ export function GraphView({
       },
       {
         label: t("graph.menu.reword"),
-        onSelect: when(row.kind === "commit", () => {
+        // HEAD is amended; an older commit of the branch is rewritten by a rebase.
+        onSelect: when(own, () => {
           useOperationDialogs
             .getState()
             .open(tab.path, { kind: "reword", oid: row.oid, label });
@@ -1881,21 +1903,21 @@ export function GraphView({
       {
         label: t("graph.menu.drop"),
         onSelect: when(
-          row.kind === "commit" && branch !== null && !mergeCommit,
+          own && branch !== null && !mergeCommit,
           () => void multiCommits.drop(tab.path, [row]),
         ),
       },
       {
         label: t("graph.menu.moveUp"),
         onSelect: when(
-          row.kind === "commit" && branch !== null && !isHead && !mergeCommit,
+          own && branch !== null && !isHead && !mergeCommit,
           () => void multiCommits.move(tab.path, row, "up"),
         ),
       },
       {
         label: t("graph.menu.moveDown"),
         onSelect: when(
-          row.kind === "commit" &&
+          own &&
             branch !== null &&
             !mergeCommit &&
             grandparents?.length === 1,
