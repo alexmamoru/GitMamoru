@@ -151,3 +151,22 @@ pub async fn commits_present(
     })
     .await
 }
+
+/// The tree merging `theirs` into `ours` gives, to show a merge request's
+/// changes as GitLab does; `None` on conflicts.
+#[tauri::command]
+pub async fn merge_preview(
+    state: State<'_, AppState>,
+    path: String,
+    ours: String,
+    theirs: String,
+) -> Result<Option<String>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(gitmamoru_core::git::conflict_check::merge_preview(&git, &root, &ours, &theirs)?)
+    })
+    .await
+}

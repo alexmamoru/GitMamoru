@@ -40,6 +40,7 @@ import type { Release } from "../types/generated/Release";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
+import type { HeadChanges } from "../types/generated/HeadChanges";
 import type { MrFile } from "../types/generated/MrFile";
 import type { MrFields } from "../types/generated/MrFields";
 import type { MrUser } from "../types/generated/MrUser";
@@ -360,6 +361,8 @@ export const ipc = {
   worktreePrune: (path: string) => run("worktree_prune", { path }),
   commitsPresent: (path: string, oids: string[]) =>
     call<boolean[]>("commits_present", { path, oids }),
+  mergePreview: (path: string, ours: string, theirs: string) =>
+    call<string | null>("merge_preview", { path, ours, theirs }),
   fileHistory: (path: string, file: string) =>
     call<FileCommit[]>("file_history", { path, file }),
   fileBlame: (path: string, file: string, rev: string | null) =>
@@ -517,6 +520,18 @@ export const ipc = {
     call<MrCommit[]>("gitlab_mr_commits", { id, project, iid }),
   gitlabMrFiles: (id: number, project: number, iid: number) =>
     call<MrFile[]>("gitlab_mr_files", { id, project, iid }),
+  gitlabMrHeadFiles: (
+    id: number,
+    project: number,
+    iid: number,
+    headSha: string,
+  ) =>
+    call<HeadChanges | null>("gitlab_mr_head_files", {
+      id,
+      project,
+      iid,
+      headSha,
+    }),
   gitlabMrCreate: (id: number, project: number, fields: MrFields) =>
     call<MergeRequest>("gitlab_mr_create", { id, project, fields }),
   gitlabMrUpdate: (

@@ -8,6 +8,7 @@ import { create } from "zustand";
 
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
+import type { HeadChanges } from "../types/generated/HeadChanges";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
@@ -31,6 +32,13 @@ export interface MrDetail {
   view: MergeRequestView | null;
   commits: MrCommit[] | null;
   files: MrFile[] | null;
+  /**
+   * The changes as GitLab shows them by default ("target (HEAD)"): the merge
+   * result against the target branch; null when GitLab has none.
+   */
+  head: HeadChanges | null;
+  /** The same merge result made locally, to read its diffs; null if not possible. */
+  headTree: string | null;
   /** Whether the compared commits are in the repository, so diffs can be shown. */
   local: boolean | null;
   error: AppError | null;
@@ -135,6 +143,8 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
           view: null,
           commits: null,
           files: null,
+          head: null,
+          headTree: null,
           local: null,
           error: null,
           ...store.details[key],
@@ -208,7 +218,13 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
           ipc.gitlabMrCommits(accountId, project.id, iid),
           ipc.gitlabMrFiles(accountId, project.id, iid),
         ]);
-        patchDetail(key, { view, commits, files });
+        const headSha = view.details.diffRefs?.headSha;
+        const head = headSha
+          ? await ipc
+              .gitlabMrHeadFiles(accountId, project.id, iid, headSha)
+              .catch(() => null)
+          : null;
+        patchDetail(key, { view, commits, files, head });
         await get().checkLocal(path, iid);
       } catch (error) {
         patchDetail(key, { error: toAppError(error) });
@@ -221,14 +237,25 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
         patchDetail(key, { local: false });
         return;
       }
+      const head = get().details[key]?.head;
       try {
         const found = await ipc.commitsPresent(path, [
           refs.baseSha,
           refs.headSha,
+          ...(head ? [head.targetSha] : []),
         ]);
-        patchDetail(key, { local: found.every(Boolean) });
+        const headTree =
+          head && found.every(Boolean)
+            ? await ipc
+                .mergePreview(path, head.targetSha, refs.headSha)
+                .catch(() => null)
+            : null;
+        patchDetail(key, {
+          local: found[0] === true && found[1] === true,
+          headTree,
+        });
       } catch {
-        patchDetail(key, { local: false });
+        patchDetail(key, { local: false, headTree: null });
       }
     },
   };

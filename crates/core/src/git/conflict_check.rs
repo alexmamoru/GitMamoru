@@ -7,7 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Git, GitError, RunOptions};
+use super::{is_object_id, Git, GitError, RunOptions};
 
 /// Oldest Git with `merge-tree --write-tree`.
 pub const MIN_GIT: (u32, u32) = (2, 38);
@@ -89,4 +89,23 @@ pub fn check(git: &Git, root: &Path, target: &str) -> Result<Option<ConflictChec
         if output.code == 1 { parts.map(|p| String::from_utf8_lossy(p).into_owned()).collect() } else { Vec::new() };
     files.dedup();
     Ok(Some(ConflictCheck { target: target.to_owned(), files }))
+}
+
+/// The tree merging `theirs` into `ours` would give, computed in memory
+/// (only objects are written). `None` when the merge has conflicts.
+pub fn merge_preview(git: &Git, root: &Path, ours: &str, theirs: &str) -> Result<Option<String>, GitError> {
+    if !is_object_id(ours) || !is_object_id(theirs) {
+        return Err(GitError::InvalidInput("invalid commit id"));
+    }
+    let output = git.run_with(
+        root,
+        ["merge-tree", "--write-tree", "--no-messages", ours, theirs],
+        // 0: clean merge, 1: conflicts.
+        RunOptions::read().ok_codes(&[0, 1]),
+    )?;
+    if output.code != 0 {
+        return Ok(None);
+    }
+    let tree = output.stdout_str()?.lines().next().unwrap_or("").trim().to_owned();
+    Ok(is_object_id(&tree).then_some(tree))
 }

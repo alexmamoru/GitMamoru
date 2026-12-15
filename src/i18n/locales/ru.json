@@ -1669,7 +1669,12 @@
     "new": "Новый merge request…",
     "pushing": "Выполняется push…",
     "startInto": "Создать merge request в {{target}} из {{source}}",
-    "pushAndStartInto": "Push {{source}} и создать merge request в {{target}}"
+    "pushAndStartInto": "Push {{source}} и создать merge request в {{target}}",
+    "compareWith": "Сравнить с",
+    "compare": {
+      "headHint": "Результат слияния против текущего состояния ветки, как GitLab показывает по умолчанию: изменения, которые в ветке уже есть, не показываются.",
+      "baseHint": "Всё с момента ответвления (merge base), включая изменения, которые уже попали в ветку через другие слияния."
+    }
   },
   "issues": {
     "notLinked": "Подключите аккаунт GitLab в Настройки > Интеграции, чтобы видеть задачи проекта этого репозитория.",

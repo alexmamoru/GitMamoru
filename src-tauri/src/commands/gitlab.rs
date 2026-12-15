@@ -287,6 +287,21 @@ pub async fn gitlab_mr_files(
     blocking(move || with_client(&state, id, |client| Ok(merge_requests::files(client, project, iid)?))).await
 }
 
+/// Its changes as GitLab shows them by default: the merge result against the
+/// target branch. `None` when there is no current merge result.
+#[tauri::command]
+pub async fn gitlab_mr_head_files(
+    state: State<'_, AppState>,
+    id: i64,
+    project: u64,
+    iid: u64,
+    head_sha: String,
+) -> Result<Option<merge_requests::HeadChanges>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || with_client(&state, id, |client| Ok(merge_requests::head_files(client, project, iid, &head_sha)?)))
+        .await
+}
+
 use gitmamoru_core::providers::gitlab::merge_requests::{MergeOptions, MrFields, MrUser, ProjectLabel};
 
 /// Opens a merge request (GL-MR-2).

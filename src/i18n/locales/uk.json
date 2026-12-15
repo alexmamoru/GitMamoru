@@ -1669,7 +1669,12 @@
     "new": "Новий merge request…",
     "pushing": "Виконується push…",
     "startInto": "Створити merge request у {{target}} з {{source}}",
-    "pushAndStartInto": "Push {{source}} і створити merge request у {{target}}"
+    "pushAndStartInto": "Push {{source}} і створити merge request у {{target}}",
+    "compareWith": "Порівняти з",
+    "compare": {
+      "headHint": "Результат злиття проти поточного стану гілки, як GitLab показує за замовчуванням: зміни, які вже є в гілці, не показуються.",
+      "baseHint": "Усе від моменту відгалуження (merge base), включно зі змінами, які вже потрапили в гілку через інші злиття."
+    }
   },
   "issues": {
     "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",

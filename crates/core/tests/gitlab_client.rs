@@ -272,6 +272,13 @@ fn mr_api(path: &str, _token: &str) -> Answer {
             vec![],
         );
     }
+    if path.starts_with("/api/v4/projects/5/repository/commits/refs%2Fmerge-requests%2F7%2Fmerge") {
+        return (200, r#"{"id":"mmm","parent_ids":["ttt","bbb"]}"#.into(), vec![]);
+    }
+    if path.starts_with("/api/v4/projects/5/repository/compare?") {
+        assert!(path.contains("from=ttt") && path.contains("to=mmm") && path.contains("straight=true"), "{path}");
+        return (200, r#"{"commits":[],"diffs":[{"old_path":"a.php","new_path":"a.php","diff":"@@"}]}"#.into(), vec![]);
+    }
     if path.starts_with("/api/v4/projects/5/merge_requests/7/approvals") {
         return (200, r#"{"approved":false,"approvals_required":2,"approvals_left":1,"approved_by":[{"user":{"id":12,"username":"bob","name":"Bob"}}]}"#.into(), vec![]);
     }
@@ -301,6 +308,14 @@ fn merge_requests_list_details_files_and_approvals() {
     let files = merge_requests::files(&client, 5, 7).unwrap();
     assert_eq!(files.len(), 2);
     assert!(files[1].renamed_file);
+    // GitLab's default view: the merge result against the target branch.
+    let head = merge_requests::head_files(&client, 5, 7, "bbb").unwrap().unwrap();
+    assert_eq!(head.target_sha, "ttt");
+    assert_eq!(head.files.len(), 1);
+    // A merge result made for an older commit is not used.
+    assert!(merge_requests::head_files(&client, 5, 7, "ccc").unwrap().is_none());
+    // No merge result (conflicts): none.
+    assert!(merge_requests::head_files(&client, 5, 8, "bbb").unwrap().is_none());
     let approvals = merge_requests::approvals(&client, 5, 7).unwrap().unwrap();
     assert_eq!((approvals.approvals_left, approvals.approved_by[0].username.as_str()), (1, "bob"));
     assert!(!approvals.approved);

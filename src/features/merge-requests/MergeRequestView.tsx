@@ -262,24 +262,36 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
 
   const view = detail?.view;
   const mr = view?.details;
-  const files = detail?.files;
-  const chosen = file ?? files?.[0]?.newPath ?? null;
+  // As GitLab: the merge result against the target branch ("HEAD") when
+  // GitLab has one, else everything since the merge base ("base").
+  const [compare, setCompare] = useState<"head" | "base">("head");
+  const head = detail?.head ?? null;
+  const headTree = detail?.headTree ?? null;
+  const byHead = compare === "head" && head !== null;
+  const files = byHead ? head.files : detail?.files;
+  const chosen =
+    (file !== null && files?.some((f) => f.newPath === file) ? file : null) ??
+    files?.[0]?.newPath ??
+    null;
+  // The diffs can be read here: the commits (and for "HEAD" the local merge
+  // result) are in the repository.
+  const ready = byHead ? local === true && headTree !== null : local === true;
 
   const diffTarget: DiffTarget | null = useMemo(() => {
     const refs = mr?.diffRefs;
     const entry = files?.find((f) => f.newPath === chosen);
-    if (!refs || !entry || !local) return null;
+    if (!refs || !entry || !ready) return null;
     return {
       file: entry.newPath,
       source: {
         kind: "versions",
-        from: refs.baseSha,
-        to: refs.headSha,
+        from: byHead ? head.targetSha : refs.baseSha,
+        to: byHead && headTree ? headTree : refs.headSha,
         fromPath: entry.oldPath,
       },
       siblings: [],
     };
-  }, [mr?.diffRefs, files, chosen, local]);
+  }, [mr?.diffRefs, files, chosen, ready, byHead, head, headTree]);
 
   if (!link) return null;
   const account = link.accountId;
@@ -570,7 +582,26 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
             </ul>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <ul className="w-[30%] min-w-56 max-w-md shrink-0 overflow-y-auto border-r border-subtle py-1">
+              <div className="flex w-[30%] min-w-56 max-w-md shrink-0 flex-col border-r border-subtle">
+              {head ? (
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5 whitespace-nowrap border-b border-subtle px-3 py-1.5 text-xs text-muted">
+                  <span>{t("mergeRequests.compareWith")}</span>
+                  {(["head", "base"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      title={t(`mergeRequests.compare.${mode}Hint`)}
+                      className={`rounded px-1.5 py-0.5 font-mono ${compare === mode ? "bg-selection text-primary" : "hover:bg-raised"}`}
+                      onClick={() => {
+                        setCompare(mode);
+                      }}
+                    >
+                      {mr.targetBranch} ({mode === "head" ? "HEAD" : "base"})
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <ul className="min-h-0 flex-1 overflow-y-auto py-1">
                 {(files ?? []).map((entry) => {
                   const [directory, name] = splitPath(entry.newPath);
                   return (
@@ -601,15 +632,16 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                   );
                 })}
               </ul>
+              </div>
               <div className="flex min-w-0 flex-1 flex-col">
                 {diffTarget ? (
                   <DiffView
-                    key={`${diffTarget.file}:${mr.diffRefs?.headSha ?? ""}`}
+                    key={`${diffTarget.file}:${diffTarget.source.kind === "versions" ? `${diffTarget.source.from ?? ""}:${diffTarget.source.to ?? ""}` : ""}`}
                     path={path}
                     target={diffTarget}
                     embedded
                   />
-                ) : local === false ? (
+                ) : local !== null && !ready ? (
                   <div className="flex flex-col items-start gap-3 p-6 text-xs text-muted">
                     <p>{t("mergeRequests.notFetched")}</p>
                     <Button

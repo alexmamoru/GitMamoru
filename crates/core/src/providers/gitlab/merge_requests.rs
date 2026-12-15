@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::client::{GitlabClient, GitlabError};
+use super::client::{encode_path, GitlabClient, GitlabError};
 use super::projects::Paged;
 
 /// Most changed files read for one merge request.
@@ -282,6 +282,55 @@ pub fn files(client: &GitlabClient, project: u64, iid: u64) -> Result<Vec<MrFile
             _ => return Ok(all),
         }
     }
+}
+
+/// The changes as GitLab shows them by default ("target (HEAD)"): the
+/// merge result (`refs/merge-requests/<iid>/merge`) against the target branch
+/// it was made from. Unlike `base..head`, changes the target already has
+/// (through another merge) are left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HeadChanges {
+    /// The target branch's commit the merge result was made on.
+    pub target_sha: String,
+    pub files: Vec<MrFile>,
+}
+
+/// `None` when GitLab has no merge result for the latest commit `head_sha`
+/// (conflicts, or not computed yet): then only `base..head` can be shown.
+pub fn head_files(
+    client: &GitlabClient,
+    project: u64,
+    iid: u64,
+    head_sha: &str,
+) -> Result<Option<HeadChanges>, GitlabError> {
+    #[derive(Deserialize)]
+    struct Commit {
+        id: String,
+        #[serde(default)]
+        parent_ids: Vec<String>,
+    }
+    #[derive(Deserialize)]
+    struct Compare {
+        #[serde(default)]
+        diffs: Vec<MrFile>,
+    }
+    let merge_ref = encode_path(&format!("refs/merge-requests/{iid}/merge"));
+    let merge: Commit = match client.get(&format!("/projects/{project}/repository/commits/{merge_ref}"), &[]) {
+        Ok(commit) => commit,
+        Err(GitlabError::NotFound) => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let [target, source] = merge.parent_ids.as_slice() else { return Ok(None) };
+    if source != head_sha {
+        return Ok(None);
+    }
+    let found: Compare = client.get(
+        &format!("/projects/{project}/repository/compare"),
+        &[("from", target), ("to", &merge.id), ("straight", "true")],
+    )?;
+    Ok(Some(HeadChanges { target_sha: target.clone(), files: found.diffs }))
 }
 
 fn changes(client: &GitlabClient, project: u64, iid: u64) -> Result<Vec<MrFile>, GitlabError> {

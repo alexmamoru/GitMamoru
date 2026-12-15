@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- The changes of a merge request are shown as GitLab shows them by default,
+  "<target> (HEAD)": the merge result against the target branch, so changes the target
+  already has through other merges are left out. "<target> (base)" shows everything
+  since the merge base, as before.
 - Settings > Task trackers: a regular expression finds task numbers in commit titles
   and branch names, a link template with {id} makes the address. Links show in the
   commit details and form, and as "Open task #123456 in Jira" in the menus of commits

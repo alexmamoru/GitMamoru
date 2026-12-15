@@ -1575,7 +1575,12 @@
     "new": "New merge request…",
     "pushing": "Pushing…",
     "startInto": "Start a merge request to {{target}} from {{source}}",
-    "pushAndStartInto": "Push {{source}} and start a merge request to {{target}}"
+    "pushAndStartInto": "Push {{source}} and start a merge request to {{target}}",
+    "compareWith": "Compare with",
+    "compare": {
+      "headHint": "The merge result against the branch as it is now, as GitLab shows by default: changes the branch already has are left out.",
+      "baseHint": "Everything since the branch point (merge base), including changes the branch already has through other merges."
+    }
   },
   "issues": {
     "notLinked": "Connect a GitLab account in Settings > Integrations to see the issues of this repository's project.",

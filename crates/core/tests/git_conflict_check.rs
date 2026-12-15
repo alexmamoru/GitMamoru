@@ -40,3 +40,37 @@ fn detects_a_future_conflict_without_touching_anything() {
     assert!(conflict_check::check(&git, &root, "nope").is_err());
     assert!(conflict_check::check(&git, &root, "--all").is_err());
 }
+
+#[test]
+fn merge_preview_leaves_out_what_the_target_already_has() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let base = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+    // "shared" reaches both sides; the feature also changes its own file.
+    sandbox.sh(&root, &["switch", "-q", "-c", "shared"]);
+    write(&root.join("shared.txt"), "s\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "shared"]);
+    sandbox.sh(&root, &["switch", "-q", "-c", "feature", &base]);
+    sandbox.sh(&root, &["merge", "-q", "--no-edit", "--no-ff", "shared"]);
+    write(&root.join("own.txt"), "o\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "own"]);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    sandbox.sh(&root, &["merge", "-q", "--no-edit", "--no-ff", "shared"]);
+    let target = sandbox.sh(&root, &["rev-parse", "main"]).trim().to_owned();
+    let feature = sandbox.sh(&root, &["rev-parse", "feature"]).trim().to_owned();
+
+    let tree = conflict_check::merge_preview(&git, &root, &target, &feature).unwrap().unwrap();
+    let changed = sandbox.sh(&root, &["diff", "--name-only", &target, &tree]);
+    assert_eq!(changed.trim(), "own.txt");
+
+    // Conflicting sides give none.
+    write(&root.join("own.txt"), "main\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "main own"]);
+    let target = sandbox.sh(&root, &["rev-parse", "main"]).trim().to_owned();
+    assert!(conflict_check::merge_preview(&git, &root, &target, &feature).unwrap().is_none());
+    assert!(conflict_check::merge_preview(&git, &root, "--all", &feature).is_err());
+}
