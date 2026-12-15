@@ -14,6 +14,10 @@ import {
   House,
   List,
   Loader2,
+  GitPullRequest,
+  Laptop,
+  ListTodo,
+  type LucideIcon,
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -45,6 +49,17 @@ import type { Worktree } from "../../types/generated/Worktree";
 import { useSettings } from "../../stores/settings";
 import { REFS_SECTION_LIMITS, clamp } from "../../stores/settingsModel";
 import { beginDrag } from "../../utils/drag";
+
+/** The icon of each section header, as in the reference. */
+const SECTION_ICONS: Record<SectionId, LucideIcon> = {
+  local: Laptop,
+  remote: Cloud,
+  tags: Tag,
+  stashes: Archive,
+  worktrees: FolderGit2,
+  mergeRequests: GitPullRequest,
+  issues: ListTodo,
+};
 
 /** Sections whose content arrives in a later phase. */
 const LATER: Partial<Record<SectionId, number>> = {
@@ -709,6 +724,10 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 ) : (
                   <ChevronDown size={14} />
                 )}
+                {(() => {
+                  const Icon = SECTION_ICONS[section];
+                  return <Icon size={14} className="shrink-0" aria-hidden />;
+                })()}
                 <span className="flex-1 truncate">
                   {t(`workspace.sections.${section}`)}
                 </span>
