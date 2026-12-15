@@ -53,6 +53,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Squashing several commits gives the result the oldest commit's title and, as the
+  description, the titles of all the squashed commits, as in the reference.
 - Amend fills in the last commit's message whenever it is on with an empty form (also
   in a restored tab), and amending with no message keeps the last one.
 - A diff of uncommitted changes closes, back to the graph, once the file has none left

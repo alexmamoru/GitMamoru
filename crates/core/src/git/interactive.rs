@@ -4,7 +4,8 @@
 //! The plan is written by the application, not typed in an editor: Git's
 //! sequence editor only copies the prepared todo list over Git's own, and a
 //! new message for a commit is set by an `exec` line that amends it right
-//! after it is picked. Squash and fixup keep Git's combined message. Conflicts
+//! after it is picked. Squash and fixup keep Git's combined message, unless
+//! the step brings a message of its own (set the same way). Conflicts
 //! and `edit` stops are handled like any stopped rebase (continue, skip, abort).
 
 use std::collections::HashSet;
@@ -53,7 +54,8 @@ pub enum RebaseAction {
 pub struct RebaseStep {
     pub oid: String,
     pub action: RebaseAction,
-    /// The new message of a reworded commit.
+    /// The new message of a reworded commit, or of the commit a squash or
+    /// fixup step melds into (Git's combined message without it).
     pub message: Option<String>,
 }
 
@@ -167,7 +169,11 @@ pub fn run(git: &Git, root: &Path, base: &str, steps: &[RebaseStep]) -> Result<b
             RebaseAction::Drop => "drop",
         };
         todo.push_str(&format!("{command} {}\n", step.oid));
-        if step.action == RebaseAction::Reword {
+        // A reworded commit gets its new message; so does the commit a
+        // squash melds into, when the squash step brings one.
+        let squashed_message =
+            matches!(step.action, RebaseAction::Squash | RebaseAction::Fixup) && step.message.is_some();
+        if step.action == RebaseAction::Reword || squashed_message {
             let message = step.message.as_deref().unwrap_or_default().trim();
             if message.is_empty() || message.contains('\0') {
                 return Err(GitError::InvalidInput("the commit message is empty"));

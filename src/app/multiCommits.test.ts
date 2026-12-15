@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../types/generated/GraphRow";
 import type { PlanCommit } from "../types/generated/PlanCommit";
-import { dropSteps, isUnbroken, moveSteps, squashSteps } from "./multiCommits";
+import {
+  dropSteps,
+  isUnbroken,
+  moveSteps,
+  squashMessage,
+  squashSteps,
+} from "./multiCommits";
 
 const row = (oid: string, parents: string[]) =>
   ({ oid, parents }) as unknown as GraphRow;
@@ -45,5 +51,14 @@ describe("several commits", () => {
       order(moveSteps([commit("a"), commit("b"), commit("c")], "b", "down")),
     ).toEqual(["b", "a", "c"]);
     expect(() => moveSteps([commit("a")], "a", "up")).toThrow();
+  });
+
+  it("gives squashed commits the oldest title and all titles below", () => {
+    const named = (oid: string, subject: string) =>
+      ({ ...commit(oid), subject });
+    const plan = [named("a", "A"), named("b", "B"), named("c", "C")];
+    expect(squashMessage(plan)).toBe("A\n\nA\nB\nC");
+    const steps = squashSteps(plan, new Set(["a", "c"]));
+    expect(steps.map((s) => s.message)).toEqual([null, null, "A\n\nA\nC"]);
   });
 });

@@ -30,18 +30,38 @@ export function isUnbroken(rows: readonly GraphRow[]): boolean {
   );
 }
 
-/** Rebase steps, oldest first: the chosen commits melded into the oldest of them. */
+/**
+ * The message of squashed commits, as in the reference: the oldest one's
+ * title, and the titles of all of them, oldest first, as the description.
+ */
+export function squashMessage(commits: readonly PlanCommit[]): string {
+  const titles = commits.map((commit) => commit.subject.trim()).filter(Boolean);
+  const [title] = titles;
+  return title ? `${title}\n\n${titles.join("\n")}` : "";
+}
+
+/**
+ * Rebase steps, oldest first: the chosen commits melded into the oldest of
+ * them; the last one brings the combined message.
+ */
 export function squashSteps(
   plan: readonly PlanCommit[],
   chosen: ReadonlySet<string>,
 ): RebaseStep[] {
+  const picked = plan.filter((commit) => chosen.has(commit.oid));
+  const last = picked.at(-1)?.oid;
+  const message = squashMessage(picked) || null;
   let first = true;
   return plan.map((commit) => {
     if (!chosen.has(commit.oid))
       return { oid: commit.oid, action: "pick", message: null };
     const action = first ? "pick" : "squash";
     first = false;
-    return { oid: commit.oid, action, message: null };
+    return {
+      oid: commit.oid,
+      action,
+      message: action === "squash" && commit.oid === last ? message : null,
+    };
   });
 }
 

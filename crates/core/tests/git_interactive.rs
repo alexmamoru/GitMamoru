@@ -101,3 +101,22 @@ fn refuses_plans_that_do_not_match() {
     assert!(interactive::plan(&git, &root, "--all").is_err());
     assert_eq!(sandbox.sh(&root, &["rev-parse", "HEAD"]), head, "nothing changed");
 }
+
+#[test]
+fn a_squash_step_can_bring_the_combined_message() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let base = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+    let a = commit(&sandbox, &root, "a.txt", "A");
+    let b = commit(&sandbox, &root, "b.txt", "B");
+    let c = commit(&sandbox, &root, "c.txt", "C");
+    let steps = vec![
+        step(&a, RebaseAction::Pick),
+        step(&b, RebaseAction::Squash),
+        RebaseStep { oid: c, action: RebaseAction::Squash, message: Some("A\n\nA\nB\nC".into()) },
+    ];
+    interactive::run(&git, &root, &base, &steps).unwrap();
+    assert_eq!(subjects(&sandbox, &root), ["Initial commit", "A"]);
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B"]).trim(), "A\n\nA\nB\nC");
+}
