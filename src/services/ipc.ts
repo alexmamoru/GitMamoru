@@ -237,6 +237,21 @@ export const ipc = {
     run("op_revert", { path, oid, mergeCommit }),
   opReset: (path: string, oid: string, mode: ResetMode) =>
     run("op_reset", { path, oid, mode }),
+  /** Saves a patch of uncommitted file changes; returns the file, or null when cancelled. */
+  patchFilesSave: (
+    path: string,
+    files: string[],
+    staged: boolean,
+    fileName: string,
+    title: string,
+  ) =>
+    call<string | null>("patch_files_save", {
+      path,
+      files,
+      staged,
+      fileName,
+      title,
+    }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),
   opIsPublished: (path: string, oid: string) =>
     call<boolean>("op_is_published", { path, oid }),

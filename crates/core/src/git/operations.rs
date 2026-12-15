@@ -292,3 +292,47 @@ pub fn remove_orig_files(git: &Git, root: &Path) -> Result<Vec<String>, GitError
     let output = git.run_with(root, ["clean", "-f", "--", ":(glob)**/*.orig"], RunOptions::write().env(&env))?;
     Ok(output.stdout_str()?.lines().filter_map(|line| line.strip_prefix("Removing ")).map(str::to_owned).collect())
 }
+
+/// A patch of uncommitted changes in some files: the staged ones, or the
+/// unstaged ones with untracked files as new files. Applies with `git apply`.
+pub fn files_patch(git: &Git, root: &Path, files: &[String], staged: bool) -> Result<Vec<u8>, GitError> {
+    use super::staging::validate_path;
+    if files.is_empty() {
+        return Err(GitError::InvalidInput("no files given"));
+    }
+    for file in files {
+        validate_path(file)?;
+    }
+    let mut args = vec!["diff".to_owned(), "--binary".to_owned()];
+    if staged {
+        args.push("--cached".into());
+    }
+    args.push("--".into());
+    args.extend(files.iter().cloned());
+    let mut patch = git.run_with(root, args, RunOptions::read())?.stdout;
+    if !staged {
+        // Untracked files are not in `git diff`; add each one as a new file.
+        let listed = git.run_with(
+            root,
+            ["ls-files", "--others", "--exclude-standard", "-z", "--"]
+                .into_iter()
+                .map(str::to_owned)
+                .chain(files.iter().cloned())
+                .collect::<Vec<_>>(),
+            RunOptions::read(),
+        )?;
+        for file in listed.stdout.split(|b| *b == 0).filter(|f| !f.is_empty()) {
+            let file = String::from_utf8_lossy(file).into_owned();
+            let diff = git.run_with(
+                root,
+                ["diff", "--no-index", "--binary", "--", "/dev/null", &file],
+                RunOptions::read().ok_codes(&[0, 1]),
+            )?;
+            patch.extend(diff.stdout);
+        }
+    }
+    if patch.is_empty() {
+        return Err(GitError::InvalidInput("the files have no changes"));
+    }
+    Ok(patch)
+}

@@ -401,7 +401,10 @@ export function WorkingTreePanel({
       },
       {
         label: t("files.multi.patch", { count }),
-        phase: 5,
+        onSelect: () => {
+          done();
+          void staging.savePatch(path, paths, group === "staged");
+        },
         separatorBefore: true,
       },
     );
@@ -533,7 +536,11 @@ export function WorkingTreePanel({
           staging.copyText(name, t("files.menu.copiedName"));
         },
       },
-      { label: t("files.menu.createPatch"), phase: 5 },
+      {
+        label: t("files.menu.createPatch"),
+        onSelect: () =>
+          void staging.savePatch(path, [entry.path], group === "staged"),
+      },
       { label: t("files.menu.edit"), phase: 6, separatorBefore: true },
       {
         label: t("files.menu.delete"),

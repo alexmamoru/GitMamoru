@@ -204,3 +204,23 @@ fn removes_only_untracked_orig_files() {
     assert!(root.join("tracked.orig").exists());
     assert!(root.join("note.txt").exists());
 }
+
+#[test]
+fn patch_of_file_changes_applies_elsewhere() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "changed\n");
+    write(&root.join("new file.txt"), "new\n");
+    let patch = operations::files_patch(&git, &root, &["README.md".into(), "new file.txt".into()], false).unwrap();
+    let text = String::from_utf8(patch.clone()).unwrap();
+    assert!(text.contains("+changed") && text.contains("+new"));
+    assert!(operations::files_patch(&git, &root, &["README.md".into()], true).is_err(), "nothing staged");
+
+    // The patch applies to a clean copy.
+    let copy = sandbox.repo("copy");
+    std::fs::write(sandbox.path("p.patch"), &patch).unwrap();
+    sandbox.sh(&copy, &["apply", sandbox.path("p.patch").to_str().unwrap()]);
+    assert_eq!(fs::read_to_string(copy.join("README.md")).unwrap(), "changed\n");
+    assert_eq!(fs::read_to_string(copy.join("new file.txt")).unwrap(), "new\n");
+}

@@ -65,7 +65,9 @@ Legend as in Phase 3.
       message), copy name, push to a remote, delete with confirmation, delete on a
       remote with confirmation; checkout is detached and says so. Tests on real Git.
 - [~] Patches (COMMIT-13): "Create patch from commit…" saves `git format-patch` output
-      where the user chooses. Patch from file changes is still open.
+      where the user chooses; "Create patch from file changes" in the file menu (one file
+      or a selection, staged or unstaged, untracked files as new files) saves a patch that
+      `git apply` takes. Tests on real Git.
 - [ ] Undo / Redo (UNDO-1..4).
 
 ## Phase 4

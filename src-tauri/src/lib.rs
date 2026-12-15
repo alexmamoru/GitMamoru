@@ -144,6 +144,7 @@ pub fn run() {
             commands::operations::conflict_take,
             commands::operations::conflict_save,
             commands::operations::patch_save,
+            commands::operations::patch_files_save,
             commands::operations::op_message,
             commands::operations::op_is_published,
             commands::operations::op_reword,

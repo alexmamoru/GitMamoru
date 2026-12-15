@@ -18,6 +18,7 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 - Edit a commit's message from the commit menu (the last commit or an older one on the
   current branch), with a warning when the commit is already pushed.
+- Create a patch from the changes in one file or a selection (file menu).
 - Setting to delete untracked ".orig" files left by merge tools after a merge.
 - Conflict view: clicking anywhere on a conflict's lines in pane A or B toggles that side.
 - Conflict view names the sides in words: "main — current branch · 818bb63", "topic —

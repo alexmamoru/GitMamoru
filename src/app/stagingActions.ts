@@ -73,6 +73,25 @@ export const staging = {
       i18n.t("files.menu.copied"),
     );
   },
+  /** Saves a patch of the changes in some files where the user chooses. */
+  savePatch: async (path: string, files: string[], staged: boolean) => {
+    const name =
+      files.length === 1
+        ? (files[0]?.split("/").pop() ?? "changes")
+        : "changes";
+    try {
+      const saved = await ipc.patchFilesSave(
+        path,
+        files,
+        staged,
+        `${name}.patch`,
+        i18n.t("graph.patchTitle"),
+      );
+      if (saved) notifySuccess(i18n.t("graph.patchSaved", { file: saved }));
+    } catch (error) {
+      reportError(toAppError(error), i18n.t("graph.patchFailed"));
+    }
+  },
   /** Copies text; if the clipboard is unavailable, shows the text to copy by hand. */
   copyText: (text: string, done: string) => {
     navigator.clipboard.writeText(text).then(
