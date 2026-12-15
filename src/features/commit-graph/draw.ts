@@ -101,6 +101,8 @@ export interface DrawOptions {
   headColor: number | null;
   /** Files are in conflict: the uncommitted-changes node is drawn small, as in the reference. */
   conflict: boolean;
+  /** Commits with a branch or tag label: a thin line joins the label to the node. */
+  labelled: ReadonlySet<string>;
 }
 
 /** Width of lines; the checked-out branch's line is thicker. */
@@ -229,7 +231,7 @@ export function dashedEdge(
   return index < headIndex || (index === headIndex && edge.kind === "in");
 }
 
-/** A line from the left edge to the checked-out commit, joining it to its label. */
+/** Lines from the left edge to labelled commits, joining them to their labels. */
 function drawHeadConnector(
   ctx: CanvasRenderingContext2D,
   rows: readonly (GraphRow | undefined)[],
@@ -237,17 +239,25 @@ function drawHeadConnector(
   options: DrawOptions,
   nodeLeft: (row: GraphRow) => number,
 ) {
-  if (options.headIndex === null) return;
-  const k = options.headIndex - firstIndex;
-  const row = rows[k];
-  if (!row || row.kind !== "commit") return;
-  const y = k * options.rowHeight + options.rowHeight / 2;
-  ctx.strokeStyle = laneColor(options.colors, row.color);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, y);
-  ctx.lineTo(nodeLeft(row), y);
-  ctx.stroke();
+  // Thin, faint lines from every label, as in the reference; the checked-out
+  // branch gets a full line.
+  rows.forEach((row, k) => {
+    if (!row || row.kind !== "commit") return;
+    const head = firstIndex + k === options.headIndex;
+    if (!head && !options.labelled.has(row.oid)) return;
+    const y = k * options.rowHeight + options.rowHeight / 2;
+    ctx.save();
+    ctx.strokeStyle = laneColor(options.colors, row.color);
+    ctx.globalAlpha = head ? 1 : row.matched === false ? 0.2 : 0.55;
+    ctx.lineWidth = head ? 2 : 1;
+    ctx.beginPath();
+    // Half-pixel offset keeps a 1 px line sharp.
+    const line = head ? y : Math.round(y) + 0.5;
+    ctx.moveTo(0, line);
+    ctx.lineTo(nodeLeft(row), line);
+    ctx.stroke();
+    ctx.restore();
+  });
 }
 
 /** Gutter of the full style at 100 % zoom, marker included. */

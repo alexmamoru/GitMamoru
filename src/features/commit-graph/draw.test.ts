@@ -71,6 +71,7 @@ const options: DrawOptions = {
   wipColor: null,
   headColor: null,
   conflict: false,
+  labelled: new Set<string>(),
 };
 
 describe("graph geometry", () => {

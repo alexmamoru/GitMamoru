@@ -16,6 +16,7 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Thin 1 px lines join every branch and tag label to its commit, as in the reference.
 - Conflict view: after a hand edit unchanged lines keep their A/B highlight and the check
   boxes still work, rewriting only their conflict. While files conflict, the
   uncommitted-changes node is small, as in the reference.

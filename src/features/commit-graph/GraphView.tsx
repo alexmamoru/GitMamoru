@@ -512,6 +512,13 @@ const Row = memo(function Row(props: RowProps) {
             className="-mr-2 ml-1 h-0.5 min-w-2 flex-1"
             style={{ background: color }}
           />
+        ) : labels ? (
+          // A thin line from the label to the graph, as in the reference.
+          <span
+            aria-hidden
+            className={`-mr-2 ml-1 h-px min-w-2 flex-1 ${dim ? "opacity-20" : "opacity-55"}`}
+            style={{ background: color }}
+          />
         ) : null}
       </div>
       <div className="shrink-0" style={{ width: columns.graph }} />
@@ -964,6 +971,7 @@ export function GraphView({
   });
   const info = view?.info;
   const labels = useMemo(() => labelsByCommit(info), [info]);
+  const labelledOids = useMemo(() => new Set(labels.keys()), [labels]);
   // The checked-out commit among the loaded rows, and the colour of the line
   // joining it to the uncommitted-changes row.
   const headOid = info && info.head.kind !== "unborn" ? info.head.oid : null;
@@ -1031,6 +1039,7 @@ export function GraphView({
       wipColor,
       headColor,
       conflict: conflictNotice !== null,
+      labelled: labelledOids,
     });
   }, [
     view,
@@ -1049,6 +1058,7 @@ export function GraphView({
     wipColor,
     headColor,
     conflictNotice,
+    labelledOids,
   ]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
