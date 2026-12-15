@@ -29,6 +29,8 @@ import {
   clamp,
 } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
+import { useTabs } from "../../stores/tabs";
+import { LogOut } from "lucide-react";
 
 const SECTIONS = [
   "appearance",
@@ -450,6 +452,17 @@ export function SettingsView() {
         aria-label={t("settings.title")}
         className="w-56 shrink-0 border-r border-subtle bg-surface p-2"
       >
+        <button
+          type="button"
+          className="mb-1 flex h-8 w-full items-center gap-2 rounded px-2 text-left text-fg hover:bg-raised"
+          title={`${t("settings.exit")} (Esc)`}
+          onClick={() => {
+            useTabs.getState().closeSettings();
+          }}
+        >
+          <LogOut size={15} className="rotate-180" />
+          {t("settings.exit")}
+        </button>
         <h1 className="px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
           {t("settings.title")}
         </h1>

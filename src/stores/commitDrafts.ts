@@ -15,12 +15,22 @@ export const EMPTY_DRAFT: CommitDraft = {
 
 interface CommitDraftsState {
   drafts: Record<string, CommitDraft | undefined>;
+  /**
+   * Commit with `--no-verify`, per repository. Kept for the session only, so
+   * hooks are not skipped for good by a forgotten box.
+   */
+  skipHooks: Record<string, boolean | undefined>;
+  setSkipHooks: (path: string, skip: boolean) => void;
   update: (path: string, change: Partial<CommitDraft>) => void;
   clear: (path: string) => void;
 }
 
 export const useCommitDrafts = create<CommitDraftsState>((set) => ({
   drafts: {},
+  skipHooks: {},
+  setSkipHooks: (path, skip) => {
+    set((state) => ({ skipHooks: { ...state.skipHooks, [path]: skip } }));
+  },
   update: (path, change) => {
     set((state) => ({
       drafts: {

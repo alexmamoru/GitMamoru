@@ -120,7 +120,9 @@ pub struct CommitResult {
 
 /// Commits the index with `message`. Hooks run and signing follows the Git
 /// configuration, as with `git commit` in a terminal.
-pub fn commit(git: &Git, root: &Path, message: &str, amend: bool) -> Result<CommitResult, GitError> {
+/// `skip_hooks` runs `git commit --no-verify`: the pre-commit and commit-msg
+/// hooks are not run.
+pub fn commit(git: &Git, root: &Path, message: &str, amend: bool, skip_hooks: bool) -> Result<CommitResult, GitError> {
     if message.trim().is_empty() {
         return Err(GitError::InvalidInput("the commit message is empty"));
     }
@@ -130,6 +132,9 @@ pub fn commit(git: &Git, root: &Path, message: &str, amend: bool) -> Result<Comm
     let mut args = vec!["commit", "-F", "-"];
     if amend {
         args.push("--amend");
+    }
+    if skip_hooks {
+        args.push("--no-verify");
     }
     let output = git.run_with(root, args, RunOptions::write().input(message.as_bytes()))?;
     let head = git.run(root, ["rev-parse", "HEAD"])?;

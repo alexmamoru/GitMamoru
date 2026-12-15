@@ -358,7 +358,8 @@
       "reset": "Restore Claude Code only",
       "invalid": "Every agent needs a name and a one-line command.",
       "privacy": "GitMamoru starts the command as your own program and sends nothing to any service itself."
-    }
+    },
+    "exit": "Exit settings"
   },
   "commands": {
     "palette": {
@@ -580,7 +581,14 @@
     "working": "Committing…",
     "created": "Committed {{oid}}.",
     "amended": "Amended, now {{oid}}.",
-    "setIdentity": "Set your name and email in Settings → Git"
+    "setIdentity": "Set your name and email in Settings → Git",
+    "options": "Commit options",
+    "pushAfter": "Push after committing",
+    "pushAfterShort": "push after",
+    "skipHooks": "Skip Git hooks",
+    "skipHooksShort": "no hooks",
+    "skipHooksHint": "git commit --no-verify: the pre-commit and commit-msg hooks are not run. Kept until the application is closed.",
+    "skipHooksWarn": "(hooks will not run)"
   },
   "diff": {
     "close": "Close the diff (Esc)",

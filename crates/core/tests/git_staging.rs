@@ -121,18 +121,18 @@ fn commit_amend_and_messages() {
     let root = sandbox.repo("r");
     write(&root.join("a.txt"), "a\n");
     stage(&git, &root, &["a.txt".into()]).unwrap();
-    let result = commit(&git, &root, "feat: ünïcode subject\n\nBody line 1\nBody line 2\n", false).unwrap();
+    let result = commit(&git, &root, "feat: ünïcode subject\n\nBody line 1\nBody line 2\n", false, false).unwrap();
     assert_eq!(last_message(&git, &root).unwrap().unwrap(), "feat: ünïcode subject\n\nBody line 1\nBody line 2");
     assert_eq!(result.oid, sandbox.sh(&root, &["rev-parse", "HEAD"]).trim());
 
     let count = || sandbox.sh(&root, &["rev-list", "--count", "HEAD"]).trim().to_owned();
     let before = count();
-    commit(&git, &root, "feat: reworded", true).unwrap();
+    commit(&git, &root, "feat: reworded", true, false).unwrap();
     assert_eq!(count(), before, "amend replaces the last commit");
     assert_eq!(last_message(&git, &root).unwrap().unwrap(), "feat: reworded");
 
-    assert!(commit(&git, &root, "  \n", false).is_err());
-    let nothing = AppError::from(commit(&git, &root, "nothing staged", false).unwrap_err());
+    assert!(commit(&git, &root, "  \n", false, false).is_err());
+    let nothing = AppError::from(commit(&git, &root, "nothing staged", false, false).unwrap_err());
     assert_eq!(nothing.code, ErrorCode::GitFailed);
     assert!(nothing.detail.unwrap().contains("nothing to commit"), "the stdout message is reported");
 }
@@ -147,11 +147,14 @@ fn hooks_run_and_their_output_is_reported() {
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
     write(&root.join("a.txt"), "a\n");
     stage(&git, &root, &["a.txt".into()]).unwrap();
-    let err = AppError::from(commit(&git, &root, "blocked", false).unwrap_err());
+    let err = AppError::from(commit(&git, &root, "blocked", false, false).unwrap_err());
     assert!(err.detail.unwrap().contains("lint: 2 problems"));
+    // Skipping the hooks commits anyway.
+    commit(&git, &root, "skipped hooks", false, true).unwrap();
+    sandbox.sh(&root, &["reset", "-q", "--soft", "HEAD~1"]);
 
     write(&hook, "#!/bin/sh\necho 'lint: fine' >&2\n");
-    let ok = commit(&git, &root, "allowed", false).unwrap();
+    let ok = commit(&git, &root, "allowed", false, false).unwrap();
     assert!(ok.output.contains("lint: fine"), "{}", ok.output);
 }
 
@@ -169,7 +172,7 @@ fn missing_identity_is_recognised() {
         .with_env("GIT_COMMITTER_NAME", "");
     write(&root.join("a.txt"), "a\n");
     stage(&git, &root, &["a.txt".into()]).unwrap();
-    let err = AppError::from(commit(&git, &root, "who am I", false).unwrap_err());
+    let err = AppError::from(commit(&git, &root, "who am I", false, false).unwrap_err());
     assert_eq!(err.code, ErrorCode::IdentityMissing, "{err:?}");
     assert!(staging::can_amend(&gitmamoru_core::git::status::Head::Detached { oid: "x".into() }));
 }

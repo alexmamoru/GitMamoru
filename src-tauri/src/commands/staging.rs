@@ -57,8 +57,9 @@ pub async fn commit_create(
     path: String,
     message: String,
     amend: bool,
+    skip_hooks: bool,
 ) -> Result<CommitResult, AppError> {
-    write(&state, path, move |git, root| Ok(staging::commit(git, root, &message, amend)?)).await
+    write(&state, path, move |git, root| Ok(staging::commit(git, root, &message, amend, skip_hooks)?)).await
 }
 
 /// Message of the last commit, to edit when amending.

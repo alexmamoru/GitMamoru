@@ -360,7 +360,8 @@
       "reset": "Оставить только Claude Code",
       "invalid": "У каждого агента должны быть название и команда в одну строку.",
       "privacy": "GitMamoru запускает команду как вашу собственную программу и сам ничего никуда не отправляет."
-    }
+    },
+    "exit": "Выйти из настроек"
   },
   "commands": {
     "palette": {
@@ -598,7 +599,14 @@
     "working": "Коммит…",
     "created": "Создан коммит {{oid}}.",
     "amended": "Коммит исправлен, теперь {{oid}}.",
-    "setIdentity": "Укажите имя и email в Настройках → Git"
+    "setIdentity": "Укажите имя и email в Настройках → Git",
+    "options": "Параметры коммита",
+    "pushAfter": "Push после коммита",
+    "pushAfterShort": "push после",
+    "skipHooks": "Пропустить Git hooks",
+    "skipHooksShort": "без hooks",
+    "skipHooksHint": "git commit --no-verify: хуки pre-commit и commit-msg не запускаются. Действует, пока приложение открыто.",
+    "skipHooksWarn": "(хуки не запустятся)"
   },
   "diff": {
     "close": "Закрыть diff (Esc)",

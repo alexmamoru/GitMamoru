@@ -2,7 +2,11 @@ import { recorded } from "../../app/undoActions";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ChevronDown, ChevronRight } from "lucide-react";
+
+import { syncActions } from "../../app/syncActions";
 import { Button } from "../../components/ui/Button";
+import { useSettings } from "../../stores/settings";
 import { ipc, toAppError } from "../../services/ipc";
 import {
   EMPTY_DRAFT,
@@ -39,6 +43,11 @@ export function CommitForm({
   const draft = useCommitDrafts((state) => state.drafts[path]) ?? EMPTY_DRAFT;
   const update = useCommitDrafts((state) => state.update);
   const clear = useCommitDrafts((state) => state.clear);
+  const skipHooks = useCommitDrafts((state) => state.skipHooks[path] ?? false);
+  const setSkipHooks = useCommitDrafts((state) => state.setSkipHooks);
+  const optionsOpen = useSettings((state) => state.commitOptionsOpen);
+  const pushAfter = useSettings((state) => state.commitPushAfter);
+  const updateSettings = useSettings((state) => state.update);
   const [busy, setBusy] = useState(false);
   // While a merge, cherry-pick or revert waits, propose the message Git
   // prepared, as the reference does; a message already typed is kept.
@@ -91,11 +100,15 @@ export function CommitForm({
     if (!ready) return;
     setBusy(true);
     setError(null);
+    const skipHooks = useCommitDrafts.getState().skipHooks[path] ?? false;
     recorded(path, draft.amend ? "amend" : "commit", {}, "soft", () =>
-      ipc.commitCreate(path, commitMessage(draft), draft.amend),
+      ipc.commitCreate(path, commitMessage(draft), draft.amend, skipHooks),
     ).then(
         (result) => {
           clear(path);
+          // "Push after committing": the push reports itself.
+          if (useSettings.getState().commitPushAfter)
+            void syncActions.push(path);
           notifySuccess(
             t(draft.amend ? "commit.amended" : "commit.created", {
               oid: shortOid(result.oid),
@@ -171,6 +184,60 @@ export function CommitForm({
           update(path, { description: event.target.value });
         }}
       />
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          aria-expanded={optionsOpen}
+          className="flex items-center gap-1 self-start text-xs text-muted hover:text-fg"
+          onClick={() => {
+            updateSettings({ commitOptionsOpen: !optionsOpen });
+          }}
+        >
+          {optionsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+          {t("commit.options")}
+          {!optionsOpen && (pushAfter || skipHooks) ? (
+            <span className="text-accent">
+              ·{" "}
+              {[
+                pushAfter ? t("commit.pushAfterShort") : null,
+                skipHooks ? t("commit.skipHooksShort") : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+          ) : null}
+        </button>
+        {optionsOpen ? (
+          <div className="flex flex-col gap-1 pl-4">
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={pushAfter}
+                onChange={(event) => {
+                  updateSettings({ commitPushAfter: event.target.checked });
+                }}
+              />
+              {t("commit.pushAfter")}
+            </label>
+            <label
+              className="flex items-center gap-2 text-xs"
+              title={t("commit.skipHooksHint")}
+            >
+              <input
+                type="checkbox"
+                checked={skipHooks}
+                onChange={(event) => {
+                  setSkipHooks(path, event.target.checked);
+                }}
+              />
+              {t("commit.skipHooks")}
+              {skipHooks ? (
+                <span className="text-caution">{t("commit.skipHooksWarn")}</span>
+              ) : null}
+            </label>
+          </div>
+        ) : null}
+      </div>
       {error ? (
         <div
           role="alert"

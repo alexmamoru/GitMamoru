@@ -51,6 +51,8 @@ describe("decodeSettings", () => {
         "layout.refs_collapsed": '{"remote":true,"tags":"x"}',
         "layout.refs_heights": '{"local":10,"remote":300}',
         "sync.fetch_prune": "false",
+        "commit.push_after": "true",
+        "commit.options_open": "true",
         "keys.shortcuts": '{"repo.undo":"Alt+Z","tab.close":null,"bad":"Ctrl+ +"}',
         "notify.success": "false",
         "notify.seconds": "99",
@@ -99,6 +101,8 @@ describe("decodeSettings", () => {
       agents: [{ name: "Codex", command: "codex" }],
       refsMode: "agents",
       fetchPrune: false,
+      commitPushAfter: true,
+      commitOptionsOpen: true,
       defaultBranch: "trunk",
     });
   });

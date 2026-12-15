@@ -49,6 +49,11 @@ function closeDiff(event: KeyboardEvent) {
     )
   )
     return;
+  if (useTabs.getState().view.kind === "settings") {
+    event.preventDefault();
+    useTabs.getState().closeSettings();
+    return;
+  }
   const tab = activeTab(useTabs.getState());
   if (!tab) return;
   if (tab.ui.centre === "conflict" && useConflicts.getState().files[tab.path]) {

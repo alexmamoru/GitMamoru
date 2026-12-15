@@ -52,6 +52,10 @@ export interface Settings {
   rememberTabs: boolean;
   /** Height of the commit message area, in pixels. */
   commitHeight: number;
+  /** Push right after a commit succeeds. */
+  commitPushAfter: boolean;
+  /** The "Commit options" part of the commit form is open. */
+  commitOptionsOpen: boolean;
   /** Height of the terminal panel, in pixels (TERM-1). */
   terminalHeight: number;
   /** Height of the commit message box in the commit details, in pixels. */
@@ -182,6 +186,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoFetchMinutes: 1,
   rememberTabs: true,
   commitHeight: 230,
+  commitPushAfter: false,
+  commitOptionsOpen: false,
   terminalHeight: 260,
   detailsMessageHeight: 140,
   confirmCloseTab: true,
@@ -410,6 +416,8 @@ const SCHEMA: {
     decode: width(PANEL_LIMITS.detailsMessage),
   },
   fetchPrune: { key: "sync.fetch_prune", decode: bool },
+  commitPushAfter: { key: "commit.push_after", decode: bool },
+  commitOptionsOpen: { key: "commit.options_open", decode: bool },
   defaultBranch: {
     key: "repo.default_branch",
     decode: (v) => (typeof v === "string" ? v.trim() : undefined),

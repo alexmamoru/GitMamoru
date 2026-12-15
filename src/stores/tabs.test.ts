@@ -117,3 +117,20 @@ describe("move", () => {
     expect(ids()).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("settings", () => {
+  it("closing goes back to where they were opened from", () => {
+    useTabs.setState({ tabs: [], view: { kind: "home" } });
+    state().open(repo("a"));
+    const tabId = state().tabs[0]?.id ?? "";
+    state().showSettings();
+    expect(state().view.kind).toBe("settings");
+    state().closeSettings();
+    expect(state().view).toEqual({ kind: "repo", tabId });
+    // A tab closed meanwhile: back home.
+    state().showSettings();
+    state().close(tabId);
+    state().closeSettings();
+    expect(state().view).toEqual({ kind: "home" });
+  });
+});

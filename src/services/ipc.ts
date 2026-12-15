@@ -373,8 +373,13 @@ export const ipc = {
     run("file_delete", { path, file }),
   fileOpen: (path: string, file: string, folder: boolean) =>
     run("file_open", { path, file, folder }),
-  commitCreate: (path: string, message: string, amend: boolean) =>
-    call<CommitResult>("commit_create", { path, message, amend }),
+  commitCreate: (
+    path: string,
+    message: string,
+    amend: boolean,
+    skipHooks = false,
+  ) =>
+    call<CommitResult>("commit_create", { path, message, amend, skipHooks }),
   commitLastMessage: (path: string) =>
     call<string | null>("commit_last_message", { path }),
 

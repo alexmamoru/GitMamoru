@@ -57,6 +57,10 @@ interface TabsState {
   move: (tabId: string, index: number) => void;
   showHome: () => void;
   showSettings: () => void;
+  /** Back to the view the settings were opened from. */
+  closeSettings: () => void;
+  /** Where the settings were opened from. */
+  beforeSettings: View;
   toggleSection: (tabId: string, section: SectionId) => void;
   setCentre: (tabId: string, centre: TabUi["centre"]) => void;
 }
@@ -66,6 +70,7 @@ let nextTabId = 1;
 export const useTabs = create<TabsState>((set, get) => ({
   tabs: [],
   view: { kind: "home" },
+  beforeSettings: { kind: "home" },
   open: (repository, activate = true) => {
     const existing = get().tabs.find((tab) => tab.path === repository.path);
     if (existing) {
@@ -129,7 +134,16 @@ export const useTabs = create<TabsState>((set, get) => ({
     set({ view: { kind: "home" } });
   },
   showSettings: () => {
-    set({ view: { kind: "settings" } });
+    const { view } = get();
+    if (view.kind === "settings") return;
+    set({ view: { kind: "settings" }, beforeSettings: view });
+  },
+  closeSettings: () => {
+    const { beforeSettings: previous, tabs } = get();
+    // The tab may have been closed meanwhile.
+    const usable =
+      previous.kind !== "repo" || tabs.some((tab) => tab.id === previous.tabId);
+    set({ view: usable ? previous : { kind: "home" } });
   },
   toggleSection: (tabId, section) => {
     set((state) => ({
