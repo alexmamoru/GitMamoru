@@ -76,8 +76,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   straight to the project's remote and sets the upstream, instead of opening a push
   dialog hidden beneath it.
 - Notices show above open dialogs; a click on them no longer closes the dialog.
-- The dotted line from uncommitted changes runs down to HEAD: merges whose other parent
-  is HEAD keep their own lane and meet it at HEAD, as in the reference.
 - With automatic fetching on, a repository is fetched as soon as its tab opens (and at
   start), not after the first interval.
 - Long lines in diffs scroll sideways instead of being cut (unified and side by side);
