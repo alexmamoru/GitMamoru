@@ -416,8 +416,8 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
       keypad, and in the settings; saved. In the window.
 - [x] Scrolling: the webview keeps at most 40 pages of rows and adds a page without
       copying the others; scroll events render once per frame; rows re-render only when
-      their data changes. On the owner's repositories (one repository, 7 600
-      commits, 39 lanes; another, 408 refs) in the nested display, the window
+      their data changes. On the owner's repositories (one with 7 600
+      commits and 39 lanes, one with 408 refs) in the nested display, the window
       settles about 0.3 s after 1 500 fast wheel steps.
 - [x] Freezes reported by the owner while scrolling could not be reproduced with
       software rendering, with the old or the new code. The machine has an NVIDIA
