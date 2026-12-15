@@ -239,13 +239,15 @@ pub fn prompt(task: &WriteTask, global: &str, instructions: &str, context: &str)
     let (what, form) = match task {
         WriteTask::Commit { .. } => (
             "a Git commit message for the changes below",
-            "Answer with the message only. First line: the commit title. Then, if useful, an empty \
-             line and the description.",
+            "Answer with the message only, in this form: the first line is the commit title, at \
+             most 72 characters (about 50 is best), a short summary, not a list of everything; \
+             then an empty line; then the description: what changed and why, in short lines or \
+             a bullet list (unless the instructions below say to write no description).",
         ),
         WriteTask::MergeRequest { .. } => (
             "the title and description of a GitLab merge request for the changes below",
-            "Answer with these only. First line: the title. Then an empty line and the description \
-             in Markdown.",
+            "Answer with these only, in this form: the first line is the title, at most 100 \
+             characters; then an empty line; then the description in Markdown.",
         ),
         WriteTask::Explain { .. } => (
             "an explanation of the commit below for a developer",
@@ -284,7 +286,50 @@ pub fn parse(task: &WriteTask, answer: &str) -> Written {
     let title = first.trim().trim_start_matches('#').trim();
     let title = title.strip_prefix("Title:").map_or(title, str::trim);
     let title = title.trim_matches('*').trim();
-    Written { title: title.to_owned(), body: rest.trim().to_owned() }
+    let limit = if matches!(task, WriteTask::Commit { .. }) { COMMIT_TITLE_LIMIT } else { REQUEST_TITLE_LIMIT };
+    let body = rest.trim();
+    if title.chars().count() <= limit {
+        return Written { title: title.to_owned(), body: body.to_owned() };
+    }
+    // A title far too long (an agent that wrote everything on one line):
+    // its first sentence, or its first words, become the title; the whole
+    // line goes to the description.
+    let short = shorten(title, limit);
+    let body = if body.is_empty() { title.to_owned() } else { format!("{title}\n\n{body}") };
+    Written { title: short, body }
+}
+
+/// Commit titles longer than this are shortened (the commit form's limit).
+const COMMIT_TITLE_LIMIT: usize = 72;
+const REQUEST_TITLE_LIMIT: usize = 100;
+
+/// The first sentence of `text` if it fits in `limit` characters, else as
+/// many whole words as fit.
+fn shorten(text: &str, limit: usize) -> String {
+    let sentence = text
+        .char_indices()
+        .find(|&(i, c)| matches!(c, '.' | ';') && text[i + c.len_utf8()..].starts_with(' '))
+        .map(|(i, _)| text[..i].trim());
+    if let Some(sentence) = sentence.filter(|s| !s.is_empty() && s.chars().count() <= limit) {
+        return sentence.to_owned();
+    }
+    let mut short = String::new();
+    for word in text.split_whitespace() {
+        let wanted =
+            if short.is_empty() { word.chars().count() } else { short.chars().count() + 1 + word.chars().count() };
+        if wanted > limit {
+            break;
+        }
+        if !short.is_empty() {
+            short.push(' ');
+        }
+        short.push_str(word);
+    }
+    if short.is_empty() {
+        text.chars().take(limit).collect()
+    } else {
+        short.trim_end_matches([',', ';', ':']).to_owned()
+    }
 }
 
 /// The user's login shell: `$SHELL`, else `/bin/sh`.
@@ -376,6 +421,25 @@ mod tests {
         assert_eq!(parse(&mr, "**Menu order**\n\nx").title, "Menu order");
         let explain = WriteTask::Explain { oid: "a".repeat(40) };
         assert_eq!(parse(&explain, "## What\nx\n").body, "## What\nx");
+    }
+
+    #[test]
+    fn a_title_too_long_is_shortened_and_kept_in_the_description() {
+        let line = "Remove the Next.js frontend names from the template comments; the templates of \
+            the node, paragraph and views modules no longer mention the frontend files at all";
+        let written = parse(&COMMIT, line);
+        assert_eq!(written.title, "Remove the Next.js frontend names from the template comments");
+        assert_eq!(written.body, line);
+        let words = "word ".repeat(40);
+        let written = parse(&COMMIT, &format!("{words}\n\nMore."));
+        assert!(written.title.chars().count() <= 72);
+        assert!(written.title.starts_with("word word"));
+        assert!(written.body.ends_with("More."));
+        // A Conventional Commits type is not a sentence of its own.
+        let typed = format!("feat(menu): {}", "keep the order of the items ".repeat(5));
+        assert!(parse(&COMMIT, &typed).title.starts_with("feat(menu): keep the order"));
+        // A title within the limit stays as it is.
+        assert_eq!(parse(&COMMIT, "fix: a\n\nb").title, "fix: a");
     }
 
     #[test]

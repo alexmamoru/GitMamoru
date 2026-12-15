@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Agent writing: the commit title is asked for within 72 characters with a description
+  after it; an answer on one long line is split, its first sentence (or words) becoming
+  the title and the whole line the description.
 - Writing with your own agent (AIW-1..6): the ✦ button of the commit form writes the
   summary and description from the staged changes, "Write with agent" fills a new merge
   request, "Explain changes" in the commit details explains a commit. Settings > Agent
