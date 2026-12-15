@@ -107,6 +107,39 @@ interface Rendering {
   shift: number;
 }
 
+/**
+ * The code of the selected lines, one line each, without line numbers or
+ * signs; side by side, only the column where the selection starts. `null`
+ * when the selection is within one line (the browser copies that well).
+ */
+function selectedCode(container: HTMLElement): string | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  const spans = [
+    ...container.querySelectorAll<HTMLElement>("[data-code]"),
+  ].filter((span) => range.intersectsNode(span));
+  const first = spans.find(
+    (span) =>
+      span.contains(range.startContainer) ||
+      range.startContainer.contains(span),
+  );
+  const column = (first ?? spans[0])?.dataset.code;
+  const lines = spans.filter((span) => span.dataset.code === column);
+  if (lines.length < 2) return null;
+  return lines
+    .map((span) => {
+      const part = document.createRange();
+      part.selectNodeContents(span);
+      if (span.contains(range.startContainer))
+        part.setStart(range.startContainer, range.startOffset);
+      if (span.contains(range.endContainer))
+        part.setEnd(range.endContainer, range.endOffset);
+      return part.toString();
+    })
+    .join("\n");
+}
+
 function Gutter({
   side,
   rendering,
@@ -136,7 +169,18 @@ function Gutter({
   );
 }
 
-function Code({ side, rendering }: { side: Side; rendering: Rendering }) {
+/** Which column a line's code is in, for copying a selection (see onCopy). */
+type CodeColumn = "one" | "left" | "right";
+
+function Code({
+  side,
+  rendering,
+  column = "one",
+}: {
+  side: Side;
+  rendering: Rendering;
+  column?: CodeColumn;
+}) {
   const { line } = side;
   const html = lineHtml(
     line,
@@ -153,7 +197,8 @@ function Code({ side, rendering }: { side: Side; rendering: Rendering }) {
       </span>
       <span className="min-w-0 flex-1 overflow-hidden">
         <span
-          className="block whitespace-pre"
+          data-code={column}
+          className="block select-text whitespace-pre"
           style={
             rendering.shift
               ? { transform: `translateX(${String(-rendering.shift)}px)` }
@@ -242,7 +287,7 @@ const RowView = memo(function RowView({
       </div>
     );
   }
-  const half = (side: Side | null) =>
+  const half = (side: Side | null, column: CodeColumn) =>
     side ? (
       <div
         className={`flex min-w-0 flex-1 items-center ${LINE_BG[side.line.kind]}`}
@@ -251,19 +296,20 @@ const RowView = memo(function RowView({
         <LineNumber
           value={side.line.kind === "added" ? side.line.new : side.line.old}
         />
-        <Code side={side} rendering={rendering} />
+        <Code side={side} rendering={rendering} column={column} />
       </div>
     ) : (
       <div className="min-w-0 flex-1 bg-surface/50" />
     );
   return (
     <div className="absolute inset-x-0 flex items-stretch" style={style}>
-      {half(row.left)}
+      {half(row.left, "left")}
       <div className="w-px shrink-0 bg-subtle" />
       {half(
         split && row.right === row.left && row.left?.line.kind === "context"
           ? { ...row.left }
           : row.right,
+        "right",
       )}
     </div>
   );
@@ -662,6 +708,12 @@ export function DiffView({
           className={`relative min-h-0 flex-1 font-mono text-xs leading-5 focus:outline-none ${split ? "overflow-y-auto overflow-x-hidden" : "overflow-auto"}`}
           onScroll={(event) => {
             setScrollTop(event.currentTarget.scrollTop);
+          }}
+          onCopy={(event) => {
+            const text = selectedCode(event.currentTarget);
+            if (text === null) return;
+            event.clipboardData.setData("text/plain", text);
+            event.preventDefault();
           }}
           onWheel={(event) => {
             // Sideways wheel or Shift+wheel moves both halves together.

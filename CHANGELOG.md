@@ -68,6 +68,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- The code in diffs can be selected and copied: one line per line, without line numbers
+  or signs; side by side, from the column where the selection starts.
 - Changes stashed around a cherry-pick or revert come back as they were: staged ones
   staged (unstaged only when Git cannot restore the index).
 - The commit menu offers only what can work: drop, move, edit message and interactive
