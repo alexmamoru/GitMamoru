@@ -246,7 +246,7 @@
       "sync": "Pull и push",
       "notifications": "Уведомления",
       "agents": "Агенты",
-      "gitlab": "GitLab"
+      "integrations": "Интеграции"
     },
     "theme": {
       "label": "Тема",
@@ -1334,11 +1334,10 @@
     }
   },
   "gitlab": {
-    "intro": "Аккаунты на GitLab.com и на собственных серверах GitLab. Каждый использует personal access token с областью «api».",
     "addAccount": "Добавить аккаунт",
     "newTokenFor": "Новый токен для {{user}}",
     "instance": "Адрес сервера",
-    "instanceHint": "https://gitlab.com или адрес вашего GitLab.",
+    "instanceHint": "GitLab.com.",
     "token": "Personal Access Token",
     "tokenHint": "Проверяется на сервере и сохраняется в Secret Service. Больше нигде не показывается.",
     "noKeyring": "Secret Service недоступен. Токен можно держать в памяти только на этот сеанс; в файл он не записывается.",
@@ -1375,6 +1374,25 @@
     },
     "generateToken": "Создать токен на GitLab",
     "olderServer": "Сервер старше версии 17.0?",
-    "generateHere": "Создать токен здесь."
+    "generateHere": "Создать токен здесь.",
+    "introCom": "Аккаунты на GitLab.com. Каждый использует personal access token.",
+    "introSelf": "Аккаунты на ваших серверах GitLab. Каждый использует personal access token.",
+    "instanceHintSelf": "Адрес вашего сервера GitLab.",
+    "yourServer": "вашего сервера"
+  },
+  "integrations": {
+    "list": "Интеграции",
+    "gitlab": "GitLab",
+    "gitlabSelf": "GitLab Self-Managed",
+    "later": "Запланировано",
+    "planned": {
+      "github": "GitHub",
+      "githubEnterprise": "GitHub Enterprise Server",
+      "bitbucket": "Bitbucket",
+      "bitbucketDataCenter": "Bitbucket Data Center",
+      "gitea": "Gitea",
+      "forgejo": "Forgejo",
+      "azureDevops": "Azure DevOps"
+    }
   }
 }

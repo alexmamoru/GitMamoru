@@ -244,7 +244,7 @@
       "sync": "Pull and push",
       "notifications": "Notifications",
       "agents": "Agents",
-      "gitlab": "GitLab"
+      "integrations": "Integrations"
     },
     "theme": {
       "label": "Theme",
@@ -1274,11 +1274,10 @@
     }
   },
   "gitlab": {
-    "intro": "Accounts on GitLab.com and self-hosted GitLab instances. Each uses a personal access token with the \"api\" scope.",
     "addAccount": "Add account",
     "newTokenFor": "New token for {{user}}",
     "instance": "Host Domain",
-    "instanceHint": "https://gitlab.com, or the address of your own GitLab.",
+    "instanceHint": "GitLab.com.",
     "token": "Personal Access Token",
     "tokenHint": "Checked against the server, then kept in the Secret Service. It is never shown again.",
     "noKeyring": "No Secret Service is available. The token can be kept in memory for this session only; it is never written to a file.",
@@ -1315,6 +1314,25 @@
     },
     "generateToken": "Generate a token on GitLab",
     "olderServer": "Server version older than 17.0?",
-    "generateHere": "Generate a token here."
+    "generateHere": "Generate a token here.",
+    "introCom": "Accounts on GitLab.com. Each uses a personal access token.",
+    "introSelf": "Accounts on your own GitLab servers. Each uses a personal access token.",
+    "instanceHintSelf": "The address of your GitLab server.",
+    "yourServer": "your server"
+  },
+  "integrations": {
+    "list": "Integrations",
+    "gitlab": "GitLab",
+    "gitlabSelf": "GitLab Self-Managed",
+    "later": "Planned",
+    "planned": {
+      "github": "GitHub",
+      "githubEnterprise": "GitHub Enterprise Server",
+      "bitbucket": "Bitbucket",
+      "bitbucketDataCenter": "Bitbucket Data Center",
+      "gitea": "Gitea",
+      "forgejo": "Forgejo",
+      "azureDevops": "Azure DevOps"
+    }
   }
 }

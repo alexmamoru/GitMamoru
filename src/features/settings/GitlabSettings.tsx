@@ -45,16 +45,19 @@ function Avatar({ seed }: { seed: string }) {
 /** Adding an account, or a new token for one (GL-ACC-1, 3, 4, 6). */
 function AccountForm({
   account,
+  selfManaged,
   onDone,
 }: {
   account: Account | null;
+  /** A self-hosted instance (address typed) rather than GitLab.com. */
+  selfManaged: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const keyring = useGitlab((state) => state.keyring);
   const add = useGitlab((state) => state.add);
   const [instance, setInstance] = useState(
-    account?.instanceUrl ?? DEFAULT_INSTANCE,
+    account?.instanceUrl ?? (selfManaged ? "" : DEFAULT_INSTANCE),
   );
   const [token, setToken] = useState("");
   const [sessionOnly, setSessionOnly] = useState(keyring === false);
@@ -86,7 +89,7 @@ function AccountForm({
       });
   };
 
-  const host = instance.trim().replace(/\/+$/, "") || DEFAULT_INSTANCE;
+  const host = instance.trim().replace(/\/+$/, "");
   return (
     <form
       className="flex flex-col gap-4 rounded border border-subtle bg-surface p-4"
@@ -110,13 +113,17 @@ function AccountForm({
             id="gitlab-host"
             className="h-8 rounded border border-subtle bg-raised px-2 text-fg outline-none focus:border-accent disabled:opacity-60"
             value={instance}
-            disabled={account !== null}
+            disabled={account !== null || !selfManaged}
             spellCheck={false}
+            autoFocus={selfManaged && account === null}
+            placeholder="https://gitlab.example.com"
             onChange={(event) => {
               setInstance(event.target.value);
             }}
           />
-          <span className="text-xs text-muted">{t("gitlab.instanceHint")}</span>
+          <span className="text-xs text-muted">
+            {t(selfManaged ? "gitlab.instanceHintSelf" : "gitlab.instanceHint")}
+          </span>
         </div>
         <label htmlFor="gitlab-token" className="pt-1.5 text-right text-muted">
           {t("gitlab.token")}
@@ -136,7 +143,9 @@ function AccountForm({
           />
           <p className="text-xs text-muted">
             {t("gitlab.needsToken")}{" "}
-            <span className="text-accent">{host}</span>{" "}
+            <span className="text-accent">
+              {host || t("gitlab.yourServer")}
+            </span>{" "}
             {t("gitlab.withSettings")}
           </p>
           <div className="rounded bg-raised px-3 py-2 text-xs">
@@ -158,6 +167,7 @@ function AccountForm({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button
               className="h-8 border border-accent/60"
+              disabled={!host}
               onClick={() => void ipc.openUrl(tokenPageUrl(instance))}
             >
               <ExternalLink size={13} />
@@ -167,7 +177,8 @@ function AccountForm({
               {t("gitlab.olderServer")}{" "}
               <button
                 type="button"
-                className="text-accent hover:underline"
+                disabled={!host}
+                className="text-accent hover:underline disabled:opacity-50"
                 onClick={() =>
                   void ipc.openUrl(tokenPageUrl(instance, "legacy"))
                 }
@@ -204,7 +215,7 @@ function AccountForm({
         <Button
           type="submit"
           variant="primary"
-          disabled={busy || !token.trim()}
+          disabled={busy || !token.trim() || !host}
         >
           {busy ? <Loader2 size={13} className="animate-spin" /> : null}
           {t("gitlab.connect")}
@@ -306,9 +317,15 @@ function AccountCard({
   );
 }
 
-export function GitlabSettings() {
+/** Accounts on GitLab.com are one integration, self-hosted ones another. */
+export function isGitlabCom(account: Account): boolean {
+  return account.instanceUrl.replace(/\/+$/, "").toLowerCase() === DEFAULT_INSTANCE;
+}
+
+export function GitlabSettings({ selfManaged }: { selfManaged: boolean }) {
   const { t } = useTranslation();
-  const accounts = useGitlab((state) => state.accounts);
+  const all = useGitlab((state) => state.accounts);
+  const accounts = all.filter((a) => isGitlabCom(a) !== selfManaged);
   const load = useGitlab((state) => state.load);
   const remove = useGitlab((state) => state.remove);
   const [form, setForm] = useState<{ account: Account | null } | null>(null);
@@ -320,7 +337,12 @@ export function GitlabSettings() {
 
   return (
     <div className="flex flex-col gap-4 py-3">
-      <p className="text-muted">{t("gitlab.intro")}</p>
+      <h2 className="text-lg font-semibold">
+        {t(selfManaged ? "integrations.gitlabSelf" : "integrations.gitlab")}
+      </h2>
+      <p className="text-muted">
+        {t(selfManaged ? "gitlab.introSelf" : "gitlab.introCom")}
+      </p>
       {accounts.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {accounts.map((account) => (
@@ -341,6 +363,7 @@ export function GitlabSettings() {
         <AccountForm
           key={form.account?.id ?? "new"}
           account={form.account}
+          selfManaged={selfManaged}
           onDone={() => {
             setForm(null);
           }}

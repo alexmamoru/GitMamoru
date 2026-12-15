@@ -14,7 +14,7 @@ import { shortcutOf } from "../../app/shortcuts";
 import { Button } from "../../components/ui/Button";
 import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { GitSettings } from "./GitSettings";
-import { GitlabSettings } from "./GitlabSettings";
+import { IntegrationsSettings } from "./IntegrationsSettings";
 import { DiffSettings } from "./DiffSettings";
 import { GraphSettings } from "./GraphSettings";
 import { SyncSettings } from "./SyncSettings";
@@ -38,7 +38,7 @@ const SECTIONS = [
   "diff",
   "shortcuts",
   "notifications",
-  "gitlab",
+  "integrations",
   "agents",
   "planned",
 ] as const;
@@ -434,7 +434,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   diff: DiffSettings,
   shortcuts: Shortcuts,
   notifications: Notifications,
-  gitlab: GitlabSettings,
+  integrations: IntegrationsSettings,
   agents: Agents,
   planned: Planned,
 };
@@ -465,14 +465,21 @@ export function SettingsView() {
           </button>
         ))}
       </nav>
-      <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-2xl p-6">
-          <h2 className="text-lg font-semibold">
-            {t(`settings.sections.${section}`)}
-          </h2>
+      {section === "integrations" ? (
+        // A second list next to the sections, as in the reference.
+        <div className="min-w-0 flex-1">
           <Content />
         </div>
-      </div>
+      ) : (
+        <div className="min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-2xl p-6">
+            <h2 className="text-lg font-semibold">
+              {t(`settings.sections.${section}`)}
+            </h2>
+            <Content />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
