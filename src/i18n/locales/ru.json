@@ -1337,11 +1337,10 @@
     "intro": "Аккаунты на GitLab.com и на собственных серверах GitLab. Каждый использует personal access token с областью «api».",
     "addAccount": "Добавить аккаунт",
     "newTokenFor": "Новый токен для {{user}}",
-    "instance": "Сервер",
+    "instance": "Адрес сервера",
     "instanceHint": "https://gitlab.com или адрес вашего GitLab.",
-    "token": "Personal access token",
+    "token": "Personal Access Token",
     "tokenHint": "Проверяется на сервере и сохраняется в Secret Service. Больше нигде не показывается.",
-    "createToken": "Создать токен",
     "noKeyring": "Secret Service недоступен. Токен можно держать в памяти только на этот сеанс; в файл он не записывается.",
     "sessionOnly": "Хранить токен только на этот сеанс",
     "connect": "Подключить",
@@ -1364,6 +1363,18 @@
       "tokenRefused": "Токен отклонён",
       "noToken": "Нужен токен",
       "unreachable": "Недоступен"
-    }
+    },
+    "needsToken": "GitMamoru нужен токен с",
+    "withSettings": "со следующими настройками:",
+    "expiresAt": "Срок действия:",
+    "expiresHint": "Оставьте пустым, если сервер разрешает, или выберите дальнюю дату; GitMamoru предупредит об истечении.",
+    "scopesTitle": "Области:",
+    "scope": {
+      "api": "Доступ к API",
+      "read_user": "Чтение данных пользователя"
+    },
+    "generateToken": "Создать токен на GitLab",
+    "olderServer": "Сервер старше версии 17.0?",
+    "generateHere": "Создать токен здесь."
   }
 }

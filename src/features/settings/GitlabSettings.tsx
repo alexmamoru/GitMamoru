@@ -3,7 +3,13 @@
  * GitLab.com and self-hosted instances, each with its state. A token is typed
  * once, checked against the instance and kept in the Secret Service.
  */
-import { CheckCircle2, ExternalLink, Loader2, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  CheckSquare,
+  ExternalLink,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -80,9 +86,10 @@ function AccountForm({
       });
   };
 
+  const host = instance.trim().replace(/\/+$/, "") || DEFAULT_INSTANCE;
   return (
     <form
-      className="flex flex-col gap-3 rounded border border-subtle bg-surface p-4"
+      className="flex flex-col gap-4 rounded border border-subtle bg-surface p-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -93,30 +100,33 @@ function AccountForm({
           ? t("gitlab.newTokenFor", { user: account.username })
           : t("gitlab.addAccount")}
       </h3>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-muted">
+      {/* As in the reference: labels on the left, fields on the right. */}
+      <div className="grid grid-cols-[10rem_1fr] items-start gap-x-4 gap-y-3">
+        <label htmlFor="gitlab-host" className="pt-1.5 text-right text-muted">
           {t("gitlab.instance")}
-        </span>
-        <input
-          className="h-8 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent disabled:opacity-60"
-          value={instance}
-          disabled={account !== null}
-          spellCheck={false}
-          onChange={(event) => {
-            setInstance(event.target.value);
-          }}
-        />
-        <span className="text-xs text-muted">{t("gitlab.instanceHint")}</span>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-muted">
-          {t("gitlab.token")}
-        </span>
-        <span className="flex gap-2">
+        </label>
+        <div className="flex flex-col gap-1">
           <input
+            id="gitlab-host"
+            className="h-8 rounded border border-subtle bg-raised px-2 text-fg outline-none focus:border-accent disabled:opacity-60"
+            value={instance}
+            disabled={account !== null}
+            spellCheck={false}
+            onChange={(event) => {
+              setInstance(event.target.value);
+            }}
+          />
+          <span className="text-xs text-muted">{t("gitlab.instanceHint")}</span>
+        </div>
+        <label htmlFor="gitlab-token" className="pt-1.5 text-right text-muted">
+          {t("gitlab.token")}
+        </label>
+        <div className="flex flex-col gap-2">
+          <input
+            id="gitlab-token"
             type="password"
             autoComplete="off"
-            className="h-8 min-w-0 flex-1 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
+            className="h-8 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
             value={token}
             placeholder="glpat-…"
             spellCheck={false}
@@ -124,22 +134,57 @@ function AccountForm({
               setToken(event.target.value);
             }}
           />
-          <Button
-            className="h-8 border border-subtle"
-            onClick={() => void ipc.openUrl(tokenPageUrl(instance))}
-          >
-            <ExternalLink size={13} />
-            {t("gitlab.createToken")}
-          </Button>
-        </span>
-        <span className="text-xs text-muted">{t("gitlab.tokenHint")}</span>
-      </label>
+          <p className="text-xs text-muted">
+            {t("gitlab.needsToken")}{" "}
+            <span className="text-accent">{host}</span>{" "}
+            {t("gitlab.withSettings")}
+          </p>
+          <div className="rounded bg-raised px-3 py-2 text-xs">
+            <p className="font-medium">{t("gitlab.expiresAt")}</p>
+            <p className="mb-1.5 pl-3 italic text-muted">
+              {t("gitlab.expiresHint")}
+            </p>
+            <p className="font-medium">{t("gitlab.scopesTitle")}</p>
+            {(["api", "read_user"] as const).map((scope) => (
+              <p key={scope} className="flex items-center gap-1.5 pl-3">
+                <CheckSquare size={12} className="text-muted" />
+                <span className="font-mono font-medium">{scope}</span>
+                <span className="text-muted">
+                  — {t(`gitlab.scope.${scope}`)}
+                </span>
+              </p>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button
+              className="h-8 border border-accent/60"
+              onClick={() => void ipc.openUrl(tokenPageUrl(instance))}
+            >
+              <ExternalLink size={13} />
+              {t("gitlab.generateToken")}
+            </Button>
+            <span className="text-xs text-muted">
+              {t("gitlab.olderServer")}{" "}
+              <button
+                type="button"
+                className="text-accent hover:underline"
+                onClick={() =>
+                  void ipc.openUrl(tokenPageUrl(instance, "legacy"))
+                }
+              >
+                {t("gitlab.generateHere")}
+              </button>
+            </span>
+          </div>
+          <span className="text-xs text-muted">{t("gitlab.tokenHint")}</span>
+        </div>
+      </div>
       {keyring === false ? (
         <p className="rounded border border-caution/60 bg-caution/10 p-2 text-xs text-caution">
           {t("gitlab.noKeyring")}
         </p>
       ) : null}
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex items-center gap-2 pl-[11rem] text-xs">
         <input
           type="checkbox"
           checked={sessionOnly}
@@ -151,12 +196,11 @@ function AccountForm({
         {t("gitlab.sessionOnly")}
       </label>
       {error ? (
-        <p role="alert" className="select-text text-xs text-danger">
+        <p role="alert" className="select-text pl-[11rem] text-xs text-danger">
           {errorText(t, error)}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2">
-        <Button onClick={onDone}>{t("common.cancel")}</Button>
+      <div className="flex gap-2 pl-[11rem]">
         <Button
           type="submit"
           variant="primary"
@@ -164,6 +208,9 @@ function AccountForm({
         >
           {busy ? <Loader2 size={13} className="animate-spin" /> : null}
           {t("gitlab.connect")}
+        </Button>
+        <Button className="border border-subtle" onClick={onDone}>
+          {t("common.cancel")}
         </Button>
       </div>
     </form>

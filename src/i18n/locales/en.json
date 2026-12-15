@@ -1277,11 +1277,10 @@
     "intro": "Accounts on GitLab.com and self-hosted GitLab instances. Each uses a personal access token with the \"api\" scope.",
     "addAccount": "Add account",
     "newTokenFor": "New token for {{user}}",
-    "instance": "Instance",
+    "instance": "Host Domain",
     "instanceHint": "https://gitlab.com, or the address of your own GitLab.",
-    "token": "Personal access token",
-    "tokenHint": "Checked against the instance, then kept in the Secret Service. It is never shown again.",
-    "createToken": "Create a token",
+    "token": "Personal Access Token",
+    "tokenHint": "Checked against the server, then kept in the Secret Service. It is never shown again.",
     "noKeyring": "No Secret Service is available. The token can be kept in memory for this session only; it is never written to a file.",
     "sessionOnly": "Keep the token for this session only",
     "connect": "Connect",
@@ -1304,6 +1303,18 @@
       "tokenRefused": "Token refused",
       "noToken": "Token needed",
       "unreachable": "Unreachable"
-    }
+    },
+    "needsToken": "GitMamoru needs a token from",
+    "withSettings": "with the following settings:",
+    "expiresAt": "Expires at:",
+    "expiresHint": "Leave it blank if your server allows it, or choose a far date; GitMamoru says when it expires.",
+    "scopesTitle": "Scopes:",
+    "scope": {
+      "api": "Access your API",
+      "read_user": "Read user information"
+    },
+    "generateToken": "Generate a token on GitLab",
+    "olderServer": "Server version older than 17.0?",
+    "generateHere": "Generate a token here."
   }
 }

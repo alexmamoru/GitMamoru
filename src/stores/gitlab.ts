@@ -66,9 +66,19 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
   },
 }));
 
-/** GitLab's page for a new personal access token, with the name and scope set. */
-export function tokenPageUrl(instance: string): string {
+/**
+ * GitLab's page for a new personal access token, with the name and scopes
+ * set. GitLab 17 moved it; older servers have it under `/-/profile`.
+ */
+export function tokenPageUrl(
+  instance: string,
+  version: "current" | "legacy" = "current",
+): string {
   const base = instance.trim().replace(/\/+$/, "") || "https://gitlab.com";
   const url = /^https?:\/\//i.test(base) ? base : `https://${base}`;
-  return `${url}/-/user_settings/personal_access_tokens?name=GitMamoru&scopes=api`;
+  const page =
+    version === "legacy"
+      ? "-/profile/personal_access_tokens"
+      : "-/user_settings/personal_access_tokens";
+  return `${url}/${page}?name=GitMamoru&scopes=api,read_user`;
 }
