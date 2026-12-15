@@ -10,6 +10,7 @@ import {
 import { useSettings } from "../stores/settings";
 import { useRepoState } from "../stores/repoState";
 import { recorded } from "./undoActions";
+import { shortOid } from "../utils/git";
 import { suggestMessage } from "../stores/commitDrafts";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
@@ -155,6 +156,11 @@ export const operationActions = {
       () =>
         recorded(path, "cherryPick", { commit: label }, "keep", () =>
           ipc.opCherryPick(path, oid, mergeCommit),
+        ).then(
+          keptHandler(
+            path,
+            i18n.t("operations.autostashCherryPick", { commit: shortOid(oid) }),
+          ),
         ),
       i18n.t("operations.picked", { commit: label }),
       i18n.t("operations.failed.cherryPick", { commit: label }),
@@ -166,6 +172,11 @@ export const operationActions = {
       () =>
         recorded(path, "revert", { commit: label }, "keep", () =>
           ipc.opRevert(path, oid, mergeCommit),
+        ).then(
+          keptHandler(
+            path,
+            i18n.t("operations.autostashRevert", { commit: shortOid(oid) }),
+          ),
         ),
       i18n.t("operations.reverted", { commit: label }),
       i18n.t("operations.failed.revert", { commit: label }),
@@ -191,9 +202,17 @@ export const operationActions = {
     run(
       path,
       () =>
-        ipc
-          .opStep(path, step)
-          .then(() => (step === "abort" ? undefined : cleanOrigFiles(path))),
+        ipc.opStep(path, step).then(async (kept) => {
+          if (kept) {
+            // Changes stashed before the operation came back with conflicts;
+            // the stash keeps them and names them.
+            notifyWarning(i18n.t("operations.autostashKept"));
+            await useRepoState.getState().refresh(path);
+            const stash = useRepoState.getState().repos[path]?.stashes?.[0];
+            if (stash) suggestMessage(path, stash.message);
+          }
+          if (step !== "abort") await cleanOrigFiles(path);
+        }),
       i18n.t(`operations.steps.${step}`),
       i18n.t(`operations.failed.${step}`),
     ),

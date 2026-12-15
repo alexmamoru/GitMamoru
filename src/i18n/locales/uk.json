@@ -930,7 +930,9 @@
     "origRemoved_few": "Видалено файлів .orig: {{count}}.",
     "origRemoved_many": "Видалено файлів .orig: {{count}}.",
     "autostashMerge": "Автостеш перед злиттям «{{source}}» і «{{target}}»",
-    "autostashRebase": "Автостеш перед rebase «{{branch}}» на «{{onto}}»"
+    "autostashRebase": "Автостеш перед rebase «{{branch}}» на «{{onto}}»",
+    "autostashCherryPick": "Автостеш перед cherry-pick {{commit}}",
+    "autostashRevert": "Автостеш перед revert {{commit}}"
   },
   "conflicts": {
     "open": "Відкрити редактор конфлікту",

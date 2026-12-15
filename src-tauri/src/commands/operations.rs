@@ -29,7 +29,7 @@ pub async fn op_cherry_pick(
     path: String,
     oid: String,
     merge_commit: bool,
-) -> Result<(), AppError> {
+) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(operations::cherry_pick(git, root, &oid, merge_commit)?)).await
 }
 
@@ -39,7 +39,7 @@ pub async fn op_revert(
     path: String,
     oid: String,
     merge_commit: bool,
-) -> Result<(), AppError> {
+) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(operations::revert(git, root, &oid, merge_commit)?)).await
 }
 
@@ -51,7 +51,7 @@ pub async fn op_reset(state: State<'_, AppState>, path: String, oid: String, mod
 
 /// Continues, skips or aborts the operation in progress.
 #[tauri::command]
-pub async fn op_step(state: State<'_, AppState>, path: String, step: Step) -> Result<(), AppError> {
+pub async fn op_step(state: State<'_, AppState>, path: String, step: Step) -> Result<bool, AppError> {
     write(&state, path, move |git, root| Ok(operations::step(git, root, step)?)).await
 }
 

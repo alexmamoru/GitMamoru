@@ -224,3 +224,59 @@ fn patch_of_file_changes_applies_elsewhere() {
     assert_eq!(fs::read_to_string(copy.join("README.md")).unwrap(), "changed\n");
     assert_eq!(fs::read_to_string(copy.join("new file.txt")).unwrap(), "new\n");
 }
+
+#[test]
+fn cherry_pick_and_revert_keep_local_changes_of_the_same_file() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let lines: String = (1..=30).map(|n| format!("line {n}\n")).collect();
+    write(&root.join("lock.txt"), &lines);
+    sandbox.sh(&root, &["add", "lock.txt"]);
+    sandbox.sh(&root, &["commit", "-qm", "lock"]);
+    // Another branch changes the top of the file.
+    sandbox.sh(&root, &["switch", "-q", "-c", "other"]);
+    write(&root.join("lock.txt"), &lines.replace("line 1\n", "line 1 changed\n"));
+    sandbox.sh(&root, &["commit", "-qam", "top"]);
+    let picked = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    // Local, uncommitted change at the bottom of the same file: plain
+    // cherry-pick refuses ("would be overwritten").
+    let local = lines.replace("line 30\n", "line 30 local\n");
+    write(&root.join("lock.txt"), &local);
+
+    let kept = operations::cherry_pick(&git, &root, &picked, false).unwrap();
+    assert!(!kept);
+    let text = fs::read_to_string(root.join("lock.txt")).unwrap();
+    assert!(text.contains("line 1 changed") && text.contains("line 30 local"), "{text}");
+    assert!(sandbox.sh(&root, &["stash", "list"]).is_empty(), "the stash was put back");
+
+    let kept = operations::revert(&git, &root, &rev(&sandbox, &root, "HEAD"), false).unwrap();
+    assert!(!kept);
+    let text = fs::read_to_string(root.join("lock.txt")).unwrap();
+    assert!(!text.contains("line 1 changed") && text.contains("line 30 local"), "{text}");
+}
+
+#[test]
+fn a_conflicting_cherry_pick_puts_local_changes_back_after_abort() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "other"]);
+    write(&root.join("README.md"), "theirs\n");
+    sandbox.sh(&root, &["commit", "-qam", "theirs"]);
+    let picked = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("README.md"), "ours\n");
+    sandbox.sh(&root, &["commit", "-qam", "ours"]);
+    write(&root.join("other.txt"), "x\n");
+    sandbox.sh(&root, &["add", "other.txt"]);
+
+    assert!(operations::cherry_pick(&git, &root, &picked, false).is_err());
+    assert_eq!(inspect(&git, &root).unwrap().operation, Some(Operation::CherryPick));
+    assert!(!root.join("other.txt").exists(), "stashed while the conflict waits");
+    let kept = operations::step(&git, &root, Step::Abort).unwrap();
+    assert!(!kept);
+    assert!(root.join("other.txt").exists(), "back after Abort");
+    assert!(sandbox.sh(&root, &["stash", "list"]).is_empty());
+}

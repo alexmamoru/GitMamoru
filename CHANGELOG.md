@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Cherry-pick and revert stash uncommitted changes first and put them back afterwards,
+  as merge and rebase do; when the operation stops on conflicts the changes come back
+  after Continue or Abort.
 - Interactive rebase from the commit menu: reorder (drag or Alt+↑/↓), pick, reword, edit,
   squash, fixup and drop the commits after the chosen one; P, R, E, S, F, D set the action.
   A warning when the commits are already on a remote; undoable; stops for edits and

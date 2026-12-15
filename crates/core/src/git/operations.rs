@@ -103,29 +103,99 @@ pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<bool, GitError> {
     Ok(autostash_kept(&output.stderr))
 }
 
+/// Where a pending automatic stash is remembered while an operation waits on
+/// conflicts, so Continue or Abort can put the changes back.
+fn autostash_marker(git: &Git, root: &Path) -> Result<std::path::PathBuf, GitError> {
+    let git_dir = git.run(root, ["rev-parse", "--absolute-git-dir"])?;
+    Ok(std::path::PathBuf::from(git_dir.stdout_str()?.trim_end_matches('\n')).join("gitmamoru-autostash"))
+}
+
+/// Puts automatically stashed changes back. `true` when they could not be
+/// applied cleanly: the stash is kept and the conflicts are in the files.
+fn restore_autostash(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError> {
+    let marker = autostash_marker(git, root)?;
+    let kept = super::stash::pop(git, root, oid, false).is_err();
+    if marker.exists() {
+        std::fs::remove_file(marker)?;
+    }
+    Ok(kept)
+}
+
+/// Runs `operation` with uncommitted changes to tracked files stashed first
+/// and put back afterwards, as `--autostash` does for merge and rebase (which
+/// cherry-pick and revert lack). Untracked files are left alone. When the
+/// operation stops on conflicts the stash waits for Continue or Abort.
+/// Returns whether the changes could not be put back cleanly.
+fn with_autostash(
+    git: &Git,
+    root: &Path,
+    message: &str,
+    operation: impl FnOnce() -> Result<(), GitError>,
+) -> Result<bool, GitError> {
+    let status = git.run(root, ["status", "--porcelain", "--untracked-files=no"])?;
+    if status.stdout_str()?.trim().is_empty() {
+        operation()?;
+        return Ok(false);
+    }
+    git.run_with(root, ["stash", "push", "--quiet", "--message", message], RunOptions::write())?;
+    let oid = git.run(root, ["rev-parse", "--verify", "refs/stash"])?.stdout_str()?.trim().to_owned();
+    match operation() {
+        Ok(()) => restore_autostash(git, root, &oid),
+        Err(error) => {
+            if inspect(git, root)?.operation.is_some() {
+                std::fs::write(autostash_marker(git, root)?, &oid)?;
+            } else {
+                restore_autostash(git, root, &oid)?;
+            }
+            Err(error)
+        }
+    }
+}
+
+/// After an operation finished or was aborted: puts back the changes stashed
+/// before it, if any. `true` when they could not be applied cleanly.
+fn finish_autostash(git: &Git, root: &Path) -> Result<bool, GitError> {
+    let marker = autostash_marker(git, root)?;
+    if inspect(git, root)?.operation.is_some() || !marker.exists() {
+        return Ok(false);
+    }
+    let oid = std::fs::read_to_string(&marker)?.trim().to_owned();
+    if !is_object_id(&oid) {
+        std::fs::remove_file(marker)?;
+        return Ok(false);
+    }
+    restore_autostash(git, root, &oid)
+}
+
+fn short(oid: &str) -> &str {
+    oid.get(..7).unwrap_or(oid)
+}
+
 /// Applies one commit on the current branch (COMMIT-5). A merge commit is
-/// applied relative to its first parent.
-pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<(), GitError> {
+/// applied relative to its first parent. Local changes are stashed and put
+/// back; returns `true` when they could not be put back cleanly.
+pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<bool, GitError> {
     validate_commit(oid)?;
     let mut args = vec!["cherry-pick"];
     if merge_commit {
         args.extend(["-m", "1"]);
     }
     args.extend(["--end-of-options", oid]);
-    git.run_with(root, args, RunOptions::write())?;
-    Ok(())
+    let message = format!("Auto stash before cherry-pick of {}", short(oid));
+    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
 }
 
 /// Adds a commit that undoes `oid` (COMMIT-6), with Git's default message.
-pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<(), GitError> {
+/// Local changes are stashed and put back, as for cherry-pick.
+pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<bool, GitError> {
     validate_commit(oid)?;
     let mut args = vec!["revert", "--no-edit"];
     if merge_commit {
         args.extend(["-m", "1"]);
     }
     args.extend(["--end-of-options", oid]);
-    git.run_with(root, args, RunOptions::write())?;
-    Ok(())
+    let message = format!("Auto stash before revert of {}", short(oid));
+    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
@@ -168,7 +238,7 @@ pub enum Step {
 
 /// Continues, skips or aborts the operation in progress, whichever it is,
 /// including one started outside the application (CONF-9).
-pub fn step(git: &Git, root: &Path, step: Step) -> Result<(), GitError> {
+pub fn step(git: &Git, root: &Path, step: Step) -> Result<bool, GitError> {
     let operation = inspect(git, root)?.operation.ok_or(GitError::InvalidInput("no operation is in progress"))?;
     let command = match operation {
         Operation::Merge => "merge",
@@ -188,7 +258,7 @@ pub fn step(git: &Git, root: &Path, step: Step) -> Result<(), GitError> {
     // is instead of opening an editor.
     let env = [("GIT_EDITOR", "true".to_owned())];
     git.run_with(root, [command, flag], RunOptions::write().env(&env))?;
-    Ok(())
+    finish_autostash(git, root)
 }
 
 /// A patch of one commit in mailbox format (`git format-patch`), ready to be

@@ -239,9 +239,9 @@ export const ipc = {
   opRebase: (path: string, onto: string) =>
     call<boolean>("op_rebase", { path, onto }),
   opCherryPick: (path: string, oid: string, mergeCommit: boolean) =>
-    run("op_cherry_pick", { path, oid, mergeCommit }),
+    call<boolean>("op_cherry_pick", { path, oid, mergeCommit }),
   opRevert: (path: string, oid: string, mergeCommit: boolean) =>
-    run("op_revert", { path, oid, mergeCommit }),
+    call<boolean>("op_revert", { path, oid, mergeCommit }),
   opReset: (path: string, oid: string, mode: ResetMode) =>
     run("op_reset", { path, oid, mode }),
   /** Saves a patch of uncommitted file changes; returns the file, or null when cancelled. */
@@ -281,7 +281,9 @@ export const ipc = {
   opReword: (path: string, oid: string, message: string) =>
     run("op_reword", { path, oid, message }),
   opMessage: (path: string) => call<string | null>("op_message", { path }),
-  opStep: (path: string, step: Step) => run("op_step", { path, step }),
+  /** `true` when changes stashed before the operation could not be put back cleanly. */
+  opStep: (path: string, step: Step) =>
+    call<boolean>("op_step", { path, step }),
   /** Saves the patch of a commit; returns the file, or null when cancelled. */
   patchSave: (path: string, oid: string, fileName: string, title: string) =>
     call<string | null>("patch_save", { path, oid, fileName, title }),

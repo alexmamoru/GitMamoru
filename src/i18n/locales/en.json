@@ -884,7 +884,9 @@
     "origRemoved_one": "{{count}} .orig file deleted.",
     "origRemoved_other": "{{count}} .orig files deleted.",
     "autostashMerge": "Auto stash before merge of \"{{source}}\" and \"{{target}}\"",
-    "autostashRebase": "Auto stash before rebase of \"{{branch}}\" onto \"{{onto}}\""
+    "autostashRebase": "Auto stash before rebase of \"{{branch}}\" onto \"{{onto}}\"",
+    "autostashCherryPick": "Auto stash before cherry-pick of {{commit}}",
+    "autostashRevert": "Auto stash before revert of {{commit}}"
   },
   "conflicts": {
     "open": "Open conflict editor",
