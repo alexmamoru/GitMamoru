@@ -11,7 +11,7 @@ tracks status and the acceptance criteria of the current phase.
 | 3 | Real commit graph | Done, approved 2026-12-14 |
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
 | 5 | Advanced Git operations | Done, approved 2026-12-15 |
-| 6 | Advanced repository tools | In progress |
+| 6 | Advanced repository tools | Done, approved 2026-12-15 |
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
@@ -106,9 +106,9 @@ Legend as in Phase 3.
       Notifications: success notices on / off, how long notices stay (2 to 30 s, warnings
       half as long again); errors always stay until closed. In the window: Ctrl+R for
       Refresh, Ctrl+P refused. Tests.
-- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (257),
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (259),
       `pnpm typecheck`, `pnpm lint`, `pnpm test` (136).
-- [ ] Reviewed and approved by the product owner.
+- [x] Reviewed and approved by the product owner (2026-12-15), as 0.6.6.
 
 ## Phase 5
 
