@@ -49,7 +49,7 @@ Legend as in Phase 3.
       `*.orig` files are removed with `git clean` (tracked and ignored files untouched).
       Tests.
 - [ ] Interactive rebase (MERGE-3).
-- [ ] Proactive conflict detection with the merge target (CONF-10).
+- [x] Proactive conflict detection with the merge target (CONF-10).
 - [~] Cherry-pick, revert, reset (COMMIT-5..9): commit menu, merge commits relative to
       their first parent; reset soft / mixed / hard from a submenu, always confirmed,
       hard in red with the consequences spelled out. In the window: hard reset, tag

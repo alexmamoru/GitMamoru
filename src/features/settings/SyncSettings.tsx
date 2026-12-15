@@ -129,6 +129,19 @@ export function SyncSettings() {
           />
           {t("settings.sync.deleteOrig")}
         </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={settings.conflictDetection}
+            onChange={(event) => {
+              settings.update({ conflictDetection: event.target.checked });
+            }}
+          />
+          {t("settings.sync.conflictDetection")}
+        </label>
+        <span className="text-xs text-muted">
+          {t("settings.sync.conflictDetectionHint")}
+        </span>
       </Field>
       <Field label={t("settings.sync.defaultBranchTitle")}>
         <TextField

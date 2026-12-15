@@ -16,6 +16,9 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Proactive conflict detection: a bar warns when the current branch would conflict with
+  the merge target (origin/HEAD, origin/main or origin/master, or a chosen branch); it
+  can be turned off per repository or in Settings.
 - Edit a commit's message from the commit menu (the last commit or an older one on the
   current branch), with a warning when the commit is already pushed.
 - Create a patch from the changes in one file or a selection (file menu).

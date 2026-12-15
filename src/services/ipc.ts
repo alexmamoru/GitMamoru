@@ -10,6 +10,7 @@ import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
 import type { ConflictVersions } from "../types/generated/ConflictVersions";
+import type { ConflictCheck } from "../types/generated/ConflictCheck";
 import type { MergeMode } from "../types/generated/MergeMode";
 import type { ResetMode } from "../types/generated/ResetMode";
 import type { Side } from "../types/generated/Side";
@@ -252,6 +253,9 @@ export const ipc = {
       fileName,
       title,
     }),
+  /** Would the current branch conflict with `target` (or its default)? */
+  conflictCheck: (path: string, target: string | null) =>
+    call<ConflictCheck | null>("conflict_check", { path, target }),
   opRemoveOrig: (path: string) => call<string[]>("op_remove_orig", { path }),
   opIsPublished: (path: string, oid: string) =>
     call<boolean>("op_is_published", { path, oid }),

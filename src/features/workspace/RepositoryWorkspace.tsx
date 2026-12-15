@@ -24,6 +24,7 @@ import { StashDialogs, StashFilesBar } from "../stash/StashDialogs";
 import { TagDialogs } from "../tags/TagDialogs";
 import { ConflictView } from "../conflicts/ConflictView";
 import { OperationBanner } from "../conflicts/OperationBanner";
+import { ConflictCheckBar } from "../conflicts/ConflictCheckBar";
 import { OperationDialogs } from "../conflicts/OperationDialogs";
 import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
@@ -109,6 +110,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
       ) : null}
       <OperationBanner path={tab.path} snapshot={snapshot} />
       <StashFilesBar path={tab.path} />
+      <ConflictCheckBar path={tab.path} snapshot={snapshot} />
       {view?.watch === "partial" || view?.watch === "off" ? (
         <p className="shrink-0 border-b border-subtle px-3 py-1 text-xs text-muted">
           {t(`workspace.watch.${view.watch}`)}

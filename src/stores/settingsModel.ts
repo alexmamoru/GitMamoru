@@ -60,6 +60,10 @@ export interface Settings {
   refsHeights: Record<string, number>;
   /** Delete untracked *.orig files left by merge tools after a merge (SET-5f). */
   deleteOrigFiles: boolean;
+  /** Warn when the current branch would conflict with its merge target (CONF-10). */
+  conflictDetection: boolean;
+  /** Per repository path: the merge target chosen by the user, or false to turn the check off. */
+  conflictTargets: Record<string, string | false>;
 }
 
 /** Height limits of a left panel section set by dragging. */
@@ -144,6 +148,8 @@ export const DEFAULT_SETTINGS: Settings = {
   refsCollapsed: {},
   refsHeights: {},
   deleteOrigFiles: false,
+  conflictDetection: true,
+  conflictTargets: {},
   fetchPrune: true,
   defaultBranch: "",
 };
@@ -267,6 +273,20 @@ const SCHEMA: {
   rememberTabs: { key: "tabs.remember", decode: bool },
   confirmCloseTab: { key: "tabs.confirm_close", decode: bool },
   deleteOrigFiles: { key: "merge.delete_orig", decode: bool },
+  conflictDetection: { key: "conflicts.detect", decode: bool },
+  conflictTargets: {
+    key: "conflicts.targets",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).filter(
+          (entry): entry is [string, string | false] =>
+            entry[1] === false ||
+            (typeof entry[1] === "string" && entry[1] !== ""),
+        ),
+      );
+    },
+  },
   refsCollapsed: {
     key: "layout.refs_collapsed",
     decode: (v) => {

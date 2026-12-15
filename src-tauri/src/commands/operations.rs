@@ -204,3 +204,29 @@ pub async fn op_reword(state: State<'_, AppState>, path: String, oid: String, me
 pub async fn op_remove_orig(state: State<'_, AppState>, path: String) -> Result<Vec<String>, AppError> {
     write(&state, path, move |git, root| Ok(operations::remove_orig_files(git, root)?)).await
 }
+
+/// Would the current branch conflict with `target` (its default when `None`)?
+/// `None` when there is no target or no commit yet.
+#[tauri::command]
+pub async fn conflict_check(
+    state: State<'_, AppState>,
+    path: String,
+    target: Option<String>,
+) -> Result<Option<gitmamoru_core::git::conflict_check::ConflictCheck>, AppError> {
+    use gitmamoru_core::git::conflict_check;
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        let target = match target {
+            Some(target) => target,
+            None => match conflict_check::default_target(&git, &root)? {
+                Some(target) => target,
+                None => return Ok(None),
+            },
+        };
+        Ok(conflict_check::check(&git, &root, &target)?)
+    })
+    .await
+}

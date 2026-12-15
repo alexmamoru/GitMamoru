@@ -7,6 +7,7 @@ pub mod branches;
 pub mod clone;
 pub mod commit;
 pub mod config;
+pub mod conflict_check;
 pub mod conflicts;
 pub mod detect;
 pub mod diff;

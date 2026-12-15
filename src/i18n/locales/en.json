@@ -288,7 +288,9 @@
       "rememberTabs": "Reopen the repository tabs of the last session at start",
       "confirmCloseTab": "Ask before closing a repository tab",
       "merge": "Merge",
-      "deleteOrig": "Delete \".orig\" files after merging (untracked backups left by merge tools)"
+      "deleteOrig": "Delete \".orig\" files after merging (untracked backups left by merge tools)",
+      "conflictDetection": "Warn when the current branch would conflict with its merge target",
+      "conflictDetectionHint": "Checked in the background after commits, fetch and checkout, with git merge-tree; nothing is changed. The target is the remote's default branch unless you pick another."
     }
   },
   "commands": {
@@ -944,5 +946,15 @@
       "cherryPick": "Cherry-picking {{commit}} onto {{branch}}",
       "revert": "Reverting {{commit}} on {{branch}}"
     }
+  },
+  "conflictCheck": {
+    "text_one": "This branch would conflict with {{target}} in {{count}} file:",
+    "text_other": "This branch would conflict with {{target}} in {{count}} files:",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "target": "Branch to check against",
+    "change": "Change branch…",
+    "off": "Turn off here",
+    "offHint": "Stop checking this repository (it can be turned on again in the settings)"
   }
 }
