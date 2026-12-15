@@ -516,7 +516,7 @@ const Row = memo(function Row(props: RowProps) {
           // A thin line from the label to the graph, as in the reference.
           <span
             aria-hidden
-            className={`-mr-2 ml-1 h-px min-w-2 flex-1 ${dim ? "opacity-20" : "opacity-55"}`}
+            className={`-mr-2 ml-1 h-px min-w-2 flex-1 ${dim ? "opacity-10" : "opacity-25"}`}
             style={{ background: color }}
           />
         ) : null}

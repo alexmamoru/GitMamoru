@@ -248,7 +248,7 @@ function drawHeadConnector(
     const y = k * options.rowHeight + options.rowHeight / 2;
     ctx.save();
     ctx.strokeStyle = laneColor(options.colors, row.color);
-    ctx.globalAlpha = head ? 1 : row.matched === false ? 0.2 : 0.55;
+    ctx.globalAlpha = head ? 1 : row.matched === false ? 0.1 : 0.25;
     ctx.lineWidth = head ? 2 : 1;
     ctx.beginPath();
     // Half-pixel offset keeps a 1 px line sharp.
