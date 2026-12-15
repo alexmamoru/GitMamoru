@@ -114,7 +114,9 @@ fn autostash_marker(git: &Git, root: &Path) -> Result<std::path::PathBuf, GitErr
 /// applied cleanly: the stash is kept and the conflicts are in the files.
 fn restore_autostash(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError> {
     let marker = autostash_marker(git, root)?;
-    let kept = super::stash::pop(git, root, oid, false).is_err();
+    // Staged changes come back staged; when Git cannot do that (the index
+    // conflicts), they come back unstaged rather than not at all.
+    let kept = super::stash::pop(git, root, oid, true).is_err() && super::stash::pop(git, root, oid, false).is_err();
     if marker.exists() {
         std::fs::remove_file(marker)?;
     }

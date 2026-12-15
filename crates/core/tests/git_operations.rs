@@ -344,8 +344,7 @@ fn cherry_pick_without_commit_leaves_unstaged_changes() {
     let other = rev(&sandbox, &root, "HEAD");
     sandbox.sh(&root, &["switch", "-q", "-"]);
     let head = rev(&sandbox, &root, "HEAD");
-    // A local change of the user's is kept (put back unstaged, as after any
-    // operation with an automatic stash).
+    // A local change of the user's, staged, stays staged.
     write(&root.join("README.md"), "mine\n");
     sandbox.sh(&root, &["add", "README.md"]);
 
@@ -354,7 +353,7 @@ fn cherry_pick_without_commit_leaves_unstaged_changes() {
     let status = sandbox.sh(&root, &["status", "--porcelain"]);
     assert!(status.contains(" M shared.txt"), "{status}");
     assert!(status.contains("?? new.txt"), "{status}");
-    assert!(status.contains("M README.md"), "{status}");
+    assert!(status.contains("M  README.md"), "{status}");
     assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "mine\n");
     assert!(!root.join(".git/CHERRY_PICK_HEAD").exists());
 

@@ -68,6 +68,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Changes stashed around a cherry-pick or revert come back as they were: staged ones
+  staged (unstaged only when Git cannot restore the index).
 - The commit menu offers only what can work: drop, move, edit message and interactive
   rebase for the checked-out branch's own commits; fast-forward only when the branch is
   behind the commit; merge and rebase not onto a commit the branch already has. The
