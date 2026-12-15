@@ -1627,6 +1627,7 @@
     "reopen": "Открыть снова",
     "openExisting": "Открыть merge request !{{iid}}",
     "startFrom": "Создать merge request из {{branch}}",
-    "new": "Новый merge request…"
+    "new": "Новый merge request…",
+    "pushing": "Выполняется push…"
   }
 }

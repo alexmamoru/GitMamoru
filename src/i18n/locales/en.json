@@ -1537,6 +1537,7 @@
     "reopen": "Reopen",
     "openExisting": "Open merge request !{{iid}}",
     "startFrom": "Start a merge request from {{branch}}",
-    "new": "New merge request…"
+    "new": "New merge request…",
+    "pushing": "Pushing…"
   }
 }

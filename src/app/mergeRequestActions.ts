@@ -123,6 +123,23 @@ export const mergeRequestActions = {
   },
 };
 
+/**
+ * Pushes a branch for a merge request: to the linked project's remote, under
+ * the same name, and made its upstream. No dialog: one would open beneath
+ * the merge request dialog, and where to push is already known.
+ */
+export function pushForRequest(path: string, branch: string) {
+  const remote = useGitlab.getState().repos[path]?.link?.remote;
+  if (!remote) return syncActions.push(path, branch);
+  return syncActions.pushRequest(path, {
+    remote,
+    branch,
+    remoteBranch: null,
+    setUpstream: true,
+    force: false,
+  });
+}
+
 /** "Draft: " in front of the title marks a draft, as GitLab does. */
 const DRAFT = /^\s*(\[draft\]|\(draft\)|draft:|draft\s*-)\s*/i;
 

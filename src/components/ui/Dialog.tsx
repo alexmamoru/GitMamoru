@@ -1,4 +1,10 @@
-import { type ReactNode, type SyntheticEvent, useEffect, useId, useRef } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 
 interface DialogProps {
   open: boolean;
@@ -15,7 +21,16 @@ interface DialogProps {
 }
 
 /** Modal form dialog. Escape and clicking the backdrop close it. */
-export function Dialog({ open, title, onClose, onSubmit, children, footer, error, wide }: DialogProps) {
+export function Dialog({
+  open,
+  title,
+  onClose,
+  onSubmit,
+  children,
+  footer,
+  error,
+  wide,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,7 +53,21 @@ export function Dialog({ open, title, onClose, onSubmit, children, footer, error
       className={`m-auto ${wide ? "w-[56rem]" : "w-[34rem]"} max-w-[92vw] rounded-lg border border-subtle bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/40`}
       onClose={onClose}
       onClick={(event) => {
-        if (event.target === ref.current) onClose();
+        if (event.target !== ref.current) return;
+        // Notices show above dialogs but cannot be clicked while one is open;
+        // a click on them must not close the dialog and lose what was typed.
+        const toasts = document
+          .querySelector("[data-toasts]")
+          ?.getBoundingClientRect();
+        if (
+          toasts &&
+          event.clientX >= toasts.left &&
+          event.clientX <= toasts.right &&
+          event.clientY >= toasts.top &&
+          event.clientY <= toasts.bottom
+        )
+          return;
+        onClose();
       }}
     >
       {open ? (
@@ -48,7 +77,10 @@ export function Dialog({ open, title, onClose, onSubmit, children, footer, error
           </h2>
           {children}
           {error ? (
-            <div role="alert" className="select-text rounded border border-danger p-2 text-danger">
+            <div
+              role="alert"
+              className="select-text rounded border border-danger p-2 text-danger"
+            >
               {error}
             </div>
           ) : null}

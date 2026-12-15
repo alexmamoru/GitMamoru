@@ -10,10 +10,12 @@ import { useTranslation } from "react-i18next";
 import {
   isDraftTitle,
   mergeRequestActions,
+  pushForRequest,
   useMrDialogs,
   withDraft,
 } from "../../app/mergeRequestActions";
-import { syncActions } from "../../app/syncActions";
+import { syncRunning } from "../../app/syncActions";
+import { useTasks } from "../../stores/tasks";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
@@ -317,6 +319,7 @@ function MergeRequestForm({
   const [squash, setSquash] = useState(existing?.squash ?? false);
   const [projectLabels, setProjectLabels] = useState<ProjectLabel[]>([]);
   const [busy, setBusy] = useState(false);
+  const pushing = useTasks((state) => syncRunning(state.running, path));
 
   useEffect(() => {
     if (!link) return;
@@ -438,11 +441,14 @@ function MergeRequestForm({
           </span>
           <Button
             variant="primary"
+            disabled={pushing}
             onClick={() => {
-              void syncActions.push(path, source);
+              void pushForRequest(path, source);
             }}
           >
-            {t("mergeRequests.pushBranch")}
+            {pushing
+              ? t("mergeRequests.pushing")
+              : t("mergeRequests.pushBranch")}
           </Button>
         </div>
       ) : null}

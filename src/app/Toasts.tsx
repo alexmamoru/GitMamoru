@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../components/ui/IconButton";
@@ -45,10 +46,24 @@ const STYLE: Record<
 export function Toasts() {
   const { t } = useTranslation();
   const { items, dismiss } = useNotifications();
+  const ref = useRef<HTMLDivElement>(null);
+  // In the top layer, raised again for each new notice, so a notice shows
+  // above an open dialog (a dialog is in the top layer too).
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof element.showPopover !== "function") return;
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.showPopover();
+  }, [items.length]);
   if (items.length === 0) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-9 left-3 z-40 flex w-96 max-w-[calc(100vw-1.5rem)] flex-col-reverse gap-2">
+    <div
+      ref={ref}
+      data-toasts
+      popover="manual"
+      className="pointer-events-none fixed inset-auto bottom-9 left-3 z-40 m-0 flex w-96 max-w-[calc(100vw-1.5rem)] flex-col-reverse gap-2 overflow-visible border-0 bg-transparent p-0"
+    >
       {[...items].reverse().map((item) => {
         const { Icon, accent, border, tint } = STYLE[item.kind];
         return (

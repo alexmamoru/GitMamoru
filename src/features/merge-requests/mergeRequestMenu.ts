@@ -3,8 +3,7 @@
  * "Push and start a merge request", or "Open merge request !n" when the
  * branch already has an open one (GL-MR-2).
  */
-import { useMrDialogs } from "../../app/mergeRequestActions";
-import { syncActions } from "../../app/syncActions";
+import { pushForRequest, useMrDialogs } from "../../app/mergeRequestActions";
 import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
 import { useGitlab } from "../../stores/gitlab";
@@ -43,7 +42,7 @@ export function mergeRequestItem(
       : t("graph.menu.pushAndRequest", { branch }),
     separatorBefore: true,
     onSelect: () => {
-      if (!pushed) void syncActions.push(path, branch);
+      if (!pushed) void pushForRequest(path, branch);
       useMrDialogs.getState().open(path, { kind: "create", source: branch });
     },
   };

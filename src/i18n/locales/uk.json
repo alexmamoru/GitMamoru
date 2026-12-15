@@ -1627,6 +1627,7 @@
     "reopen": "Відкрити знову",
     "openExisting": "Відкрити merge request !{{iid}}",
     "startFrom": "Створити merge request з {{branch}}",
-    "new": "Новий merge request…"
+    "new": "Новий merge request…",
+    "pushing": "Виконується push…"
   }
 }
