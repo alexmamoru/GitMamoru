@@ -42,18 +42,41 @@ function tick() {
   }
 }
 
+/**
+ * Fetches repositories just opened (or restored at start), without waiting
+ * for the interval, as soon as their remotes are known. Only with automatic
+ * fetching on.
+ */
+function fetchOpened() {
+  if (useSettings.getState().autoFetchMinutes <= 0) return;
+  if (useGit.getState().state.status !== "ready") return;
+  const repos = useRepoState.getState().repos;
+  const now = Date.now();
+  for (const path of new Set(useTabs.getState().tabs.map((tab) => tab.path))) {
+    if (lastRun.has(path) || (repos[path]?.remotes?.length ?? 0) === 0)
+      continue;
+    lastRun.set(path, now);
+    void syncActions.backgroundFetch(path);
+  }
+}
+
 /** Starts the background fetch timer. Returns a function that stops it. */
 export function startAutoFetch(): () => void {
-  // The first fetch waits one interval: opening a repository already shows its state.
-  const now = Date.now();
-  for (const tab of useTabs.getState().tabs) lastRun.set(tab.path, now);
-  const unsubscribe = useTabs.subscribe((state) => {
-    for (const tab of state.tabs)
-      if (!lastRun.has(tab.path)) lastRun.set(tab.path, Date.now());
+  const unsubscribeTabs = useTabs.subscribe((state) => {
+    // A closed repository fetches again as soon as it is opened again.
+    const open = new Set(state.tabs.map((tab) => tab.path));
+    for (const path of [...lastRun.keys()])
+      if (!open.has(path)) lastRun.delete(path);
+    fetchOpened();
   });
+  const unsubscribeRepos = useRepoState.subscribe(fetchOpened);
+  const unsubscribeGit = useGit.subscribe(fetchOpened);
+  fetchOpened();
   const timer = setInterval(tick, TICK_MS);
   return () => {
     clearInterval(timer);
-    unsubscribe();
+    unsubscribeTabs();
+    unsubscribeRepos();
+    unsubscribeGit();
   };
 }
