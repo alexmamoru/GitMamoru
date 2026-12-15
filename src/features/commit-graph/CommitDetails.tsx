@@ -26,6 +26,7 @@ import { useSettings } from "../../stores/settings";
 import { identiconImage } from "./avatar";
 import { useAuthorAvatar } from "./authorAvatars";
 import { CommitMessage } from "./CommitMessage";
+import { CommitRequests } from "../merge-requests/CommitRequests";
 import { formatDateTime } from "../../utils/time";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
@@ -211,6 +212,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
               large={false}
             />
           )}
+          <CommitRequests path={path} oid={details.oid} />
         </div>
       </div>
       <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-xs text-muted">

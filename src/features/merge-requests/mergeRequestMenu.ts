@@ -9,7 +9,7 @@ import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
 import { useGitlab } from "../../stores/gitlab";
 import { useGraph } from "../../stores/graph";
-import { mergeRequestsOf, useMergeRequests } from "../../stores/mergeRequests";
+import { useMergeRequests } from "../../stores/mergeRequests";
 
 export function mergeRequestItem(
   path: string,
@@ -22,10 +22,9 @@ export function mergeRequestItem(
       label: t("graph.menu.pushAndRequest", { branch: branch ?? "HEAD" }),
       separatorBefore: true,
     };
-  const existing = mergeRequestsOf(
-    useMergeRequests.getState().lists[path],
-    branch,
-  ).find((mr) => mr.state === "opened");
+  const existing = (useMergeRequests.getState().open[path] ?? []).find(
+    (mr) => mr.sourceBranch === branch,
+  );
   if (existing)
     return {
       label: t("mergeRequests.openExisting", { iid: existing.iid }),

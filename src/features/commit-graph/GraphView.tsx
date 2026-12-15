@@ -1,5 +1,6 @@
 import {
   Archive,
+  GitPullRequest,
   Cloud,
   TreeDeciduous,
   Laptop,
@@ -83,6 +84,11 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import {
+  requestsByBranch,
+  useMergeRequests,
+} from "../../stores/mergeRequests";
+import type { MergeRequest } from "../../types/generated/MergeRequest";
 import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
 import {
   authorImage,
@@ -275,6 +281,76 @@ function RemoteMark({ remote, current }: { remote: string; current: boolean }) {
   );
 }
 
+/** Open merge requests by source branch, for the marks on branch labels. */
+interface BranchRequests {
+  path: string;
+  /** The remote of the linked project: its branches are the sources. */
+  remote: string | null;
+  byBranch: ReadonlyMap<string, MergeRequest[]>;
+}
+
+const BranchRequestsContext = createContext<BranchRequests>({
+  path: "",
+  remote: null,
+  byBranch: new Map(),
+});
+
+/** The open merge requests from the branch of a label. */
+function labelRequests(label: Label, requests: BranchRequests): MergeRequest[] {
+  if (label.kind === "local")
+    return requests.byBranch.get(label.text) ?? [];
+  if (
+    label.kind === "remote" &&
+    requests.remote !== null &&
+    label.remotes.includes(requests.remote)
+  )
+    return requests.byBranch.get(label.text) ?? [];
+  return [];
+}
+
+/** Text for the hover tip: each merge request and where it goes. */
+function requestsTip(mrs: readonly MergeRequest[]): string {
+  return mrs
+    .map((mr) => `!${String(mr.iid)} ${mr.title} → ${mr.targetBranch}`)
+    .join("\n");
+}
+
+/**
+ * The merge request mark after a branch name, as in the reference; a click
+ * opens the merge request (the first when there are several).
+ */
+function RequestMark({
+  mrs,
+  path,
+  current,
+}: {
+  mrs: readonly MergeRequest[];
+  path: string;
+  current: boolean;
+}) {
+  const first = mrs[0];
+  if (!first) return null;
+  return (
+    <button
+      type="button"
+      aria-label={requestsTip(mrs)}
+      className={`flex shrink-0 items-center gap-0.5 hover:text-accent ${current ? "" : "text-success"}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        useMergeRequests.getState().show(path, first.iid);
+      }}
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      <GitPullRequest size={12} />
+      {mrs.length > 1 ? (
+        <span className="text-[0.85em]">{mrs.length}</span>
+      ) : null}
+    </button>
+  );
+}
+
 /** One branch or tag label: lane colour on the left, kind icon, name. */
 function LabelChip({
   label,
@@ -288,12 +364,16 @@ function LabelChip({
   onContextMenu?: (event: MouseEvent) => void;
 }) {
   const Icon = LABEL_ICON[label.kind];
-  const tip =
+  const requests = useContext(BranchRequestsContext);
+  const mrs = labelRequests(label, requests);
+  const base =
     label.kind === "head"
       ? null
       : label.worktree
         ? `${label.title}\n${i18n.t("worktrees.inWorktree", { folder: label.worktree })}`
         : label.title;
+  const tip =
+    mrs.length > 0 ? [base, requestsTip(mrs)].filter(Boolean).join("\n") : base;
   const hover = useHoverTip(tip);
   return (
     <span
@@ -337,6 +417,7 @@ function LabelChip({
           ? `✓ ${label.text}`
           : label.text}
       </span>
+      <RequestMark mrs={mrs} path={requests.path} current={label.current} />
       {hover.tip}
     </span>
   );
@@ -1157,6 +1238,24 @@ export function GraphView({
   const info = view?.info;
   const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
   const gitlabRemoteList = useGitlab((state) => state.repos[tab.path]?.remotes);
+  const gitlabLink = useGitlab((state) => state.repos[tab.path]?.link ?? null);
+  const openRequests = useMergeRequests((state) => state.open[tab.path]);
+  const linkedProject = gitlabLink
+    ? `${String(gitlabLink.accountId)}:${String(gitlabLink.project.id)}`
+    : null;
+  // Read again when branches move (a push, a fetch) or the project changes.
+  const refsFingerprint = view?.info?.fingerprint;
+  useEffect(() => {
+    if (linkedProject) void useMergeRequests.getState().loadOpen(tab.path);
+  }, [linkedProject, refsFingerprint, tab.path]);
+  const branchRequests = useMemo<BranchRequests>(
+    () => ({
+      path: tab.path,
+      remote: gitlabLink?.remote ?? null,
+      byBranch: requestsByBranch(openRequests),
+    }),
+    [tab.path, gitlabLink?.remote, openRequests],
+  );
   const gitlabRemotes = useMemo(
     () => new Set(gitlabRemoteList ?? []),
     [gitlabRemoteList],
@@ -1874,6 +1973,7 @@ export function GraphView({
 
   return (
     <GitlabRemotes.Provider value={gitlabRemotes}>
+    <BranchRequestsContext.Provider value={branchRequests}>
       <div className="flex h-full flex-col">
         <GraphFilters key={tab.path} path={tab.path} view={view} />
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -1940,6 +2040,7 @@ export function GraphView({
           />
         ) : null}
       </div>
+    </BranchRequestsContext.Provider>
     </GitlabRemotes.Provider>
   );
 }

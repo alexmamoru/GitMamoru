@@ -46,6 +46,7 @@ function linkOf(path: string) {
 function reload(path: string, iid: number | null) {
   const store = useMergeRequests.getState();
   void store.load(path);
+  void store.loadOpen(path);
   if (iid !== null) void store.loadDetail(path, iid);
 }
 

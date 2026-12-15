@@ -41,6 +41,12 @@ interface MergeRequestStore {
   /** The merge request shown in the centre of each repository's tab. */
   shown: Record<string, number | undefined>;
   details: Record<string, MrDetail | undefined>;
+  /**
+   * The project's open merge requests whatever the panel shows, for the marks
+   * on branches and the links in commit details.
+   */
+  open: Record<string, MergeRequest[] | undefined>;
+  loadOpen: (path: string) => Promise<void>;
   load: (path: string) => Promise<void>;
   more: (path: string) => Promise<void>;
   setFilter: (
@@ -68,6 +74,9 @@ const EMPTY: Omit<MrList, "state" | "scope"> = {
   loading: false,
   error: null,
 };
+
+/** Pages of open merge requests read for the branch marks. */
+const OPEN_PAGES = 5;
 
 /** Requests per repository; an answer to an older one is dropped. */
 const generation = new Map<string, number>();
@@ -139,6 +148,34 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
     lists: {},
     shown: {},
     details: {},
+    open: {},
+    loadOpen: async (path) => {
+      const link = linkOf(path);
+      if (!link) {
+        set((store) => ({ open: { ...store.open, [path]: undefined } }));
+        return;
+      }
+      const all: MergeRequest[] = [];
+      try {
+        let page: number | null = 1;
+        // A few pages are plenty for marking branches.
+        for (let n = 0; page !== null && n < OPEN_PAGES; n++) {
+          const found = await ipc.gitlabMergeRequests(
+            link.accountId,
+            link.project.id,
+            "opened",
+            "all",
+            "",
+            page,
+          );
+          all.push(...found.items);
+          page = found.next;
+        }
+        set((store) => ({ open: { ...store.open, [path]: all } }));
+      } catch {
+        // Marks are extra; local work never waits on GitLab (GL-API-9).
+      }
+    },
     load: (path) => fetchPage(path, 1),
     more: async (path) => {
       const next = get().lists[path]?.next;
@@ -197,10 +234,15 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
   };
 });
 
-/** The merge requests whose source branch is `branch` (for graph labels). */
-export function mergeRequestsOf(
-  list: MrList | undefined,
-  branch: string,
-): MergeRequest[] {
-  return (list?.items ?? []).filter((mr) => mr.sourceBranch === branch);
+/** Open merge requests by source branch (for graph labels and commit details). */
+export function requestsByBranch(
+  open: readonly MergeRequest[] | undefined,
+): Map<string, MergeRequest[]> {
+  const map = new Map<string, MergeRequest[]>();
+  for (const mr of open ?? []) {
+    const list = map.get(mr.sourceBranch);
+    if (list) list.push(mr);
+    else map.set(mr.sourceBranch, [mr]);
+  }
+  return map;
 }

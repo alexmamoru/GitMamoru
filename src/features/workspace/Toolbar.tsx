@@ -1,4 +1,5 @@
 import {
+  GitPullRequest,
   ArrowDownToLine,
   ArrowUpFromLine,
   ChevronDown,
@@ -41,6 +42,7 @@ import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
 import { useTerminalUi } from "../../stores/terminalUi";
 import { useGitlab } from "../../stores/gitlab";
+import { useMergeRequests } from "../../stores/mergeRequests";
 import { GitlabAvatar } from "../gitlab/GitlabAvatar";
 import { ipc } from "../../services/ipc";
 import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
@@ -335,6 +337,42 @@ function LinkedProject({ path }: { path: string }) {
   );
 }
 
+/**
+ * The open merge requests of the checked-out branch, as in the reference: a
+ * click shows one (with several, each says where it goes).
+ */
+function HeadRequests({
+  path,
+  branch,
+}: {
+  path: string;
+  branch: string | null;
+}) {
+  const open = useMergeRequests((state) => state.open[path]);
+  const mrs = (open ?? []).filter((mr) => mr.sourceBranch === branch);
+  if (!branch || mrs.length === 0) return null;
+  return (
+    <span className="ml-1 flex shrink-0 items-center gap-1">
+      {mrs.map((mr) => (
+        <button
+          key={mr.iid}
+          type="button"
+          className="flex items-center gap-1 rounded border border-subtle px-1.5 py-0.5 text-xs text-muted hover:bg-raised hover:text-fg"
+          aria-label={`!${String(mr.iid)} ${mr.title} → ${mr.targetBranch}`}
+          onClick={() => {
+            useMergeRequests.getState().show(path, mr.iid);
+          }}
+        >
+          <GitPullRequest size={12} className="text-success" />!{mr.iid}
+          {mrs.length > 1 ? (
+            <span className="font-mono text-[11px]">→ {mr.targetBranch}</span>
+          ) : null}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
   const { t } = useTranslation();
   const upstream = snapshot.upstream;
@@ -393,6 +431,14 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         <ChevronRight size={14} className="shrink-0 text-muted" />
         {view?.snapshot ? <HeadInfo snapshot={view.snapshot} /> : null}
         <LinkedProject path={tab.path} />
+        <HeadRequests
+          path={tab.path}
+          branch={
+            view?.snapshot?.head.kind === "branch"
+              ? view.snapshot.head.name
+              : null
+          }
+        />
       </div>
       <div className="mx-auto flex items-center gap-1">
         <UndoActions path={tab.path} />

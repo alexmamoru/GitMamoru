@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Branches with an open merge request show its mark on graph labels (its number and
+  target in the tip); the commit details and the toolbar link to the merge requests of
+  the branch, with the target branch when there are several.
 - Merge requests are created and managed from the app: new merge request (also from
   commit and branch menus, with push), edit, assignees, reviewers, labels, draft,
   approve, merge, close and reopen; blocked actions say why.
