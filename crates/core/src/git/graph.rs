@@ -147,12 +147,16 @@ impl LaneLayout {
             edges.push(Edge { from: index(lane), to: index(lane), color, kind: EdgeKind::Out, dashed });
             for parent in others {
                 let parent = parent.as_ref();
-                // A stash's dotted line is its own: a merge whose other parent
-                // is the same commit keeps its line apart and meets it there.
-                let existing =
-                    self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent && !l.dashed));
+                // A merge whose other parent a stash's dotted line already
+                // waits for joins that line, as the reference does: the line
+                // is dotted down to the merge and solid from there on.
+                let existing = self.lanes.iter().position(|l| l.as_ref().is_some_and(|l| l.expects == parent));
                 let (target, target_color) = match existing {
-                    Some(j) => (j, self.lanes[j].as_ref().map_or(0, |l| l.color)),
+                    Some(j) => {
+                        let joined = self.lanes[j].as_mut().expect("lane found above");
+                        joined.dashed = false;
+                        (j, joined.color)
+                    }
                     None => {
                         let j = self.free_lane(Some(lane));
                         let c = self.new_color();
@@ -234,19 +238,20 @@ mod tests {
     }
 
     #[test]
-    fn merges_do_not_join_a_stash_line() {
-        // A stash on h, then m merges h into p: m's line to h does not run in
-        // the stash's dotted lane; both end at h.
+    fn a_merge_joins_a_stash_line_and_makes_it_solid() {
+        // A stash on h, then m merges h into p: m's line to h joins the
+        // stash's lane, which is solid from m down to h.
         let mut l = LaneLayout::new();
         let stash = l.push_stash("s", "h");
         assert_eq!(stash.lane, 0);
         let m = l.push("m", &["p", "h"]);
         let to_head = m.edges.iter().find(|e| e.kind == Out && e.from != e.to).unwrap();
-        assert_ne!(to_head.to, 0, "not into the stash's lane");
+        assert_eq!(to_head.to, 0, "into the stash's lane");
         assert!(!to_head.dashed);
+        assert!(m.edges.iter().any(|e| e.kind == Through && e.from == 0 && e.dashed));
         let h = l.push("h", &["g"]);
         assert_eq!(h.lane, 0);
-        assert!(h.edges.iter().any(|e| e.kind == In && e.from == to_head.to && e.to == 0));
+        assert!(h.edges.iter().filter(|e| e.kind == In).all(|e| !e.dashed));
     }
 
     #[test]

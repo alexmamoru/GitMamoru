@@ -76,8 +76,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   checked-out one offers "Fast-forward <branch> to <current>" and "Merge <current> into
   <branch>" (the branch moves without a checkout); a merge request is started from the
   checked-out branch into the branch clicked ("to prod from feature").
-- A stash's dotted line stays whole: merges whose other parent is the stash's commit
-  keep their own line and meet it at that commit, instead of joining the dotted line.
+- A merge whose other parent is a stash's commit joins the stash's line, as in
+  the reference: the line is dotted down to the merge and solid from there, with no extra
+  bend into the commit.
 - The branch menu of the left panel offers fast-forward, merge and rebase only when
   they can change something, as the commit menu does.
 - The code in diffs can be selected and copied: one line per line, without line numbers
