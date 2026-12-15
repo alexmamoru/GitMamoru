@@ -42,8 +42,11 @@ quality of the reference. It provides a full graphical interface for managing lo
 repositories, performing Git operations, reviewing changes, visualising commit history and
 interacting with GitLab. It is a real product for daily professional work.
 
-- OV-1. No AI features of any kind: no assistants, no AI-generated commit messages, no AI
-  integrations.
+- OV-1. No built-in AI: no assistants, no AI-generated commit messages, no AI service
+  called by the application itself. Exception decided by the owner on 2026-12-15:
+  external coding agents the user installed (Claude Code, other CLI agents) can be
+  started in worktrees and followed from the application (AGENT-1..6). GitMamoru sends
+  nothing to any AI service; the agent runs as the user's own program.
 - OV-2. Powerful and intuitive graphical Git interface.
 - OV-3. All essential and advanced Git operations.
 - OV-4. Reliable with large repositories and complex histories.
@@ -287,8 +290,9 @@ styling: GitMamoru gets its own visual design (OV-13).
   commit's descendants; edit commit message; drop commit; move commit up / down; copy
   SHA; copy link to the commit on the remote; compare commit against working directory;
   create tag here; create annotated tag here.
-- REF-9. Excluded on purpose, although present in the reference: every AI action
-  (OV-1), Agents, Cloud Patches, Teams, profiles.
+- REF-9. Excluded on purpose, although present in the reference: every built-in AI
+  action (OV-1), Cloud Patches, Teams, profiles. Agents were excluded until the owner
+  added them on 2026-12-15 (AGENT-1..6).
 - REF-10. Present in the reference but absent from the brief. Added to the scope by the
   owner on 2026-12-14 (Q10): Undo/Redo of Git operations (UNDO-1..4), create patch from
   commit (COMMIT-13), embedded terminal (TERM-1..3), edit a file inside the application
@@ -744,6 +748,26 @@ Mandatory.
 - SET-12. Command palette for frequently used actions.
 - SET-13. Interface language (see I18N).
 
+### 20.00 Agents in Worktrees
+
+Decision 2026-12-15 (owner): as the "Agents" view of the reference.
+
+- AGENT-1. The left panel switches between the branch list and an "Agents" view: one
+  card per worktree with its branch, folder, the numbers of added and modified files,
+  the main and current worktree marked, and the state of its agent session.
+- AGENT-2. "Start Claude Code Session" creates a worktree (new branch, folder next to the
+  repository) and starts the agent in it; a quick button starts the default agent in the
+  current worktree; a card's menu starts an agent in that worktree.
+- AGENT-3. Agents are the user's own command-line programs, started in a terminal in the
+  worktree folder: Claude Code (`claude`) by default; more commands can be added in the
+  settings (for example `codex`, `aider`). The application sends nothing anywhere itself.
+- AGENT-4. For Claude Code the card shows "Thinking", "Waiting for input" or "Done",
+  from Claude Code hooks passed with `--settings` for that session only; the user's
+  Claude Code configuration is not changed. Other commands show "Running" or "Ended".
+- AGENT-5. Clicking a card shows the session's terminal in the centre; it can be stopped;
+  sessions run on while other views are shown.
+- AGENT-6. Closing the repository tab with running sessions asks first and ends them.
+
 ### 20.0 Embedded Terminal
 
 Decision 2026-12-14 (REF-10).
@@ -973,7 +997,7 @@ improvements.
 
 Deliverable: a complete local Git management experience.
 
-Covers: WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
+Covers: AGENT-1..6, WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
 DASH-2, DASH-3, TABS-3, TABS-4, TABS-6, SET-8, SET-10, TERM-1..3, EDIT-1..3.
 
 ### Phase 7: GitLab Integration
@@ -1218,6 +1242,8 @@ Open:
 - 2026-12-14: GRAPH-12a, how graph filters behave (Phase 3, pending review).
 - 2026-12-14: Owner decisions: Ukrainian interface language; PERF-11 and DEC-1 confirmed;
   REF-10 features added (COMMIT-13, UNDO-1..4, TERM-1..3, EDIT-1..3); GitHub hosting.
+- 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
+  REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux
   release; OV-12 changed from "Linux only" to "Linux first". Provider integrations move
   to Phase 11.

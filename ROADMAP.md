@@ -27,6 +27,7 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
+- [ ] Agents in worktrees (AGENT-1..6), added 2026-12-15.
 - [~] Worktrees (WT-1..6): Worktrees section in the left panel (folder, branch, number of
       changed files, the current one marked); "Add worktree…" with a new branch from HEAD or
       a free existing branch (branches used by a worktree are not offered, Git's refusal

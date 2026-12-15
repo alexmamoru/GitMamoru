@@ -11,7 +11,8 @@ conflict resolution come next. See [ROADMAP.md](ROADMAP.md).
 - Linux: Ubuntu 22.04+, Debian 12+, Linux Mint 21+. macOS support is planned after the
   Linux release (Phase 10).
 - Uses the `git` executable installed on the system (2.34 or newer).
-- No AI features, no telemetry.
+- No built-in AI and no telemetry. Coding agents you installed yourself (Claude Code and
+  others) can be started in worktrees.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
 
 ## Documentation
