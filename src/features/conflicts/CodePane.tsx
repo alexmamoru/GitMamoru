@@ -18,6 +18,8 @@ export interface Marked {
   tone: string;
   /** Shown in the gutter of the first line, e.g. a check box. */
   gutter?: ReactNode;
+  /** Clicking any line of the mark, e.g. to choose this side of a conflict. */
+  onClick?: () => void;
 }
 
 export interface CodePaneHandle {
@@ -70,7 +72,16 @@ export const CodePane = forwardRef<
     rows.push(
       <div
         key={line}
-        className={`absolute inset-x-0 flex whitespace-pre font-mono text-xs ${mark?.tone ?? ""}`}
+        onClick={
+          mark?.onClick
+            ? (event) => {
+                // The check box handles its own clicks.
+                if ((event.target as HTMLElement).closest("input")) return;
+                mark.onClick?.();
+              }
+            : undefined
+        }
+        className={`absolute inset-x-0 flex whitespace-pre font-mono text-xs ${mark?.tone ?? ""} ${mark?.onClick ? "cursor-pointer hover:brightness-125" : ""}`}
         style={{
           top: line * LINE_HEIGHT,
           height: LINE_HEIGHT,

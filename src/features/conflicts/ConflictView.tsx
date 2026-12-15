@@ -371,6 +371,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             ? "bg-accent/15"
             : "bg-warning/15",
       gutter: box(index, side),
+      onClick: () => {
+        toggle(index, side);
+      },
     }));
 
   const header = (

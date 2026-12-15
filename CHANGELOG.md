@@ -16,6 +16,7 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Conflict view: clicking anywhere on a conflict's lines in pane A or B toggles that side.
 - Conflict view names the sides in words: "main — current branch · 818bb63", "topic —
   branch being merged", "Stash — the saved changes", and a line such as "Merging topic
   into main", instead of Git's marker labels.
