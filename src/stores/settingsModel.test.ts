@@ -64,6 +64,7 @@ describe("decodeSettings", () => {
         "trackers.list":
           '[{"name":"Tracker","pattern":"#(\\\\d+)","url":"https://g/{id}"},{"name":3}]',
         "repo.default_branch": '" trunk "',
+        "system.browser": '{"kind":"command","command":"firefox -P work"}',
       }),
     ).toEqual({
       theme: "light",
@@ -113,6 +114,7 @@ describe("decodeSettings", () => {
       commitPushAfter: true,
       commitOptionsOpen: true,
       defaultBranch: "trunk",
+      browser: { kind: "command", command: "firefox -P work" },
     });
   });
 

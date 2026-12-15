@@ -129,6 +129,7 @@ pub fn run() {
             commands::repositories::watch_stop,
             commands::system::pick_directory,
             commands::system::open_url,
+            commands::system::browsers_list,
             commands::graph::graph_open,
             commands::graph::graph_rows,
             commands::graph::graph_find,

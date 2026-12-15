@@ -5,6 +5,7 @@
 //! and the dependency rules between modules.
 
 pub mod app;
+pub mod browsers;
 pub mod error;
 pub mod git;
 pub mod identity;

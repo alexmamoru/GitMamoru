@@ -1,5 +1,6 @@
 /** Typed application settings and their mapping to the backend key/value table. */
 
+import type { BrowserChoice } from "../types/generated/BrowserChoice";
 import type { PullMode } from "../types/generated/PullMode";
 
 export type { PullMode };
@@ -92,6 +93,8 @@ export interface Settings {
   refsMode: "list" | "agents";
   /** Task trackers whose task numbers are found in commit titles and branch names. */
   taskTrackers: TaskTracker[];
+  /** What opens web links: the system default, an installed browser or a command. */
+  browser: BrowserChoice;
 }
 
 /**
@@ -222,6 +225,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySeconds: 6,
   agents: DEFAULT_AGENTS,
   taskTrackers: [],
+  browser: { kind: "default" },
   refsMode: "list",
   refsHeights: {},
   deleteOrigFiles: false,
@@ -396,6 +400,20 @@ const SCHEMA: {
           !/[\n\r\0]/.test((item as AgentCommand).command),
       );
       return list.length > 0 ? list : undefined;
+    },
+  },
+  browser: {
+    // Read by the backend too, when it opens a link.
+    key: "system.browser",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      const r = v as Record<string, unknown>;
+      if (r.kind === "default") return { kind: "default" };
+      if (r.kind === "app" && typeof r.id === "string")
+        return { kind: "app", id: r.id };
+      if (r.kind === "command" && typeof r.command === "string")
+        return { kind: "command", command: r.command };
+      return undefined;
     },
   },
   taskTrackers: {

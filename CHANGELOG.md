@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Settings > Browser: links open in the system default browser, one of the installed
+  browsers (found from their desktop entries) or a command of one's own ({url} is
+  replaced by the address); a test page checks the choice.
 - "Commit & push" next to the commit button (Ctrl+Shift+Enter): commits, then pushes
   the branch; hidden when "Push after committing" is on.
 - Task trackers in Settings: each field has a label and an explanation with an example

@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  useEffect,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,8 @@ import {
   clamp,
 } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
+import { ipc } from "../../services/ipc";
+import type { Browser } from "../../types/generated/Browser";
 import { useTabs } from "../../stores/tabs";
 import { LogOut } from "lucide-react";
 import { taskLinks, trackerPattern, validTemplate } from "../../utils/trackers";
@@ -43,6 +46,7 @@ const SECTIONS = [
   "diff",
   "shortcuts",
   "notifications",
+  "browser",
   "integrations",
   "agents",
   "trackers",
@@ -600,6 +604,99 @@ function Trackers() {
   );
 }
 
+/** Which browser opens web links (merge requests, tasks, GitLab pages). */
+function BrowserSettings() {
+  const { t } = useTranslation();
+  const browser = useSettings((state) => state.browser);
+  const update = useSettings((state) => state.update);
+  const [installed, setInstalled] = useState<Browser[] | null>(null);
+  useEffect(() => {
+    ipc.browsersList().then(setInstalled, () => {
+      setInstalled([]);
+    });
+  }, []);
+  const value =
+    browser.kind === "app"
+      ? `app:${browser.id}`
+      : browser.kind === "command"
+        ? "command"
+        : "default";
+  const missing =
+    browser.kind === "app" &&
+    installed !== null &&
+    !installed.some((b) => b.id === browser.id);
+  return (
+    <>
+      <Field
+        label={t("settings.browser.label")}
+        hint={t("settings.browser.hint")}
+      >
+        <select
+          aria-label={t("settings.browser.label")}
+          className="h-7 w-72 rounded border border-subtle bg-raised px-1.5 text-fg"
+          value={value}
+          onChange={(event) => {
+            const picked = event.target.value;
+            if (picked === "default") update({ browser: { kind: "default" } });
+            else if (picked === "command")
+              update({
+                browser: {
+                  kind: "command",
+                  command: browser.kind === "command" ? browser.command : "",
+                },
+              });
+            else
+              update({
+                browser: { kind: "app", id: picked.slice("app:".length) },
+              });
+          }}
+        >
+          <option value="default">{t("settings.browser.default")}</option>
+          {(installed ?? []).map((b) => (
+            <option key={b.id} value={`app:${b.id}`}>
+              {b.name}
+            </option>
+          ))}
+          {missing ? (
+            <option value={value}>
+              {t("settings.browser.missing", { id: browser.id })}
+            </option>
+          ) : null}
+          <option value="command">{t("settings.browser.command")}</option>
+        </select>
+        {browser.kind === "command" ? (
+          <div className="mt-2 flex flex-col gap-1">
+            <input
+              aria-label={t("settings.browser.command")}
+              className="h-8 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
+              placeholder="firefox -P work"
+              value={browser.command}
+              onChange={(event) => {
+                update({
+                  browser: { kind: "command", command: event.target.value },
+                });
+              }}
+            />
+            <span className="select-text text-xs text-muted">
+              {t("settings.browser.commandHint")}
+            </span>
+          </div>
+        ) : null}
+        <div className="mt-2">
+          <Button
+            className="border border-subtle"
+            onClick={() => {
+              void ipc.openUrl("https://example.org/");
+            }}
+          >
+            {t("settings.browser.test")}
+          </Button>
+        </div>
+      </Field>
+    </>
+  );
+}
+
 function Planned() {
   const { t } = useTranslation();
   return (
@@ -628,6 +725,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   diff: DiffSettings,
   shortcuts: Shortcuts,
   notifications: Notifications,
+  browser: BrowserSettings,
   integrations: IntegrationsSettings,
   agents: Agents,
   trackers: Trackers,

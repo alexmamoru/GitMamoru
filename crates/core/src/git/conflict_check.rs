@@ -7,7 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{is_object_id, Git, GitError, RunOptions};
+use super::{Git, GitError, RunOptions, is_object_id};
 
 /// Oldest Git with `merge-tree --write-tree`.
 pub const MIN_GIT: (u32, u32) = (2, 38);

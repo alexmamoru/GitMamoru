@@ -119,11 +119,7 @@ mod tests {
         let expect = |url: &str, host: &str, path: &str| {
             assert_eq!(remote_location(url), Some((host.to_owned(), path.to_owned())), "{url}");
         };
-        expect(
-            "https://gitlab.example.com/web/shop_site.git",
-            "gitlab.example.com",
-            "web/shop_site",
-        );
+        expect("https://gitlab.example.com/web/shop_site.git", "gitlab.example.com", "web/shop_site");
         expect("https://user:tok@Gitlab.Example.com/a/b/c", "gitlab.example.com", "a/b/c");
         expect("git@gitlab.example.com:web/shop_site.git", "gitlab.example.com", "web/shop_site");
         expect("ssh://git@gitlab.example.com:2222/group/p.git", "gitlab.example.com", "group/p");

@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::client::{encode_path, GitlabClient, GitlabError};
+use super::client::{GitlabClient, GitlabError, encode_path};
 use super::projects::Paged;
 
 /// Most changed files read for one merge request.

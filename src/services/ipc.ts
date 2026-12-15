@@ -40,6 +40,7 @@ import type { Release } from "../types/generated/Release";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MergeRequestView } from "../types/generated/MergeRequestView";
 import type { MrCommit } from "../types/generated/MrCommit";
+import type { Browser } from "../types/generated/Browser";
 import type { HeadChanges } from "../types/generated/HeadChanges";
 import type { MrFile } from "../types/generated/MrFile";
 import type { MrFields } from "../types/generated/MrFields";
@@ -631,6 +632,7 @@ export const ipc = {
   gitlabProject: (id: number, project: number) =>
     call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),
+  browsersList: () => call<Browser[]>("browsers_list"),
 
   /** Native folder picker; `null` when cancelled. */
   pickDirectory: (title: string, directory: string | null) =>

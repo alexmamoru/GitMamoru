@@ -259,7 +259,8 @@
       "notifications": "Notifications",
       "agents": "Agents",
       "integrations": "Integrations",
-      "trackers": "Task trackers"
+      "trackers": "Task trackers",
+      "browser": "Browser"
     },
     "theme": {
       "label": "Theme",
@@ -397,6 +398,15 @@
       "nameHint": "Shown in the menus: \"Open task #123456 in Jira\".",
       "patternHint": "Finds the task number in a title or branch name; its first group (in brackets) is the number, else the whole match. Example: #(\\d{6,}) finds 123456 in \"#123456 - Fix menu\".",
       "urlHint": "The address of a task, with {id} where the number goes. Example: https://tracker.example.org/tasks/{id}"
+    },
+    "browser": {
+      "label": "Open links in",
+      "hint": "Merge requests, issues, pipelines, tasks and other web pages open in this browser.",
+      "default": "System default browser",
+      "missing": "{{id}} (not installed)",
+      "command": "Another command…",
+      "commandHint": "The program and its options; {url} is replaced by the address, otherwise the address is added at the end. Example: chromium --profile-directory=Work",
+      "test": "Open a test page"
     }
   },
   "commands": {

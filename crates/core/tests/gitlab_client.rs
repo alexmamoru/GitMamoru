@@ -198,7 +198,11 @@ fn projects_api(path: &str, _token: &str) -> Answer {
     }
     if path.starts_with("/api/v4/groups?") {
         assert!(path.contains("top_level_only=true"), "{path}");
-        return (200, r#"[{"id":9,"name":"web","full_path":"web","description":"","avatar_url":null,"parent_id":null}]"#.into(), vec![]);
+        return (
+            200,
+            r#"[{"id":9,"name":"web","full_path":"web","description":"","avatar_url":null,"parent_id":null}]"#.into(),
+            vec![],
+        );
     }
     (404, "{}".into(), vec![])
 }
