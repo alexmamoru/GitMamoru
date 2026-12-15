@@ -16,6 +16,8 @@ Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as
 
 ### Added
 
+- Stash is unavailable while files have unresolved conflicts (Git refuses), with a clear
+  message; deleting any stash reloads the graph.
 - Version scheme `0.<phase>.<build>` with `pnpm version:*` scripts; the status bar shows
   the version and the commit of the build.
 - Conflicts left by applying a stash (also the automatic one after a merge or rebase) are

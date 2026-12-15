@@ -66,6 +66,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   not_merged: true,
   rejected: true,
   conflict: true,
+  unmerged: true,
 };
 
 function isAppError(value: unknown): value is AppError {

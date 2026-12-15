@@ -40,6 +40,8 @@ pub enum ErrorCode {
     NotMerged,
     Rejected,
     Conflict,
+    /// Unresolved conflicts must be resolved first.
+    Unmerged,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -120,6 +122,7 @@ impl From<GitError> for AppError {
                 FailureKind::NotMerged => (C::NotMerged, "The branch is not fully merged."),
                 FailureKind::Rejected => (C::Rejected, "The remote has changes that are not here yet."),
                 FailureKind::Conflict => (C::Conflict, "The operation stopped on conflicts."),
+                FailureKind::Unmerged => (C::Unmerged, "Some files still have unresolved conflicts."),
                 FailureKind::Other => (C::GitFailed, "The Git command failed."),
             },
         };

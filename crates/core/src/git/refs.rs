@@ -130,6 +130,11 @@ pub fn fingerprint(git: &Git, root: &Path, head: &Head) -> Result<String, GitErr
     let output = git.run(root, ["for-each-ref", "--format=%(objectname) %(refname)"])?;
     let mut hasher = DefaultHasher::new();
     output.stdout.hash(&mut hasher);
+    // Dropping a stash other than the newest leaves refs/stash alone; its
+    // reflog changes, so the stash list is part of the fingerprint too.
+    let stashes =
+        git.run_with(root, ["stash", "list", "--format=%H"], super::RunOptions::read().ok_codes(&[0, 1, 128]))?;
+    stashes.stdout.hash(&mut hasher);
     head.hash(&mut hasher);
     Ok(format!("{:016x}", hasher.finish()))
 }

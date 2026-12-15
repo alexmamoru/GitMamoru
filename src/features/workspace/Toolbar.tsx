@@ -366,10 +366,16 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         />
         <Action
           label={t("toolbar.stash")}
-          title={t("stash.toolbarHint")}
+          title={
+            view?.snapshot?.changes?.conflicted
+              ? t("stash.resolveFirst")
+              : t("stash.toolbarHint")
+          }
           icon={<PackagePlus size={15} />}
           disabled={
-            !view?.snapshot?.changes || view.snapshot.changes.total === 0
+            !view?.snapshot?.changes ||
+            view.snapshot.changes.total === 0 ||
+            view.snapshot.changes.conflicted > 0
           }
           onClick={() => void stashActions.stashAll(tab.path)}
         />

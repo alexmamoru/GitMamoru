@@ -88,6 +88,8 @@ pub enum FailureKind {
     Rejected,
     /// A merge or rebase stopped on conflicts.
     Conflict,
+    /// Files still have unresolved conflicts, so Git refuses (e.g. stash).
+    Unmerged,
     Other,
 }
 
@@ -109,6 +111,8 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
         FailureKind::NotMerged
     } else if has(&["[rejected]", "non-fast-forward", "updates were rejected", "stale info"]) {
         FailureKind::Rejected
+    } else if has(&["needs merge", "you need to resolve your current index first", "unmerged files"]) {
+        FailureKind::Unmerged
     } else if has(&["conflict (", "automatic merge failed", "could not apply", "resolve all conflicts"]) {
         FailureKind::Conflict
     } else if has(&["detected dubious ownership"]) {
@@ -165,6 +169,7 @@ mod tests {
             ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
             (" ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs", FailureKind::Rejected),
             ("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed", FailureKind::Conflict),
+            ("f: needs merge\n", FailureKind::Unmerged),
             ("*** Please tell me who you are.\n\nRun\n  git config --global user.email", FailureKind::IdentityMissing),
         ];
         for (stderr, kind) in cases {

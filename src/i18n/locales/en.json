@@ -353,7 +353,8 @@
     "local_changes": "Uncommitted changes would be overwritten. Commit them or stash them first.",
     "not_merged": "The branch has commits that are not merged.",
     "rejected": "The remote has commits that are not here yet.",
-    "conflict": "The operation stopped on conflicts."
+    "conflict": "The operation stopped on conflicts.",
+    "unmerged": "Some files still have unresolved conflicts. Resolve them and mark them resolved first."
   },
   "graph": {
     "title": "Commit graph",
@@ -742,7 +743,8 @@
       "stashFile": "Stash file",
       "stashFiles_one": "Stash {{count}} file",
       "stashFiles_other": "Stash {{count}} files"
-    }
+    },
+    "resolveFirst": "Resolve the conflicts first"
   },
   "tags": {
     "name": "Tag name",
