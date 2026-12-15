@@ -348,13 +348,12 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             toggle(index, side);
           }}
         />
-        {checked ? (
-          <CircleCheck
-            size={12}
-            className="shrink-0 text-success"
-            aria-hidden
-          />
-        ) : null}
+        {/* A fixed slot, so the check box does not move when the mark appears. */}
+        <span className="flex w-3.5 shrink-0 justify-center">
+          {checked ? (
+            <CircleCheck size={12} className="text-success" aria-hidden />
+          ) : null}
+        </span>
       </span>
     );
   };

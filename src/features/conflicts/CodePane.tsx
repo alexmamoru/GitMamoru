@@ -88,7 +88,7 @@ export const CodePane = forwardRef<
           lineHeight: `${String(LINE_HEIGHT)}px`,
         }}
       >
-        <span className="flex w-5 shrink-0 items-center justify-center">
+        <span className="flex w-9 shrink-0 items-center pl-1">
           {mark && mark.start === line ? mark.gutter : null}
         </span>
         <span
