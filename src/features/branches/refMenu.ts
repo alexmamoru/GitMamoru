@@ -105,9 +105,9 @@ function pullItems(path: string, info: RefInfo): MenuItem[] | undefined {
     label: t(`sync.pullModes.${mode}`),
     onSelect: info.isHead
       ? () => void syncActions.pull(path, mode)
-      : mode === "rebase"
-        ? undefined
-        : () => void syncActions.pullBranch(path, info.name),
+      : mode === "fastForwardOnly"
+        ? () => void syncActions.pullBranch(path, info.name)
+        : undefined,
   }));
 }
 
@@ -343,10 +343,7 @@ export function refExtraItems(path: string, info: RefInfo): MenuItem[] {
       },
       {
         label: t("sync.menu.pull"),
-        onSelect:
-          info.isHead && info.upstream
-            ? () => void syncActions.pull(path)
-            : undefined,
+        children: pullItems(path, info),
       },
       {
         label: t("branches.menu.rename"),
