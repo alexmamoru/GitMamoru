@@ -37,6 +37,7 @@ import type { Browser } from "../../types/generated/Browser";
 import { useTabs } from "../../stores/tabs";
 import { LogOut } from "lucide-react";
 import { taskLinks, trackerPattern, validTemplate } from "../../utils/trackers";
+import { WritingSettingsView } from "./WritingSettings";
 
 const SECTIONS = [
   "appearance",
@@ -49,6 +50,7 @@ const SECTIONS = [
   "browser",
   "integrations",
   "agents",
+  "writing",
   "trackers",
   "planned",
 ] as const;
@@ -728,6 +730,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   browser: BrowserSettings,
   integrations: IntegrationsSettings,
   agents: Agents,
+  writing: WritingSettingsView,
   trackers: Trackers,
   planned: Planned,
 };

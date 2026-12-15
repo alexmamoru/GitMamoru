@@ -42,11 +42,13 @@ quality of the reference. It provides a full graphical interface for managing lo
 repositories, performing Git operations, reviewing changes, visualising commit history and
 interacting with GitLab. It is a real product for daily professional work.
 
-- OV-1. No built-in AI: no assistants, no AI-generated commit messages, no AI service
-  called by the application itself. Exception decided by the owner on 2026-12-15:
-  external coding agents the user installed (Claude Code, other CLI agents) can be
-  started in worktrees and followed from the application (AGENT-1..6). GitMamoru sends
-  nothing to any AI service; the agent runs as the user's own program.
+- OV-1. No built-in AI: no assistant of its own, no AI service called by the application
+  itself, no AI keys or accounts in it. Exceptions decided by the owner: external
+  coding agents the user installed (Claude Code, other CLI agents) can be started in
+  worktrees and followed from the application (AGENT-1..6, 2026-12-15), and the user's
+  agent can write commit messages, merge requests and explanations of changes
+  (AIW-1..6, 2026-12-16). GitMamoru sends nothing to any AI service; the agent runs as
+  the user's own program.
 - OV-2. Powerful and intuitive graphical Git interface.
 - OV-3. All essential and advanced Git operations.
 - OV-4. Reliable with large repositories and complex histories.
@@ -292,7 +294,8 @@ styling: GitMamoru gets its own visual design (OV-13).
   create tag here; create annotated tag here.
 - REF-9. Excluded on purpose, although present in the reference: every built-in AI
   action (OV-1), Cloud Patches, Teams, profiles. Agents were excluded until the owner
-  added them on 2026-12-15 (AGENT-1..6).
+  added them on 2026-12-15 (AGENT-1..6); writing commit messages, merge requests and
+  explanations was added on 2026-12-16, with the user's own agent (AIW-1..6).
 - REF-10. Present in the reference but absent from the brief. Added to the scope by the
   owner on 2026-12-14 (Q10): Undo/Redo of Git operations (UNDO-1..4), create patch from
   commit (COMMIT-13), embedded terminal (TERM-1..3), edit a file inside the application
@@ -777,6 +780,30 @@ Decision 2026-12-15 (owner): as the "Agents" view of the reference.
   sessions run on while other views are shown.
 - AGENT-6. Closing the repository tab with running sessions asks first and ends them.
 
+### 20.01 Writing with the User's Agent
+
+Decision 2026-12-16 (owner): as the reference's AI commit message, pull request and
+"Explain changes" actions, but done by the user's own agent program.
+
+- AIW-1. The application gathers the changes (Git output, cut beyond 100 000
+  characters), adds the user's instructions and runs the agent command from the
+  settings in the repository folder through the login shell; the request goes to its
+  standard input and the answer is read from its output. It stops after 5 minutes; an
+  error shows the agent's own output.
+- AIW-2. Commit form: a ✦ button next to the summary fills the summary and description
+  from the staged changes (the last commit's when amending with nothing staged), with
+  the branch name and recent titles for the style.
+- AIW-3. New merge request dialog: "Write with agent" fills the title and description
+  from the commits and changes of the source branch against the target.
+- AIW-4. Commit details: "Explain changes" shows the agent's explanation of the commit in
+  a dialog, to read or copy.
+- AIW-5. Settings > Agent writing: the agent command (default `claude -p`), global
+  instructions, and per kind (commit message, merge request, explanation) an optional
+  command of its own and instructions, with ready-made phrases to add (Conventional
+  Commits, 50 character limit, issue numbers, testing instructions, bullet points…).
+- AIW-6. Nothing is written without the user asking; the answer only fills the fields,
+  which stay editable, and nothing is committed or sent without the usual buttons.
+
 ### 20.0 Embedded Terminal
 
 Decision 2026-12-14 (REF-10).
@@ -1255,6 +1282,8 @@ Open:
   (GL-SEC-6 changed).
 - 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
+- 2026-12-16: Owner decision: the user's own agent writes commit messages, merge
+  requests and explanations of changes (AIW-1..6); OV-1 and REF-9 changed accordingly.
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux
   release; OV-12 changed from "Linux only" to "Linux first". Provider integrations move
   to Phase 11.

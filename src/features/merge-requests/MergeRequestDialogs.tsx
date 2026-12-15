@@ -3,7 +3,7 @@
  * description, draft, target branch, assignees, reviewers, labels, merge
  * options), and the merge itself.
  */
-import { X } from "lucide-react";
+import { Loader2, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +14,7 @@ import {
   useMrDialogs,
   withDraft,
 } from "../../app/mergeRequestActions";
+import { agentWrite, reportWritingError } from "../../app/agentWriting";
 import { syncRunning } from "../../app/syncActions";
 import { useTasks } from "../../stores/tasks";
 import { Button } from "../../components/ui/Button";
@@ -324,6 +325,8 @@ function MergeRequestForm({
   const [squash, setSquash] = useState(existing?.squash ?? false);
   const [projectLabels, setProjectLabels] = useState<ProjectLabel[]>([]);
   const [busy, setBusy] = useState(false);
+  // The agent is writing the title and description (AIW-3).
+  const [writing, setWriting] = useState(false);
   const pushing = useTasks((state) => syncRunning(state.running, path));
 
   useEffect(() => {
@@ -463,6 +466,36 @@ function MergeRequestForm({
         onChange={setTitle}
         autoFocus
         problem={title.trim() ? null : t("mergeRequests.needTitle")}
+        addon={
+          <Button
+            className="h-8 border border-accent/60 text-accent"
+            disabled={writing || !source || !target}
+            title={t("writing.mergeRequestHint")}
+            onClick={() => {
+              setWriting(true);
+              agentWrite(path, { kind: "mergeRequest", source, target })
+                .then(
+                  (written) => {
+                    if (written.title) setTitle(written.title);
+                    setDescription(written.body);
+                  },
+                  (thrown: unknown) => {
+                    reportWritingError(thrown);
+                  },
+                )
+                .finally(() => {
+                  setWriting(false);
+                });
+            }}
+          >
+            {writing ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Sparkles size={13} />
+            )}
+            {t("writing.mergeRequestButton")}
+          </Button>
+        }
       />
       <label className="flex items-center gap-2 text-xs">
         <input

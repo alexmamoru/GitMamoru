@@ -17,6 +17,7 @@ pub mod tags;
 pub mod terminal;
 pub mod undo;
 pub mod worktrees;
+pub mod writer;
 
 use std::path::PathBuf;
 

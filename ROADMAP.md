@@ -131,6 +131,10 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
+- [~] Writing with the user's agent (AIW-1..6), added by the owner on 2026-12-16: ✦ in
+      the commit form, "Write with agent" in the new merge request dialog, "Explain
+      changes" in the commit details; Settings > Agent writing with the command, global
+      and per-kind instructions and ready-made phrases.
 - [~] Agents in worktrees (AGENT-1..6), added by the owner on 2026-12-15: a List /
       Agents switch at the top of the left panel; Agents shows a card per worktree
       (main marked, branch, folder, +added / ✎modified, session state); "Start Claude

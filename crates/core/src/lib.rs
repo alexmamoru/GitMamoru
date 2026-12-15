@@ -14,3 +14,4 @@ pub mod providers;
 pub mod security;
 pub mod store;
 pub mod tasks;
+pub mod writer;

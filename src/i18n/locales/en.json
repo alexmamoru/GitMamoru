@@ -260,7 +260,8 @@
       "agents": "Agents",
       "integrations": "Integrations",
       "trackers": "Task trackers",
-      "browser": "Browser"
+      "browser": "Browser",
+      "writing": "Agent writing"
     },
     "theme": {
       "label": "Theme",
@@ -407,6 +408,54 @@
       "command": "Another command…",
       "commandHint": "The program and its options; {url} is replaced by the address, otherwise the address is added at the end. Example: chromium --profile-directory=Work",
       "test": "Open a test page"
+    },
+    "writing": {
+      "intro": "Commit messages, merge requests and explanations of changes can be written by your own agent program (Claude Code, Codex, Gemini CLI…). GitMamoru gives it the changes and your instructions and shows its answer; it sends nothing to any AI service itself.",
+      "command": "Agent command",
+      "commandHint": "Your agent in non-interactive mode, run in the repository folder by your login shell; the request is sent on its standard input and the answer read from its output. Examples: claude -p, claude -p --model haiku, codex exec -, gemini.",
+      "global": "Global instructions",
+      "globalHint": "These instructions apply to every kind of writing, before the ones below.",
+      "instructions": "Custom instructions",
+      "kindCommand": "Command for this (empty: the agent command above)",
+      "kinds": {
+        "commit": "Commit message",
+        "mergeRequest": "Merge request",
+        "explain": "Explain changes"
+      },
+      "kindHints": {
+        "commit": "The ✦ button of the commit form: title and description from the staged changes.",
+        "mergeRequest": "\"Write with agent\" in the new merge request dialog: title and description from the branch's commits and changes.",
+        "explain": "\"Explain changes\" in the commit details."
+      },
+      "phrases": {
+        "global": {
+          "language": "Respond in <language>",
+          "concise": "Keep responses concise",
+          "imperative": "Use imperative mood",
+          "technical": "Technical tone",
+          "casual": "Casual tone"
+        },
+        "commit": {
+          "conventional": "Conventional commits format",
+          "limit50": "50 character limit",
+          "issue": "Include issue numbers",
+          "noBody": "No body description",
+          "whatWhy": "Focus on 'what' and 'why'",
+          "imperative": "Use imperative mood"
+        },
+        "mergeRequest": {
+          "testing": "Include testing instructions",
+          "breaking": "List breaking changes",
+          "reviewers": "Add reviewer guidance",
+          "commits": "Summarize the commits"
+        },
+        "explain": {
+          "impact": "Explain business impact",
+          "bullets": "Use bullet points",
+          "components": "Include affected components",
+          "beginner": "Beginner-friendly language"
+        }
+      }
     }
   },
   "commands": {
@@ -1733,5 +1782,18 @@
   },
   "trackers": {
     "open": "Open task #{{id}} in {{tracker}}"
+  },
+  "writing": {
+    "commitButton": "Write the commit message with the agent",
+    "mergeRequestButton": "Write with agent",
+    "mergeRequestHint": "Your agent writes the title and description from the branch's commits and changes",
+    "explainButton": "Explain changes",
+    "explaining": "The agent is reading…",
+    "explainHint": "Your agent explains this commit",
+    "explainTitle": "Explanation of the changes",
+    "copy": "Copy",
+    "copied": "Explanation copied",
+    "close": "Close",
+    "failed": "The agent could not write:"
   }
 }

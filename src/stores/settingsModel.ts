@@ -95,7 +95,36 @@ export interface Settings {
   taskTrackers: TaskTracker[];
   /** What opens web links: the system default, an installed browser or a command. */
   browser: BrowserChoice;
+  /** Writing with the user's own agent (AIW-1..6). */
+  writing: WritingSettings;
 }
+
+/** One kind of writing: its own agent command (empty: the main one) and instructions. */
+export interface WritingKind {
+  command: string;
+  instructions: string;
+}
+
+export interface WritingSettings {
+  /** The agent's command line in non-interactive mode; the request goes to its stdin. */
+  command: string;
+  /** Instructions for every kind of writing. */
+  global: string;
+  commit: WritingKind;
+  mergeRequest: WritingKind;
+  explain: WritingKind;
+}
+
+export const WRITING_KINDS = ["commit", "mergeRequest", "explain"] as const;
+export type WritingKindId = (typeof WRITING_KINDS)[number];
+
+export const DEFAULT_WRITING: WritingSettings = {
+  command: "claude -p",
+  global: "",
+  commit: { command: "", instructions: "" },
+  mergeRequest: { command: "", instructions: "" },
+  explain: { command: "", instructions: "" },
+};
 
 /**
  * A task tracker (e.g. a company's own): a regular expression finds a task
@@ -226,6 +255,7 @@ export const DEFAULT_SETTINGS: Settings = {
   agents: DEFAULT_AGENTS,
   taskTrackers: [],
   browser: { kind: "default" },
+  writing: DEFAULT_WRITING,
   refsMode: "list",
   refsHeights: {},
   deleteOrigFiles: false,
@@ -414,6 +444,32 @@ const SCHEMA: {
       if (r.kind === "command" && typeof r.command === "string")
         return { kind: "command", command: r.command };
       return undefined;
+    },
+  },
+  writing: {
+    key: "writing.agent",
+    decode: (v) => {
+      if (typeof v !== "object" || v === null) return undefined;
+      const r = v as Record<string, unknown>;
+      const text = (x: unknown, fallback: string) =>
+        typeof x === "string" ? x : fallback;
+      const kind = (x: unknown): WritingKind => {
+        const k = (typeof x === "object" && x !== null ? x : {}) as Record<
+          string,
+          unknown
+        >;
+        return {
+          command: text(k.command, ""),
+          instructions: text(k.instructions, ""),
+        };
+      };
+      return {
+        command: text(r.command, DEFAULT_WRITING.command),
+        global: text(r.global, ""),
+        commit: kind(r.commit),
+        mergeRequest: kind(r.mergeRequest),
+        explain: kind(r.explain),
+      };
     },
   },
   taskTrackers: {

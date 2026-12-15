@@ -65,6 +65,8 @@ describe("decodeSettings", () => {
           '[{"name":"Tracker","pattern":"#(\\\\d+)","url":"https://g/{id}"},{"name":3}]',
         "repo.default_branch": '" trunk "',
         "system.browser": '{"kind":"command","command":"firefox -P work"}',
+        "writing.agent":
+          '{"command":"codex exec -","global":"Be brief.","commit":{"command":"","instructions":"Use feat:"},"explain":3}',
       }),
     ).toEqual({
       theme: "light",
@@ -115,6 +117,13 @@ describe("decodeSettings", () => {
       commitOptionsOpen: true,
       defaultBranch: "trunk",
       browser: { kind: "command", command: "firefox -P work" },
+      writing: {
+        command: "codex exec -",
+        global: "Be brief.",
+        commit: { command: "", instructions: "Use feat:" },
+        mergeRequest: { command: "", instructions: "" },
+        explain: { command: "", instructions: "" },
+      },
     });
   });
 

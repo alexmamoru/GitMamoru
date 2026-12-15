@@ -28,6 +28,7 @@ import { useAuthorAvatar } from "./authorAvatars";
 import { CommitMessage } from "./CommitMessage";
 import { CommitRequests } from "../merge-requests/CommitRequests";
 import { TaskLinks } from "../trackers/TaskLinks";
+import { ExplainChanges } from "./ExplainChanges";
 import { formatDateTime } from "../../utils/time";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
@@ -224,6 +225,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
           )}
           <CommitRequests path={path} oid={details.oid} />
           <TaskLinks texts={[details.message, ...branchesAt]} />
+          <ExplainChanges key={details.oid} path={path} oid={details.oid} />
         </div>
       </div>
       <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-xs text-muted">

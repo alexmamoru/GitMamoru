@@ -2,8 +2,15 @@ import { recorded } from "../../app/undoActions";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ArrowUp, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 
+import { agentWrite } from "../../app/agentWriting";
 import { syncActions } from "../../app/syncActions";
 import { Button } from "../../components/ui/Button";
 import { useSettings } from "../../stores/settings";
@@ -50,6 +57,8 @@ export function CommitForm({
   const pushAfter = useSettings((state) => state.commitPushAfter);
   const updateSettings = useSettings((state) => state.update);
   const [busy, setBusy] = useState(false);
+  // The agent is writing the message (AIW-2).
+  const [writing, setWriting] = useState(false);
   // While a merge, cherry-pick or revert waits, propose the message Git
   // prepared, as the reference does; a message already typed is kept.
   const branchName = useRepoState((state) => {
@@ -185,17 +194,49 @@ export function CommitForm({
         <input
           aria-label={t("commit.summary")}
           placeholder={t("commit.summary")}
-          className="h-8 w-full rounded border border-subtle bg-raised pl-2 pr-10 text-fg outline-none placeholder:text-muted focus:border-accent"
+          className="h-8 w-full rounded border border-subtle bg-raised pl-2 pr-16 text-fg outline-none placeholder:text-muted focus:border-accent"
           value={draft.summary}
           onChange={(event) => {
             update(path, { summary: event.target.value });
           }}
         />
         <span
-          className={`absolute right-2 top-1/2 -translate-y-1/2 text-xs tabular-nums ${counterClass}`}
+          className={`absolute right-9 top-1/2 -translate-y-1/2 text-xs tabular-nums ${counterClass}`}
         >
           {SUMMARY_LIMIT - summaryLength}
         </span>
+        <button
+          type="button"
+          aria-label={t("writing.commitButton")}
+          title={t("writing.commitButton")}
+          disabled={writing || (staged === 0 && !draft.amend)}
+          className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded border border-accent/60 text-accent hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+          onClick={() => {
+            setWriting(true);
+            setError(null);
+            agentWrite(path, { kind: "commit", amend: draft.amend })
+              .then(
+                (written) => {
+                  update(path, {
+                    summary: written.title,
+                    description: written.body,
+                  });
+                },
+                (thrown: unknown) => {
+                  setError(toAppError(thrown));
+                },
+              )
+              .finally(() => {
+                setWriting(false);
+              });
+          }}
+        >
+          {writing ? (
+            <Loader2 size={13} className="animate-spin" />
+          ) : (
+            <Sparkles size={13} />
+          )}
+        </button>
       </div>
       <textarea
         aria-label={t("commit.description")}

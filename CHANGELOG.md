@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Writing with your own agent (AIW-1..6): the ✦ button of the commit form writes the
+  summary and description from the staged changes, "Write with agent" fills a new merge
+  request, "Explain changes" in the commit details explains a commit. Settings > Agent
+  writing: the agent command (default `claude -p`; the request goes to its standard
+  input), global instructions and instructions per kind with ready-made phrases.
 - Settings > Browser: links open in the system default browser, one of the installed
   browsers (found from their desktop entries) or a command of one's own ({url} is
   replaced by the address); a test page checks the choice.
