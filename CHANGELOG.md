@@ -53,6 +53,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- A double click on a branch in the open list of a commit's labels checks it out again
+  (a single click no longer closes the list first).
 - Squashing several commits gives the result the oldest commit's title and, as the
   description, the titles of all the squashed commits, as in the reference.
 - Amend fills in the last commit's message whenever it is on with an empty form (also

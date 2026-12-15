@@ -492,7 +492,7 @@ function Labels({
       color={color}
       onClick={(event) => {
         event.stopPropagation();
-        onDone?.();
+        // The open list stays: a double click on a branch in it checks it out.
         actions.onChoose(label.key);
       }}
       onDoubleClick={() => {
