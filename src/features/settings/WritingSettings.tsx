@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import { useSettings } from "../../stores/settings";
 import {
+  clamp,
+  MAX_FILE_LINES,
   WRITING_KINDS,
   type WritingKindId,
   type WritingSettings,
@@ -142,6 +144,25 @@ export function WritingSettingsView() {
         />
         <span className="select-text text-xs text-muted">
           {t("settings.writing.commandHint")}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5 border-b border-subtle py-4">
+        <span className="font-medium">{t("settings.writing.maxLines")}</span>
+        <input
+          type="number"
+          aria-label={t("settings.writing.maxLines")}
+          min={MAX_FILE_LINES.min}
+          max={MAX_FILE_LINES.max}
+          className={`${input} w-28`}
+          value={writing.maxFileLines}
+          onChange={(event) => {
+            const value = Number(event.target.value);
+            if (Number.isFinite(value))
+              set({ maxFileLines: clamp(value, MAX_FILE_LINES) });
+          }}
+        />
+        <span className="select-text text-xs text-muted">
+          {t("settings.writing.maxLinesHint")}
         </span>
       </div>
       <section className="flex flex-col gap-2 border-b border-subtle py-4">

@@ -110,10 +110,18 @@ export interface WritingSettings {
   command: string;
   /** Instructions for every kind of writing. */
   global: string;
+  /**
+   * Files with more changed lines are given to the agent by name only, as
+   * images and binary files always are; 0: no limit.
+   */
+  maxFileLines: number;
   commit: WritingKind;
   mergeRequest: WritingKind;
   explain: WritingKind;
 }
+
+/** Changed lines per file given to the agent; 0 turns the limit off. */
+export const MAX_FILE_LINES = { min: 0, max: 100000 } as const;
 
 export const WRITING_KINDS = ["commit", "mergeRequest", "explain"] as const;
 export type WritingKindId = (typeof WRITING_KINDS)[number];
@@ -121,6 +129,7 @@ export type WritingKindId = (typeof WRITING_KINDS)[number];
 export const DEFAULT_WRITING: WritingSettings = {
   command: "claude -p",
   global: "",
+  maxFileLines: 400,
   commit: { command: "", instructions: "" },
   mergeRequest: { command: "", instructions: "" },
   explain: { command: "", instructions: "" },
@@ -466,6 +475,10 @@ const SCHEMA: {
       return {
         command: text(r.command, DEFAULT_WRITING.command),
         global: text(r.global, ""),
+        maxFileLines:
+          typeof r.maxFileLines === "number" && Number.isFinite(r.maxFileLines)
+            ? clamp(r.maxFileLines, MAX_FILE_LINES)
+            : DEFAULT_WRITING.maxFileLines,
         commit: kind(r.commit),
         mergeRequest: kind(r.mergeRequest),
         explain: kind(r.explain),

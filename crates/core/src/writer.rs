@@ -41,6 +41,9 @@ pub struct WriteRequest {
     pub global: String,
     /// Instructions for this kind.
     pub instructions: String,
+    /// Files with more changed lines than this are given by name only; 0: no limit.
+    #[serde(default)]
+    pub max_file_lines: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -97,15 +100,102 @@ fn resolve(git: &Git, root: &Path, name: &str) -> Result<String, AppError> {
     Err(AppError::new(ErrorCode::NotFound, format!("The branch {name} was not found.")))
 }
 
-/// The changes the agent writes about, as text.
-pub fn context(git: &Git, root: &Path, task: &WriteTask) -> Result<String, AppError> {
+/// Extensions of images and other files whose changes mean nothing as text.
+const NAME_ONLY_EXTENSIONS: &[&str] = &[
+    "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico", "icns", "tif", "tiff", "svg", "psd", "ai", "eps",
+    "heic", "pdf", "woff", "woff2", "ttf", "otf", "eot", "mp3", "mp4", "webm", "ogg", "wav", "mov", "zip", "gz", "tgz",
+    "bz2", "xz", "7z", "rar", "jar", "exe", "dll", "so", "dylib", "bin", "wasm", "pyc", "class", "sqlite", "db",
+];
+
+/// Why a file's changes are given by name only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Left {
+    Binary,
+    Image,
+    Large(u64),
+}
+
+/// The files of `git <command> --numstat -z` whose content is left out.
+fn left_out(numstat: &[u8], max_lines: u32) -> Vec<(String, Left)> {
+    let mut found = Vec::new();
+    let mut fields = numstat.split(|b| *b == 0);
+    while let Some(record) = fields.next() {
+        if record.is_empty() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(record);
+        let mut parts = text.splitn(3, '\t');
+        let (Some(added), Some(deleted), Some(path)) = (parts.next(), parts.next(), parts.next()) else { continue };
+        // A rename: the path is empty and the old and new names follow.
+        let path = if path.is_empty() {
+            let _old = fields.next();
+            fields.next().map(|p| String::from_utf8_lossy(p).into_owned()).unwrap_or_default()
+        } else {
+            path.to_owned()
+        };
+        if path.is_empty() {
+            continue;
+        }
+        let extension = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+        let reason = if NAME_ONLY_EXTENSIONS.contains(&extension.as_str()) {
+            Some(Left::Image)
+        } else if added == "-" || deleted == "-" {
+            Some(Left::Binary)
+        } else {
+            let lines = added.parse::<u64>().unwrap_or(0) + deleted.parse::<u64>().unwrap_or(0);
+            (max_lines > 0 && lines > u64::from(max_lines)).then_some(Left::Large(lines))
+        };
+        if let Some(reason) = reason {
+            found.push((path, reason));
+        }
+    }
+    found
+}
+
+/// The changes of `git <command>` (e.g. `diff --cached`): the list of all
+/// changed files, then the diff without images, binary files and files with
+/// more than `max_lines` changed lines, which are named at the end.
+fn changes(git: &Git, root: &Path, command: &[&str], max_lines: u32) -> Result<String, AppError> {
+    let with =
+        |extra: &[&str]| -> Vec<String> { command.iter().chain(extra.iter()).map(|s| (*s).to_owned()).collect() };
+    let numstat = git.run_with(root, with(&["--numstat", "-z", "-M"]), RunOptions::read())?;
+    let stat = git.run_with(root, with(&["--stat=200", "-M"]), RunOptions::read())?;
+    let stat = String::from_utf8_lossy(&stat.stdout).into_owned();
+    if stat.trim().is_empty() {
+        return Ok(String::new());
+    }
+    let left = left_out(&numstat.stdout, max_lines);
+    let mut args = with(&["-p", "-M", "--", "."]);
+    args.extend(left.iter().map(|(path, _)| format!(":(exclude,literal){path}")));
+    // The runner makes pathspecs literal; the exclusions need their magic.
+    let env = [("GIT_LITERAL_PATHSPECS", "0".to_owned())];
+    let diff = git.run_with(root, &args, RunOptions::read().env(&env))?;
+    let mut text = format!("{stat}\n{}", String::from_utf8_lossy(&diff.stdout));
+    if !left.is_empty() {
+        text.push_str("\nChanged files given by name only (their content is left out):\n");
+        for (path, reason) in &left {
+            let why = match reason {
+                Left::Binary => "binary".to_owned(),
+                Left::Image => "image or binary type".to_owned(),
+                Left::Large(lines) => format!("{lines} changed lines"),
+            };
+            text.push_str(&format!("- {path} ({why})\n"));
+        }
+    }
+    Ok(text)
+}
+
+/// The changes the agent writes about, as text. Files with more than
+/// `max_lines` changed lines (0: no limit), images and binary files are given
+/// by name only.
+pub fn context(git: &Git, root: &Path, task: &WriteTask, max_lines: u32) -> Result<String, AppError> {
     match task {
         WriteTask::Commit { amend } => {
             let branch = git_text(git, root, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_default();
             let recent = git_text(git, root, &["log", "-10", "--format=%s"]).unwrap_or_default();
-            let mut diff = git_text(git, root, &["diff", "--cached", "--stat", "-p", "-M"])?;
+            let mut diff = changes(git, root, &["diff", "--cached"], max_lines)?;
             if diff.trim().is_empty() && *amend {
-                diff = git_text(git, root, &["show", "--stat", "-p", "-M", "--format=", "HEAD"])?;
+                diff = changes(git, root, &["show", "--format=", "--diff-merges=first-parent", "HEAD"], max_lines)?;
             }
             if diff.trim().is_empty() {
                 return Err(AppError::new(ErrorCode::InvalidInput, "Stage the changes to write a message for."));
@@ -123,7 +213,7 @@ pub fn context(git: &Git, root: &Path, task: &WriteTask) -> Result<String, AppEr
             let range = format!("{target_id}..{source_id}");
             let commits = git_text(git, root, &["log", "-50", "--format=- %s%n%w(0,2,2)%b", &range])?;
             let three_dot = format!("{target_id}...{source_id}");
-            let diff = git_text(git, root, &["diff", "--stat", "-p", "-M", &three_dot])?;
+            let diff = changes(git, root, &["diff", &three_dot], max_lines)?;
             if commits.trim().is_empty() && diff.trim().is_empty() {
                 return Err(AppError::new(ErrorCode::InvalidInput, "The branch has no changes for the target."));
             }
@@ -137,8 +227,9 @@ pub fn context(git: &Git, root: &Path, task: &WriteTask) -> Result<String, AppEr
             if !is_object_id(oid) {
                 return Err(AppError::new(ErrorCode::InvalidInput, "Invalid commit id."));
             }
-            let shown = git_text(git, root, &["show", "--stat", "-p", "-M", "--format=fuller", oid])?;
-            Ok(format!("The commit (git show):\n{}", cut(shown, MAX_CONTEXT)))
+            let header = git_text(git, root, &["show", "-s", "--format=fuller", oid])?;
+            let diff = changes(git, root, &["show", "--format=", "--diff-merges=first-parent", oid], max_lines)?;
+            Ok(format!("The commit (git show):\n{header}\n{}", cut(diff, MAX_CONTEXT)))
         }
     }
 }
@@ -294,6 +385,23 @@ mod tests {
         assert!(text.contains("Respond in French.\nUse Conventional Commits.\n"));
         assert!(text.ends_with("DIFF"));
         assert!(!prompt(&COMMIT, " ", "", "DIFF").contains("Follow these instructions"));
+    }
+
+    #[test]
+    fn images_binary_and_large_files_are_named_only() {
+        let numstat = b"3\t1\tsrc/a.rs\0-\t-\tdata.bin2\x002\t0\tlogo.SVG\0900\t20\tcomposer.lock\0\
+            1\t1\t\0old.png\0new.png\0";
+        let left = left_out(numstat, 500);
+        assert_eq!(
+            left,
+            [
+                ("data.bin2".to_owned(), Left::Binary),
+                ("logo.SVG".to_owned(), Left::Image),
+                ("composer.lock".to_owned(), Left::Large(920)),
+                ("new.png".to_owned(), Left::Image),
+            ]
+        );
+        assert_eq!(left_out(b"900\t20\tcomposer.lock\0", 0), []);
     }
 
     #[test]

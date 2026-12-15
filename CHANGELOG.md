@@ -11,7 +11,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   summary and description from the staged changes, "Write with agent" fills a new merge
   request, "Explain changes" in the commit details explains a commit. Settings > Agent
   writing: the agent command (default `claude -p`; the request goes to its standard
-  input), global instructions and instructions per kind with ready-made phrases.
+  input), global instructions and instructions per kind with ready-made phrases. Images,
+  binary files and files with many changed lines (400 by default) reach the agent by
+  name only, without their content.
 - Settings > Browser: links open in the system default browser, one of the installed
   browsers (found from their desktop entries) or a command of one's own ({url} is
   replaced by the address); a test page checks the choice.

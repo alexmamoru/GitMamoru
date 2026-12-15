@@ -25,6 +25,7 @@ export function agentWrite(path: string, task: WriteTask): Promise<Written> {
     command: kind.command.trim() || writing.command,
     global: writing.global,
     instructions: kind.instructions,
+    maxFileLines: writing.maxFileLines,
   });
 }
 

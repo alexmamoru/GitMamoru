@@ -120,6 +120,7 @@ describe("decodeSettings", () => {
       writing: {
         command: "codex exec -",
         global: "Be brief.",
+        maxFileLines: 400,
         commit: { command: "", instructions: "Use feat:" },
         mergeRequest: { command: "", instructions: "" },
         explain: { command: "", instructions: "" },

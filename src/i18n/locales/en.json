@@ -455,7 +455,9 @@
           "components": "Include affected components",
           "beginner": "Beginner-friendly language"
         }
-      }
+      },
+      "maxLines": "Most changed lines of a file given in full",
+      "maxLinesHint": "The agent sees every changed file by name, but images, binary files and files with more changed lines than this (lock files, generated code) are given by name only, without their content. 0: no limit."
     }
   },
   "commands": {

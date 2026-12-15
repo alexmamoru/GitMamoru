@@ -13,4 +13,8 @@ global: string,
 /**
  * Instructions for this kind.
  */
-instructions: string, };
+instructions: string, 
+/**
+ * Files with more changed lines than this are given by name only; 0: no limit.
+ */
+maxFileLines: number, };

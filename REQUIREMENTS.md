@@ -786,7 +786,8 @@ Decision 2026-12-16 (owner): as the reference's AI commit message, pull request 
 "Explain changes" actions, but done by the user's own agent program.
 
 - AIW-1. The application gathers the changes (Git output, cut beyond 100 000
-  characters), adds the user's instructions and runs the agent command from the
+  characters; images, binary files and files with more changed lines than a setting,
+  400 by default, are given by name only, without their content), adds the user's instructions and runs the agent command from the
   settings in the repository folder through the login shell; the request goes to its
   standard input and the answer is read from its output. It stops after 5 minutes; an
   error shows the agent's own output.
