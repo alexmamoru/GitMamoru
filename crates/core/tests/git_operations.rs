@@ -303,3 +303,23 @@ fn reword_impact_counts_the_commits_to_rewrite() {
     sandbox.sh(&root, &["commit", "-qm", "o"]);
     assert_eq!(operations::reword_impact(&git, &root, &head).unwrap().rebased, None, "not on this branch");
 }
+
+#[test]
+fn cherry_pick_several_commits_oldest_first() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "other"]);
+    let mut picked = Vec::new();
+    for n in ["one", "two", "three"] {
+        write(&root.join(format!("{n}.txt")), n);
+        sandbox.sh(&root, &["add", "."]);
+        sandbox.sh(&root, &["commit", "-qm", n]);
+        picked.push(rev(&sandbox, &root, "HEAD"));
+    }
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    operations::cherry_pick_many(&git, &root, &[picked[0].clone(), picked[2].clone()]).unwrap();
+    let log = sandbox.sh(&root, &["log", "--format=%s", "-2"]);
+    assert_eq!(log, "three\none\n");
+    assert!(operations::cherry_pick_many(&git, &root, &[]).is_err());
+}

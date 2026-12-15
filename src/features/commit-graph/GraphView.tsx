@@ -31,6 +31,7 @@ import { useTagDialogs } from "../../stores/tagDialogs";
 import { useOperationDialogs } from "../../stores/operationDialogs";
 import { operationActions } from "../../app/operationActions";
 import { stashActions } from "../../app/stashActions";
+import { isUnbroken, multiCommits } from "../../app/multiCommits";
 import { useStashDialogs } from "../../stores/stashDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import { staging } from "../../app/stagingActions";
@@ -530,7 +531,11 @@ interface RowProps {
   columns: Columns;
   changes: Changes | null;
   formatDate: (seconds: number) => string;
-  onSelect: (index: number, row: GraphRow) => void;
+  onSelect: (
+    index: number,
+    row: GraphRow,
+    with_?: { toggle: boolean; range: boolean },
+  ) => void;
   onMenu: (x: number, y: number, row: GraphRow) => void;
   /** Double click on a row; applies a stash. */
   onActivate: (row: GraphRow) => void;
@@ -631,8 +636,16 @@ const Row = memo(function Row(props: RowProps) {
             }
           : style
       }
-      onClick={() => {
-        props.onSelect(index, row);
+      onMouseDown={(event) => {
+        // Shift and Ctrl choose rows; they must not select text.
+        if (event.shiftKey || event.ctrlKey || event.metaKey)
+          event.preventDefault();
+      }}
+      onClick={(event) => {
+        props.onSelect(index, row, {
+          toggle: event.ctrlKey || event.metaKey,
+          range: event.shiftKey,
+        });
       }}
       onDoubleClick={() => {
         props.onActivate(row);
@@ -1113,6 +1126,8 @@ export function GraphView({
       });
   };
   const selectedIndex = view?.selected?.index ?? null;
+  const multiList = view?.multi;
+  const multi = useMemo(() => new Set(multiList ?? []), [multiList]);
   const wipMessage = useCommitDrafts(
     (state) => state.drafts[tab.path]?.summary.trim() || null,
   );
@@ -1249,12 +1264,19 @@ export function GraphView({
   }, [selectedIndex, rowHeight]);
 
   const onSelect = useCallback(
-    (index: number, row: GraphRow) => {
-      select(
-        tab.path,
-        row.kind === "workingTree" ? WORKING_TREE : row.oid,
-        index,
-      );
+    (
+      index: number,
+      row: GraphRow,
+      with_?: { toggle: boolean; range: boolean },
+    ) => {
+      const key = row.kind === "workingTree" ? WORKING_TREE : row.oid;
+      // Ctrl adds or removes a row, Shift takes the rows in between, as in
+      // the reference; stashes are chosen alone.
+      if (with_?.range && row.kind !== "stash")
+        useGraph.getState().selectRange(tab.path, key, index);
+      else if (with_?.toggle && row.kind !== "stash")
+        useGraph.getState().toggleSelect(tab.path, key, index);
+      else select(tab.path, key, index);
     },
     [select, tab.path],
   );
@@ -1390,6 +1412,64 @@ export function GraphView({
       ? info?.refs.find((r) => r.fullName === fullName)
       : undefined;
     return ref ? refExtraItems(tab.path, ref) : [];
+  };
+
+  /** The commits chosen together, newest first, loaded rows only. */
+  const chosenRows = (): GraphRow[] => {
+    const rows: GraphRow[] = [];
+    for (const key of view.multi) {
+      if (key === WORKING_TREE) continue;
+      for (const page of view.pages.values()) {
+        const found = page.find((r) => r.kind === "commit" && r.oid === key);
+        if (found) {
+          rows.push(found);
+          break;
+        }
+      }
+    }
+    return rows;
+  };
+
+  /** The menu of several commits, as in the reference. */
+  const multiMenuItems = (): MenuItem[] => {
+    const rows = chosenRows();
+    const count = rows.length;
+    const busy = Boolean(
+      useRepoState.getState().repos[tab.path]?.snapshot?.info.operation,
+    );
+    const onBranch = info?.head.kind === "branch";
+    return [
+      {
+        label: t("multi.menu.cherryPick", { count }),
+        onSelect: busy ? undefined : () => void multiCommits.cherryPick(tab.path, rows),
+      },
+      {
+        label: t("multi.menu.squash", { count }),
+        separatorBefore: true,
+        onSelect:
+          busy || !onBranch || count < 2 || !isUnbroken(rows)
+            ? undefined
+            : () => void multiCommits.squash(tab.path, rows),
+      },
+      {
+        label: t("multi.menu.drop", { count }),
+        danger: true,
+        onSelect:
+          busy || !onBranch || count === 0
+            ? undefined
+            : () => void multiCommits.drop(tab.path, rows),
+      },
+      {
+        label: t("multi.menu.copyShas"),
+        separatorBefore: true,
+        onSelect: () => {
+          staging.copyText(
+            rows.map((r) => r.oid).join("\n"),
+            t("graph.copied"),
+          );
+        },
+      },
+    ];
   };
 
   /** The commit menu, as in the reference (REF-8). */
@@ -1708,7 +1788,12 @@ export function GraphView({
         index={index}
         top={index * rowHeight}
         height={rowHeight}
-        selected={index === selectedIndex}
+        selected={
+          index === selectedIndex ||
+          (multi.size > 1 &&
+            row !== undefined &&
+            multi.has(row.kind === "workingTree" ? WORKING_TREE : row.oid))
+        }
         head={index === headIndex}
         notice={conflictNotice}
         wipMessage={wipMessage}
@@ -1784,7 +1869,9 @@ export function GraphView({
           items={
             menu.row.kind === "stash"
               ? stashMenuItems(menu.row)
-              : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]
+              : multi.size > 1 && multi.has(menu.row.oid)
+                ? multiMenuItems()
+                : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]
           }
           onClose={() => {
             setMenu(null);

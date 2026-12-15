@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - GitLab accounts (GitLab.com and self-hosted) in Settings > GitLab: personal access
   token checked against the instance and kept in the Secret Service; account state, token
   expiry and scopes.
+- Several commits chosen with Ctrl or Shift in the graph: their list and, for an unbroken
+  range (with the uncommitted changes when it ends at HEAD), their changes together;
+  squash, drop, cherry-pick and copy their ids from the menu.
 - Repositories are linked to their GitLab project through their remotes: the project in
   the toolbar, GitLab marks and project avatars on remotes and graph labels.
 - Clone from GitLab: your projects with search, groups and subgroups, project details

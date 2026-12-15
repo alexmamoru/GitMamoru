@@ -166,6 +166,7 @@ pub fn run() {
             commands::operations::op_merge,
             commands::operations::op_rebase,
             commands::operations::op_cherry_pick,
+            commands::operations::op_cherry_pick_many,
             commands::operations::op_revert,
             commands::operations::op_reset,
             commands::operations::op_step,

@@ -1,0 +1,141 @@
+/**
+ * Actions on several selected commits, as in the reference: squash, drop,
+ * cherry-pick, copy their ids. Squash and drop are interactive rebases built
+ * here and run by the backend (MERGE-3).
+ */
+import i18n from "../i18n";
+import { ipc, toAppError } from "../services/ipc";
+import {
+  notifyInfo,
+  notifySuccess,
+  notifyWarning,
+  reportError,
+} from "../stores/notifications";
+import { useGraph } from "../stores/graph";
+import { useRepoState } from "../stores/repoState";
+import type { GraphRow } from "../types/generated/GraphRow";
+import type { PlanCommit } from "../types/generated/PlanCommit";
+import type { RebaseStep } from "../types/generated/RebaseStep";
+import { recorded } from "./undoActions";
+
+/**
+ * Whether commits (newest first) form one unbroken line: each one's first
+ * parent is the next, and none is a merge.
+ */
+export function isUnbroken(rows: readonly GraphRow[]): boolean {
+  return rows.every(
+    (row, i) =>
+      row.parents.length === 1 &&
+      (i === rows.length - 1 || row.parents[0] === rows[i + 1]?.oid),
+  );
+}
+
+/** Rebase steps, oldest first: the chosen commits melded into the oldest of them. */
+export function squashSteps(
+  plan: readonly PlanCommit[],
+  chosen: ReadonlySet<string>,
+): RebaseStep[] {
+  let first = true;
+  return plan.map((commit) => {
+    if (!chosen.has(commit.oid))
+      return { oid: commit.oid, action: "pick", message: null };
+    const action = first ? "pick" : "squash";
+    first = false;
+    return { oid: commit.oid, action, message: null };
+  });
+}
+
+/** Rebase steps, oldest first, without the chosen commits. */
+export function dropSteps(
+  plan: readonly PlanCommit[],
+  chosen: ReadonlySet<string>,
+): RebaseStep[] {
+  return plan.map((commit) => ({
+    oid: commit.oid,
+    action: chosen.has(commit.oid) ? "drop" : "pick",
+    message: null,
+  }));
+}
+
+/** The parent of the oldest commit (the last one, newest first). */
+function baseOf(rows: readonly GraphRow[]): string | null {
+  return rows.at(-1)?.parents[0] ?? null;
+}
+
+async function rewrite(
+  path: string,
+  rows: readonly GraphRow[],
+  build: (plan: PlanCommit[], chosen: Set<string>) => RebaseStep[],
+  done: string,
+  failed: string,
+) {
+  const base = baseOf(rows);
+  if (!base) {
+    notifyInfo(i18n.t("multi.rootCommit"));
+    return;
+  }
+  try {
+    const plan = await ipc.rebasePlan(path, base);
+    const steps = build(plan, new Set(rows.map((r) => r.oid)));
+    const kept = await recorded(
+      path,
+      "interactiveRebase",
+      { onto: base.slice(0, 7) },
+      "keep",
+      () => ipc.rebaseInteractive(path, base, steps),
+    );
+    if (kept) notifyWarning(i18n.t("operations.autostashKept"));
+    notifySuccess(done);
+  } catch (error) {
+    const appError = toAppError(error);
+    if (appError.code === "conflict")
+      notifyWarning(i18n.t("operations.stoppedOnConflicts"));
+    else reportError(appError, failed);
+  } finally {
+    useGraph.getState().clearMulti(path);
+    void useRepoState.getState().refresh(path);
+  }
+}
+
+export const multiCommits = {
+  /** Squash into one commit; the commits must form one unbroken line. */
+  squash: (path: string, rows: readonly GraphRow[]) =>
+    rewrite(
+      path,
+      rows,
+      squashSteps,
+      i18n.t("multi.squashed", { count: rows.length }),
+      i18n.t("multi.squashFailed"),
+    ),
+  drop: (path: string, rows: readonly GraphRow[]) =>
+    rewrite(
+      path,
+      rows,
+      dropSteps,
+      i18n.t("multi.dropped", { count: rows.length }),
+      i18n.t("multi.dropFailed"),
+    ),
+  /** Applies the commits on the current branch, oldest first. */
+  cherryPick: async (path: string, rows: readonly GraphRow[]) => {
+    const oids = [...rows].reverse().map((r) => r.oid);
+    try {
+      const kept = await recorded(
+        path,
+        "cherryPick",
+        { commit: i18n.t("multi.commits", { count: oids.length }) },
+        "keep",
+        () => ipc.opCherryPickMany(path, oids),
+      );
+      if (kept) notifyWarning(i18n.t("operations.autostashKept"));
+      notifySuccess(i18n.t("multi.picked", { count: oids.length }));
+    } catch (error) {
+      const appError = toAppError(error);
+      if (appError.code === "conflict")
+        notifyWarning(i18n.t("operations.stoppedOnConflicts"));
+      else reportError(appError, i18n.t("multi.pickFailed"));
+    } finally {
+      useGraph.getState().clearMulti(path);
+      void useRepoState.getState().refresh(path);
+    }
+  },
+};

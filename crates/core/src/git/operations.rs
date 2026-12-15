@@ -185,6 +185,22 @@ pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Res
     with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
 }
 
+/// Applies several commits, oldest first, in one `git cherry-pick`; local
+/// changes are stashed and put back as for one commit. A stop on conflicts
+/// waits for Continue, Skip or Abort like any cherry-pick.
+pub fn cherry_pick_many(git: &Git, root: &Path, oids: &[String]) -> Result<bool, GitError> {
+    if oids.is_empty() {
+        return Err(GitError::InvalidInput("no commits given"));
+    }
+    for oid in oids {
+        validate_commit(oid)?;
+    }
+    let mut args: Vec<&str> = vec!["cherry-pick", "--end-of-options"];
+    args.extend(oids.iter().map(String::as_str));
+    let message = format!("Auto stash before cherry-pick of {} commits", oids.len());
+    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
+}
+
 /// Adds a commit that undoes `oid` (COMMIT-6), with Git's default message.
 /// Local changes are stashed and put back, as for cherry-pick.
 pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<bool, GitError> {

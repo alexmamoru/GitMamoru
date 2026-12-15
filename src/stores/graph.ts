@@ -32,6 +32,33 @@ export interface GraphView {
   /** Widest row so far, in lanes. */
   width: number;
   selected: { key: string; index: number | null } | null;
+  /**
+   * Rows chosen together with Ctrl or Shift, in graph order (newest first);
+   * empty for a single selection.
+   */
+  multi: readonly string[];
+}
+
+/** Keys of the loaded rows between two indexes, both included, in graph order. */
+export function rowsBetween(view: GraphView, a: number, b: number): string[] {
+  const keys: string[] = [];
+  for (let index = Math.min(a, b); index <= Math.max(a, b); index++) {
+    const row = graphRow(view, index);
+    if (!row || row.kind === "stash") continue;
+    keys.push(row.kind === "workingTree" ? WORKING_TREE : row.oid);
+  }
+  return keys;
+}
+
+/** Index of a loaded row by key; far down when not loaded. */
+function findIndex(view: GraphView, key: string): number {
+  for (const [page, rows] of view.pages) {
+    const at = rows.findIndex((r) =>
+      key === WORKING_TREE ? r.kind === "workingTree" : r.oid === key,
+    );
+    if (at >= 0) return page * PAGE_SIZE + at;
+  }
+  return Number.MAX_SAFE_INTEGER;
 }
 
 /** Row `index` if its page is loaded. */
@@ -82,6 +109,7 @@ function emptyView(query: GraphQuery): GraphView {
     done: false,
     width: 1,
     selected: null,
+    multi: [],
   };
 }
 
@@ -92,6 +120,12 @@ interface GraphStore {
   /** Makes sure rows `start..end` are loaded or being loaded. */
   ensure: (path: string, start: number, end: number) => void;
   select: (path: string, key: string, index: number | null) => void;
+  /** Ctrl+click: adds a row to the selection or takes it out. */
+  toggleSelect: (path: string, key: string, index: number) => void;
+  /** Shift+click: the rows from the selected one to this one. */
+  selectRange: (path: string, key: string, index: number) => void;
+  /** Back to a single selection, e.g. after the chosen commits were rewritten. */
+  clearMulti: (path: string) => void;
   /** Row index of a commit, loading history as needed; `null` when not in the graph. */
   locate: (path: string, oid: string) => Promise<number | null>;
   /** Selects the next or previous commit matching the filter. Returns whether one was found. */
@@ -295,7 +329,48 @@ export const useGraph = create<GraphStore>((set, get) => {
       }
     },
     select: (path, key, index) => {
-      patch(path, null, () => ({ selected: { key, index } }));
+      patch(path, null, () => ({ selected: { key, index }, multi: [] }));
+    },
+    toggleSelect: (path, key, index) => {
+      patch(path, null, (view) => {
+        const current =
+          view.multi.length > 0
+            ? view.multi
+            : view.selected
+              ? [view.selected.key]
+              : [];
+        const next = current.includes(key)
+          ? current.filter((k) => k !== key)
+          : [...current, key];
+        // Kept in graph order, newest first.
+        const order = (k: string) =>
+          k === key
+            ? index
+            : k === view.selected?.key
+              ? (view.selected.index ?? 0)
+              : findIndex(view, k);
+        next.sort((a, b) => order(a) - order(b));
+        return {
+          selected: next.length > 0 ? { key, index } : null,
+          multi: next.length > 1 ? next : [],
+        };
+      });
+    },
+    clearMulti: (path) => {
+      patch(path, null, () => ({ multi: [] }));
+    },
+    selectRange: (path, key, index) => {
+      patch(path, null, (view) => {
+        const anchor = view.selected?.index;
+        if (anchor === null || anchor === undefined)
+          return { selected: { key, index }, multi: [] };
+        const keys = rowsBetween(view, anchor, index);
+        return {
+          // The anchor stays, so further Shift+clicks extend from it.
+          selected: view.selected,
+          multi: keys.length > 1 ? keys : [],
+        };
+      });
     },
     locate: async (path, oid) => {
       const session = get().graphs[path]?.session;

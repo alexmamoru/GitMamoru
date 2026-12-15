@@ -40,6 +40,7 @@ import { OperationDialogs } from "../conflicts/OperationDialogs";
 import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
 import { useGitlab } from "../../stores/gitlab";
+import { MultiCommitDetails } from "../commit-graph/MultiCommitDetails";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
 export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
@@ -212,7 +213,9 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
               className="shrink-0 bg-surface"
               style={{ width: rightWidth }}
             >
-              {graph?.selected &&
+              {graph && graph.multi.length > 1 ? (
+                <MultiCommitDetails path={tab.path} keys={graph.multi} />
+              ) : graph?.selected &&
               graph.selected.key !== WORKING_TREE &&
               tab.ui.centre !== "overview" &&
               !(

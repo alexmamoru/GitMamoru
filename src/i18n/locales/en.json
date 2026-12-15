@@ -1377,5 +1377,37 @@
       "internal": "Internal",
       "public": "Public"
     }
+  },
+  "multi": {
+    "rootCommit": "The oldest chosen commit is the first one of the repository; use an interactive rebase.",
+    "squashed_one": "{{count}} commit squashed.",
+    "squashed_other": "{{count}} commits squashed into one.",
+    "squashFailed": "The commits could not be squashed.",
+    "dropped_one": "{{count}} commit dropped.",
+    "dropped_other": "{{count}} commits dropped.",
+    "dropFailed": "The commits could not be dropped.",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "picked_one": "{{count}} commit cherry-picked.",
+    "picked_other": "{{count}} commits cherry-picked.",
+    "pickFailed": "The commits could not be cherry-picked.",
+    "selected_one": "{{count}} commit selected",
+    "selected_other": "{{count}} commits selected",
+    "selectedWithChanges_one": "{{count}} commit and the uncommitted changes selected",
+    "selectedWithChanges_other": "{{count}} commits and the uncommitted changes selected",
+    "viewing_one": "Viewing diff of {{count}} commit",
+    "viewing_other": "Viewing diff of {{count}} commits",
+    "viewingWithChanges_one": "Viewing diff of {{count}} commit and uncommitted changes",
+    "viewingWithChanges_other": "Viewing diff of {{count}} commits and uncommitted changes",
+    "noCombinedDiff": "A combined diff is not shown for this selection. Choose an unbroken range of commits (with the uncommitted changes only when it ends at HEAD) to see their changes together.",
+    "menu": {
+      "cherryPick_one": "Cherry pick {{count}} commit",
+      "cherryPick_other": "Cherry pick {{count}} commits",
+      "squash_one": "Squash {{count}} commit",
+      "squash_other": "Squash {{count}} commits",
+      "drop_one": "Drop {{count}} commit",
+      "drop_other": "Drop {{count}} commits",
+      "copyShas": "Copy commit SHAs"
+    }
   }
 }
