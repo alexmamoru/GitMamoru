@@ -511,7 +511,10 @@
       "createPatch": "Create patch from commit…",
       "compareWorkingTree": "Compare commit against working directory",
       "reword": "Edit commit message…",
-      "interactiveRebase": "Interactive rebase of {{branch}} from here…"
+      "interactiveRebase": "Interactive rebase of {{branch}} from here…",
+      "drop": "Drop commit",
+      "moveUp": "Move commit up",
+      "moveDown": "Move commit down"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width",
     "stashRow": "A stash: double click applies it, right click for more",
@@ -1384,6 +1387,8 @@
   },
   "multi": {
     "rootCommit": "The oldest chosen commit is the first one of the repository; use an interactive rebase.",
+    "moved": "Commit moved.",
+    "moveFailed": "The commit could not be moved.",
     "squashed_one": "{{count}} commit squashed.",
     "squashed_other": "{{count}} commits squashed into one.",
     "squashFailed": "The commits could not be squashed.",

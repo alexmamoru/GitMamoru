@@ -22,17 +22,27 @@ import { onRowListKeyDown } from "../../utils/listKeys";
 import { splitPath } from "../../utils/paths";
 import { formatDateTime } from "../../utils/time";
 import { identiconImage } from "./avatar";
+import { useAuthorAvatar } from "./authorAvatars";
 
-function Avatar({ seed }: { seed: string }) {
+function Avatar({
+  path,
+  email,
+  seed,
+}: {
+  path: string;
+  email: string;
+  seed: string;
+}) {
   const src = useMemo(() => identiconImage(seed, 48).toDataURL(), [seed]);
+  const picture = useAuthorAvatar(path, email);
   return (
     <img
-      src={src}
+      src={picture ?? src}
       alt=""
       width={24}
       height={24}
       className="shrink-0 rounded"
-      style={{ imageRendering: "pixelated" }}
+      style={picture ? undefined : { imageRendering: "pixelated" }}
     />
   );
 }
@@ -108,7 +118,11 @@ export function MultiCommitDetails({
             key={row.oid}
             className="mb-1 flex items-start gap-2 rounded bg-raised px-2 py-1.5 text-xs"
           >
-            <Avatar seed={row.authorEmail || row.authorName} />
+            <Avatar
+              path={path}
+              email={row.authorEmail}
+              seed={row.authorEmail || row.authorName}
+            />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{row.subject}</span>
               <span className="text-[11px] text-muted">

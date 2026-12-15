@@ -62,14 +62,37 @@ function baseOf(rows: readonly GraphRow[]): string | null {
   return rows.at(-1)?.parents[0] ?? null;
 }
 
+/**
+ * Rebase steps, oldest first, with `oid` swapped with its neighbour: the next
+ * (newer) commit when moving up, the previous (older) one when moving down.
+ */
+export function moveSteps(
+  plan: readonly PlanCommit[],
+  oid: string,
+  direction: "up" | "down",
+): RebaseStep[] {
+  const order = plan.map((commit) => commit.oid);
+  const at = order.indexOf(oid);
+  const other = direction === "up" ? at + 1 : at - 1;
+  if (at < 0 || other < 0 || other >= order.length)
+    throw new Error("nothing to swap with");
+  [order[at], order[other]] = [order[other] ?? "", order[at] ?? ""];
+  return order.map((commit) => ({
+    oid: commit,
+    action: "pick",
+    message: null,
+  }));
+}
+
 async function rewrite(
   path: string,
   rows: readonly GraphRow[],
   build: (plan: PlanCommit[], chosen: Set<string>) => RebaseStep[],
   done: string,
   failed: string,
+  from?: string,
 ) {
-  const base = baseOf(rows);
+  const base = from ?? baseOf(rows);
   if (!base) {
     notifyInfo(i18n.t("multi.rootCommit"));
     return;
@@ -115,6 +138,31 @@ export const multiCommits = {
       i18n.t("multi.dropped", { count: rows.length }),
       i18n.t("multi.dropFailed"),
     ),
+  /**
+   * Swaps a commit with its newer neighbour ("up") or its older one ("down")
+   * on the current branch, as in the reference.
+   */
+  move: (
+    path: string,
+    row: GraphRow,
+    direction: "up" | "down",
+    /** For "down": the parent of the commit's parent, where the rebase starts. */
+    grandparent?: string,
+  ) => {
+    const base = direction === "up" ? row.parents[0] : grandparent;
+    if (!base) {
+      notifyInfo(i18n.t("multi.rootCommit"));
+      return Promise.resolve();
+    }
+    return rewrite(
+      path,
+      [row],
+      (plan) => moveSteps(plan, row.oid, direction),
+      i18n.t("multi.moved"),
+      i18n.t("multi.moveFailed"),
+      base,
+    );
+  },
   /** Applies the commits on the current branch, oldest first. */
   cherryPick: async (path: string, rows: readonly GraphRow[]) => {
     const oids = [...rows].reverse().map((r) => r.oid);

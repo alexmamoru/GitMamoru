@@ -24,6 +24,7 @@ import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { ChangeIcon, ChangeSummary } from "../../components/files/ChangeIcon";
 import { useSettings } from "../../stores/settings";
 import { identiconImage } from "./avatar";
+import { useAuthorAvatar } from "./authorAvatars";
 import { CommitMessage } from "./CommitMessage";
 import { formatDateTime } from "../../utils/time";
 
@@ -41,10 +42,12 @@ function remember(key: string, details: Details) {
 
 /** A person with an identicon, as on the graph (and in the reference). */
 function Person({
+  path,
   verb,
   person,
   large,
 }: {
+  path: string;
   verb: string;
   person: Signature;
   large: boolean;
@@ -56,15 +59,16 @@ function Person({
       identiconImage(person.email || person.name, size * 2).toDataURL(),
     [person.email, person.name, size],
   );
+  const picture = useAuthorAvatar(path, person.email);
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <img
-        src={avatar}
+        src={picture ?? avatar}
         alt=""
         width={size}
         height={size}
         className="shrink-0 rounded"
-        style={{ imageRendering: "pixelated" }}
+        style={picture ? undefined : { imageRendering: "pixelated" }}
       />
       <div className="flex min-w-0 flex-col">
         <span
@@ -194,12 +198,14 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
         />
         <div className="flex flex-col gap-2">
           <Person
+            path={path}
             verb={t("details.authored")}
             person={details.author}
             large
           />
           {sameCommitter ? null : (
             <Person
+              path={path}
               verb={t("details.committedBy", { name: details.committer.name })}
               person={details.committer}
               large={false}

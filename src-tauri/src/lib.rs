@@ -209,6 +209,7 @@ pub fn run() {
             commands::gitlab::gitlab_account_status,
             commands::gitlab::gitlab_account_remove,
             commands::gitlab::gitlab_avatar,
+            commands::gitlab::gitlab_author_avatar,
             commands::gitlab::gitlab_projects,
             commands::gitlab::gitlab_groups,
             commands::gitlab::gitlab_group_projects,

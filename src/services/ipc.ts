@@ -448,6 +448,8 @@ export const ipc = {
   gitlabAccountRemove: (id: number) => run("gitlab_account_remove", { id }),
   gitlabAvatar: (id: number, url: string) =>
     call<string>("gitlab_avatar", { id, url }),
+  gitlabAuthorAvatar: (id: number, email: string) =>
+    call<string | null>("gitlab_author_avatar", { id, email }),
   gitlabProjects: (id: number, search: string, page: number) =>
     call<Paged<Project>>("gitlab_projects", { id, search, page }),
   gitlabGroups: (id: number, parent: number | null, page: number) =>

@@ -127,6 +127,23 @@ pub fn remove(store: &Store, secrets: &Secrets, id: i64) -> Result<(), AccountEr
 }
 
 /// What Git asks for over HTTPS, and which account can answer it.
+/// The picture GitLab shows for an e-mail address (its user's avatar, or the
+/// instance's default such as Gravatar), as the reference uses for commit
+/// authors. `None` when the instance gives none.
+pub fn avatar_for_email(client: &GitlabClient, email: &str, size: u32) -> Result<Option<String>, GitlabError> {
+    #[derive(serde::Deserialize)]
+    struct Answer {
+        avatar_url: Option<String>,
+    }
+    let email = email.trim();
+    if email.is_empty() || !email.contains('@') || email.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Ok(None);
+    }
+    let size = size.clamp(16, 512).to_string();
+    let answer: Answer = client.get("/avatar", &[("email", email), ("size", &size)])?;
+    Ok(answer.avatar_url.filter(|url| !url.is_empty()))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GitPrompt {
     Username,

@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Commit authors' pictures from GitLab (by e-mail) in the graph and the commit details
+  when the repository is linked to a connected GitLab account; the identicon until then.
+- "Drop commit", "Move commit up" and "Move commit down" in the commit menu.
+- Commits chosen with Ctrl or Shift are highlighted in the graph column too.
 - Other worktrees with uncommitted changes get a row in the graph above their HEAD
   ("// WIP ✎3 +7 on branch", dotted line) with "Open Worktree"; selecting it shows the
   worktree in the right panel.

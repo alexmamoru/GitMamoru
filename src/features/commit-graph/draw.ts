@@ -80,7 +80,11 @@ export interface DrawOptions {
   /** Ring around the selected node. */
   ring: string;
   selectedIndex: number | null;
+  /** Rows chosen together with Ctrl or Shift, highlighted like the selected one. */
+  chosen?: (row: GraphRow) => boolean;
   avatars: AvatarStyle;
+  /** The author's picture (from GitLab) to draw instead of the identicon. */
+  picture?: (row: GraphRow) => CanvasImageSource | null;
   /** Canvas pixels per CSS pixel, for sharp avatars. */
   pixelRatio: number;
   /** Width of the graph column in CSS pixels. */
@@ -384,7 +388,8 @@ function drawAvatar(
   if (options.avatars === "identicon") {
     const size = Math.round(radius * 2 * options.pixelRatio);
     ctx.drawImage(
-      identiconImage(row.authorEmail || row.authorName, size),
+      options.picture?.(row) ??
+        identiconImage(row.authorEmail || row.authorName, size),
       x - radius,
       y - radius,
       radius * 2,
@@ -557,7 +562,9 @@ function drawFull(
   // continue (see `SELECTED_ALPHA`).
   rows.forEach((row, k) => {
     if (!row) return;
-    const selected = firstIndex + k === options.selectedIndex;
+    const selected =
+      firstIndex + k === options.selectedIndex ||
+      (options.chosen?.(row) ?? false);
     const band = Math.round(h * BAND_SHARE);
     const head = firstIndex + k === options.headIndex;
     ctx.globalAlpha = selected

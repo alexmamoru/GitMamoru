@@ -200,3 +200,30 @@ fn projects_groups_refs_and_members() {
     let sub = projects::groups(&client, Some(9), 1).unwrap();
     assert_eq!(sub.items[0].parent_id, Some(9));
 }
+
+fn avatar_api(path: &str, _token: &str) -> Answer {
+    if path.starts_with("/api/v4/avatar?") {
+        assert!(path.contains("size=80"), "{path}");
+        if path.contains("ann%40example.org") {
+            return (200, r#"{"avatar_url":"https://g/uploads/-/system/user/avatar/3/a.png"}"#.into(), vec![]);
+        }
+        return (200, r#"{"avatar_url":null}"#.into(), vec![]);
+    }
+    (404, "{}".into(), vec![])
+}
+
+#[test]
+fn author_pictures_by_email() {
+    let (address, seen) = server(avatar_api);
+    let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
+    assert_eq!(
+        accounts::avatar_for_email(&client, "ann@example.org", 80).unwrap().as_deref(),
+        Some("https://g/uploads/-/system/user/avatar/3/a.png")
+    );
+    assert_eq!(accounts::avatar_for_email(&client, "bob@example.org", 80).unwrap(), None);
+    // Not an address: nothing is asked.
+    let asked = seen.lock().unwrap().len();
+    assert_eq!(accounts::avatar_for_email(&client, "", 80).unwrap(), None);
+    assert_eq!(accounts::avatar_for_email(&client, "Bob", 80).unwrap(), None);
+    assert_eq!(seen.lock().unwrap().len(), asked);
+}

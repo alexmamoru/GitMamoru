@@ -105,6 +105,27 @@ pub async fn gitlab_avatar(state: State<'_, AppState>, id: i64, url: String) -> 
     .await
 }
 
+/// A commit author's picture from the account's instance (by e-mail), as a
+/// `data:` URL; `None` when GitLab has none.
+#[tauri::command]
+pub async fn gitlab_author_avatar(
+    state: State<'_, AppState>,
+    id: i64,
+    email: String,
+) -> Result<Option<String>, AppError> {
+    use base64::Engine;
+    let state = state.inner().clone();
+    blocking(move || {
+        with_client(&state, id, |client| {
+            let Some(url) = accounts::avatar_for_email(client, &email, 80)? else { return Ok(None) };
+            let full = if url.starts_with('/') { format!("{}{url}", client.instance()) } else { url };
+            let (kind, bytes) = client.image(&full)?;
+            Ok(Some(format!("data:{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes))))
+        })
+    })
+    .await
+}
+
 /// Runs `work` with a client for the account, the database released before
 /// any request is made (GL-API-9: nothing local waits on GitLab).
 fn with_client<T>(

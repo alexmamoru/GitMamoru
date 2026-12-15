@@ -397,6 +397,8 @@ Legend: `[x]` done and verified as described, `[~]` written but not verified, `[
   lanes are drawn against the edge and a shadow marks it; drag the column wider.
 - The branch filter takes one branch at a time.
 - Author pictures are generated patterns or initials, not Gravatar (no network).
+  Since Phase 7, repositories linked to a connected GitLab account show the pictures
+  GitLab gives for the authors' e-mails (the instance's own default may be Gravatar).
 - Diffs of the files listed in the details come with the diff viewer in Phase 4.
 
 ## Phase 2

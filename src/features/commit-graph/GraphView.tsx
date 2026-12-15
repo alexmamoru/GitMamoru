@@ -83,6 +83,11 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import {
+  authorImage,
+  useAuthorAvatarsVersion,
+  useAvatarAccount,
+} from "./authorAvatars";
 
 const OVERSCAN = 12;
 /** Column widths at 100 % zoom. */
@@ -1129,6 +1134,8 @@ export function GraphView({
       });
   };
   const selectedIndex = view?.selected?.index ?? null;
+  const avatarAccount = useAvatarAccount(tab.path);
+  const avatarsVersion = useAuthorAvatarsVersion();
   const multiList = view?.multi;
   const multi = useMemo(() => new Set(multiList ?? []), [multiList]);
   const wipMessage = useCommitDrafts(
@@ -1221,7 +1228,12 @@ export function GraphView({
       background: style.getPropertyValue("--gm-canvas").trim() || "#000",
       ring: style.getPropertyValue("--gm-text").trim() || "#fff",
       selectedIndex,
+      chosen: multi.size > 1 ? (row) => multi.has(rowKey(row)) : undefined,
       avatars: graphAvatars,
+      picture:
+        avatarAccount === null
+          ? undefined
+          : (row) => authorImage(avatarAccount, row.authorEmail),
       pixelRatio: ratio,
       width: columns.graph,
       gutter,
@@ -1240,8 +1252,11 @@ export function GraphView({
     colors,
     columns.graph,
     selectedIndex,
+    multi,
     theme,
     graphAvatars,
+    avatarAccount,
+    avatarsVersion,
     graphStyle,
     gutter,
     headIndex,
@@ -1509,6 +1524,10 @@ export function GraphView({
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
     const combine = branch !== null && !isHead;
+    // Parents of the commit's parent: moving a commit down swaps it with a
+    // parent that is neither a merge nor the first commit.
+    const grandparents = findLoadedRow(view.pages, row.parents[0] ?? "")
+      ?.parents;
 
     // Web links use the remote of the branch, or origin, or the first remote.
     const remotes = repo?.remotes ?? [];
@@ -1677,6 +1696,30 @@ export function GraphView({
             .getState()
             .open(tab.path, { kind: "reword", oid: row.oid, label });
         }),
+      },
+      {
+        label: t("graph.menu.drop"),
+        onSelect: when(
+          row.kind === "commit" && branch !== null && !mergeCommit,
+          () => void multiCommits.drop(tab.path, [row]),
+        ),
+      },
+      {
+        label: t("graph.menu.moveUp"),
+        onSelect: when(
+          row.kind === "commit" && branch !== null && !isHead && !mergeCommit,
+          () => void multiCommits.move(tab.path, row, "up"),
+        ),
+      },
+      {
+        label: t("graph.menu.moveDown"),
+        onSelect: when(
+          row.kind === "commit" &&
+            branch !== null &&
+            !mergeCommit &&
+            grandparents?.length === 1,
+          () => void multiCommits.move(tab.path, row, "down", grandparents?.[0]),
+        ),
       },
       {
         label: t("graph.menu.revert"),

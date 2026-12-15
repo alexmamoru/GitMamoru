@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GraphRow } from "../types/generated/GraphRow";
 import type { PlanCommit } from "../types/generated/PlanCommit";
-import { dropSteps, isUnbroken, squashSteps } from "./multiCommits";
+import { dropSteps, isUnbroken, moveSteps, squashSteps } from "./multiCommits";
 
 const row = (oid: string, parents: string[]) =>
   ({ oid, parents }) as unknown as GraphRow;
@@ -32,5 +32,18 @@ describe("several commits", () => {
       "pick",
       "drop",
     ]);
+  });
+
+  it("moves a commit past its newer or older neighbour", () => {
+    // Plans are oldest first: the commit is first when moving up, second
+    // when moving down (the rebase starts one commit lower).
+    const order = (steps: { oid: string }[]) => steps.map((s) => s.oid);
+    expect(
+      order(moveSteps([commit("a"), commit("b"), commit("c")], "a", "up")),
+    ).toEqual(["b", "a", "c"]);
+    expect(
+      order(moveSteps([commit("a"), commit("b"), commit("c")], "b", "down")),
+    ).toEqual(["b", "a", "c"]);
+    expect(() => moveSteps([commit("a")], "a", "up")).toThrow();
   });
 });
