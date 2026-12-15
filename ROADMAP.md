@@ -10,7 +10,7 @@ tracks status and the acceptance criteria of the current phase.
 | 2 | Real Git foundation | Done, approved 2026-12-14 |
 | 3 | Real commit graph | Done, approved 2026-12-14 |
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
-| 5 | Advanced Git operations | In progress |
+| 5 | Advanced Git operations | Done, approved 2026-12-15 |
 | 6 | Advanced repository tools | Not started |
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
@@ -88,6 +88,9 @@ Legend as in Phase 3.
       since); undoing a commit puts its message back in the form. In the window: discard
       undone, commit undone with its message back; checkout undone and redone, commit
       undone (changes staged) and redone. Tests on real Git.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (237),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (129).
+- [x] Reviewed and approved by the product owner (2026-12-15), as 0.5.20.
 
 ## Phase 4
 
@@ -148,7 +151,7 @@ sandbox data; repositories of the owner were not modified.
       window. PERF-4: diff rows are virtualised.
 - [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (182),
       `pnpm typecheck`, `pnpm lint`, `pnpm test` (95).
-- [ ] Reviewed and approved by the product owner.
+- [x] Reviewed and approved by the product owner (2026-12-14).
 
 ### Decisions to confirm
 
