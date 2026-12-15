@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — 0.6.x (Phase 6)
+
 ## [0.5.20] — 2026-12-15 (Phase 5, approved)
 
 Versions: `0.<phase>.<build>`, see DEVELOPMENT.md. Phases 0–4 were approved as 0.4.0

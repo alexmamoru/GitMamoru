@@ -11,12 +11,32 @@ tracks status and the acceptance criteria of the current phase.
 | 3 | Real commit graph | Done, approved 2026-12-14 |
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
 | 5 | Advanced Git operations | Done, approved 2026-12-15 |
-| 6 | Advanced repository tools | Not started |
+| 6 | Advanced repository tools | In progress |
 | 7 | GitLab integration | Not started |
 | 8 | Testing and stabilisation | Not started |
 | 9 | Linux production release | Not started |
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
+
+## Phase 6
+
+Deliverable: a complete local Git management experience. Branch:
+`phase-6-advanced-tools`.
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+- [ ] Worktrees (WT-1..6).
+- [ ] File history (HIST-1..5).
+- [ ] Blame (BLAME-1..4).
+- [ ] Branch and commit comparison (CMP-1..5, BR-5).
+- [ ] Graph filters: tag, file path, commit type (GRAPH-12 rest, GRAPH-14).
+- [ ] Favourite repositories and repository groups (DASH-2, DASH-3).
+- [ ] Tabs: state kept when switching, background safety, close warnings (TABS-3, 4, 6).
+- [ ] Embedded terminal (TERM-1..3).
+- [ ] Editing a working tree file (EDIT-1..3).
+- [ ] Configurable keyboard shortcuts (SET-8) and notification settings (SET-10).
 
 ## Phase 5
 
