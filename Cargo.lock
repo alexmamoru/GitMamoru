@@ -1465,7 +1465,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64 0.22.1",
  "gitmamoru-core",
@@ -1480,7 +1480,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru-core"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64 0.22.1",
  "ignore",
