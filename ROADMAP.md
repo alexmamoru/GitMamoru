@@ -49,7 +49,8 @@ Legend as in Phase 3.
 - [~] Settings > About: version and commit, the releases page, that updates are
       installed by hand, the licence (SET-11 as decided); the "Planned settings"
       section is gone (updates were its last item).
-- [ ] Release notes; 1.0.0 after the owner's approval.
+- [~] Release notes drafted (`docs/release-notes-1.0.0.md`); 1.0.0 after the owner's
+      approval.
 
 ## Phase 8
 
