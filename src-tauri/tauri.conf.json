@@ -28,8 +28,7 @@
   "bundle": {
     "active": true,
     "targets": [
-      "deb",
-      "appimage"
+      "deb"
     ],
     "category": "Development",
     "shortDescription": "Git desktop client for Linux",

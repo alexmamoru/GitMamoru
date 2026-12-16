@@ -16,8 +16,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   description, section vcs, and icons from 16 to 512 pixels in the standard folders.
   Installation is checked in clean Ubuntu 22.04 / 24.04, Debian 12 and Linux Mint 21 / 22
   containers by `scripts/check-install.sh`.
-- AppImage built on Ubuntu 22.04 (`scripts/build-appimage.sh`), so it also runs on
-  Ubuntu 22.04, Debian 12 and Linux Mint 21; checked by `scripts/check-appimage.sh`.
 
 ### Fixed
 
@@ -124,8 +122,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   the issue in the centre with its comments; create, edit, assign, label, comment,
   close and reopen.
 - Settings > Appearance: colours of the dark theme, Contrast (the original) or Soft
-  (greyer, calmer text, toned-down accents, status, syntax and graph lane colours, as in
-  the reference).
+  (greyer, calmer text, toned-down accents, status, syntax and graph lane colours).
 - A divider between the unstaged and staged files shares their height as dragged
   (kept in the settings; a double click shares it equally).
 - Before a cherry-pick (one commit or several) a bar asks, as in the reference, whether
@@ -182,8 +179,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   checked-out one offers "Fast-forward <branch> to <current>" and "Merge <current> into
   <branch>" (the branch moves without a checkout); a merge request is started from the
   checked-out branch into the branch clicked ("to prod from feature").
-- A merge whose other parent is a stash's commit joins the stash's line, as in
-  the reference: the line is dotted down to the merge and solid from there, with no extra
+- A merge whose other parent is a stash's commit joins the stash's line: the line is
+  dotted down to the merge and solid from there, with no extra
   bend into the commit.
 - The branch menu of the left panel offers fast-forward, merge and rebase only when
   they can change something, as the commit menu does.

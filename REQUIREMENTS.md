@@ -37,8 +37,8 @@ When two requirements conflict, the higher one wins:
 
 ## 1. Product Overview
 
-A modern, professional desktop Git client for Linux, inspired by the usability and visual
-quality of the reference. It provides a full graphical interface for managing local Git
+A modern, professional desktop Git client for Linux, with the usability and visual quality
+of the best commercial clients. It provides a full graphical interface for managing local Git
 repositories, performing Git operations, reviewing changes, visualising commit history and
 interacting with GitLab. It is a real product for daily professional work.
 
@@ -62,8 +62,9 @@ interacting with GitLab. It is a real product for daily professional work.
 - OV-12. Linux first: Linux Mint, Ubuntu, Debian and compatible distributions. macOS
   support follows in Phase 10, after the Linux release; until then no macOS-specific
   code paths are written. No Windows support.
-- OV-13. Do not copy any other product's branding, name, logo or proprietary assets. The product
-  has its own name, icon, colour palette and visual identity.
+- OV-13. Do not copy any other product's branding, name, logo or proprietary assets, and
+  do not name other products in the application or its documentation. The product has
+  its own name, icon, colour palette and visual identity.
 - OV-14. Product name: **GitMamoru**. The project is open source under GPL-3.0-or-later.
   Every dependency must have a GPL-compatible licence.
 - OV-15. No telemetry, no crash reporting, no analytics. The only network traffic is to
@@ -121,7 +122,7 @@ interacting with GitLab. It is a real product for daily professional work.
 
 ### 2.4 Packaging
 
-- PKG-1. AppImage.
+- PKG-1. AppImage. Dropped by the owner on 2026-12-16: the DEB is the only package.
 - PKG-2. DEB.
 - PKG-3. Flatpak (optional).
 - PKG-4. Correct integration with Linux desktop environments (desktop entry, icon,
@@ -860,7 +861,8 @@ Recommendations to be settled in Phase 0. None is binding until approved.
   helper of the application. No terminal editor is launched.
 - DEC-7. Application files follow the XDG Base Directory specification: database in the
   data directory, settings in the config directory, logs in the state directory.
-- DEC-8. Updates: AppImage through the Tauri updater with signed artefacts; DEB updated
+- DEC-8. Updates (AppImage dropped 2026-12-16): AppImage through the Tauri updater with
+  signed artefacts; DEB updated
   by installing a newer package; Flatpak through its own mechanism.
 - DEC-9. Decided: English and Russian, extensible by file (I18N-1..5).
 - DEC-10. Decided: no telemetry (OV-15).
@@ -1084,7 +1086,7 @@ Covers: SEC-1..19, PERF-1..11, TEST-1..6.
 
 ### Phase 9: Linux Production Release
 
-AppImage, DEB, optional Flatpak, application icon, desktop entry, application metadata,
+DEB (AppImage dropped 2026-12-16), optional Flatpak, application icon, desktop entry, application metadata,
 versioning, release notes, installation instructions, update strategy, uninstallation
 instructions.
 
@@ -1289,7 +1291,9 @@ Open:
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
 - 2026-12-16: Owner decisions for Phase 9: release as 1.0.0; package Maintainer "Dubyna
   Mamoru <alexmamoru@users.noreply.github.com>"; no updater yet (version and a link to
-  the releases; DEC-8's signed AppImage updater once releases are public); Flatpak later.
+  the releases); Flatpak later.
+- 2026-12-16: Owner decisions: no AppImage, the DEB is the only package (PKG-1, DEC-8);
+  other products are not named in the application or its documentation (OV-13).
 - 2026-12-16: Owner decision: for long histories, Git's commit-graph cache is written
   in the background when it is missing (PERF-11), with a setting to turn it off.
 - 2026-12-16: Owner decision: the user's own agent writes commit messages, merge

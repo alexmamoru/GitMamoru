@@ -4,9 +4,8 @@ The first release of GitMamoru, a desktop Git client for Linux with a real commi
 and GitLab integration. It runs the `git` installed on the system, so every result is
 what Git itself gives.
 
-**Packages:** `GitMamoru_1.0.0_amd64.deb` for Ubuntu 22.04+, Debian 12+ and Linux Mint
-21+, and `GitMamoru_1.0.0_amd64.AppImage` for the same systems without installing. See
-[installing, updating and uninstalling](install.md).
+**Package:** `GitMamoru_1.0.0_amd64.deb` for Ubuntu 22.04+, Debian 12+ and Linux Mint
+21+. See [installing, updating and uninstalling](install.md).
 
 ## What it does
 

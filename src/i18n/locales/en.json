@@ -468,7 +468,7 @@
     "about": {
       "version": "Version",
       "updates": "Updates",
-      "updatesHint": "GitMamoru does not update itself yet: install the newer DEB package, or replace the AppImage. Your settings and repositories are kept.",
+      "updatesHint": "GitMamoru does not update itself yet: install the newer DEB package; it replaces the old one. Your settings and repositories are kept.",
       "releases": "Open the releases page",
       "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It sends nothing anywhere except to your own GitLab; no telemetry."
     }

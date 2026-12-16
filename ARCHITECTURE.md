@@ -414,7 +414,7 @@ implementations would disagree on edge cases), an ORM, a router, a UI kit.
 | 6 | Changes made outside the application, `index.lock` contention | File watcher with debounce; background reads use `--no-optional-locks`; writes take the per-repository lock; a busy index is reported as `repo_busy`, never retried blindly |
 | 7 | Large IPC payloads (diffs, logs) | Channels with chunking; hard size limits with explicit "load anyway" (DIFF-11) |
 | 8 | Secret Service absent or locked; different behaviour inside Flatpak | Session-only fallback; Flatpak is optional and evaluated in Phase 9 |
-| 9 | AppImage bundles WebKitGTK and is large and distro-sensitive | Build on the oldest supported base (DEC-1); DEB is the primary package |
+| 9 | (Dropped 2026-12-16: no AppImage) An AppImage bundles WebKitGTK and is large and distro-sensitive | Build on the oldest supported base (DEC-1); DEB is the primary package |
 | 10 | Type drift between Rust and TypeScript | Generated types plus a CI diff check |
 | 11 | User-supplied translation files (I18N-5) | Plain JSON string tables, rendered as text only, no HTML interpolation |
 | 12 | Repository configuration can execute programs (SEC-19) | Never bypass `safe.directory`; document the residual risk; no automatic operations on a freshly opened repository beyond read-only inspection |

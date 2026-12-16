@@ -25,8 +25,8 @@ Branch: `phase-9-linux-release`. Builds of this phase are 0.9.x.
 
 Owner decisions (2026-12-16): Maintainer "Dubyna Mamoru
 <alexmamoru@users.noreply.github.com>"; 1.0.0 at the end of the phase; no updater for
-now (the version and a link to the releases instead; the signed AppImage updater of
-DEC-8 when the releases are public); no Flatpak in this phase.
+now (the version and a link to the releases instead); no Flatpak in this phase; no
+AppImage at all (the DEB is the only package).
 
 Legend as in Phase 3.
 
@@ -39,12 +39,9 @@ Legend as in Phase 3.
       22.04 (git 2.34) and 24.04, Debian 12, Linux Mint 21.3 and 22.1: installed with its
       dependencies by apt, started on a virtual display (screenshot of the start screen),
       removed cleanly. Moved here from Phase 8.
-- [~] AppImage (PKG-1): built in an Ubuntu 22.04 container (`scripts/build-appimage.sh`),
-      about 85 MB with GTK and WebKit inside; starts on Ubuntu 22.04, Debian 12 and Linux
-      Mint 21.3 without WebKit installed (`scripts/check-appimage.sh`). Built on the
-      development machine (glibc 2.39) it did not start on those systems.
+- [x] AppImage (PKG-1): dropped by the owner; the DEB is the only package.
 - [~] Installation, update and uninstallation instructions (`docs/install.md`: DEB with
-      apt, AppImage and FUSE, updating, uninstalling and removing settings and keyring
+      apt, updating, uninstalling and removing settings and keyring
       entries); README brought up to date.
 - [~] Settings > About: version and commit, the releases page, that updates are
       installed by hand, the licence (SET-11 as decided); the "Planned settings"

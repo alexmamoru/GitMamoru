@@ -20,8 +20,8 @@ gives.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
 
 **Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+ (64-bit), with `git` 2.34 or
-newer. See [docs/install.md](docs/install.md) for the DEB and AppImage packages,
-updating and uninstalling. macOS support is planned after the Linux release.
+newer. See [docs/install.md](docs/install.md) for the DEB package, updating and
+uninstalling. macOS support is planned after the Linux release.
 
 ## Documentation
 
