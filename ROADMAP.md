@@ -18,6 +18,41 @@ tracks status and the acceptance criteria of the current phase.
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
 
+## Phase 8
+
+Deliverable: a stable application with no known critical or high-priority defects.
+Branch: `phase-8-stabilization`.
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+- [~] Fixture repositories by script (TEST-3): `scripts/make-fixtures.py <folder>` builds
+      octopus and criss-cross merges, a 20 000-commit linear history, 60 parallel
+      branches, renames (one uncommitted), a merge and a rebase stopped on conflicts, a
+      detached HEAD, a shallow clone, a bare repository, worktrees, and unusual paths
+      (Cyrillic, emoji, spaces, a leading dash) with a binary file; Git runs with the
+      user's configuration hidden.
+- [~] Scenario tests (`crates/core/tests/scenarios.rs`): a repository of another owner
+      is refused with its own error and `safe.directory` is never bypassed in the source
+      (SEC-19); a criss-cross history opens and merges; a missing Git executable is
+      reported; an unreachable remote is a network error. Already covered elsewhere:
+      octopus, detached HEAD, shallow and bare repositories, renames, partial staging,
+      merge / rebase / cherry-pick conflicts and their abort, worktrees, cancellation,
+      GitLab 401 / 403 / 404 / 429 and older servers (against a stand-in server).
+- [~] Manual pass over the fixtures in the nested display found and fixed: the rebased
+      branch was shown as "HEAD"; "Commit & push" was offered during a rebase,
+      cherry-pick or revert; Pull was offered in a bare repository; Continue said
+      "continued" when the operation had finished. Tails from Phase 7: the operation's
+      message stayed in the commit form after it; the conflicted files list had no
+      height; conflict "»" / "×" buttons and a strip of conflict marks (as in PhpStorm).
+- [~] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
+      opening, in a debug build. The Linux-kernel-size measurement (PERF-11) is still
+      to do.
+- [ ] Security review: Tauri capabilities and CSP (SEC-17), logging without secrets
+      (SEC-12), destructive operations confirmed (SEC-5).
+- [ ] Linux environment: installed DEB on Linux Mint, Ubuntu and Debian (with Phase 9).
+
 ## Phase 7
 
 Deliverable: a fully functional GitLab integration. Branch: `phase-7-gitlab`.
