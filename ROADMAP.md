@@ -55,6 +55,10 @@ Legend as in Phase 3.
       by default). Status refresh of an 80 000-file working tree (`graph_perf`,
       `GM_PERF_TREE`), warm: median 0.23 s (target under 1 s). Scrolling is virtualised
       (PERF-2, 3); 60 fps on the kernel-size history is for the owner to confirm.
+- [~] Frontend regression tests for the menus that went wrong before: fast-forward,
+      merge and rebase oriented as in the reference (a branch behind the checked-out
+      one moves), the merge request item (into the clicked branch from the checked-out
+      one, push first, open an existing one), merge requests grouped by branch.
 - [~] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
       as data URLs, no `unsafe-eval`) and the window has only `core:default` (SEC-17);
       the four places that insert HTML take highlight.js output, whose text is escaped
