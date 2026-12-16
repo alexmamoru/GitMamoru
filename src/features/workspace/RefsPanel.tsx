@@ -225,7 +225,7 @@ function SectionResizer({
       aria-orientation="horizontal"
       aria-label={label}
       title={label}
-      className="group absolute inset-x-0 -bottom-1 z-10 h-2 cursor-row-resize touch-none"
+      className="group absolute inset-x-0 -bottom-1.5 z-10 h-3 cursor-row-resize touch-none"
       onPointerDown={(event) => {
         const element = section();
         if (event.button !== 0 || !element) return;
@@ -262,7 +262,7 @@ function SectionResizer({
         onCommit(null);
       }}
     >
-      <div className="mx-auto mt-[3px] h-0.5 w-full bg-transparent transition-colors group-hover:bg-accent" />
+      <div className="mx-auto mt-[5px] h-0.5 w-full bg-transparent transition-colors group-hover:bg-accent" />
     </div>
   );
 }
@@ -692,10 +692,11 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
               }}
             />
           </label>
-          {/* As in the reference, every section header stays visible; open
-          sections share the height and scroll inside. A short list keeps its
-          size, long ones give up space first (flex-shrink by content). */}
-          <div className="flex min-h-0 flex-1 flex-col">
+          {/* As in the reference, open sections share the height and scroll
+          inside. A short list keeps its size, long ones give up space first
+          (flex-shrink by content). A section the user sized keeps that size;
+          when everything does not fit, the panel itself scrolls. */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {SECTIONS.map((section) => {
               const collapsed = refsCollapsed[section] ?? false;
               const phase = LATER[section];
@@ -709,11 +710,12 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                     sectionRefs.current[section] = element;
                   }}
                   className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
-                  // A chosen height is preferred, not forced: with too little room
-                  // the section still shrinks, so its edge stays reachable.
+                  // A chosen height is kept, so dragging the edge always moves it:
+                  // other sections cannot always give room (their headers and
+                  // short lists do not shrink).
                   style={
                     height !== undefined
-                      ? { flexBasis: height, flexGrow: 0 }
+                      ? { flexBasis: height, flexGrow: 0, flexShrink: 0 }
                       : undefined
                   }
                 >

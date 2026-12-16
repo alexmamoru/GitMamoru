@@ -120,6 +120,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Left panel: a section resized by its edge keeps that height (it was taken back at
+  once when the other sections could not shrink, so the edge seemed stuck); when the
+  sections do not fit, the panel scrolls. The edge is easier to grab.
 - Branch and label menus are oriented so a local branch behind the
   checked-out one offers "Fast-forward <branch> to <current>" and "Merge <current> into
   <branch>" (the branch moves without a checkout); a merge request is started from the
