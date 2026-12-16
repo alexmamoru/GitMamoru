@@ -1194,7 +1194,7 @@
     "resolveWithAgent": "Resolve with agent",
     "resolving": "The agent is resolving…",
     "resolveWithAgentHint": "Your agent resolves every conflict of this file; the result goes to the output, to check before saving.",
-    "resolvedByAgent_one": "The agent resolved the conflict. Check the output, then save.",
+    "resolvedByAgent_one": "The agent resolved {{count}} conflict. Check the output, then save.",
     "resolvedByAgent_other": "The agent resolved {{count}} conflicts. Check the output, then save."
   },
   "conflictCheck": {
