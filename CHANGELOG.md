@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: the A, B and Output panes scroll together on matching lines,
+  as in the reference; inside a conflict each pane moves through its own part, and a
+  side whose part was removed waits at that place.
 - Conflict resolution: single lines of a conflict can be taken ("+" on a line of pane A or
   B, as the reference's "Take this line"), in the order chosen; on a side taken whole,
   the button leaves that one line out.

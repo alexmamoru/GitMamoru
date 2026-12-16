@@ -22,6 +22,7 @@ import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import type { ConflictVersions } from "../../types/generated/ConflictVersions";
 import type { Operation } from "../../types/generated/Operation";
+import { alignedLine, type PaneId, stretches } from "./align";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
 import { type Band, OutputEditor, type OutputHandle } from "./OutputEditor";
 import {
@@ -259,6 +260,30 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       return moved;
     });
   }, [blocks, outputStarts, picks, current, editedMap]);
+
+  /**
+   * Scrolling one pane scrolls the other two to the matching lines, so the
+   * place of a conflict stays in view on every side (as in the reference).
+   * After a hand edit the output follows through the map of unchanged lines,
+   * and scrolling the output moves nothing else.
+   */
+  const aligned = useMemo(() => stretches(parts, picks), [parts, picks]);
+  const follow = (from: PaneId, line: number) => {
+    if (from === "output" && editedMap) return;
+    const targets: PaneId[] = ["a", "b", "output"];
+    for (const to of targets) {
+      if (to === from) continue;
+      let target = alignedLine(aligned, from, to, line);
+      if (to === "output" && editedMap) {
+        const whole = Math.floor(target);
+        const moved = editedMap[whole];
+        target = (moved ?? whole) + (target - whole);
+      }
+      if (to === "a") paneA.current?.followLine(target);
+      else if (to === "b") paneB.current?.followLine(target);
+      else output.current?.followLine(target);
+    }
+  };
 
   // Opening a file shows its first conflict, in the three panes.
   const shownFirst = useRef<ConflictVersions | null>(null);
@@ -568,6 +593,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             lines={linesA}
             html={htmlA}
             marks={marksFor("ours")}
+            onScrollLine={(line) => {
+              follow("a", line);
+            }}
           />
         </section>
         <section
@@ -580,6 +608,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             lines={linesB}
             html={htmlB}
             marks={marksFor("theirs")}
+            onScrollLine={(line) => {
+              follow("b", line);
+            }}
           />
         </section>
       </div>
@@ -628,6 +659,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           value={result}
           language={language}
           bands={outputBands}
+          onScrollLine={(line) => {
+            follow("output", line);
+          }}
           onChange={setEdited}
           onKeyDown={(event) => {
             // Escape leaves the editor instead of closing the view with unsaved edits.

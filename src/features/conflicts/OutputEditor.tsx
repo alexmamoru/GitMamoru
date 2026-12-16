@@ -8,10 +8,13 @@ import {
 } from "react";
 
 import { highlightLines } from "../diff/highlight";
+import { anchorLine, scrollQuietly } from "./align";
 import { LINE_HEIGHT } from "./CodePane";
 
 export interface OutputHandle {
   scrollToLine: (line: number) => void;
+  /** Follows another pane: scrolls without reporting it back. */
+  followLine: (line: number) => void;
 }
 
 export interface Band {
@@ -39,21 +42,22 @@ export const OutputEditor = forwardRef<
     label: string;
     onChange: (value: string) => void;
     onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+    /** The user scrolled: the line a third of the way down (fractional). */
+    onScrollLine?: (line: number) => void;
   }
 >(function OutputEditor(
-  { value, language = null, bands, label, onChange, onKeyDown },
+  { value, language = null, bands, label, onChange, onKeyDown, onScrollLine },
   handle,
 ) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const quiet = useRef(false);
   const [scroll, setScroll] = useState({ top: 0, left: 0, height: 400 });
   useImperativeHandle(handle, () => ({
     scrollToLine: (line) => {
-      const element = area.current;
-      if (element)
-        element.scrollTop = Math.max(
-          0,
-          line * LINE_HEIGHT - element.clientHeight / 3,
-        );
+      if (area.current) scrollQuietly(area.current, line, LINE_HEIGHT, quiet);
+    },
+    followLine: (line) => {
+      if (area.current) scrollQuietly(area.current, line, LINE_HEIGHT, quiet);
     },
   }));
   const lineCount = value.split("\n").length;
@@ -144,6 +148,9 @@ export const OutputEditor = forwardRef<
           onKeyDown={onKeyDown}
           onScroll={(event) => {
             const element = event.currentTarget;
+            const moved = element.scrollTop !== scroll.top;
+            if (quiet.current) quiet.current = false;
+            else if (moved) onScrollLine?.(anchorLine(element, LINE_HEIGHT));
             setScroll({
               top: element.scrollTop,
               left: element.scrollLeft,

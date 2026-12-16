@@ -1,4 +1,6 @@
 import { Check, Plus } from "lucide-react";
+
+import { anchorLine, scrollQuietly } from "./align";
 import {
   type ReactNode,
   forwardRef,
@@ -30,6 +32,8 @@ export interface Marked {
 
 export interface CodePaneHandle {
   scrollToLine: (line: number) => void;
+  /** Follows another pane: scrolls without reporting it back. */
+  followLine: (line: number) => void;
 }
 
 /**
@@ -43,9 +47,12 @@ export const CodePane = forwardRef<
     /** The lines as highlighted HTML (escaped text and highlight.js spans). */
     html?: string[];
     marks: Marked[];
+    /** The user scrolled: the line a third of the way down (fractional). */
+    onScrollLine?: (line: number) => void;
   }
->(function CodePane({ lines, html, marks }, handle) {
+>(function CodePane({ lines, html, marks, onScrollLine }, handle) {
   const ref = useRef<HTMLDivElement>(null);
+  const quiet = useRef(false);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(400);
   useEffect(() => {
@@ -61,12 +68,10 @@ export const CodePane = forwardRef<
   }, []);
   useImperativeHandle(handle, () => ({
     scrollToLine: (line) => {
-      const element = ref.current;
-      if (element)
-        element.scrollTop = Math.max(
-          0,
-          line * LINE_HEIGHT - element.clientHeight / 3,
-        );
+      if (ref.current) scrollQuietly(ref.current, line, LINE_HEIGHT, quiet);
+    },
+    followLine: (line) => {
+      if (ref.current) scrollQuietly(ref.current, line, LINE_HEIGHT, quiet);
     },
   }));
   const first = Math.max(0, Math.floor(scrollTop / LINE_HEIGHT) - OVERSCAN);
@@ -151,7 +156,14 @@ export const CodePane = forwardRef<
       ref={ref}
       className="relative min-h-0 flex-1 select-text overflow-auto"
       onScroll={(event) => {
-        setScrollTop(event.currentTarget.scrollTop);
+        const element = event.currentTarget;
+        const moved = element.scrollTop !== scrollTop;
+        setScrollTop(element.scrollTop);
+        if (quiet.current) {
+          quiet.current = false;
+          return;
+        }
+        if (moved) onScrollLine?.(anchorLine(element, LINE_HEIGHT));
       }}
     >
       <div
