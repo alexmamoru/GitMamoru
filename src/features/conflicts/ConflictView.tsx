@@ -611,7 +611,6 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
               a,
               b: where.b[index] ?? { start: 0, count: 0 },
               current: index === current,
-              resolved: (picks[index] ?? []).length > 0,
             }))}
             scrollA={scrollA}
             scrollB={scrollB}
