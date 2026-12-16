@@ -4,4 +4,8 @@
  * What a new merge request, or an edit of one, says (GL-MR-2, GL-MR-3).
  * For an edit, `None` leaves a field as it is.
  */
-export type MrFields = { sourceBranch: string | null, targetBranch: string | null, title: string | null, description: string | null, assigneeIds: number[] | null, reviewerIds: number[] | null, labels: Array<string> | null, removeSourceBranch: boolean | null, squash: boolean | null, };
+export type MrFields = { sourceBranch: string | null, targetBranch: string | null, title: string | null, description: string | null, assigneeIds: Array<string> | null, reviewerIds: Array<string> | null, labels: Array<string> | null, removeSourceBranch: boolean | null, squash: boolean | null, 
+/**
+ * Open it as a draft (only when creating).
+ */
+draft: boolean | null, };

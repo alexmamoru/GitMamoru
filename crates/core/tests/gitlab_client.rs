@@ -6,10 +6,17 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use gitmamoru_core::providers::gitlab::accounts::{self, AccountStatus};
-use gitmamoru_core::providers::gitlab::client::{GitlabClient, GitlabError};
+use gitmamoru_core::providers::ProviderKind;
+use gitmamoru_core::providers::accounts::{self, AccountStatus, Credentials};
+use gitmamoru_core::providers::error::ProviderError;
+use gitmamoru_core::providers::gitlab::client::GitlabClient;
+use gitmamoru_core::providers::hosting::Hosting;
 use gitmamoru_core::security::secrets::Token;
 use gitmamoru_core::store::accounts::Account;
+
+fn credentials<'a>(instance: &'a str, token: &str) -> Credentials<'a> {
+    Credentials { provider: ProviderKind::Gitlab, instance_url: instance, login: None, token: Token::new(token.into()) }
+}
 
 /// Status, JSON body and extra headers of a stand-in answer.
 type Answer = (u16, String, Vec<(&'static str, String)>);
@@ -119,15 +126,15 @@ struct Id {
 #[test]
 fn talks_to_gitlab_with_the_token_in_the_header_only() {
     let (address, seen) = server(gitlab);
-    let (instance, user) = accounts::verify(&format!("{address}/"), &Token::new("good".into())).unwrap();
+    let (instance, user) = accounts::verify(&credentials(&format!("{address}/"), "good")).unwrap();
     assert_eq!(instance, address, "trailing slash removed");
     assert_eq!(user.username, "ann");
     assert!(seen.lock().unwrap().iter().all(|path| !path.contains("good")), "never in the URL");
 
     // A wrong token is refused as such (GL-ACC-6, GL-ACC-8).
     assert!(matches!(
-        accounts::verify(&address, &Token::new("bad".into())),
-        Err(accounts::AccountError::Gitlab(GitlabError::Unauthorized))
+        accounts::verify(&credentials(&address, "bad")),
+        Err(accounts::AccountError::Provider(ProviderError::Unauthorized))
     ));
 
     let client = GitlabClient::new(&address, Token::new("good".into())).unwrap();
@@ -138,9 +145,11 @@ fn talks_to_gitlab_with_the_token_in_the_header_only() {
     let second = client.page::<Id>("/projects", &[], 2).unwrap();
     assert_eq!(second.next, None);
     // Permission, rate limit and missing resources (GL-API-3, GL-API-4).
-    assert!(matches!(client.get::<Id>("/forbidden", &[]), Err(GitlabError::Forbidden(m)) if m == "insufficient_scope"));
-    assert!(matches!(client.get::<Id>("/busy", &[]), Err(GitlabError::RateLimited(Some(12)))));
-    assert!(matches!(client.get::<Id>("/nothing", &[]), Err(GitlabError::NotFound)));
+    assert!(
+        matches!(client.get::<Id>("/forbidden", &[]), Err(ProviderError::Forbidden(m)) if m == "insufficient_scope")
+    );
+    assert!(matches!(client.get::<Id>("/busy", &[]), Err(ProviderError::RateLimited(Some(12)))));
+    assert!(matches!(client.get::<Id>("/nothing", &[]), Err(ProviderError::NotFound)));
 }
 
 #[test]
@@ -148,27 +157,31 @@ fn account_status_reports_scope_and_refusal() {
     let (address, _) = server(gitlab);
     let account = Account {
         id: 1,
-        provider: "gitlab".into(),
+        provider: ProviderKind::Gitlab,
         instance_url: address.clone(),
         user_id: "7".into(),
         username: "ann".into(),
         display_name: None,
         avatar_url: None,
+        login: None,
         storage: gitmamoru_core::store::accounts::TokenStorage::Session,
         secret_ref: "x".into(),
     };
-    match accounts::status(&account, Token::new("good".into())).unwrap() {
-        AccountStatus::Connected { user, token, missing_scope } => {
-            assert_eq!(user.id, 7);
+    let status = |account: &Account, token: &str| {
+        Hosting::for_account(account, Token::new(token.into())).unwrap().status().unwrap()
+    };
+    match status(&account, "good") {
+        AccountStatus::Connected { user, token, missing } => {
+            assert_eq!(user.id, "7");
             assert_eq!(token.unwrap().expires_at.as_deref(), Some("2027-01-31"));
-            assert!(missing_scope, "read_api only");
+            assert_eq!(missing, ["api"], "read_api only");
         }
         other => panic!("{other:?}"),
     }
-    assert_eq!(accounts::status(&account, Token::new("bad".into())).unwrap(), AccountStatus::TokenRefused);
+    assert_eq!(status(&account, "bad"), AccountStatus::TokenRefused);
     // Nothing listens there any more.
     let gone = Account { instance_url: "http://127.0.0.1:9".into(), ..account };
-    assert!(matches!(accounts::status(&gone, Token::new("good".into())).unwrap(), AccountStatus::Unreachable { .. }));
+    assert!(matches!(status(&gone, "good"), AccountStatus::Unreachable { .. }));
 }
 
 fn projects_api(path: &str, _token: &str) -> Answer {
@@ -217,15 +230,16 @@ fn projects_groups_refs_and_members() {
     assert_eq!(project.path_with_namespace, "web/shop_site");
     assert_eq!(project.default_branch.as_deref(), Some("3.x"));
     assert_eq!(project.namespace.kind, "group");
-    assert_eq!(projects::project(&client, 5).unwrap().star_count, 2);
-    let (branches, tags) = projects::refs(&client, 5).unwrap();
-    assert!(branches[0].default && branches[0].protected);
-    assert_eq!(tags[0].name, "3.2.0");
-    assert_eq!(projects::members(&client, 5).unwrap(), None, "not allowed: no members, no error");
+    assert_eq!(project.id, "5");
+    let details = projects::details(&client, "5").unwrap();
+    assert_eq!(details.project.star_count, 2);
+    assert!(details.branches[0].default && details.branches[0].protected);
+    assert_eq!(details.tags[0].name, "3.2.0");
+    assert_eq!(details.members, None, "not allowed: no members, no error");
     let top = projects::groups(&client, None, 1).unwrap();
     assert_eq!(top.items[0].full_path, "web");
-    let sub = projects::groups(&client, Some(9), 1).unwrap();
-    assert_eq!(sub.items[0].parent_id, Some(9));
+    let sub = projects::groups(&client, Some("9"), 1).unwrap();
+    assert_eq!(sub.items[0].parent_id.as_deref(), Some("9"));
 }
 
 fn avatar_api(path: &str, _token: &str) -> Answer {
@@ -242,16 +256,18 @@ fn avatar_api(path: &str, _token: &str) -> Answer {
 #[test]
 fn author_pictures_by_email() {
     let (address, seen) = server(avatar_api);
+    use gitmamoru_core::providers::gitlab::accounts::avatar_for_email;
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
     assert_eq!(
-        accounts::avatar_for_email(&client, "ann@example.org", 80).unwrap().as_deref(),
+        avatar_for_email(&client, "ann@example.org", 80).unwrap().as_deref(),
         Some("https://g/uploads/-/system/user/avatar/3/a.png")
     );
-    assert_eq!(accounts::avatar_for_email(&client, "bob@example.org", 80).unwrap(), None);
+    assert_eq!(avatar_for_email(&client, "bob@example.org", 80).unwrap(), None);
     // Not an address: nothing is asked.
     let asked = seen.lock().unwrap().len();
-    assert_eq!(accounts::avatar_for_email(&client, "", 80).unwrap(), None);
-    assert_eq!(accounts::avatar_for_email(&client, "Bob", 80).unwrap(), None);
+    let hosting = Hosting::connect(ProviderKind::Gitlab, &address, None, Token::new("t".into())).unwrap();
+    assert_eq!(hosting.author_avatar("").unwrap(), None);
+    assert_eq!(hosting.author_avatar("Bob").unwrap(), None);
     assert_eq!(seen.lock().unwrap().len(), asked);
 }
 
@@ -297,33 +313,34 @@ fn mr_api(path: &str, _token: &str) -> Answer {
 
 #[test]
 fn merge_requests_list_details_files_and_approvals() {
-    use gitmamoru_core::providers::gitlab::merge_requests::{self, MrScope, MrState};
+    use gitmamoru_core::providers::gitlab::merge_requests;
+    use gitmamoru_core::providers::model::{MrScope, MrState};
     let (address, _) = server(mr_api);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
-    let page = merge_requests::list(&client, 5, MrState::Opened, MrScope::ReviewRequested, "", "me", 1).unwrap();
+    let page = merge_requests::list(&client, "5", MrState::Opened, MrScope::ReviewRequested, "", "me", 1).unwrap();
     assert_eq!(page.total, Some(1));
     let mr = &page.items[0];
     assert!(mr.draft);
     assert_eq!((mr.source_branch.as_str(), mr.target_branch.as_str()), ("fix-menu", "3.x"));
-    let details = merge_requests::details(&client, 5, 7).unwrap();
+    let details = merge_requests::details(&client, "5", 7).unwrap();
     assert_eq!(details.summary.iid, 7);
     assert_eq!(details.diff_refs.unwrap().head_sha, "bbb");
     assert_eq!(details.head_pipeline.unwrap().status, "success");
-    let files = merge_requests::files(&client, 5, 7).unwrap();
+    let files = merge_requests::files(&client, "5", 7).unwrap();
     assert_eq!(files.len(), 2);
     assert!(files[1].renamed_file);
     // GitLab's default view: the merge result against the target branch.
-    let head = merge_requests::head_files(&client, 5, 7, "bbb").unwrap().unwrap();
+    let head = merge_requests::head_files(&client, "5", 7, "bbb").unwrap().unwrap();
     assert_eq!(head.target_sha, "ttt");
     assert_eq!(head.files.len(), 1);
     // A merge result made for an older commit is not used.
-    assert!(merge_requests::head_files(&client, 5, 7, "ccc").unwrap().is_none());
+    assert!(merge_requests::head_files(&client, "5", 7, "ccc").unwrap().is_none());
     // No merge result (conflicts): none.
-    assert!(merge_requests::head_files(&client, 5, 8, "bbb").unwrap().is_none());
-    let approvals = merge_requests::approvals(&client, 5, 7).unwrap().unwrap();
+    assert!(merge_requests::head_files(&client, "5", 8, "bbb").unwrap().is_none());
+    let approvals = merge_requests::approvals(&client, "5", 7).unwrap().unwrap();
     assert_eq!((approvals.approvals_left, approvals.approved_by[0].username.as_str()), (1, "bob"));
     assert!(!approvals.approved);
-    assert_eq!(merge_requests::commits(&client, 5, 7).unwrap()[0].title, "Fix menu");
+    assert_eq!(merge_requests::commits(&client, "5", 7).unwrap()[0].title, "Fix menu");
 }
 
 fn mr_write_api(path: &str, _token: &str) -> Answer {
@@ -348,7 +365,8 @@ fn mr_write_api(path: &str, _token: &str) -> Answer {
 
 #[test]
 fn merge_requests_are_created_changed_approved_merged_and_closed() {
-    use gitmamoru_core::providers::gitlab::merge_requests::{self, MergeOptions, MrFields};
+    use gitmamoru_core::providers::gitlab::merge_requests;
+    use gitmamoru_core::providers::model::{MergeOptions, MrFields};
     let (address, _, requests) = server_with_bodies(mr_write_api);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
     let body = |at: usize| -> (String, String, serde_json::Value) {
@@ -358,7 +376,7 @@ fn merge_requests_are_created_changed_approved_merged_and_closed() {
 
     // A new merge request needs its branches and a title.
     let missing = MrFields { title: Some("New".into()), ..MrFields::default() };
-    assert!(merge_requests::create(&client, 5, &missing).is_err());
+    assert!(merge_requests::create(&client, "5", &missing).is_err());
     assert!(requests.lock().unwrap().is_empty(), "refused before asking GitLab");
 
     let fields = MrFields {
@@ -366,13 +384,14 @@ fn merge_requests_are_created_changed_approved_merged_and_closed() {
         target_branch: Some("3.x".into()),
         title: Some("Draft: New".into()),
         description: Some("Why".into()),
-        assignee_ids: Some(vec![11]),
-        reviewer_ids: Some(vec![12, 13]),
+        assignee_ids: Some(vec!["11".into()]),
+        reviewer_ids: Some(vec!["12".into(), "13".into()]),
         labels: Some(vec!["bug".into(), "drupal 12".into()]),
         remove_source_branch: Some(true),
         squash: None,
+        draft: None,
     };
-    assert_eq!(merge_requests::create(&client, 5, &fields).unwrap().iid, 9);
+    assert_eq!(merge_requests::create(&client, "5", &fields).unwrap().iid, 9);
     let (method, path, sent) = body(0);
     assert_eq!((method.as_str(), path.as_str()), ("POST", "/api/v4/projects/5/merge_requests"));
     assert_eq!(sent["source_branch"], "topic");
@@ -382,32 +401,34 @@ fn merge_requests_are_created_changed_approved_merged_and_closed() {
 
     // An edit sends only what changes; empty lists clear.
     let edit = MrFields { title: Some("New".into()), assignee_ids: Some(vec![]), ..MrFields::default() };
-    merge_requests::update(&client, 5, 9, &edit).unwrap();
+    merge_requests::update(&client, "5", 9, &edit).unwrap();
     let (method, path, sent) = body(1);
     assert_eq!((method.as_str(), path.as_str()), ("PUT", "/api/v4/projects/5/merge_requests/9"));
     assert_eq!(sent, serde_json::json!({"title": "New", "assignee_ids": []}));
     let comma = MrFields { labels: Some(vec!["a,b".into()]), ..MrFields::default() };
-    assert!(merge_requests::update(&client, 5, 9, &comma).is_err());
+    assert!(merge_requests::update(&client, "5", 9, &comma).is_err());
 
-    merge_requests::approve(&client, 5, 9, true).unwrap();
-    merge_requests::approve(&client, 5, 9, false).unwrap();
+    merge_requests::approve(&client, "5", 9, true).unwrap();
+    merge_requests::approve(&client, "5", 9, false).unwrap();
     assert_eq!(body(2).1, "/api/v4/projects/5/merge_requests/9/approve");
     assert_eq!(body(3).1, "/api/v4/projects/5/merge_requests/9/unapprove");
 
-    let options = MergeOptions { squash: true, should_remove_source_branch: false, sha: Some("abc123".into()) };
-    merge_requests::merge(&client, 5, 9, &options).unwrap();
+    let options =
+        MergeOptions { squash: true, should_remove_source_branch: false, sha: Some("abc123".into()), method: None };
+    merge_requests::merge(&client, "5", 9, &options).unwrap();
     let (method, path, sent) = body(4);
     assert_eq!((method.as_str(), path.as_str()), ("PUT", "/api/v4/projects/5/merge_requests/9/merge"));
     assert_eq!(sent, serde_json::json!({"squash": true, "should_remove_source_branch": false, "sha": "abc123"}));
-    let bad = MergeOptions { squash: false, should_remove_source_branch: false, sha: Some("not a sha".into()) };
-    assert!(merge_requests::merge(&client, 5, 9, &bad).is_err());
+    let bad =
+        MergeOptions { squash: false, should_remove_source_branch: false, sha: Some("not a sha".into()), method: None };
+    assert!(merge_requests::merge(&client, "5", 9, &bad).is_err());
 
-    merge_requests::set_open(&client, 5, 9, false).unwrap();
+    merge_requests::set_open(&client, "5", 9, false).unwrap();
     assert_eq!(body(5).2, serde_json::json!({"state_event": "close"}));
-    merge_requests::set_open(&client, 5, 9, true).unwrap();
+    merge_requests::set_open(&client, "5", 9, true).unwrap();
     assert_eq!(body(6).2, serde_json::json!({"state_event": "reopen"}));
 
-    let labels = merge_requests::labels(&client, 5).unwrap();
+    let labels = merge_requests::labels(&client, "5").unwrap();
     assert_eq!(labels.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["Accessibility", "bug"]);
 }
 
@@ -447,32 +468,33 @@ fn issues_api(path: &str, _token: &str) -> Answer {
 
 #[test]
 fn issues_list_details_notes_and_changes() {
-    use gitmamoru_core::providers::gitlab::issues::{self, IssueFields, IssueScope, IssueState};
+    use gitmamoru_core::providers::gitlab::issues;
+    use gitmamoru_core::providers::model::{IssueFields, IssueScope, IssueState};
     let (address, _, requests) = server_with_bodies(issues_api);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
-    let found = issues::list(&client, 5, IssueState::Closed, IssueScope::AssignedToMe, " menu ", 1).unwrap();
+    let found = issues::list(&client, "5", IssueState::Closed, IssueScope::AssignedToMe, " menu ", 1).unwrap();
     assert_eq!(found.items[0].iid, 12);
-    let issue = issues::details(&client, 5, 12).unwrap();
+    let issue = issues::details(&client, "5", 12).unwrap();
     assert_eq!(issue.milestone.unwrap().title, "3.1");
     assert_eq!(issue.assignees[0].username, "bob");
-    let notes = issues::notes(&client, 5, 12).unwrap();
+    let notes = issues::notes(&client, "5", 12).unwrap();
     assert!(notes[0].system && !notes[1].system);
-    assert!(issues::add_note(&client, 5, 12, "  ").is_err());
-    issues::add_note(&client, 5, 12, "Fixed in !7").unwrap();
+    assert!(issues::add_note(&client, "5", 12, "  ").is_err());
+    issues::add_note(&client, "5", 12, "Fixed in !7").unwrap();
 
-    assert!(issues::create(&client, 5, &IssueFields::default()).is_err(), "a title is needed");
+    assert!(issues::create(&client, "5", &IssueFields::default()).is_err(), "a title is needed");
     let bad_date =
         IssueFields { title: Some("T".into()), due_date: Some("12/31/2026".into()), ..IssueFields::default() };
-    assert!(issues::create(&client, 5, &bad_date).is_err());
+    assert!(issues::create(&client, "5", &bad_date).is_err());
     let fields = IssueFields {
         title: Some("New".into()),
         labels: Some(vec!["bug".into(), "ui".into()]),
-        assignee_ids: Some(vec![12]),
+        assignee_ids: Some(vec!["12".into()]),
         due_date: Some("2026-12-31".into()),
         ..IssueFields::default()
     };
-    issues::create(&client, 5, &fields).unwrap();
-    issues::set_open(&client, 5, 12, false).unwrap();
+    issues::create(&client, "5", &fields).unwrap();
+    issues::set_open(&client, "5", 12, false).unwrap();
     let requests = requests.lock().unwrap();
     let writes: Vec<&(String, String, String)> = requests.iter().filter(|(m, _, _)| m != "GET").collect();
     assert_eq!(writes[0].0, "POST");
@@ -520,22 +542,23 @@ fn ci_api(path: &str, _token: &str) -> Answer {
 
 #[test]
 fn pipelines_jobs_logs_and_actions() {
-    use gitmamoru_core::providers::gitlab::pipelines::{self, CiAction};
+    use gitmamoru_core::providers::gitlab::pipelines;
+    use gitmamoru_core::providers::model::CiAction;
     let (address, _, requests) = server_with_bodies(ci_api);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
-    let found = pipelines::list(&client, 5, Some("topic"), 1).unwrap();
-    assert_eq!((found.items[0].id, found.items[0].git_ref.as_str()), (40, "topic"));
-    let details = pipelines::details(&client, 5, 40).unwrap();
+    let found = pipelines::list(&client, "5", Some("topic"), 1).unwrap();
+    assert_eq!((found.items[0].id.as_str(), found.items[0].git_ref.as_str()), ("40", "topic"));
+    let details = pipelines::details(&client, "5", "40").unwrap();
     assert_eq!(details.duration, Some(75.5));
-    let jobs = pipelines::jobs(&client, 5, 40).unwrap();
+    let jobs = pipelines::jobs(&client, "5", "40").unwrap();
     assert_eq!(jobs.iter().map(|j| j.name.as_str()).collect::<Vec<_>>(), ["build", "test"], "oldest first");
-    assert_eq!(pipelines::log(&client, 5, 2).unwrap(), "ERROR: tests failed");
-    assert!(pipelines::run(&client, 5, "bad ref").is_err());
-    assert_eq!(pipelines::run(&client, 5, "topic").unwrap().status, "pending");
-    pipelines::pipeline_action(&client, 5, 40, CiAction::Retry).unwrap();
-    pipelines::job_action(&client, 5, 2, CiAction::Cancel).unwrap();
-    pipelines::job_action(&client, 5, 3, CiAction::Play).unwrap();
-    assert!(pipelines::pipeline_action(&client, 5, 40, CiAction::Play).is_err());
+    assert_eq!(pipelines::log(&client, "5", "2").unwrap(), "ERROR: tests failed");
+    assert!(pipelines::run(&client, "5", "bad ref").is_err());
+    assert_eq!(pipelines::run(&client, "5", "topic").unwrap().status, "pending");
+    pipelines::pipeline_action(&client, "5", "40", CiAction::Retry).unwrap();
+    pipelines::job_action(&client, "5", "2", CiAction::Cancel).unwrap();
+    pipelines::job_action(&client, "5", "3", CiAction::Play).unwrap();
+    assert!(pipelines::pipeline_action(&client, "5", "40", CiAction::Play).is_err());
     let paths: Vec<String> =
         requests.lock().unwrap().iter().filter(|(m, _, _)| m == "POST").map(|(_, p, b)| format!("{p} {b}")).collect();
     assert!(paths[0].starts_with("/api/v4/projects/5/pipeline ") && paths[0].contains("\"ref\""), "{paths:?}");
@@ -561,23 +584,24 @@ fn releases_api(path: &str, _token: &str) -> Answer {
 
 #[test]
 fn releases_list_details_and_create() {
-    use gitmamoru_core::providers::gitlab::releases::{self, NewRelease};
+    use gitmamoru_core::providers::gitlab::releases;
+    use gitmamoru_core::providers::model::NewRelease;
     let (address, _, requests) = server_with_bodies(releases_api);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
-    let found = releases::list(&client, 5, 1).unwrap();
+    let found = releases::list(&client, "5", 1).unwrap();
     assert_eq!(found.items[0].tag_name, "v3.1.0");
-    let release = releases::details(&client, 5, "v3.1.0").unwrap();
+    let release = releases::details(&client, "5", "v3.1.0").unwrap();
     assert_eq!(release.assets.links[0].name, "Package");
     assert_eq!(release.assets.sources[0].format, "zip");
     assert_eq!(release.links.web.as_deref(), Some("https://g/p/-/releases/v3.1.0"));
-    assert!(releases::details(&client, 5, "bad tag").is_err());
+    assert!(releases::details(&client, "5", "bad tag").is_err());
     let new = NewRelease {
         tag_name: "v3.1.0".into(),
         git_ref: Some("main".into()),
         name: Some("3.1.0".into()),
         description: None,
     };
-    releases::create(&client, 5, &new).unwrap();
+    releases::create(&client, "5", &new).unwrap();
     let requests = requests.lock().unwrap();
     let (method, path, body) = requests.last().unwrap();
     assert_eq!((method.as_str(), path.as_str()), ("POST", "/api/v4/projects/5/releases"));
@@ -608,16 +632,16 @@ fn a_short_wait_is_waited_out_once_and_errors_say_what_gitlab_meant() {
     let (address, seen) = server(slow_down_once);
     let client = GitlabClient::new(&address, Token::new("t".into())).unwrap();
     // 429 with "retry after 1 s", then the answer.
-    assert!(releases::list(&client, 5, 1).unwrap().items.is_empty());
+    assert!(releases::list(&client, "5", 1).unwrap().items.is_empty());
     assert_eq!(seen.lock().unwrap().len(), 2);
     // A long wait is reported, not waited.
-    let err = AppError::from(projects::project(&client, 9).unwrap_err());
+    let err = AppError::from(projects::project(&client, "9").unwrap_err());
     assert_eq!(err.code, ErrorCode::RateLimited);
     assert!(err.detail.unwrap().contains("60"));
     assert_eq!(seen.lock().unwrap().len(), 3);
     // GitLab's own codes, not Git's.
-    let err = AppError::from(projects::project(&client, 7).unwrap_err());
-    assert_eq!(err.code, ErrorCode::GitlabNotFound);
-    let err = AppError::from(GitlabError::Unauthorized);
+    let err = AppError::from(projects::project(&client, "7").unwrap_err());
+    assert_eq!(err.code, ErrorCode::ProviderNotFound);
+    let err = AppError::from(ProviderError::Unauthorized);
     assert_eq!(err.code, ErrorCode::TokenRefused);
 }

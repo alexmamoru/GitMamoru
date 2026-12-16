@@ -4,19 +4,22 @@
  */
 import { ExternalLink, GitPullRequest } from "lucide-react";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import type { MergeRequest } from "../../types/generated/MergeRequest";
-import { GitlabIcon } from "../settings/IntegrationsSettings";
+import { ProviderIcon } from "../hosting/ProviderIcon";
 import { withDraft } from "../../app/mergeRequestActions";
+import { useLinkedProvider } from "../../stores/hosting";
+import { requestRef } from "../hosting/providers";
+import { useHostingT } from "../hosting/useHostingT";
 
 export function CommitRequests({ path, oid }: { path: string; oid: string }) {
-  const { t } = useTranslation();
-  const remote = useGitlab((state) => state.repos[path]?.link?.remote ?? null);
+  const t = useHostingT(path);
+  const provider = useLinkedProvider(path);
+  const remote = useHosting((state) => state.repos[path]?.link?.remote ?? null);
   const refs = useGraph((state) => state.graphs[path]?.info?.refs);
   const open = useMergeRequests((state) => state.open[path]);
   const mrs = useMemo(() => {
@@ -50,9 +53,11 @@ export function CommitRequests({ path, oid }: { path: string; oid: string }) {
               useMergeRequests.getState().show(path, mr.iid);
             }}
           >
-            <GitlabIcon size={12} />
+            {provider ? <ProviderIcon provider={provider} size={12} /> : null}
             <GitPullRequest size={12} className="shrink-0 text-success" />
-            <span className="shrink-0 text-muted">!{mr.iid}</span>
+            <span className="shrink-0 text-muted">
+              {requestRef(provider, mr.iid)}
+            </span>
             <span className="min-w-0 truncate">
               {mr.draft ? withDraft(mr.title, false) : mr.title}
             </span>
@@ -64,7 +69,7 @@ export function CommitRequests({ path, oid }: { path: string; oid: string }) {
           </button>
           <button
             type="button"
-            aria-label={t("mergeRequests.openOnGitlab")}
+            aria-label={t("mergeRequests.openOnProvider")}
             className="shrink-0 px-1.5 py-1 text-muted hover:text-fg"
             onClick={() => {
               void ipc.openUrl(mr.webUrl);

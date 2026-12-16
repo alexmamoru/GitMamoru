@@ -2,10 +2,9 @@
 import type { MrFile } from "./MrFile";
 
 /**
- * The changes as GitLab shows them by default ("target (HEAD)"): the
- * merge result (`refs/merge-requests/<iid>/merge`) against the target branch
- * it was made from. Unlike `base..head`, changes the target already has
- * (through another merge) are left out.
+ * The changes as the provider shows them by default: the merge result
+ * against the target branch it was made from. Unlike `base..head`, changes
+ * the target already has (through another merge) are left out.
  */
 export type HeadChanges = { 
 /**

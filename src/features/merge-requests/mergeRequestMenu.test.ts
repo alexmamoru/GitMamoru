@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import type { MergeRequest } from "../../types/generated/MergeRequest";
@@ -9,9 +9,9 @@ import { mergeRequestItem } from "./mergeRequestMenu";
 const path = "/r";
 
 beforeEach(() => {
-  useGitlab.setState({
+  useHosting.setState({
     repos: { [path]: { link: { remote: "origin" } } },
-  } as unknown as Parameters<typeof useGitlab.setState>[0]);
+  } as unknown as Parameters<typeof useHosting.setState>[0]);
   useGraph.setState({
     graphs: {
       [path]: {

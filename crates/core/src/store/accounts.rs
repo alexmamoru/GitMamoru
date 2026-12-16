@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{Store, StoreError};
+use crate::providers::ProviderKind;
 
 /// Where an account's token is kept (GL-SEC-9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -33,13 +34,17 @@ impl TokenStorage {
 pub struct Account {
     #[ts(type = "number")]
     pub id: i64,
-    pub provider: String,
-    /// `https://gitlab.com` or a self-hosted instance, without a trailing slash.
+    pub provider: ProviderKind,
+    /// The server's web address without a trailing slash: `https://gitlab.com`,
+    /// a self-hosted instance, `https://github.com`, `https://bitbucket.org`.
     pub instance_url: String,
     pub user_id: String,
     pub username: String,
     pub display_name: Option<String>,
     pub avatar_url: Option<String>,
+    /// The name the API signs in with, where the token alone is not enough
+    /// (Bitbucket: the Atlassian e-mail).
+    pub login: Option<String>,
     pub storage: TokenStorage,
     /// Never sent to the frontend as anything but this name; not the token.
     #[serde(skip)]
@@ -49,23 +54,29 @@ pub struct Account {
 
 /// The data of an account to add.
 pub struct NewAccount<'a> {
-    pub provider: &'a str,
+    pub provider: ProviderKind,
     pub instance_url: &'a str,
     pub user_id: &'a str,
     pub username: &'a str,
     pub display_name: Option<&'a str>,
     pub avatar_url: Option<&'a str>,
+    pub login: Option<&'a str>,
     pub secret_ref: &'a str,
     pub storage: TokenStorage,
 }
 
-const COLUMNS: &str = "id, provider, instance_url, user_id, username, display_name, avatar_url, storage, secret_ref";
+const COLUMNS: &str =
+    "id, provider, instance_url, user_id, username, display_name, avatar_url, storage, secret_ref, login";
 
 fn account(row: &Row<'_>) -> rusqlite::Result<Account> {
     let storage: String = row.get(7)?;
+    let provider: String = row.get(1)?;
+    let provider = ProviderKind::parse(&provider).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, format!("provider {provider}").into())
+    })?;
     Ok(Account {
         id: row.get(0)?,
-        provider: row.get(1)?,
+        provider,
         instance_url: row.get(2)?,
         user_id: row.get(3)?,
         username: row.get(4)?,
@@ -73,6 +84,7 @@ fn account(row: &Row<'_>) -> rusqlite::Result<Account> {
         avatar_url: row.get(6)?,
         storage: if storage == "session" { TokenStorage::Session } else { TokenStorage::Keyring },
         secret_ref: row.get(8)?,
+        login: row.get(9)?,
     })
 }
 
@@ -93,17 +105,18 @@ impl Store {
     pub fn save_account(&self, new: &NewAccount<'_>, now: i64) -> Result<Account, StoreError> {
         let sql = format!(
             "INSERT INTO provider_accounts
-               (provider, instance_url, user_id, username, display_name, avatar_url, secret_ref, storage, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+               (provider, instance_url, user_id, username, display_name, avatar_url, secret_ref, storage, created_at,
+                login)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
              ON CONFLICT (provider, instance_url, user_id) DO UPDATE SET
                username = excluded.username, display_name = excluded.display_name,
-               avatar_url = excluded.avatar_url, storage = excluded.storage
+               avatar_url = excluded.avatar_url, storage = excluded.storage, login = excluded.login
              RETURNING {COLUMNS}"
         );
         Ok(self.conn.query_row(
             &sql,
             rusqlite::params![
-                new.provider,
+                new.provider.as_str(),
                 new.instance_url,
                 new.user_id,
                 new.username,
@@ -111,7 +124,8 @@ impl Store {
                 new.avatar_url,
                 new.secret_ref,
                 new.storage.as_str(),
-                now
+                now,
+                new.login
             ],
             account,
         )?)
@@ -131,12 +145,13 @@ mod tests {
     fn accounts_round_trip_without_tokens() {
         let store = Store::open_in_memory().unwrap();
         let new = NewAccount {
-            provider: "gitlab",
+            provider: ProviderKind::Gitlab,
             instance_url: "https://gitlab.com",
             user_id: "42",
             username: "ann",
             display_name: Some("Ann"),
             avatar_url: None,
+            login: None,
             secret_ref: "gitlab:https://gitlab.com:42",
             storage: TokenStorage::Keyring,
         };

@@ -46,13 +46,13 @@ import type { Written } from "../types/generated/Written";
 import type { HeadChanges } from "../types/generated/HeadChanges";
 import type { MrFile } from "../types/generated/MrFile";
 import type { MrFields } from "../types/generated/MrFields";
-import type { MrUser } from "../types/generated/MrUser";
+import type { User } from "../types/generated/User";
 import type { MergeOptions } from "../types/generated/MergeOptions";
 import type { ProjectLabel } from "../types/generated/ProjectLabel";
 import type { MrScope } from "../types/generated/MrScope";
 import type { MrState } from "../types/generated/MrState";
 import type { ProjectDetails } from "../types/generated/ProjectDetails";
-import type { RepoGitlab } from "../types/generated/RepoGitlab";
+import type { RepoHosting } from "../types/generated/RepoHosting";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
 import type { RefState } from "../types/generated/RefState";
@@ -87,6 +87,7 @@ import type { PushRequest } from "../types/generated/PushRequest";
 import type { OpenTab } from "../types/generated/OpenTab";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
 import type { Remote } from "../types/generated/Remote";
+import type { ProviderKind } from "../types/generated/ProviderKind";
 import type { RepoChanged } from "../types/generated/RepoChanged";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
 import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
@@ -121,12 +122,13 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   worktree_dirty: true,
   forbidden: true,
   rate_limited: true,
-  gitlab_failed: true,
+  provider_failed: true,
   secrets_unavailable: true,
   no_token: true,
   token_refused: true,
-  gitlab_not_found: true,
-  gitlab_unreachable: true,
+  provider_not_found: true,
+  provider_unreachable: true,
+  unsupported: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -474,42 +476,46 @@ export const ipc = {
     run("terminal_resize", { id, cols, rows }),
   terminalClose: (id: number) => run("terminal_close", { id }),
 
-  gitlabAccounts: () => call<Account[]>("gitlab_accounts"),
-  gitlabKeyringAvailable: () => call<boolean>("gitlab_keyring_available"),
+  hostingAccounts: () => call<Account[]>("hosting_accounts"),
+  hostingKeyringAvailable: () => call<boolean>("hosting_keyring_available"),
   /** The token goes to the backend once and is never sent back (GL-SEC-8). */
-  gitlabAccountAdd: (
+  hostingAccountAdd: (
+    provider: ProviderKind,
     instanceUrl: string,
+    login: string | null,
     tokenValue: string,
     sessionOnly: boolean,
   ) =>
-    call<Account>("gitlab_account_add", {
+    call<Account>("hosting_account_add", {
+      provider,
       instanceUrl,
+      login,
       tokenValue,
       sessionOnly,
     }),
-  gitlabAccountStatus: (id: number) =>
-    call<AccountStatus>("gitlab_account_status", { id }),
-  gitlabAccountRemove: (id: number) => run("gitlab_account_remove", { id }),
-  gitlabAvatar: (id: number, url: string) =>
-    call<string>("gitlab_avatar", { id, url }),
-  gitlabAuthorAvatar: (id: number, email: string) =>
-    call<string | null>("gitlab_author_avatar", { id, email }),
-  gitlabProjects: (id: number, search: string, page: number) =>
-    call<Paged<Project>>("gitlab_projects", { id, search, page }),
-  gitlabGroups: (id: number, parent: number | null, page: number) =>
-    call<Paged<Group>>("gitlab_groups", { id, parent, page }),
-  gitlabGroupProjects: (id: number, group: number, page: number) =>
-    call<Paged<Project>>("gitlab_group_projects", { id, group, page }),
-  gitlabRepo: (path: string) => call<RepoGitlab>("gitlab_repo", { path }),
-  gitlabMergeRequests: (
+  hostingAccountStatus: (id: number) =>
+    call<AccountStatus>("hosting_account_status", { id }),
+  hostingAccountRemove: (id: number) => run("hosting_account_remove", { id }),
+  hostingAvatar: (id: number, url: string) =>
+    call<string>("hosting_avatar", { id, url }),
+  hostingAuthorAvatar: (id: number, email: string) =>
+    call<string | null>("hosting_author_avatar", { id, email }),
+  hostingProjects: (id: number, search: string, page: number) =>
+    call<Paged<Project>>("hosting_projects", { id, search, page }),
+  hostingGroups: (id: number, parent: string | null, page: number) =>
+    call<Paged<Group>>("hosting_groups", { id, parent, page }),
+  hostingGroupProjects: (id: number, group: string, page: number) =>
+    call<Paged<Project>>("hosting_group_projects", { id, group, page }),
+  hostingRepo: (path: string) => call<RepoHosting>("hosting_repo", { path }),
+  hostingMergeRequests: (
     id: number,
-    project: number,
+    project: string,
     mrState: MrState,
     scope: MrScope,
     search: string,
     page: number,
   ) =>
-    call<Paged<MergeRequest>>("gitlab_merge_requests", {
+    call<Paged<MergeRequest>>("hosting_merge_requests", {
       id,
       project,
       mrState,
@@ -517,57 +523,57 @@ export const ipc = {
       search,
       page,
     }),
-  gitlabMergeRequest: (id: number, project: number, iid: number) =>
-    call<MergeRequestView>("gitlab_merge_request", { id, project, iid }),
-  gitlabMrCommits: (id: number, project: number, iid: number) =>
-    call<MrCommit[]>("gitlab_mr_commits", { id, project, iid }),
-  gitlabMrFiles: (id: number, project: number, iid: number) =>
-    call<MrFile[]>("gitlab_mr_files", { id, project, iid }),
-  gitlabMrHeadFiles: (
+  hostingMergeRequest: (id: number, project: string, iid: number) =>
+    call<MergeRequestView>("hosting_merge_request", { id, project, iid }),
+  hostingMrCommits: (id: number, project: string, iid: number) =>
+    call<MrCommit[]>("hosting_mr_commits", { id, project, iid }),
+  hostingMrFiles: (id: number, project: string, iid: number) =>
+    call<MrFile[]>("hosting_mr_files", { id, project, iid }),
+  hostingMrHeadFiles: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     headSha: string,
   ) =>
-    call<HeadChanges | null>("gitlab_mr_head_files", {
+    call<HeadChanges | null>("hosting_mr_head_files", {
       id,
       project,
       iid,
       headSha,
     }),
-  gitlabMrCreate: (id: number, project: number, fields: MrFields) =>
-    call<MergeRequest>("gitlab_mr_create", { id, project, fields }),
-  gitlabMrUpdate: (
+  hostingMrCreate: (id: number, project: string, fields: MrFields) =>
+    call<MergeRequest>("hosting_mr_create", { id, project, fields }),
+  hostingMrUpdate: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     fields: MrFields,
-  ) => call<MergeRequest>("gitlab_mr_update", { id, project, iid, fields }),
-  gitlabMrSetOpen: (id: number, project: number, iid: number, open: boolean) =>
-    call<MergeRequest>("gitlab_mr_set_open", { id, project, iid, open }),
-  gitlabMrApprove: (
+  ) => call<MergeRequest>("hosting_mr_update", { id, project, iid, fields }),
+  hostingMrSetOpen: (id: number, project: string, iid: number, open: boolean) =>
+    call<MergeRequest>("hosting_mr_set_open", { id, project, iid, open }),
+  hostingMrApprove: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     approve: boolean,
-  ) => run("gitlab_mr_approve", { id, project, iid, approve }),
-  gitlabMrMerge: (
+  ) => run("hosting_mr_approve", { id, project, iid, approve }),
+  hostingMrMerge: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     options: MergeOptions,
-  ) => call<MergeRequest>("gitlab_mr_merge", { id, project, iid, options }),
-  gitlabProjectLabels: (id: number, project: number) =>
-    call<ProjectLabel[]>("gitlab_project_labels", { id, project }),
-  gitlabIssues: (
+  ) => call<MergeRequest>("hosting_mr_merge", { id, project, iid, options }),
+  hostingProjectLabels: (id: number, project: string) =>
+    call<ProjectLabel[]>("hosting_project_labels", { id, project }),
+  hostingIssues: (
     id: number,
-    project: number,
+    project: string,
     issueState: IssueState,
     scope: IssueScope,
     search: string,
     page: number,
   ) =>
-    call<Paged<Issue>>("gitlab_issues", {
+    call<Paged<Issue>>("hosting_issues", {
       id,
       project,
       issueState,
@@ -575,64 +581,65 @@ export const ipc = {
       search,
       page,
     }),
-  gitlabIssue: (id: number, project: number, iid: number) =>
-    call<Issue>("gitlab_issue", { id, project, iid }),
-  gitlabIssueNotes: (id: number, project: number, iid: number) =>
-    call<Note[]>("gitlab_issue_notes", { id, project, iid }),
-  gitlabIssueNoteAdd: (
+  hostingIssue: (id: number, project: string, iid: number) =>
+    call<Issue>("hosting_issue", { id, project, iid }),
+  hostingIssueNotes: (id: number, project: string, iid: number) =>
+    call<Note[]>("hosting_issue_notes", { id, project, iid }),
+  hostingIssueNoteAdd: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     body: string,
-  ) => call<Note>("gitlab_issue_note_add", { id, project, iid, body }),
-  gitlabIssueCreate: (id: number, project: number, fields: IssueFields) =>
-    call<Issue>("gitlab_issue_create", { id, project, fields }),
-  gitlabIssueUpdate: (
+  ) => call<Note>("hosting_issue_note_add", { id, project, iid, body }),
+  hostingIssueCreate: (id: number, project: string, fields: IssueFields) =>
+    call<Issue>("hosting_issue_create", { id, project, fields }),
+  hostingIssueUpdate: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     fields: IssueFields,
-  ) => call<Issue>("gitlab_issue_update", { id, project, iid, fields }),
-  gitlabIssueSetOpen: (
+  ) => call<Issue>("hosting_issue_update", { id, project, iid, fields }),
+  hostingIssueSetOpen: (
     id: number,
-    project: number,
+    project: string,
     iid: number,
     open: boolean,
-  ) => call<Issue>("gitlab_issue_set_open", { id, project, iid, open }),
-  gitlabPipelines: (
+  ) => call<Issue>("hosting_issue_set_open", { id, project, iid, open }),
+  hostingPipelines: (
     id: number,
-    project: number,
+    project: string,
     gitRef: string | null,
     page: number,
-  ) => call<Paged<Pipeline>>("gitlab_pipelines", { id, project, gitRef, page }),
-  gitlabPipeline: (id: number, project: number, pipeline: number) =>
-    call<PipelineView>("gitlab_pipeline", { id, project, pipeline }),
-  gitlabJobLog: (id: number, project: number, job: number) =>
-    call<string>("gitlab_job_log", { id, project, job }),
-  gitlabPipelineRun: (id: number, project: number, gitRef: string) =>
-    call<Pipeline>("gitlab_pipeline_run", { id, project, gitRef }),
-  gitlabPipelineAction: (
+  ) =>
+    call<Paged<Pipeline>>("hosting_pipelines", { id, project, gitRef, page }),
+  hostingPipeline: (id: number, project: string, pipeline: string) =>
+    call<PipelineView>("hosting_pipeline", { id, project, pipeline }),
+  hostingJobLog: (id: number, project: string, job: string) =>
+    call<string>("hosting_job_log", { id, project, job }),
+  hostingPipelineRun: (id: number, project: string, gitRef: string) =>
+    call<Pipeline>("hosting_pipeline_run", { id, project, gitRef }),
+  hostingPipelineAction: (
     id: number,
-    project: number,
-    pipeline: number,
+    project: string,
+    pipeline: string,
     action: CiAction,
-  ) => run("gitlab_pipeline_action", { id, project, pipeline, action }),
-  gitlabJobAction: (
+  ) => run("hosting_pipeline_action", { id, project, pipeline, action }),
+  hostingJobAction: (
     id: number,
-    project: number,
-    job: number,
+    project: string,
+    job: string,
     action: CiAction,
-  ) => run("gitlab_job_action", { id, project, job, action }),
-  gitlabReleases: (id: number, project: number, page: number) =>
-    call<Paged<Release>>("gitlab_releases", { id, project, page }),
-  gitlabRelease: (id: number, project: number, tag: string) =>
-    call<Release>("gitlab_release", { id, project, tag }),
-  gitlabReleaseCreate: (id: number, project: number, release: NewRelease) =>
-    call<Release>("gitlab_release_create", { id, project, release }),
-  gitlabProjectUsers: (id: number, project: number, search: string) =>
-    call<MrUser[]>("gitlab_project_users", { id, project, search }),
-  gitlabProject: (id: number, project: number) =>
-    call<ProjectDetails>("gitlab_project", { id, project }),
+  ) => run("hosting_job_action", { id, project, job, action }),
+  hostingReleases: (id: number, project: string, page: number) =>
+    call<Paged<Release>>("hosting_releases", { id, project, page }),
+  hostingRelease: (id: number, project: string, tag: string) =>
+    call<Release>("hosting_release", { id, project, tag }),
+  hostingReleaseCreate: (id: number, project: string, release: NewRelease) =>
+    call<Release>("hosting_release_create", { id, project, release }),
+  hostingProjectUsers: (id: number, project: string, search: string) =>
+    call<User[]>("hosting_project_users", { id, project, search }),
+  hostingProject: (id: number, project: string) =>
+    call<ProjectDetails>("hosting_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),
   browsersList: () => call<Browser[]>("browsers_list"),
   systemDateLocale: () => call<string | null>("system_date_locale"),

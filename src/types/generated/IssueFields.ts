@@ -4,7 +4,7 @@
  * What a new issue, or an edit of one, says (GL-ISS-2, 3). For an edit,
  * `None` leaves a field as it is.
  */
-export type IssueFields = { title: string | null, description: string | null, assigneeIds: number[] | null, labels: Array<string> | null, confidential: boolean | null, 
+export type IssueFields = { title: string | null, description: string | null, assigneeIds: Array<string> | null, labels: Array<string> | null, confidential: boolean | null, 
 /**
  * `YYYY-MM-DD`, or empty to clear it.
  */

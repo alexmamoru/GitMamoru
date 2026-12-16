@@ -50,9 +50,9 @@ import { useStashDialogs } from "../../stores/stashDialogs";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
 import { useAgents } from "../../stores/agents";
 import { AgentsPanel } from "../agents/AgentsPanel";
-import { useGitlab } from "../../stores/gitlab";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
-import { GitlabIcon } from "../settings/IntegrationsSettings";
+import { useHosting } from "../../stores/hosting";
+import { HostingAvatar } from "../hosting/HostingAvatar";
+import { ProviderIcon } from "../hosting/ProviderIcon";
 import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
 import { ipc, toAppError } from "../../services/ipc";
@@ -80,17 +80,18 @@ const SECTION_ICONS: Record<SectionId, LucideIcon> = {
  * GitLab mark for other remotes on a connected instance, else a cloud.
  */
 function RemoteIcon({ path, remote }: { path: string; remote: string }) {
-  const gitlab = useGitlab((state) => state.repos[path]);
+  const gitlab = useHosting((state) => state.repos[path]);
   if (gitlab?.link?.remote === remote)
     return (
-      <GitlabAvatar
+      <HostingAvatar
         account={gitlab.link.accountId}
         url={gitlab.link.project.avatarUrl}
         seed={gitlab.link.project.pathWithNamespace}
         size={12}
       />
     );
-  if (gitlab?.remotes.includes(remote)) return <GitlabIcon size={12} />;
+  const hosted = gitlab?.remotes.find((entry) => entry.name === remote);
+  if (hosted) return <ProviderIcon provider={hosted.provider} size={12} />;
   return <Cloud size={12} />;
 }
 

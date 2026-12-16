@@ -34,14 +34,14 @@ fn configured_git(store: &Result<Store, AppError>) -> Option<PathBuf> {
 /// How long a Git prompt waits for the user before the command gives up.
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
 
-/// The answer a connected GitLab account gives to a Git credential prompt:
-/// its user name, or its token as the password.
+/// The answer a connected account gives to a Git credential prompt: the
+/// user name Git needs for its token, or the token as the password.
 fn account_answer(state: &AppState, prompt: &str) -> Option<String> {
-    use gitmamoru_core::providers::gitlab::accounts::{GitPrompt, account_for_prompt};
+    use gitmamoru_core::providers::accounts::{GitPrompt, account_for_prompt, git_username};
     let accounts = state.store().ok()?.list_accounts().ok()?;
     let (account, kind) = account_for_prompt(prompt, &accounts)?;
     match kind {
-        GitPrompt::Username => Some(account.username.clone()),
+        GitPrompt::Username => Some(git_username(account).to_owned()),
         GitPrompt::Password => {
             let token = state.secrets.get(&account.secret_ref, account.storage).ok()??;
             Some(token.expose().to_owned())
@@ -59,7 +59,7 @@ fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
     let prompts = state.prompts.clone();
     let accounts = state.clone();
     let served = askpass::serve(&runtime, executable, move |request| {
-        // Git over HTTPS to a server with a connected GitLab account uses
+        // Git over HTTPS to a server with a connected account uses
         // that account, as in the reference: no question is shown. The token
         // goes to the Git process only, never to the window.
         if let Some(answer) = account_answer(&accounts, &request.prompt) {
@@ -211,46 +211,46 @@ pub fn run() {
             commands::terminal::terminal_resize,
             commands::terminal::terminal_close,
             commands::terminal::terminal_agent_status,
-            commands::gitlab::gitlab_accounts,
-            commands::gitlab::gitlab_keyring_available,
-            commands::gitlab::gitlab_account_add,
-            commands::gitlab::gitlab_account_status,
-            commands::gitlab::gitlab_account_remove,
-            commands::gitlab::gitlab_avatar,
-            commands::gitlab::gitlab_author_avatar,
-            commands::gitlab::gitlab_merge_requests,
-            commands::gitlab::gitlab_merge_request,
-            commands::gitlab::gitlab_mr_commits,
-            commands::gitlab::gitlab_mr_files,
-            commands::gitlab::gitlab_mr_head_files,
-            commands::gitlab::gitlab_mr_create,
-            commands::gitlab::gitlab_mr_update,
-            commands::gitlab::gitlab_mr_set_open,
-            commands::gitlab::gitlab_mr_approve,
-            commands::gitlab::gitlab_mr_merge,
-            commands::gitlab::gitlab_project_labels,
-            commands::gitlab::gitlab_project_users,
-            commands::gitlab::gitlab_issues,
-            commands::gitlab::gitlab_issue,
-            commands::gitlab::gitlab_issue_notes,
-            commands::gitlab::gitlab_issue_note_add,
-            commands::gitlab::gitlab_issue_create,
-            commands::gitlab::gitlab_issue_update,
-            commands::gitlab::gitlab_issue_set_open,
-            commands::gitlab::gitlab_pipelines,
-            commands::gitlab::gitlab_pipeline,
-            commands::gitlab::gitlab_job_log,
-            commands::gitlab::gitlab_pipeline_run,
-            commands::gitlab::gitlab_pipeline_action,
-            commands::gitlab::gitlab_job_action,
-            commands::gitlab::gitlab_releases,
-            commands::gitlab::gitlab_release,
-            commands::gitlab::gitlab_release_create,
-            commands::gitlab::gitlab_projects,
-            commands::gitlab::gitlab_groups,
-            commands::gitlab::gitlab_group_projects,
-            commands::gitlab::gitlab_project,
-            commands::gitlab::gitlab_repo,
+            commands::hosting::hosting_accounts,
+            commands::hosting::hosting_keyring_available,
+            commands::hosting::hosting_account_add,
+            commands::hosting::hosting_account_status,
+            commands::hosting::hosting_account_remove,
+            commands::hosting::hosting_avatar,
+            commands::hosting::hosting_author_avatar,
+            commands::hosting::hosting_merge_requests,
+            commands::hosting::hosting_merge_request,
+            commands::hosting::hosting_mr_commits,
+            commands::hosting::hosting_mr_files,
+            commands::hosting::hosting_mr_head_files,
+            commands::hosting::hosting_mr_create,
+            commands::hosting::hosting_mr_update,
+            commands::hosting::hosting_mr_set_open,
+            commands::hosting::hosting_mr_approve,
+            commands::hosting::hosting_mr_merge,
+            commands::hosting::hosting_project_labels,
+            commands::hosting::hosting_project_users,
+            commands::hosting::hosting_issues,
+            commands::hosting::hosting_issue,
+            commands::hosting::hosting_issue_notes,
+            commands::hosting::hosting_issue_note_add,
+            commands::hosting::hosting_issue_create,
+            commands::hosting::hosting_issue_update,
+            commands::hosting::hosting_issue_set_open,
+            commands::hosting::hosting_pipelines,
+            commands::hosting::hosting_pipeline,
+            commands::hosting::hosting_job_log,
+            commands::hosting::hosting_pipeline_run,
+            commands::hosting::hosting_pipeline_action,
+            commands::hosting::hosting_job_action,
+            commands::hosting::hosting_releases,
+            commands::hosting::hosting_release,
+            commands::hosting::hosting_release_create,
+            commands::hosting::hosting_projects,
+            commands::hosting::hosting_groups,
+            commands::hosting::hosting_group_projects,
+            commands::hosting::hosting_project,
+            commands::hosting::hosting_repo,
             commands::staging::commit_create,
             commands::staging::commit_last_message,
             commands::sync::remote_fetch,

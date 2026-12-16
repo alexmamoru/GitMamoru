@@ -3,22 +3,22 @@
  * description, assignees, labels, due date, confidential.
  */
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { issueActions, useIssueDialogs } from "../../app/issueActions";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { issueKey, useIssues } from "../../stores/issues";
 import type { Issue } from "../../types/generated/Issue";
-import type { MrUser } from "../../types/generated/MrUser";
+import type { User } from "../../types/generated/User";
 import type { ProjectLabel } from "../../types/generated/ProjectLabel";
 import {
   LabelPicker,
   PeoplePicker,
 } from "../merge-requests/MergeRequestDialogs";
+import { useHostingT } from "../hosting/useHostingT";
 
 function IssueForm({
   path,
@@ -29,11 +29,11 @@ function IssueForm({
   existing: Issue | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
-  const [assignees, setAssignees] = useState<MrUser[]>(
+  const [assignees, setAssignees] = useState<User[]>(
     existing?.assignees ?? [],
   );
   const [labels, setLabels] = useState<string[]>(existing?.labels ?? []);
@@ -47,7 +47,7 @@ function IssueForm({
   useEffect(() => {
     if (!link) return;
     let live = true;
-    ipc.gitlabProjectLabels(link.accountId, link.project.id).then(
+    ipc.hostingProjectLabels(link.accountId, link.project.id).then(
       (found) => {
         if (live) setProjectLabels(found);
       },

@@ -15,7 +15,7 @@ import type { MrCommit } from "../types/generated/MrCommit";
 import type { MrFile } from "../types/generated/MrFile";
 import type { MrScope } from "../types/generated/MrScope";
 import type { MrState } from "../types/generated/MrState";
-import { useGitlab } from "./gitlab";
+import { useHosting } from "./hosting";
 import { useTabs } from "./tabs";
 
 export interface MrList {
@@ -72,7 +72,7 @@ export const detailKey = (path: string, iid: number) =>
   `${path}\n${String(iid)}`;
 
 function linkOf(path: string) {
-  return useGitlab.getState().repos[path]?.link ?? null;
+  return useHosting.getState().repos[path]?.link ?? null;
 }
 
 const EMPTY: Omit<MrList, "state" | "scope"> = {
@@ -111,7 +111,7 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
     generation.set(path, turn);
     patchList(path, { loading: true, error: null });
     try {
-      const found = await ipc.gitlabMergeRequests(
+      const found = await ipc.hostingMergeRequests(
         link.accountId,
         link.project.id,
         state,
@@ -170,7 +170,7 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
         let page: number | null = 1;
         // A few pages are plenty for marking branches.
         for (let n = 0; page !== null && n < OPEN_PAGES; n++) {
-          const found = await ipc.gitlabMergeRequests(
+          const found = await ipc.hostingMergeRequests(
             link.accountId,
             link.project.id,
             "opened",
@@ -214,14 +214,14 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
       patchDetail(key, { error: null });
       try {
         const [view, commits, files] = await Promise.all([
-          ipc.gitlabMergeRequest(accountId, project.id, iid),
-          ipc.gitlabMrCommits(accountId, project.id, iid),
-          ipc.gitlabMrFiles(accountId, project.id, iid),
+          ipc.hostingMergeRequest(accountId, project.id, iid),
+          ipc.hostingMrCommits(accountId, project.id, iid),
+          ipc.hostingMrFiles(accountId, project.id, iid),
         ]);
         const headSha = view.details.diffRefs?.headSha;
         const head = headSha
           ? await ipc
-              .gitlabMrHeadFiles(accountId, project.id, iid, headSha)
+              .hostingMrHeadFiles(accountId, project.id, iid, headSha)
               .catch(() => null)
           : null;
         patchDetail(key, { view, commits, files, head });

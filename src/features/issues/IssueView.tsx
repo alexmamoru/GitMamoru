@@ -11,14 +11,16 @@ import { useTranslation } from "react-i18next";
 import { issueActions, useIssueDialogs } from "../../app/issueActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
-import { CopyLinkButton } from "../gitlab/CopyLinkButton";
+import { CopyLinkButton } from "../hosting/CopyLinkButton";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { issueKey, useIssues } from "../../stores/issues";
-import type { MrUser } from "../../types/generated/MrUser";
+import type { User } from "../../types/generated/User";
 import { formatDateTime, formatRelative } from "../../utils/time";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
 import { IssueStateIcon } from "./IssueList";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 function seconds(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -26,10 +28,10 @@ function seconds(iso: string | null | undefined): number | null {
   return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
 }
 
-function Person({ account, person }: { account: number; person: MrUser }) {
+function Person({ account, person }: { account: number; person: User }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <GitlabAvatar
+      <HostingAvatar
         account={account}
         url={person.avatarUrl}
         seed={person.username}
@@ -42,8 +44,9 @@ function Person({ account, person }: { account: number; person: MrUser }) {
 }
 
 export function IssueView({ path, iid }: { path: string; iid: number }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const detail = useIssues((state) => state.details[issueKey(path, iid)]);
   const { hide, loadDetail } = useIssues.getState();
   const [now] = useState(() => Math.floor(Date.now() / 1000));
@@ -106,14 +109,14 @@ export function IssueView({ path, iid }: { path: string; iid: number }) {
               }}
             >
               <ExternalLink size={13} />
-              {t("issues.openOnGitlab")}
+              {t("issues.openOnProvider")}
             </Button>
           </>
         ) : null}
       </div>
       {detail?.error ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${detail.error.code}`)} {detail.error.detail ?? ""}
+          {errorText(detail.error)}
         </p>
       ) : !issue ? (
         <p className="flex items-center gap-2 p-6 text-muted">

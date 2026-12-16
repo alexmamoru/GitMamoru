@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import i18n from "../i18n";
+import { errorReason } from "../i18n/errorText";
 import { useSettings } from "./settings";
 import type { AppError } from "../types/generated/AppError";
 
@@ -78,7 +78,7 @@ export function notifyWarning(text: string, detail: string | null = null) {
  * `context` says what failed; the error code says why.
  */
 export function reportError(error: AppError, context?: string) {
-  const reason = i18n.t(`errors.${error.code}`);
+  const reason = errorReason(error);
   useNotifications.getState().push({
     kind: "error",
     text: context ? `${context} ${reason}` : reason,

@@ -8,18 +8,19 @@
  */
 import { pushForRequest, useMrDialogs } from "../../app/mergeRequestActions";
 import type { MenuItem } from "../../components/ui/ContextMenu";
-import i18n from "../../i18n";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { useMergeRequests } from "../../stores/mergeRequests";
+import { requestRef } from "../hosting/providers";
+import { hostingT } from "../hosting/useHostingT";
 
 export function mergeRequestItem(
   path: string,
   clicked: string | null,
   current: string | null,
 ): MenuItem {
-  const t = i18n.t.bind(i18n);
-  const link = useGitlab.getState().repos[path]?.link;
+  const t = hostingT(path);
+  const link = useHosting.getState().repos[path]?.link;
   // Into the branch clicked, from the checked-out one; or, on the
   // checked-out branch (or detached), from it into the default branch.
   const into = clicked !== null && current !== null && clicked !== current;
@@ -37,7 +38,9 @@ export function mergeRequestItem(
   );
   if (existing)
     return {
-      label: t("mergeRequests.openExisting", { iid: existing.iid }),
+      label: t("mergeRequests.openExisting", {
+        ref: requestRef(link.provider, existing.iid),
+      }),
       separatorBefore: true,
       onSelect: () => {
         useMergeRequests.getState().show(path, existing.iid);

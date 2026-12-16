@@ -16,7 +16,7 @@ tracks status and the acceptance criteria of the current phase.
 | 8 | Testing and stabilisation | Done, approved 2026-12-16 |
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started (waits for a Mac to test on) |
-| 11 | GitHub and Bitbucket | In progress: plan waits for the owner's approval |
+| 11 | GitHub and Bitbucket | In progress (plan approved 2026-12-16) |
 
 ## Phase 11
 
@@ -37,19 +37,24 @@ Legend as in Phase 3.
 
 Stage 1, one model for every provider (no change in behaviour for GitLab):
 
-- [ ] Provider-neutral model and commands (PRV-1..4): accounts, projects, pull/merge
+- [x] Provider-neutral model and commands (PRV-1..4): accounts, projects, pull/merge
       requests, issues, CI runs and jobs, releases and users in one set of types; ids
       and project keys are strings (GitHub `owner/repo`, Bitbucket `workspace/repo`,
       GitLab the project id); `hosting_*` commands dispatch on the account's provider;
       each account reports its capabilities, and the interface hides or disables what a
       provider lacks, with the reason (GL-API-11 for every provider).
-- [ ] Words follow the provider: merge request `!12` on GitLab, pull request `#12` on
+- [x] Words follow the provider: merge request `!12` on GitLab, pull request `#12` on
       GitHub and Bitbucket; pipelines on GitLab and Bitbucket, workflow runs on GitHub;
       the provider's mark in the remote list, the settings and "Open on …" links.
-- [ ] Settings > Integrations lists accounts of every provider; Settings > GitLab becomes
-      Settings > Accounts with "Add account" for GitLab, GitHub or Bitbucket.
-- [ ] Existing GitLab accounts, links and tokens keep working after the update (no new
-      token, no lost links); all GitLab tests pass unchanged in substance.
+- [x] Settings > Integrations lists the integrations of every provider (GitLab,
+      GitLab Self-Managed, GitHub, GitHub Enterprise Server, Bitbucket Cloud), each with its
+      accounts and "Add account"; a provider is listed once it works (RULE-6). The
+      "Planned" list is gone.
+- [x] Existing GitLab accounts, links and tokens keep working after the update (no new
+      token, no lost links: the secret names are kept; migration 3 only adds a column);
+      all GitLab tests pass unchanged in substance. Checked in the sandbox against a
+      stand-in GitLab: account, project link, merge request, merge dialog, pipeline,
+      releases, issues.
 
 Stage 2, GitHub (github.com and Enterprise Server `https://<host>/api/v3`):
 

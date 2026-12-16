@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from "react";
 
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 
 type Entry =
   | { state: "loading" }
@@ -51,7 +51,7 @@ function request(account: number, email: string, key: string) {
   entries.set(key, { state: "loading" });
   queue.push(async () => {
     try {
-      const url = await ipc.gitlabAuthorAvatar(account, email);
+      const url = await ipc.hostingAuthorAvatar(account, email);
       if (!url) {
         entries.set(key, { state: "none", until: Infinity });
         return;
@@ -102,7 +102,7 @@ export function useAuthorAvatarsVersion(): number {
 
 /** The GitLab account linked to a repository, if any. */
 export function useAvatarAccount(path: string): number | null {
-  return useGitlab((state) => state.repos[path]?.link?.accountId ?? null);
+  return useHosting((state) => state.repos[path]?.link?.accountId ?? null);
 }
 
 /** A `data:` URL of an author's picture for an `<img>`, or null. */

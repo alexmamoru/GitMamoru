@@ -1,11 +1,11 @@
-//! Associating a local repository with a GitLab project (GL-PROJ-5): the
-//! remote's address names the instance and the project path.
+//! Associating a local repository with a project on a provider (GL-PROJ-5):
+//! the remote's address names the server and the project path.
 
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::client::{GitlabClient, GitlabError, encode_path};
-use super::projects::Project;
+use super::ProviderKind;
+use super::model::Project;
 use crate::store::accounts::Account;
 
 /// Host (lower case, with a port if given) and project path of a remote URL:
@@ -34,21 +34,23 @@ pub fn remote_location(url: &str) -> Option<(String, String)> {
     (!host.is_empty() && !path.is_empty() && !path.contains("..")).then(|| (host.to_ascii_lowercase(), path))
 }
 
-/// Host of an instance address, for comparison with remote hosts.
+/// Host of an instance address and the path it is under, for comparison
+/// with remote hosts.
 fn instance_host(instance: &str) -> Option<(String, String)> {
     let rest = instance.split_once("://")?.1;
     let (host, base) = rest.split_once('/').unwrap_or((rest, ""));
     Some((host.to_ascii_lowercase(), base.trim_matches('/').to_owned()))
 }
 
-/// The account whose instance serves `url`, and the project path there.
+/// The account whose server serves `url`, and the project path there.
 pub fn account_for_remote<'a>(url: &str, accounts: &'a [Account]) -> Option<(&'a Account, String)> {
     let (host, path) = remote_location(url)?;
     accounts.iter().find_map(|account| {
         let (instance, base) = instance_host(&account.instance_url)?;
         let bare = instance.split(':').next().unwrap_or(&instance);
-        let same_host = host == instance || host == bare;
-        if account.provider != "gitlab" || !same_host {
+        // GitHub's SSH host for port 443 is `ssh.github.com`.
+        let alias = account.provider == ProviderKind::Github && bare == "github.com" && host == "ssh.github.com";
+        if !(host == instance || host == bare || alias) {
             return None;
         }
         // An instance under a path ("/gitlab") prefixes HTTPS paths only.
@@ -61,29 +63,40 @@ pub fn account_for_remote<'a>(url: &str, accounts: &'a [Account]) -> Option<(&'a
     })
 }
 
-/// A local repository's GitLab project, found through one of its remotes.
+/// A remote of a local repository on a connected server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct HostedRemote {
+    pub name: String,
+    pub provider: ProviderKind,
+}
+
+/// A local repository's project, found through one of its remotes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct RepoLink {
     #[ts(type = "number")]
     pub account_id: i64,
+    pub provider: ProviderKind,
     pub remote: String,
     pub project: Project,
 }
 
-/// What GitLab knows of a local repository: which remotes are on a connected
-/// instance (shown with the GitLab mark), and the project of the first one.
+/// What the providers know of a local repository: which remotes are on a
+/// connected server (shown with the provider's mark), and the project of
+/// the first one the user can see.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct RepoGitlab {
-    pub remotes: Vec<String>,
+pub struct RepoHosting {
+    pub remotes: Vec<HostedRemote>,
     pub link: Option<RepoLink>,
 }
 
-/// The remotes of a repository on connected instances, `origin` first.
-pub fn gitlab_remotes<'a>(
+/// The remotes of a repository on connected servers, `origin` first.
+pub fn hosted_remotes<'a>(
     remotes: &[crate::git::remotes::Remote],
     accounts: &'a [Account],
 ) -> Vec<(String, &'a Account, String)> {
@@ -97,16 +110,6 @@ pub fn gitlab_remotes<'a>(
         .collect();
     found.sort_by_key(|(name, _, _)| name != "origin");
     found
-}
-
-/// Looks the project up on GitLab (GL-PROJ-5); `None` when the user cannot
-/// see it there.
-pub fn find_project(client: &GitlabClient, path: &str) -> Result<Option<Project>, GitlabError> {
-    match client.get(&format!("/projects/{}", encode_path(path)), &[]) {
-        Ok(project) => Ok(Some(project)),
-        Err(GitlabError::NotFound | GitlabError::Forbidden(_)) => Ok(None),
-        Err(error) => Err(error),
-    }
 }
 
 #[cfg(test)]
@@ -124,29 +127,36 @@ mod tests {
         expect("git@gitlab.example.com:web/shop_site.git", "gitlab.example.com", "web/shop_site");
         expect("ssh://git@gitlab.example.com:2222/group/p.git", "gitlab.example.com", "group/p");
         expect("http://127.0.0.1:8899/g/p.git", "127.0.0.1:8899", "g/p");
+        expect("https://bo@bitbucket.org/team/repo.git", "bitbucket.org", "team/repo");
+        expect("git@github.com:octo/hello.git", "github.com", "octo/hello");
         assert_eq!(remote_location("/srv/repo.git"), None);
         assert_eq!(remote_location("file:///srv/repo.git"), None);
     }
 
     #[test]
     fn remotes_find_their_account() {
-        let account = |instance: &str| Account {
+        let account = |provider: ProviderKind, instance: &str| Account {
             id: 1,
-            provider: "gitlab".into(),
+            provider,
             instance_url: instance.into(),
             user_id: "1".into(),
             username: "u".into(),
             display_name: None,
             avatar_url: None,
+            login: None,
             storage: TokenStorage::Keyring,
             secret_ref: "x".into(),
         };
-        let accounts = [account("https://gitlab.example.com")];
+        let accounts = [account(ProviderKind::Gitlab, "https://gitlab.example.com")];
         let found = account_for_remote("git@gitlab.example.com:web/x.git", &accounts).unwrap();
         assert_eq!(found.1, "web/x");
         assert!(account_for_remote("https://gitlab.com/a/b.git", &accounts).is_none());
-        let sub = [account("https://host/gitlab")];
+        let sub = [account(ProviderKind::Gitlab, "https://host/gitlab")];
         assert_eq!(account_for_remote("https://host/gitlab/g/p.git", &sub).unwrap().1, "g/p");
         assert_eq!(account_for_remote("git@host:g/p.git", &sub).unwrap().1, "g/p");
+        let github = [account(ProviderKind::Github, "https://github.com")];
+        assert_eq!(account_for_remote("ssh://git@ssh.github.com:443/octo/x.git", &github).unwrap().1, "octo/x");
+        let bitbucket = [account(ProviderKind::Bitbucket, "https://bitbucket.org")];
+        assert_eq!(account_for_remote("git@bitbucket.org:team/repo.git", &bitbucket).unwrap().1, "team/repo");
     }
 }

@@ -8,11 +8,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { pipelineActions } from "../../app/pipelineActions";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { usePipelines } from "../../stores/pipelines";
 import { useRepoState } from "../../stores/repoState";
 import { formatDateTime, formatRelative } from "../../utils/time";
 import { CiStatusIcon } from "./CiStatus";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 function seconds(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -27,8 +29,9 @@ export function PipelineList({
   path: string;
   filter: string;
 }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const branch = useRepoState((state) => {
     const head = state.repos[path]?.snapshot?.head;
     return head?.kind === "branch" ? head.name : null;
@@ -43,7 +46,7 @@ export function PipelineList({
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const [running, setRunning] = useState(false);
   const linked = link
-    ? `${String(link.accountId)}:${String(link.project.id)}`
+    ? `${String(link.accountId)}:${link.project.id}`
     : null;
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function PipelineList({
     (pipeline) =>
       !needle ||
       pipeline.ref.toLocaleLowerCase().includes(needle) ||
-      `#${String(pipeline.id)}`.includes(needle) ||
+      `#${pipeline.id}`.includes(needle) ||
       pipeline.status.includes(needle),
   );
 
@@ -101,7 +104,7 @@ export function PipelineList({
       ) : null}
       {list?.error ? (
         <p role="alert" className="select-text px-7 pb-2 text-xs text-danger">
-          {t(`errors.${list.error.code}`)} {list.error.detail ?? ""}
+          {errorText(list.error)}
         </p>
       ) : null}
       <ul>

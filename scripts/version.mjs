@@ -5,10 +5,12 @@
 //   node scripts/version.mjs set 0.5.0  sets a version
 //   node scripts/version.mjs bump       next build of the current phase: 0.5.3 -> 0.5.4
 //   node scripts/version.mjs phase 6    first build of a phase: -> 0.6.0
+//   node scripts/version.mjs minor      first build of the next minor: 1.0.4 -> 1.1.0
 //
 // Scheme (DEVELOPMENT.md, "Versioning"): 0.<phase>.<build> until the 1.0.0
-// release. The build number only grows, so Debian sees every new package as
-// an upgrade; a pre-release suffix such as -dev would sort above the release.
+// release, then <major>.<minor>.<build>. The build number only grows, so
+// Debian sees every new package as an upgrade; a pre-release suffix such as
+// -dev would sort above the release.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -49,6 +51,9 @@ switch (command) {
     break;
   case "bump":
     write(`${major}.${minor}.${patch + 1}`);
+    break;
+  case "minor":
+    write(`${major}.${minor + 1}.0`);
     break;
   case "phase": {
     const phase = Number(argument);

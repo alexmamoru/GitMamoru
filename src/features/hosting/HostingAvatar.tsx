@@ -16,7 +16,7 @@ function load(account: number, url: string): Promise<string | null> {
   const key = `${String(account)}\n${url}`;
   let found = cache.get(key);
   if (!found) {
-    found = ipc.gitlabAvatar(account, url).catch(() => {
+    found = ipc.hostingAvatar(account, url).catch(() => {
       cache.delete(key);
       return null;
     });
@@ -25,7 +25,7 @@ function load(account: number, url: string): Promise<string | null> {
   return found;
 }
 
-export function GitlabAvatar({
+export function HostingAvatar({
   account,
   url,
   seed,

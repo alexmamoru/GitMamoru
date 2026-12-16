@@ -1,3 +1,4 @@
+import { Cloud } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,8 +15,7 @@ import {
   repoNameFromUrl,
 } from "../../utils/paths";
 import { useBrowse } from "./useBrowse";
-import { type PickedProject, ProjectPicker } from "../gitlab/ProjectPicker";
-import { GitlabIcon } from "../settings/IntegrationsSettings";
+import { type PickedProject, ProjectPicker } from "../hosting/ProjectPicker";
 
 function CloneForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
   const [submitted, setSubmitted] = useState(false);
   const browse = useBrowse(setParent);
   // "URL" or a GitLab project (GL-PROJ-4).
-  const [source, setSource] = useState<"url" | "gitlab">("url");
+  const [source, setSource] = useState<"url" | "account">("url");
   const [picked, setPicked] = useState<PickedProject | null>(null);
   const [protocol, setProtocol] = useState<"https" | "ssh">("https");
   const pick = (next: PickedProject | null, over = protocol) => {
@@ -79,7 +79,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       open
-      wide={source === "gitlab"}
+      wide={source === "account"}
       title={t("dialogs.clone.title")}
       onClose={onClose}
       onSubmit={submit}
@@ -105,7 +105,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         role="tablist"
         className="flex overflow-hidden rounded border border-subtle text-xs"
       >
-        {(["url", "gitlab"] as const).map((tab) => (
+        {(["url", "account"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -116,12 +116,12 @@ function CloneForm({ onClose }: { onClose: () => void }) {
               setSource(tab);
             }}
           >
-            {tab === "gitlab" ? <GitlabIcon size={13} /> : null}
+            {tab === "account" ? <Cloud size={13} /> : null}
             {t(`dialogs.clone.source.${tab}`)}
           </button>
         ))}
       </div>
-      {source === "gitlab" ? (
+      {source === "account" ? (
         <>
           <ProjectPicker
             onPick={(next) => {
@@ -191,7 +191,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
         problem={submitted ? problems.name : null}
         monospace
       />
-      {source === "gitlab" && picked && picked.details.branches.length > 0 ? (
+      {source === "account" && picked && picked.details.branches.length > 0 ? (
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted">
             {t("dialogs.clone.branch")}

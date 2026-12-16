@@ -5,15 +5,16 @@
  */
 import { CircleCheck, CircleDot, Loader2, Plus } from "lucide-react";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 
 import { useIssueDialogs } from "../../app/issueActions";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useIssues } from "../../stores/issues";
 import type { Issue } from "../../types/generated/Issue";
 import type { IssueScope } from "../../types/generated/IssueScope";
 import type { IssueState } from "../../types/generated/IssueState";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 const STATES: IssueState[] = ["opened", "closed", "all"];
 const SCOPES: IssueScope[] = ["all", "createdByMe", "assignedToMe"];
@@ -46,13 +47,13 @@ export function issueMatches(issue: Issue, needle: string): boolean {
 }
 
 export function IssueList({ path, filter }: { path: string; filter: string }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const list = useIssues((state) => state.lists[path]);
   const shown = useIssues((state) => state.shown[path]);
   const { load, more, setFilter, show } = useIssues.getState();
   const linked = link
-    ? `${String(link.accountId)}:${String(link.project.id)}`
+    ? `${String(link.accountId)}:${link.project.id}`
     : null;
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export function IssueList({ path, filter }: { path: string; filter: string }) {
       </button>
       {list?.error ? (
         <p role="alert" className="select-text px-7 pb-2 text-xs text-danger">
-          {t(`errors.${list.error.code}`)} {list.error.detail ?? ""}
+          {errorText(list.error)}
         </p>
       ) : null}
       <ul>
@@ -129,7 +130,7 @@ export function IssueList({ path, filter }: { path: string; filter: string }) {
               }}
             >
               <span className="mt-0.5">
-                <GitlabAvatar
+                <HostingAvatar
                   account={link.accountId}
                   url={issue.author.avatarUrl}
                   seed={issue.author.username}

@@ -8,14 +8,16 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
-import { CopyLinkButton } from "../gitlab/CopyLinkButton";
+import { CopyLinkButton } from "../hosting/CopyLinkButton";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { isRelease, releaseKey, useReleases } from "../../stores/releases";
 import { useTabs } from "../../stores/tabs";
 import { formatDateTime, formatRelative } from "../../utils/time";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 function seconds(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -24,8 +26,9 @@ function seconds(iso: string | null | undefined): number | null {
 }
 
 export function ReleaseView({ path, tag }: { path: string; tag: string }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const loaded = useReleases((state) => state.details[releaseKey(path, tag)]);
   const { hide } = useReleases.getState();
   const [now] = useState(() => Math.floor(Date.now() / 1000));
@@ -68,14 +71,14 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
               }}
             >
               <ExternalLink size={13} />
-              {t("releases.openOnGitlab")}
+              {t("releases.openOnProvider")}
             </Button>
           </>
         ) : null}
       </div>
       {error ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${error.code}`)} {error.detail ?? ""}
+          {errorText(error)}
         </p>
       ) : !release ? (
         <p className="flex items-center gap-2 p-6 text-muted">
@@ -118,7 +121,7 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
               ) : null}
               {release.author ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <GitlabAvatar
+                  <HostingAvatar
                     account={link.accountId}
                     url={release.author.avatarUrl}
                     seed={release.author.username}

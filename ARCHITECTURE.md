@@ -226,27 +226,43 @@ Implemented in `git::repository` and `git::status`; the TypeScript types in
 
 ## 5. Provider abstraction
 
-```rust
-pub trait Provider: Send + Sync {
-    fn kind(&self) -> ProviderKind;                               // Gitlab
-    fn matches_remote(&self, url: &RemoteUrl) -> bool;            // which account owns a remote
-    async fn current_user(&self) -> Result<ProviderUser>;         // credential validation
-    async fn search_projects(&self, q: &ProjectQuery, page: Page) -> Result<Paged<ProjectSummary>>;
-    async fn project_for_remote(&self, url: &RemoteUrl) -> Result<Option<ProjectSummary>>;
-    fn web_url(&self, project: &ProjectSummary, target: WebTarget) -> Url;  // commit, branch, MR links
-}
-```
+Phase 11 replaced the GitLab-only layer with one model for GitLab, GitHub and Bitbucket
+Cloud (PRV-1..7). `crates/core/src/providers/`:
 
-The trait covers only what code outside the GitLab module needs: finding the account
-for a remote, validating credentials, listing projects to clone, and building links.
-Merge requests, discussions, issues, pipelines and releases live in `providers/gitlab/`
-with GitLab's own vocabulary and are called by `features/gitlab` through GitLab-specific
-commands.
+| Module | Role |
+| --- | --- |
+| `model.rs` | The shared types the frontend sees: `Project`, `Group`, `MergeRequest` (a pull request on GitHub and Bitbucket), `Issue`, `Note`, `Pipeline` (a workflow run on GitHub), `Job`, `Release`, `User`, the input types (`MrFields`, `IssueFields`, `MergeOptions`, `NewRelease`) and their checks |
+| `http.rs` | One `Api` per account: native TLS with the system's certificates, the token in a header (`PRIVATE-TOKEN`, `Bearer` or `Basic`) and only to the API's own origin, errors mapped to `ProviderError`, short "retry after" waits taken for reads, rate limits by `retry-after` or GitHub's `x-ratelimit-*` |
+| `hosting.rs` | `Hosting`, an enum with one variant per provider; every operation matches on it and calls the provider's module. A provider without a feature answers `ProviderError::Unsupported` |
+| `accounts.rs` | Verify, save, check and remove accounts of any provider; which account answers a Git credential prompt, and with which user name |
+| `links.rs` | Which remote of a local repository is on a connected server, and its project path |
+| `logs.rs` | CI logs cleaned for reading |
+| `gitlab/`, `github/`, `bitbucket/` | Each provider's REST calls, in its own words; nothing else calls a provider's API (GL-API-10) |
 
-Trade-off: a provider-neutral "pull request" model designed from one provider would be a
-guess, and GitLab features (approvals, discussions, pipelines) would be flattened to fit
-it. Generalising after a second provider exists costs a refactor of the feature module
-but not of the Git core or the shell, which only see the trait above (ARCH-C3, ARCH-C4).
+The model keeps GitLab's shape, which the 1.0 interface was built on: GitLab's answers
+are read straight into it, the other providers map theirs. States and statuses use
+GitLab's words (`opened`, `merged`; `success`, `running`, `manual`), and other providers'
+states are mapped onto them, so the views have one vocabulary. Ids are strings where a
+provider has non-numeric ones: a project is `owner/repo` on GitHub, `workspace/repo` on
+Bitbucket and its numeric id on GitLab; Bitbucket's user and pipeline ids are UUIDs.
+Numbers people see (`!12`, `#12`) stay numbers.
+
+The Tauri commands are `hosting_*`, each with an account id; the account decides the
+provider. API errors carry the provider (`AppError.provider`), so messages name it.
+
+In the interface, `features/hosting/providers.ts` holds each provider's name,
+capabilities (what to hide or disable, with the reason: no assignees or labels on
+Bitbucket pull requests, no releases on Bitbucket, no subgroups outside GitLab, …),
+integrations in the settings and token pages. Words follow the provider through i18next
+contexts: `useHostingT(path)` passes `{{provider}}` and the provider as the context, so a
+key with a `_github` or `_bitbucket` variant ("pull request", "workflow run") is used for
+that provider and the plain key otherwise.
+
+Trade-off: the shared model is GitLab-shaped, and a few fields only mean something on
+GitLab (`detailedMergeStatus` values, confidential issues, due dates); the other
+providers leave them empty or map onto them. The alternative, a model designed apart
+from every provider, would have meant rewriting the 1.0 views without changing what the
+user sees.
 
 ## 6. Database schema
 
@@ -289,7 +305,7 @@ CREATE TABLE repo_settings (                 -- per-repository settings and UI s
 -- migration N (Phase 7)
 CREATE TABLE provider_accounts (
   id            INTEGER PRIMARY KEY,
-  provider      TEXT NOT NULL,               -- 'gitlab'
+  provider      TEXT NOT NULL,               -- 'gitlab', 'github', 'bitbucket'
   instance_url  TEXT NOT NULL,
   user_id       TEXT NOT NULL,
   username      TEXT NOT NULL,
@@ -299,6 +315,10 @@ CREATE TABLE provider_accounts (
   created_at    INTEGER NOT NULL,
   UNIQUE (provider, instance_url, user_id)
 );
+-- migration 3 (Phase 11): the name an account's API signs in with, where the token
+-- alone is not enough (Bitbucket Cloud: the Atlassian e-mail)
+ALTER TABLE provider_accounts ADD COLUMN login TEXT;
+
 CREATE TABLE repo_provider_links (
   repository_id  INTEGER PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
   account_id     INTEGER NOT NULL REFERENCES provider_accounts(id) ON DELETE CASCADE,
@@ -316,10 +336,12 @@ written when they change, not at exit.
 
 ## 7. Credential storage
 
-- GitLab tokens go to the freedesktop Secret Service (GNOME Keyring, KWallet) through
+- Tokens of every provider go to the freedesktop Secret Service (GNOME Keyring, KWallet) through
   the `keyring` crate. Item attributes: service `GitMamoru`, account = `secret_ref`.
 - SQLite holds `secret_ref` only (GL-SEC-3).
-- The token is read in the backend at request time, put in the `PRIVATE-TOKEN` header
+- The token is read in the backend at request time, put in the request header (GitLab's
+  `PRIVATE-TOKEN`, `Authorization: Bearer` for GitHub, `Authorization: Basic` with the
+  e-mail for Bitbucket)
   and dropped. It is never serialised to the frontend, not even masked (GL-SEC-8). The
   "add account" form sends the token once, over IPC, to a command that stores it.
 - Token type is a wrapper without `Debug`/`Display`/`Serialize`, so it cannot be logged

@@ -5,6 +5,6 @@ import type { ProjectRef } from "./ProjectRef";
 
 export type ProjectDetails = { project: Project, branches: Array<ProjectRef>, tags: Array<ProjectRef>, 
 /**
- * `None` when GitLab does not show members to this user.
+ * `None` when the provider does not show members to this user.
  */
 members: Array<Member> | null, };

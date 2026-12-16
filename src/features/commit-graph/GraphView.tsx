@@ -45,8 +45,9 @@ import {
 } from "../../utils/remoteLinks";
 import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
 import { useCommitDrafts } from "../../stores/commitDrafts";
-import { useGitlab } from "../../stores/gitlab";
-import { GitlabIcon } from "../settings/IntegrationsSettings";
+import { useHosting } from "../../stores/hosting";
+import { ProviderIcon } from "../hosting/ProviderIcon";
+import type { ProviderKind } from "../../types/generated/ProviderKind";
 import { compareWithHead, useCompare } from "../../stores/compare";
 import { useBranchDialogs } from "../../stores/branchDialogs";
 import { ipc, toAppError } from "../../services/ipc";
@@ -146,15 +147,17 @@ const LABEL_ICON = {
   head: Laptop,
 } as const;
 
-/** Remotes on a connected GitLab instance: their labels show the GitLab mark. */
-const GitlabRemotes = createContext<ReadonlySet<string>>(new Set());
+/** Remotes on a connected server: their labels show the provider's mark. */
+const HostedRemotes = createContext<ReadonlyMap<string, ProviderKind>>(
+  new Map(),
+);
 
 function RemoteMark({ remote, current }: { remote: string; current: boolean }) {
-  const gitlab = useContext(GitlabRemotes);
+  const provider = useContext(HostedRemotes).get(remote);
   const className = `shrink-0 ${current ? "" : "text-muted"}`;
-  return gitlab.has(remote) ? (
+  return provider ? (
     <span className={className} aria-label={remote}>
-      <GitlabIcon size={12} />
+      <ProviderIcon provider={provider} size={12} />
     </span>
   ) : (
     <Cloud size={12} className={className} aria-label={remote} />
@@ -1174,11 +1177,11 @@ export function GraphView({
   });
   const info = view?.info;
   const worktrees = useRepoState((state) => state.repos[tab.path]?.worktrees);
-  const gitlabRemoteList = useGitlab((state) => state.repos[tab.path]?.remotes);
-  const gitlabLink = useGitlab((state) => state.repos[tab.path]?.link ?? null);
+  const hostedRemoteList = useHosting((state) => state.repos[tab.path]?.remotes);
+  const hostingLink = useHosting((state) => state.repos[tab.path]?.link ?? null);
   const openRequests = useMergeRequests((state) => state.open[tab.path]);
-  const linkedProject = gitlabLink
-    ? `${String(gitlabLink.accountId)}:${String(gitlabLink.project.id)}`
+  const linkedProject = hostingLink
+    ? `${String(hostingLink.accountId)}:${hostingLink.project.id}`
     : null;
   // Read again when branches move (a push, a fetch) or the project changes.
   const refsFingerprint = view?.info?.fingerprint;
@@ -1188,14 +1191,17 @@ export function GraphView({
   const branchRequests = useMemo<BranchRequests>(
     () => ({
       path: tab.path,
-      remote: gitlabLink?.remote ?? null,
+      remote: hostingLink?.remote ?? null,
       byBranch: requestsByBranch(openRequests),
     }),
-    [tab.path, gitlabLink?.remote, openRequests],
+    [tab.path, hostingLink?.remote, openRequests],
   );
-  const gitlabRemotes = useMemo(
-    () => new Set(gitlabRemoteList ?? []),
-    [gitlabRemoteList],
+  const hostedRemotes = useMemo(
+    () =>
+      new Map(
+        (hostedRemoteList ?? []).map((remote) => [remote.name, remote.provider]),
+      ),
+    [hostedRemoteList],
   );
   const inWorktrees = useMemo(
     () => branchesInOtherWorktrees(worktrees),
@@ -1940,7 +1946,7 @@ export function GraphView({
   }
 
   return (
-    <GitlabRemotes.Provider value={gitlabRemotes}>
+    <HostedRemotes.Provider value={hostedRemotes}>
     <BranchRequestsContext.Provider value={branchRequests}>
       <div className="flex h-full flex-col">
         <GraphFilters key={tab.path} path={tab.path} view={view} />
@@ -2009,6 +2015,6 @@ export function GraphView({
         ) : null}
       </div>
     </BranchRequestsContext.Provider>
-    </GitlabRemotes.Provider>
+    </HostedRemotes.Provider>
   );
 }

@@ -3,6 +3,6 @@ import type { Job } from "./Job";
 import type { Pipeline } from "./Pipeline";
 
 /**
- * One pipeline with its jobs, as the frontend shows it.
+ * One CI run with its jobs, as the frontend shows it.
  */
 export type PipelineView = { pipeline: Pipeline, jobs: Array<Job>, };

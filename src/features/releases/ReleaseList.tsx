@@ -6,9 +6,11 @@ import { Loader2, Plus, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useReleases } from "../../stores/releases";
 import { formatDateTime, formatRelative } from "../../utils/time";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 function seconds(iso: string | null | undefined): number | null {
   if (!iso) return null;
@@ -23,14 +25,15 @@ export function ReleaseList({
   path: string;
   filter: string;
 }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const list = useReleases((state) => state.lists[path]);
   const shown = useReleases((state) => state.shown[path]);
   const { load, show, openDialog } = useReleases.getState();
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const linked = link
-    ? `${String(link.accountId)}:${String(link.project.id)}`
+    ? `${String(link.accountId)}:${link.project.id}`
     : null;
 
   useEffect(() => {
@@ -64,7 +67,7 @@ export function ReleaseList({
       </button>
       {list?.error ? (
         <p role="alert" className="select-text px-7 pb-2 text-xs text-danger">
-          {t(`errors.${list.error.code}`)} {list.error.detail ?? ""}
+          {errorText(list.error)}
         </p>
       ) : null}
       <ul>

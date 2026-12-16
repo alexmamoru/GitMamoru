@@ -214,11 +214,11 @@
       "submit": "Клонувати",
       "source": {
         "url": "URL",
-        "gitlab": "GitLab"
+        "account": "Ваші акаунти"
       },
       "protocol": "Клонувати через",
       "protocolHint": {
-        "https": "ваш акаунт GitLab",
+        "https": "через ваш акаунт",
         "ssh": "ваші SSH-ключі"
       },
       "default": "типова"
@@ -472,7 +472,7 @@
       "updates": "Оновлення",
       "updatesHint": "GitMamoru поки не оновлюється сам: встановіть новий DEB-пакет, він замінить старий. Налаштування та репозиторії збережуться.",
       "releases": "Відкрити сторінку релізів",
-      "licence": "GitMamoru — вільна програма за ліцензією GNU GPL версії 3 або новішої. Вона нічого нікуди не надсилає, крім вашого GitLab; телеметрії немає."
+      "licence": "GitMamoru — вільна програма за ліцензією GNU GPL версії 3 або новішої. Вона нічого нікуди не надсилає, крім серверів ваших акаунтів; телеметрії немає."
     }
   },
   "commands": {
@@ -548,14 +548,15 @@
     "stale": "Відтоді репозиторій змінився (новий коміт, інша гілка або незавершена операція), тому цей крок не можна безпечно скасувати.",
     "in_other_worktree": "Гілку вже вибрано в іншому worktree. Git дозволяє гілку лише в одному worktree.",
     "worktree_dirty": "У worktree є незакомічені або невідстежувані файли, тому його не видалено. Спочатку закомітьте, сховайте в stash або видаліть їх там.",
-    "forbidden": "GitLab не дозволяє це для цього акаунта або токена (права або область токена).",
-    "rate_limited": "GitLab просить зачекати, перш ніж повторити.",
-    "gitlab_failed": "GitLab відповів помилкою.",
+    "forbidden": "{{provider}} не дозволяє це для цього акаунта або токена (права або область токена).",
+    "rate_limited": "{{provider}} просить зачекати, перш ніж повторити.",
     "secrets_unavailable": "Немає Secret Service (GNOME Keyring, KWallet), щоб зберегти токен.",
-    "no_token": "Токен цього акаунта недоступний; вкажіть його знову в «Налаштування > GitLab».",
-    "token_refused": "GitLab відхилив токен: він неправильний, прострочений або відкликаний. Вкажіть новий у Налаштування > Інтеграції.",
-    "gitlab_not_found": "У GitLab цього немає, або цьому акаунту це не видно.",
-    "gitlab_unreachable": "GitLab недоступний. Локальна робота триває; повторіть, коли зв'язок повернеться."
+    "no_token": "Токен цього акаунта недоступний; вкажіть його знову в Налаштування > Інтеграції.",
+    "token_refused": "{{provider}} відхилив токен: він неправильний, прострочений або відкликаний. Вкажіть новий у Налаштування > Інтеграції.",
+    "provider_failed": "{{provider}} відповів помилкою.",
+    "provider_not_found": "У {{provider}} цього немає, або цьому акаунту це не видно.",
+    "provider_unreachable": "{{provider}} недоступний. Локальна робота триває; повторіть, коли зв'язок повернеться.",
+    "unsupported": "У {{provider}} такої можливості немає."
   },
   "graph": {
     "title": "Граф комітів",
@@ -1512,11 +1513,17 @@
       "ended": "Завершена"
     }
   },
-  "gitlab": {
+  "accounts": {
     "addAccount": "Додати акаунт",
     "newTokenFor": "Новий токен для {{user}}",
     "instance": "Адреса сервера",
-    "instanceHint": "GitLab.com.",
+    "instanceHint": {
+      "gitlab": "GitLab.com.",
+      "gitlabSelf": "Адреса вашого сервера GitLab.",
+      "github": "GitHub.com.",
+      "githubEnterprise": "Адреса вашого GitHub Enterprise Server.",
+      "bitbucket": "Bitbucket Cloud."
+    },
     "token": "Personal Access Token",
     "tokenHint": "Перевіряється на сервері й зберігається в Secret Service. Більше ніде не показується.",
     "noKeyring": "Secret Service недоступний. Токен можна тримати в пам’яті лише на цей сеанс; у файл він не записується.",
@@ -1526,16 +1533,15 @@
     "newToken": "Новий токен",
     "remove": "Видалити",
     "removeTitle": "Видалити {{user}} на {{instance}}?",
-    "removeText": "Токен видаляється з Secret Service. Репозиторії, пов’язані з цим акаунтом, втрачають зв’язок; на GitLab нічого не змінюється.",
+    "removeText": "Токен видаляється з Secret Service. Репозиторії, пов'язані з цим акаунтом, втрачають зв'язок; на {{provider}} нічого не змінюється.",
     "storedInKeyring": "Токен у Secret Service",
     "storedInSession": "Токен лише на цей сеанс",
     "tokenName": "Токен «{{name}}»",
     "expires": "спливає {{date}}",
     "noExpiry": "безстроковий",
     "scopes": "області: {{scopes}}",
-    "missingScope": "Токен не має області «api»: перегляд працює, дії — ні.",
     "checkAgain": "Перевірити знову",
-    "privacy": "GitMamoru звертається лише до ваших серверів GitLab. Сам Git і далі використовує ваші SSH-ключі та сховища паролів.",
+    "privacy": "GitMamoru звертається лише до серверів ваших акаунтів. Сам Git і далі використовує ваші SSH-ключі та сховища паролів.",
     "state": {
       "connected": "Підключено",
       "tokenRefused": "Токен відхилено",
@@ -1549,35 +1555,48 @@
     "scopesTitle": "Області:",
     "scope": {
       "api": "Доступ до API",
-      "read_user": "Читання даних користувача"
+      "read_user": "Читання даних користувача",
+      "repo": "Репозиторії, pull requests, задачі",
+      "workflow": "Workflows в Actions",
+      "read_org": "Ваші організації",
+      "read_user_bitbucket": "Ваш профіль",
+      "read_workspace_bitbucket": "Ваші workspaces",
+      "read_repository_bitbucket": "Читання репозиторіїв",
+      "write_repository_bitbucket": "Запис у репозиторії (Git через HTTPS)",
+      "read_pullrequest_bitbucket": "Читання pull requests",
+      "write_pullrequest_bitbucket": "Створення, схвалення та злиття pull requests",
+      "read_issue_bitbucket": "Читання задач",
+      "write_issue_bitbucket": "Створення та зміна задач",
+      "read_pipeline_bitbucket": "Читання пайплайнів",
+      "write_pipeline_bitbucket": "Запуск і зупинка пайплайнів"
     },
-    "generateToken": "Створити токен на GitLab",
+    "generateToken": "Створити токен на {{provider}}",
     "olderServer": "Сервер старший за версію 17.0?",
     "generateHere": "Створити токен тут.",
-    "introCom": "Акаунти на GitLab.com. Кожен використовує personal access token.",
-    "introSelf": "Акаунти на ваших серверах GitLab. Кожен використовує personal access token.",
-    "instanceHintSelf": "Адреса вашого сервера GitLab.",
     "yourServer": "вашого сервера",
     "copyLink": "Копіювати посилання",
-    "linkCopied": "Посилання скопійовано"
+    "linkCopied": "Посилання скопійовано",
+    "intro": {
+      "gitlab": "Акаунти на GitLab.com. Кожен використовує personal access token.",
+      "gitlabSelf": "Акаунти на ваших серверах GitLab. Кожен використовує personal access token.",
+      "github": "Акаунти на GitHub.com. Кожен використовує personal access token (classic або fine-grained з доступом до репозиторіїв).",
+      "githubEnterprise": "Акаунти на ваших серверах GitHub Enterprise. Кожен використовує personal access token.",
+      "bitbucket": "Акаунти в Bitbucket Cloud. Кожен використовує API-токен Atlassian з областями доступу та e-mail акаунта."
+    },
+    "missing": "Токену бракує: {{scopes}}. Перегляд працює, частина дій — ні.",
+    "login": "E-mail Atlassian",
+    "loginHint": "API Bitbucket входить за e-mail вашого акаунта Atlassian і токеном; Git використовує лише токен."
   },
   "integrations": {
     "list": "Інтеграції",
     "gitlab": "GitLab",
     "gitlabSelf": "GitLab Self-Managed",
-    "later": "Заплановано",
-    "planned": {
-      "github": "GitHub",
-      "githubEnterprise": "GitHub Enterprise Server",
-      "bitbucket": "Bitbucket",
-      "bitbucketDataCenter": "Bitbucket Data Center",
-      "gitea": "Gitea",
-      "forgejo": "Forgejo",
-      "azureDevops": "Azure DevOps"
-    }
+    "github": "GitHub",
+    "githubEnterprise": "GitHub Enterprise Server",
+    "bitbucket": "Bitbucket Cloud"
   },
   "projects": {
-    "noAccount": "Підключіть акаунт GitLab у «Налаштування > Інтеграції», щоб бачити тут свої проєкти.",
+    "noAccount": "Підключіть акаунт у «Налаштування > Інтеграції», щоб бачити тут свої проєкти.",
     "account": "Акаунт",
     "mode": {
       "mine": "Мої проєкти",
@@ -1596,7 +1615,6 @@
     "tags_few": "{{count}} теги",
     "tags_many": "{{count}} тегів",
     "tags_other": "{{count}} тегів",
-    "openOnGitlab": "Відкрити на GitLab",
     "members_one": "{{count}} учасник",
     "members_few": "{{count}} учасники",
     "members_many": "{{count}} учасників",
@@ -1605,7 +1623,8 @@
       "private": "Приватний",
       "internal": "Внутрішній",
       "public": "Публічний"
-    }
+    },
+    "openOnProvider": "Відкрити на {{provider}}"
   },
   "multi": {
     "rootCommit": "Найстаріший вибраний коміт — перший у репозиторії; використайте інтерактивний rebase.",
@@ -1668,7 +1687,7 @@
     "pickedUncommitted_other": "Зміни {{count}} комітів застосовано без коміту."
   },
   "mergeRequests": {
-    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити merge requests проєкту цього репозиторію.",
+    "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити merge requests проєкту цього репозиторію.",
     "stateFilter": "Стан",
     "scopeFilter": "Чиї",
     "states": {
@@ -1688,7 +1707,6 @@
     "more": "Показати ще",
     "close": "Назад до графа",
     "refresh": "Оновити",
-    "openOnGitlab": "Відкрити в GitLab",
     "overview": "Огляд",
     "commits": "Коміти",
     "changes": "Зміни",
@@ -1746,7 +1764,7 @@
     "searchLabels": "Пошук міток…",
     "needTitle": "Потрібен заголовок.",
     "sameBranches": "Вихідна й цільова гілки однакові.",
-    "editTitle": "Змінити merge request !{{iid}}",
+    "editTitle": "Змінити merge request {{ref}}",
     "newTitle": "Новий merge request",
     "save": "Зберегти",
     "create": "Створити merge request",
@@ -1760,9 +1778,9 @@
     "description": "Опис",
     "removeSource": "Видалити вихідну гілку після злиття",
     "squash": "Об'єднати коміти під час злиття (squash)",
-    "mergeTitle": "Злити !{{iid}}",
+    "mergeTitle": "Злити {{ref}}",
     "merge": "Злити",
-    "mergeInto": "Злити {{source}} у {{target}} на GitLab.",
+    "mergeInto": "Злити {{source}} у {{target}} на {{provider}}.",
     "blocked": {
       "notOpen": "Не відкритий.",
       "notAllowed": "Вам не можна зливати в цільову гілку.",
@@ -1773,11 +1791,11 @@
       "discussions_not_resolved": "Спершу треба розв'язати обговорення.",
       "not_approved": "Ще потрібні схвалення.",
       "need_rebase": "Спершу потрібен rebase гілки.",
-      "checking": "GitLab ще перевіряє, чи можна злити.",
-      "unchecked": "GitLab ще не перевірив, чи можна злити.",
+      "checking": "{{provider}} ще перевіряє, чи можна злити.",
+      "unchecked": "{{provider}} ще не перевірив, чи можна злити.",
       "blocked_status": "Заблоковано іншим merge request.",
       "requested_changes": "Рецензент попросив зміни.",
-      "other": "GitLab поки не дає злити ({{status}})."
+      "other": "{{provider}} поки не дає злити ({{status}})."
     },
     "cannotApprove": "Вам не можна його схвалити.",
     "edit": "Змінити",
@@ -1785,7 +1803,7 @@
     "approve": "Схвалити",
     "closeMr": "Закрити",
     "reopen": "Відкрити знову",
-    "openExisting": "Відкрити merge request !{{iid}}",
+    "openExisting": "Відкрити merge request {{ref}}",
     "startFrom": "Створити merge request з {{branch}}",
     "new": "Новий merge request…",
     "pushing": "Виконується push…",
@@ -1793,12 +1811,13 @@
     "pushAndStartInto": "Push {{source}} і створити merge request у {{target}}",
     "compareWith": "Порівняти з",
     "compare": {
-      "headHint": "Результат злиття проти поточного стану гілки, як GitLab показує за замовчуванням: зміни, які вже є в гілці, не показуються.",
+      "headHint": "Результат злиття проти поточного стану гілки, як {{provider}} показує типово: зміни, які гілка вже має, не показуються.",
       "baseHint": "Усе від моменту відгалуження (merge base), включно зі змінами, які вже потрапили в гілку через інші злиття."
-    }
+    },
+    "openOnProvider": "Відкрити на {{provider}}"
   },
   "issues": {
-    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",
+    "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",
     "stateFilter": "Стан",
     "scopeFilter": "Чиї",
     "states": {
@@ -1816,7 +1835,6 @@
     "more": "Показати ще",
     "close": "Назад до графа",
     "refresh": "Оновити",
-    "openOnGitlab": "Відкрити в GitLab",
     "edit": "Змінити",
     "closeIssue": "Закрити",
     "reopen": "Відкрити знову",
@@ -1845,10 +1863,11 @@
     "reopened": "Задачу знову відкрито.",
     "closed": "Задачу закрито.",
     "stateFailed": "Не вдалося закрити або відкрити задачу.",
-    "commentFailed": "Не вдалося додати коментар."
+    "commentFailed": "Не вдалося додати коментар.",
+    "openOnProvider": "Відкрити на {{provider}}"
   },
   "pipelines": {
-    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити пайплайни проєкту цього репозиторію.",
+    "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити пайплайни проєкту цього репозиторію.",
     "whichFilter": "Пайплайни",
     "ofBranch": "Гілки {{branch}}",
     "ofHead": "HEAD",
@@ -1859,18 +1878,17 @@
     "close": "Назад до графа",
     "title": "Пайплайн #{{id}}",
     "refresh": "Оновити",
-    "openOnGitlab": "Відкрити в GitLab",
     "took": "тривав {{time}}",
     "cancel": "Скасувати пайплайн",
     "retry": "Перезапустити пайплайн",
     "noJobs": "Немає завдань.",
     "refreshLog": "Перечитати лог",
-    "openJob": "Відкрити завдання в GitLab",
+    "openJob": "Відкрити завдання на {{provider}}",
     "emptyLog": "Лог порожній.",
     "chooseJob": "Виберіть завдання, щоб побачити його лог.",
     "started": "Пайплайн #{{id}} запущено для {{ref}}.",
     "runFailed": "Не вдалося запустити пайплайн.",
-    "actionFailed": "GitLab відмовив у дії.",
+    "actionFailed": "{{provider}} відмовив у дії.",
     "done": {
       "retry": "Пайплайн перезапущено.",
       "cancel": "Пайплайн скасовано.",
@@ -1898,16 +1916,16 @@
       "skipped": "Пропущено",
       "manual": "Ручний",
       "scheduled": "Заплановано"
-    }
+    },
+    "openOnProvider": "Відкрити на {{provider}}"
   },
   "releases": {
-    "notLinked": "Підключіть акаунт GitLab у Налаштування > Інтеграції, щоб бачити релізи проєкту цього репозиторію.",
+    "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити релізи проєкту цього репозиторію.",
     "new": "Новий реліз…",
     "none": "Немає релізів.",
     "more": "Показати ще",
     "close": "Назад до графа",
     "upcoming": "Майбутній",
-    "openOnGitlab": "Відкрити в GitLab",
     "showInGraph": "Показати в графі",
     "noDescription": "Немає нотаток до релізу.",
     "assets": "Файли",
@@ -1917,7 +1935,7 @@
     "tag": "Тег",
     "tagHint": "Наявний тег або новий.",
     "existingTag": "Наявний тег.",
-    "newTag": "Новий тег, GitLab створить його з гілки праворуч.",
+    "newTag": "Новий тег, {{provider}} створить його з гілки праворуч.",
     "from": "Створити тег з",
     "name": "Назва релізу",
     "notes": "Нотатки до релізу",
@@ -1926,7 +1944,8 @@
     "created": "Реліз {{tag}} створено.",
     "createFailed": "Не вдалося створити реліз.",
     "fromTag": "Створити реліз з тегу…",
-    "showRelease": "Показати реліз"
+    "showRelease": "Показати реліз",
+    "openOnProvider": "Відкрити на {{provider}}"
   },
   "trackers": {
     "open": "Відкрити задачу #{{id}} у {{tracker}}"
@@ -1943,5 +1962,8 @@
     "copied": "Пояснення скопійовано",
     "close": "Закрити",
     "failed": "Агент не зміг написати:"
+  },
+  "hosting": {
+    "anyProvider": "Сервер"
   }
 }

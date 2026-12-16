@@ -11,7 +11,7 @@ import type { Issue } from "../types/generated/Issue";
 import type { IssueScope } from "../types/generated/IssueScope";
 import type { IssueState } from "../types/generated/IssueState";
 import type { Note } from "../types/generated/Note";
-import { useGitlab } from "./gitlab";
+import { useHosting } from "./hosting";
 import { useTabs } from "./tabs";
 
 export interface IssueList {
@@ -50,7 +50,7 @@ export const issueKey = (path: string, iid: number) =>
   `${path}\n${String(iid)}`;
 
 function linkOf(path: string) {
-  return useGitlab.getState().repos[path]?.link ?? null;
+  return useHosting.getState().repos[path]?.link ?? null;
 }
 
 const EMPTY: Omit<IssueList, "state" | "scope"> = {
@@ -84,7 +84,7 @@ export const useIssues = create<IssueStore>((set, get) => {
     generation.set(path, turn);
     patchList(path, { loading: true, error: null });
     try {
-      const found = await ipc.gitlabIssues(
+      const found = await ipc.hostingIssues(
         link.accountId,
         link.project.id,
         list?.state ?? "opened",
@@ -154,8 +154,8 @@ export const useIssues = create<IssueStore>((set, get) => {
       patchDetail(key, { error: null });
       try {
         const [issue, notes] = await Promise.all([
-          ipc.gitlabIssue(link.accountId, link.project.id, iid),
-          ipc.gitlabIssueNotes(link.accountId, link.project.id, iid),
+          ipc.hostingIssue(link.accountId, link.project.id, iid),
+          ipc.hostingIssueNotes(link.accountId, link.project.id, iid),
         ]);
         patchDetail(key, { issue, notes });
       } catch (error) {

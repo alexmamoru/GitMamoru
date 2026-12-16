@@ -3,17 +3,17 @@
  * made from a branch; a name and release notes.
  */
 import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { syncActions } from "../../app/syncActions";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
 import { ipc, toAppError } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { notifySuccess, reportError } from "../../stores/notifications";
 import { useReleases } from "../../stores/releases";
+import { useHostingT } from "../hosting/useHostingT";
 
 const field =
   "h-8 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent";
@@ -27,8 +27,8 @@ function ReleaseForm({
   tag: string | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const info = useGraph((state) => state.graphs[path]?.info ?? null);
   const tags = useMemo(
     () => (info?.refs ?? []).filter((r) => r.kind === "tag").map((r) => r.name),
@@ -64,7 +64,7 @@ function ReleaseForm({
     if (problem || busy) return;
     setBusy(true);
     try {
-      const release = await ipc.gitlabReleaseCreate(
+      const release = await ipc.hostingReleaseCreate(
         link.accountId,
         link.project.id,
         {

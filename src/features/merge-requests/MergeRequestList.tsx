@@ -11,15 +11,18 @@ import {
   Plus,
 } from "lucide-react";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 
 import { useMrDialogs, withDraft } from "../../app/mergeRequestActions";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import type { MergeRequest } from "../../types/generated/MergeRequest";
 import type { MrScope } from "../../types/generated/MrScope";
 import type { MrState } from "../../types/generated/MrState";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
+import { errorText } from "../../i18n/errorText";
+import { useLinkedProvider } from "../../stores/hosting";
+import { requestRef } from "../hosting/providers";
+import { useHostingT } from "../hosting/useHostingT";
 
 const STATES: MrState[] = ["opened", "merged", "closed", "all"];
 const SCOPES: MrScope[] = [
@@ -70,13 +73,14 @@ export function MergeRequestList({
   path: string;
   filter: string;
 }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const t = useHostingT(path);
+  const provider = useLinkedProvider(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const list = useMergeRequests((state) => state.lists[path]);
   const shown = useMergeRequests((state) => state.shown[path]);
   const { load, more, setFilter, show } = useMergeRequests.getState();
   const linked = link
-    ? `${String(link.accountId)}:${String(link.project.id)}`
+    ? `${String(link.accountId)}:${link.project.id}`
     : null;
 
   useEffect(() => {
@@ -139,7 +143,7 @@ export function MergeRequestList({
       </button>
       {list?.error ? (
         <p role="alert" className="select-text px-7 pb-2 text-xs text-danger">
-          {t(`errors.${list.error.code}`)} {list.error.detail ?? ""}
+          {errorText(list.error)}
         </p>
       ) : null}
       <ul>
@@ -153,7 +157,7 @@ export function MergeRequestList({
               }}
             >
               <span className="mt-0.5">
-                <GitlabAvatar
+                <HostingAvatar
                   account={link.accountId}
                   url={mr.author.avatarUrl}
                   seed={mr.author.username}
@@ -174,7 +178,7 @@ export function MergeRequestList({
                   </span>
                 </span>
                 <span className="truncate text-muted">
-                  !{mr.iid} · {mr.sourceBranch} → {mr.targetBranch}
+                  {requestRef(provider, mr.iid)} · {mr.sourceBranch} → {mr.targetBranch}
                 </span>
               </span>
             </button>

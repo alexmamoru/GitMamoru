@@ -10,7 +10,7 @@ import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { Pipeline } from "../types/generated/Pipeline";
 import type { PipelineView } from "../types/generated/PipelineView";
-import { useGitlab } from "./gitlab";
+import { useHosting } from "./hosting";
 import { useTabs } from "./tabs";
 
 export interface PipelineList {
@@ -38,23 +38,23 @@ export interface JobLog {
 interface PipelineStore {
   lists: Record<string, PipelineList | undefined>;
   /** The pipeline shown in the centre of each repository's tab. */
-  shown: Record<string, number | undefined>;
+  shown: Record<string, string | undefined>;
   details: Record<string, PipelineDetail | undefined>;
   /** The job whose log is shown, per repository. */
-  job: Record<string, number | undefined>;
+  job: Record<string, string | undefined>;
   logs: Record<string, JobLog | undefined>;
   load: (path: string, branch: string | null) => Promise<void>;
   more: (path: string) => Promise<void>;
   setCurrentOnly: (path: string, on: boolean, branch: string | null) => void;
-  show: (path: string, id: number) => void;
+  show: (path: string, id: string) => void;
   hide: (path: string) => void;
-  loadDetail: (path: string, id: number) => Promise<void>;
-  showLog: (path: string, job: number | undefined) => void;
-  loadLog: (path: string, job: number) => Promise<void>;
+  loadDetail: (path: string, id: string) => Promise<void>;
+  showLog: (path: string, job: string | undefined) => void;
+  loadLog: (path: string, job: string) => Promise<void>;
 }
 
-export const pipelineKey = (path: string, id: number) =>
-  `${path}\n${String(id)}`;
+export const pipelineKey = (path: string, id: string) =>
+  `${path}\n${id}`;
 
 /** Statuses of a pipeline or job that are not finished. */
 export const ACTIVE = new Set([
@@ -67,7 +67,7 @@ export const ACTIVE = new Set([
 ]);
 
 function linkOf(path: string) {
-  return useGitlab.getState().repos[path]?.link ?? null;
+  return useHosting.getState().repos[path]?.link ?? null;
 }
 
 const generation = new Map<string, number>();
@@ -96,7 +96,7 @@ export const usePipelines = create<PipelineStore>((set, get) => {
     generation.set(path, turn);
     patchList(path, { loading: true, error: null });
     try {
-      const found = await ipc.gitlabPipelines(
+      const found = await ipc.hostingPipelines(
         link.accountId,
         link.project.id,
         branch,
@@ -154,7 +154,7 @@ export const usePipelines = create<PipelineStore>((set, get) => {
       if (!link) return;
       const key = pipelineKey(path, id);
       try {
-        const view = await ipc.gitlabPipeline(
+        const view = await ipc.hostingPipeline(
           link.accountId,
           link.project.id,
           id,
@@ -193,7 +193,7 @@ export const usePipelines = create<PipelineStore>((set, get) => {
         },
       }));
       try {
-        const text = await ipc.gitlabJobLog(
+        const text = await ipc.hostingJobLog(
           link.accountId,
           link.project.id,
           job,

@@ -19,15 +19,17 @@ import { useTranslation } from "react-i18next";
 import { pipelineActions } from "../../app/pipelineActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
-import { CopyLinkButton } from "../gitlab/CopyLinkButton";
+import { CopyLinkButton } from "../hosting/CopyLinkButton";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { ACTIVE, pipelineKey, usePipelines } from "../../stores/pipelines";
 import type { Job } from "../../types/generated/Job";
 import { shortOid } from "../../utils/git";
 import { formatDateTime, formatRelative } from "../../utils/time";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
 import { CiStatusIcon } from "./CiStatus";
+import { errorText } from "../../i18n/errorText";
+import { useHostingT } from "../hosting/useHostingT";
 
 /** How often a running pipeline, and a running job's log, are read again. */
 const POLL_MS = 5000;
@@ -49,9 +51,10 @@ function duration(value: number | null | undefined): string {
     : `${String(rest)} s`;
 }
 
-export function PipelineView({ path, id }: { path: string; id: number }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+export function PipelineView({ path, id }: { path: string; id: string }) {
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const detail = usePipelines((state) => state.details[pipelineKey(path, id)]);
   const chosenJob = usePipelines((state) => state.job[path]);
   const log = usePipelines((state) =>
@@ -153,14 +156,14 @@ export function PipelineView({ path, id }: { path: string; id: number }) {
               }}
             >
               <ExternalLink size={13} />
-              {t("pipelines.openOnGitlab")}
+              {t("pipelines.openOnProvider")}
             </Button>
           </>
         ) : null}
       </div>
       {detail?.error && !view ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${detail.error.code}`)} {detail.error.detail ?? ""}
+          {errorText(detail.error)}
         </p>
       ) : !pipeline ? (
         <p className="flex items-center gap-2 p-6 text-muted">
@@ -178,7 +181,7 @@ export function PipelineView({ path, id }: { path: string; id: number }) {
             </span>
             {pipeline.user ? (
               <span className="inline-flex items-center gap-1.5">
-                <GitlabAvatar
+                <HostingAvatar
                   account={link.accountId}
                   url={pipeline.user.avatarUrl}
                   seed={pipeline.user.username}
@@ -339,7 +342,7 @@ export function PipelineView({ path, id }: { path: string; id: number }) {
                       role="alert"
                       className="select-text p-4 text-xs text-danger"
                     >
-                      {t(`errors.${log.error.code}`)} {log.error.detail ?? ""}
+                      {errorText(log.error)}
                     </p>
                   ) : (
                     <pre

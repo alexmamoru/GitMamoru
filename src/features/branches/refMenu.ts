@@ -18,7 +18,7 @@ import { useBranchDialogs } from "../../stores/branchDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { combineItems } from "./combineMenu";
 import { useReleases } from "../../stores/releases";
@@ -47,7 +47,7 @@ export function activateRef(path: string, info: RefInfo) {
  */
 function releaseItem(path: string, tag: string): MenuItem {
   const t = i18n.t.bind(i18n);
-  const linked = Boolean(useGitlab.getState().repos[path]?.link);
+  const linked = Boolean(useHosting.getState().repos[path]?.link);
   const known = useReleases
     .getState()
     .lists[path]?.items.some((release) => release.tagName === tag);

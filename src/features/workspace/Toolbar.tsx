@@ -41,12 +41,15 @@ import { stashActions, stashName } from "../../app/stashActions";
 import type { PullButton } from "../../stores/settingsModel";
 import { useTasks } from "../../stores/tasks";
 import { useTerminalUi } from "../../stores/terminalUi";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useMergeRequests } from "../../stores/mergeRequests";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
 import { ipc } from "../../services/ipc";
 import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
 import { undoActions, undoTitle } from "../../app/undoActions";
+import { useLinkedProvider } from "../../stores/hosting";
+import { requestRef } from "../hosting/providers";
+import { useHostingT } from "../hosting/useHostingT";
 
 /** A toolbar action with its label above the icon. */
 function Action({
@@ -236,7 +239,7 @@ function PullAction({
   /** A bare repository has no working tree to pull into: the button fetches. */
   bare: boolean;
 }) {
-  const { t } = useTranslation();
+  const t = useHostingT(path);
   const chosen = useSettings((state) => state.pullButton);
   const pullButton = bare ? "fetchAll" : chosen;
   const update = useSettings((state) => state.update);
@@ -297,7 +300,7 @@ function PullAction({
 
 /** Undo and Redo of the operations made here (UNDO-1, UNDO-3). */
 function UndoActions({ path }: { path: string }) {
-  const { t } = useTranslation();
+  const t = useHostingT(path);
   const history = useUndo((state) => state.histories[path] ?? EMPTY_HISTORY);
   const last = history.past.at(-1);
   const next = history.future.at(-1);
@@ -321,19 +324,19 @@ function UndoActions({ path }: { path: string }) {
   );
 }
 
-/** The GitLab project of the repository (GL-PROJ-5); a click opens it there. */
+/** The project of the repository (GL-PROJ-5); a click opens it there. */
 function LinkedProject({ path }: { path: string }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link);
+  const t = useHostingT(path);
+  const link = useHosting((state) => state.repos[path]?.link);
   if (!link) return null;
   return (
     <button
       type="button"
       className="ml-2 flex min-w-0 shrink items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-raised hover:text-fg"
-      aria-label={t("projects.openOnGitlab")}
+      aria-label={t("projects.openOnProvider")}
       onClick={() => void ipc.openUrl(link.project.webUrl)}
     >
-      <GitlabAvatar
+      <HostingAvatar
         account={link.accountId}
         url={link.project.avatarUrl}
         seed={link.project.pathWithNamespace}
@@ -356,6 +359,7 @@ function HeadRequests({
   branch: string | null;
 }) {
   const open = useMergeRequests((state) => state.open[path]);
+  const provider = useLinkedProvider(path);
   const mrs = (open ?? []).filter((mr) => mr.sourceBranch === branch);
   if (!branch || mrs.length === 0) return null;
   return (
@@ -370,7 +374,8 @@ function HeadRequests({
             useMergeRequests.getState().show(path, mr.iid);
           }}
         >
-          <GitPullRequest size={12} className="text-success" />!{mr.iid}
+          <GitPullRequest size={12} className="text-success" />
+          {requestRef(provider, mr.iid)}
           {mrs.length > 1 ? (
             <span className="font-mono text-[11px]">→ {mr.targetBranch}</span>
           ) : null}

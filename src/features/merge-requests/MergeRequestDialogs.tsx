@@ -21,14 +21,17 @@ import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
 import type { MergeRequestDetails } from "../../types/generated/MergeRequestDetails";
-import type { MrUser } from "../../types/generated/MrUser";
+import type { User } from "../../types/generated/User";
 import type { ProjectLabel } from "../../types/generated/ProjectLabel";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
+import { useHostingT } from "../hosting/useHostingT";
+import { requestRef } from "../hosting/providers";
+import { useLinkedProvider } from "../../stores/hosting";
 
 const field =
   "h-8 rounded border border-subtle bg-raised px-2 text-xs text-fg outline-none focus:border-accent";
@@ -43,19 +46,19 @@ export function PeoplePicker({
 }: {
   label: string;
   account: number;
-  project: number;
-  chosen: MrUser[];
-  onChange: (people: MrUser[]) => void;
+  project: string;
+  chosen: User[];
+  onChange: (people: User[]) => void;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
-  const [found, setFound] = useState<MrUser[]>([]);
+  const [found, setFound] = useState<User[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
     let live = true;
     const timer = setTimeout(() => {
-      ipc.gitlabProjectUsers(account, project, search).then(
+      ipc.hostingProjectUsers(account, project, search).then(
         (users) => {
           if (live) setFound(users);
         },
@@ -80,7 +83,7 @@ export function PeoplePicker({
               key={person.id}
               className="inline-flex items-center gap-1 rounded-full bg-surface py-0.5 pl-0.5 pr-1.5 text-xs"
             >
-              <GitlabAvatar
+              <HostingAvatar
                 account={account}
                 url={person.avatarUrl}
                 seed={person.username}
@@ -135,7 +138,7 @@ export function PeoplePicker({
                       setOpen(false);
                     }}
                   >
-                    <GitlabAvatar
+                    <HostingAvatar
                       account={account}
                       url={person.avatarUrl}
                       seed={person.username}
@@ -268,8 +271,9 @@ function MergeRequestForm({
   existing: MergeRequestDetails | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const t = useHostingT(path);
+  const provider = useLinkedProvider(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const info = useGraph((state) => state.graphs[path]?.info ?? null);
   const lastCommit = useRepoState(
     (state) => state.repos[path]?.snapshot?.lastCommit?.subject ?? null,
@@ -312,10 +316,10 @@ function MergeRequestForm({
     existing ? isDraftTitle(existing.title) : false,
   );
   const [description, setDescription] = useState(existing?.description ?? "");
-  const [assignees, setAssignees] = useState<MrUser[]>(
+  const [assignees, setAssignees] = useState<User[]>(
     existing?.assignees ?? [],
   );
-  const [reviewers, setReviewers] = useState<MrUser[]>(
+  const [reviewers, setReviewers] = useState<User[]>(
     existing?.reviewers ?? [],
   );
   const [labels, setLabels] = useState<string[]>(existing?.labels ?? []);
@@ -332,7 +336,7 @@ function MergeRequestForm({
   useEffect(() => {
     if (!link) return;
     let live = true;
-    ipc.gitlabProjectLabels(link.accountId, link.project.id).then(
+    ipc.hostingProjectLabels(link.accountId, link.project.id).then(
       (found) => {
         if (live) setProjectLabels(found);
       },
@@ -365,6 +369,7 @@ function MergeRequestForm({
       labels,
       removeSourceBranch: removeSource,
       squash,
+      draft: null,
     };
     const done = existing
       ? await mergeRequestActions.update(path, existing.iid, fields)
@@ -379,7 +384,7 @@ function MergeRequestForm({
       wide
       title={
         existing
-          ? t("mergeRequests.editTitle", { iid: existing.iid })
+          ? t("mergeRequests.editTitle", { ref: requestRef(provider, existing.iid) })
           : t("mergeRequests.newTitle")
       }
       onClose={onClose}
@@ -575,7 +580,8 @@ function MergeDialog({
   mr: MergeRequestDetails;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const t = useHostingT(path);
+  const provider = useLinkedProvider(path);
   const [squash, setSquash] = useState(mr.squash);
   const [removeSource, setRemoveSource] = useState(
     mr.forceRemoveSourceBranch ?? false,
@@ -584,7 +590,7 @@ function MergeDialog({
   return (
     <Dialog
       open
-      title={t("mergeRequests.mergeTitle", { iid: mr.iid })}
+      title={t("mergeRequests.mergeTitle", { ref: requestRef(provider, mr.iid) })}
       onClose={onClose}
       onSubmit={() => {
         if (busy) return;
@@ -594,6 +600,7 @@ function MergeDialog({
             squash,
             shouldRemoveSourceBranch: removeSource,
             sha: mr.sha,
+            method: null,
           })
           .then((done) => {
             setBusy(false);

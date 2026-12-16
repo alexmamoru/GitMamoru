@@ -57,7 +57,7 @@ import { ConflictCheckBar } from "../conflicts/ConflictCheckBar";
 import { OperationDialogs } from "../conflicts/OperationDialogs";
 import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { MultiCommitDetails } from "../commit-graph/MultiCommitDetails";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
@@ -101,12 +101,12 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const remoteUrls = (view?.remotes ?? [])
     .map((r) => `${r.name}=${r.fetchUrl ?? ""}`)
     .join(" ");
-  const accountCount = useGitlab((state) => state.accounts.length);
+  const accountCount = useHosting((state) => state.accounts.length);
   useEffect(() => {
-    void useGitlab.getState().loadRepo(tab.path);
+    void useHosting.getState().loadRepo(tab.path);
   }, [tab.path, remoteUrls, accountCount]);
   useEffect(() => {
-    if (useGitlab.getState().keyring === null) void useGitlab.getState().load();
+    if (useHosting.getState().keyring === null) void useHosting.getState().load();
   }, []);
 
   // Load the graph, and reload it when branches, tags or HEAD moved, or when

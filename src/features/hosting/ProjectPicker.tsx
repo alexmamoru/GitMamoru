@@ -17,12 +17,14 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ipc, toAppError } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import type { AppError } from "../../types/generated/AppError";
 import type { Group } from "../../types/generated/Group";
 import type { Project } from "../../types/generated/Project";
 import type { ProjectDetails } from "../../types/generated/ProjectDetails";
-import { GitlabAvatar } from "./GitlabAvatar";
+import { providerName } from "./providers";
+import { HostingAvatar } from "./HostingAvatar";
+import { errorText } from "../../i18n/errorText";
 
 export interface PickedProject {
   account: number;
@@ -49,8 +51,8 @@ export function ProjectPicker({
   onPick: (picked: PickedProject | null) => void;
 }) {
   const { t } = useTranslation();
-  const accounts = useGitlab((state) => state.accounts);
-  const load = useGitlab((state) => state.load);
+  const accounts = useHosting((state) => state.accounts);
+  const load = useHosting((state) => state.load);
   const [account, setAccount] = useState<number | null>(null);
   const [mode, setMode] = useState<"mine" | "groups">("mine");
   const [search, setSearch] = useState("");
@@ -60,9 +62,10 @@ export function ProjectPicker({
   const [next, setNext] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [details, setDetails] = useState<ProjectDetails | null>(null);
   const current = account ?? accounts[0]?.id ?? null;
+  const currentAccount = accounts.find((entry) => entry.id === current);
 
   useEffect(() => {
     void load();
@@ -79,16 +82,16 @@ export function ProjectPicker({
         setError(null);
         const loading =
           mode === "mine"
-            ? ipc.gitlabProjects(current, search, 1).then((page) => {
+            ? ipc.hostingProjects(current, search, 1).then((page) => {
                 if (!live) return;
                 setProjects(page.items);
                 setGroups([]);
                 setNext(page.next);
               })
             : Promise.all([
-                ipc.gitlabGroups(current, group?.id ?? null, 1),
+                ipc.hostingGroups(current, group?.id ?? null, 1),
                 group
-                  ? ipc.gitlabGroupProjects(current, group.id, 1)
+                  ? ipc.hostingGroupProjects(current, group.id, 1)
                   : Promise.resolve(null),
               ]).then(([found, inGroup]) => {
                 if (!live) return;
@@ -116,9 +119,9 @@ export function ProjectPicker({
     if (current === null || next === null) return;
     const loading =
       mode === "mine"
-        ? ipc.gitlabProjects(current, search, next)
+        ? ipc.hostingProjects(current, search, next)
         : group
-          ? ipc.gitlabGroupProjects(current, group.id, next)
+          ? ipc.hostingGroupProjects(current, group.id, next)
           : null;
     void loading?.then((page) => {
       setProjects((list) => [...list, ...page.items]);
@@ -131,7 +134,7 @@ export function ProjectPicker({
     setChosen(project.id);
     setDetails(null);
     onPick(null);
-    ipc.gitlabProject(current, project.id).then(
+    ipc.hostingProject(current, project.id).then(
       (loaded) => {
         setDetails(loaded);
         onPick({ account: current, details: loaded });
@@ -223,13 +226,13 @@ export function ProjectPicker({
       </div>
       {error ? (
         <p role="alert" className="select-text text-xs text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       ) : null}
       <div className="grid h-72 grid-cols-[1fr_16rem] gap-2">
         <ul className="overflow-y-auto rounded border border-subtle">
           {groups.map((g) => (
-            <li key={`g${String(g.id)}`}>
+            <li key={`g${g.id}`}>
               <button
                 type="button"
                 className="flex h-10 w-full items-center gap-2 px-2 text-left text-xs hover:bg-raised"
@@ -238,7 +241,7 @@ export function ProjectPicker({
                 }}
               >
                 {current !== null ? (
-                  <GitlabAvatar
+                  <HostingAvatar
                     account={current}
                     url={g.avatarUrl}
                     seed={g.fullPath}
@@ -264,7 +267,7 @@ export function ProjectPicker({
                 }}
               >
                 {current !== null ? (
-                  <GitlabAvatar
+                  <HostingAvatar
                     account={current}
                     url={project.avatarUrl}
                     seed={project.pathWithNamespace}
@@ -300,7 +303,7 @@ export function ProjectPicker({
           {details && current !== null ? (
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <GitlabAvatar
+                <HostingAvatar
                   account={current}
                   url={details.project.avatarUrl}
                   seed={details.project.pathWithNamespace}
@@ -336,7 +339,9 @@ export function ProjectPicker({
                 onClick={() => void ipc.openUrl(details.project.webUrl)}
               >
                 <ExternalLink size={12} />
-                {t("projects.openOnGitlab")}
+                {t("projects.openOnProvider", {
+                  provider: providerName(currentAccount?.provider),
+                })}
               </button>
               {details.members ? (
                 <div className="flex flex-col gap-1">
@@ -348,7 +353,7 @@ export function ProjectPicker({
                   <div className="flex flex-wrap gap-1">
                     {details.members.slice(0, 24).map((member) => (
                       <span key={member.id} aria-label={member.name}>
-                        <GitlabAvatar
+                        <HostingAvatar
                           account={current}
                           url={member.avatarUrl}
                           seed={member.username}

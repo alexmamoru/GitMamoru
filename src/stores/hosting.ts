@@ -1,14 +1,27 @@
-/** GitLab accounts and their state (GL-ACC-1..8). Tokens never reach here. */
+/**
+ * Accounts of every provider and their state (GL-ACC-1..8, PRV-1), and what
+ * the providers know of open repositories. Tokens never reach here.
+ */
 import { create } from "zustand";
 
 import { ipc } from "../services/ipc";
 import type { Account } from "../types/generated/Account";
 import type { AccountStatus } from "../types/generated/AccountStatus";
-import type { RepoGitlab } from "../types/generated/RepoGitlab";
+import type { ProviderKind } from "../types/generated/ProviderKind";
+import type { RepoHosting } from "../types/generated/RepoHosting";
 
-interface GitlabStore {
-  /** By repository path: its remotes on connected instances and its project. */
-  repos: Record<string, RepoGitlab | undefined>;
+export interface NewAccount {
+  provider: ProviderKind;
+  instanceUrl: string;
+  /** The e-mail Bitbucket's API signs in with; `null` elsewhere. */
+  login: string | null;
+  token: string;
+  sessionOnly: boolean;
+}
+
+interface HostingStore {
+  /** By repository path: its remotes on connected servers and its project. */
+  repos: Record<string, RepoHosting | undefined>;
   loadRepo: (path: string) => Promise<void>;
   accounts: Account[];
   /** By account id; `undefined` while being checked. */
@@ -16,22 +29,18 @@ interface GitlabStore {
   keyring: boolean | null;
   load: () => Promise<void>;
   check: (id: number) => Promise<void>;
-  add: (
-    instanceUrl: string,
-    token: string,
-    sessionOnly: boolean,
-  ) => Promise<Account>;
+  add: (account: NewAccount) => Promise<Account>;
   remove: (id: number) => Promise<void>;
 }
 
-export const useGitlab = create<GitlabStore>((set, get) => ({
+export const useHosting = create<HostingStore>((set, get) => ({
   repos: {},
   loadRepo: async (path) => {
     try {
-      const repo = await ipc.gitlabRepo(path);
+      const repo = await ipc.hostingRepo(path);
       set((state) => ({ repos: { ...state.repos, [path]: repo } }));
     } catch {
-      // Local work never depends on GitLab (GL-API-9).
+      // Local work never depends on a provider (GL-API-9).
     }
   },
   accounts: [],
@@ -39,8 +48,8 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
   keyring: null,
   load: async () => {
     const [accounts, keyring] = await Promise.all([
-      ipc.gitlabAccounts(),
-      ipc.gitlabKeyringAvailable(),
+      ipc.hostingAccounts(),
+      ipc.hostingKeyringAvailable(),
     ]);
     set({ accounts, keyring });
     for (const account of accounts) void get().check(account.id);
@@ -48,7 +57,7 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
   check: async (id) => {
     set((state) => ({ status: { ...state.status, [id]: undefined } }));
     try {
-      const status = await ipc.gitlabAccountStatus(id);
+      const status = await ipc.hostingAccountStatus(id);
       set((state) => ({ status: { ...state.status, [id]: status } }));
     } catch (error) {
       set((state) => ({
@@ -62,8 +71,14 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
       }));
     }
   },
-  add: async (instanceUrl, token, sessionOnly) => {
-    const account = await ipc.gitlabAccountAdd(instanceUrl, token, sessionOnly);
+  add: async ({ provider, instanceUrl, login, token, sessionOnly }) => {
+    const account = await ipc.hostingAccountAdd(
+      provider,
+      instanceUrl,
+      login,
+      token,
+      sessionOnly,
+    );
     set((state) => ({
       accounts: [
         ...state.accounts.filter((a) => a.id !== account.id),
@@ -76,25 +91,13 @@ export const useGitlab = create<GitlabStore>((set, get) => ({
     return account;
   },
   remove: async (id) => {
-    await ipc.gitlabAccountRemove(id);
+    await ipc.hostingAccountRemove(id);
     set((state) => ({ accounts: state.accounts.filter((a) => a.id !== id) }));
     for (const path of Object.keys(get().repos)) void get().loadRepo(path);
   },
 }));
 
-/**
- * GitLab's page for a new personal access token, with the name and scopes
- * set. GitLab 17 moved it; older servers have it under `/-/profile`.
- */
-export function tokenPageUrl(
-  instance: string,
-  version: "current" | "legacy" = "current",
-): string {
-  const base = instance.trim().replace(/\/+$/, "") || "https://gitlab.com";
-  const url = /^https?:\/\//i.test(base) ? base : `https://${base}`;
-  const page =
-    version === "legacy"
-      ? "-/profile/personal_access_tokens"
-      : "-/user_settings/personal_access_tokens";
-  return `${url}/${page}?name=GitMamoru&scopes=api,read_user`;
+/** The provider of a repository's linked project, if it has one. */
+export function useLinkedProvider(path: string): ProviderKind | undefined {
+  return useHosting((state) => state.repos[path]?.link?.provider);
 }

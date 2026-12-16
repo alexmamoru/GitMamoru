@@ -8,7 +8,7 @@ import { create } from "zustand";
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { Release } from "../types/generated/Release";
-import { useGitlab } from "./gitlab";
+import { useHosting } from "./hosting";
 import { useTabs } from "./tabs";
 
 export interface ReleaseList {
@@ -42,7 +42,7 @@ export function isRelease(
 }
 
 function linkOf(path: string) {
-  return useGitlab.getState().repos[path]?.link ?? null;
+  return useHosting.getState().repos[path]?.link ?? null;
 }
 
 export const useReleases = create<ReleaseStore>((set, get) => ({
@@ -70,7 +70,7 @@ export const useReleases = create<ReleaseStore>((set, get) => ({
     };
     patch({ loading: true, error: null });
     try {
-      const found = await ipc.gitlabReleases(
+      const found = await ipc.hostingReleases(
         link.accountId,
         link.project.id,
         page,
@@ -103,7 +103,7 @@ export const useReleases = create<ReleaseStore>((set, get) => ({
     if (!link) return;
     const key = releaseKey(path, tag);
     try {
-      const release = await ipc.gitlabRelease(
+      const release = await ipc.hostingRelease(
         link.accountId,
         link.project.id,
         tag,

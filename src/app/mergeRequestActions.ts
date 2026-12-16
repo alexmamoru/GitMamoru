@@ -3,11 +3,11 @@
  * the backend, reports the outcome and reads the merge request and the list
  * again.
  */
+import { hostingT } from "../features/hosting/useHostingT";
 import { create } from "zustand";
 
-import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { useGitlab } from "../stores/gitlab";
+import { useHosting } from "../stores/hosting";
 import { useMergeRequests } from "../stores/mergeRequests";
 import { syncActions } from "./syncActions";
 import { notifySuccess, reportError } from "../stores/notifications";
@@ -38,7 +38,7 @@ export const useMrDialogs = create<MrDialogStore>((set) => ({
 }));
 
 function linkOf(path: string) {
-  const link = useGitlab.getState().repos[path]?.link;
+  const link = useHosting.getState().repos[path]?.link;
   if (!link) throw new Error("not linked");
   return { account: link.accountId, project: link.project.id };
 }
@@ -54,7 +54,7 @@ function reload(path: string, iid: number | null) {
 async function change<T>(
   path: string,
   iid: number | null,
-  work: (account: number, project: number) => Promise<T>,
+  work: (account: number, project: string) => Promise<T>,
   done: string,
   failed: string,
 ): Promise<T | null> {
@@ -76,9 +76,9 @@ export const mergeRequestActions = {
     const created = await change<MergeRequest>(
       path,
       null,
-      (account, project) => ipc.gitlabMrCreate(account, project, fields),
-      i18n.t("mergeRequests.created"),
-      i18n.t("mergeRequests.createFailed"),
+      (account, project) => ipc.hostingMrCreate(account, project, fields),
+      hostingT(path)("mergeRequests.created"),
+      hostingT(path)("mergeRequests.createFailed"),
     );
     if (created) useMergeRequests.getState().show(path, created.iid);
     return created;
@@ -87,35 +87,35 @@ export const mergeRequestActions = {
     change(
       path,
       iid,
-      (account, project) => ipc.gitlabMrUpdate(account, project, iid, fields),
-      i18n.t("mergeRequests.updatedDone"),
-      i18n.t("mergeRequests.updateFailed"),
+      (account, project) => ipc.hostingMrUpdate(account, project, iid, fields),
+      hostingT(path)("mergeRequests.updatedDone"),
+      hostingT(path)("mergeRequests.updateFailed"),
     ),
   setOpen: (path: string, iid: number, open: boolean) =>
     change(
       path,
       iid,
-      (account, project) => ipc.gitlabMrSetOpen(account, project, iid, open),
-      i18n.t(open ? "mergeRequests.reopened" : "mergeRequests.closed"),
-      i18n.t("mergeRequests.stateFailed"),
+      (account, project) => ipc.hostingMrSetOpen(account, project, iid, open),
+      hostingT(path)(open ? "mergeRequests.reopened" : "mergeRequests.closed"),
+      hostingT(path)("mergeRequests.stateFailed"),
     ),
   approve: (path: string, iid: number, approve: boolean) =>
     change(
       path,
       iid,
-      (account, project) => ipc.gitlabMrApprove(account, project, iid, approve),
-      i18n.t(
+      (account, project) => ipc.hostingMrApprove(account, project, iid, approve),
+      hostingT(path)(
         approve ? "mergeRequests.approvedDone" : "mergeRequests.unapproved",
       ),
-      i18n.t("mergeRequests.approveFailed"),
+      hostingT(path)("mergeRequests.approveFailed"),
     ),
   merge: async (path: string, iid: number, options: MergeOptions) => {
     const merged = await change(
       path,
       iid,
-      (account, project) => ipc.gitlabMrMerge(account, project, iid, options),
-      i18n.t("mergeRequests.merged"),
-      i18n.t("mergeRequests.mergeFailed"),
+      (account, project) => ipc.hostingMrMerge(account, project, iid, options),
+      hostingT(path)("mergeRequests.merged"),
+      hostingT(path)("mergeRequests.mergeFailed"),
     );
     // The merge happened on GitLab: bring it into the graph.
     if (merged) void syncActions.backgroundFetch(path);
@@ -129,7 +129,7 @@ export const mergeRequestActions = {
  * the merge request dialog, and where to push is already known.
  */
 export function pushForRequest(path: string, branch: string) {
-  const remote = useGitlab.getState().repos[path]?.link?.remote;
+  const remote = useHosting.getState().repos[path]?.link?.remote;
   if (!remote) return syncActions.push(path, branch);
   return syncActions.pushRequest(path, {
     remote,

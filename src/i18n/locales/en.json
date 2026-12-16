@@ -212,11 +212,11 @@
       "submit": "Clone",
       "source": {
         "url": "URL",
-        "gitlab": "GitLab"
+        "account": "Your accounts"
       },
       "protocol": "Clone with",
       "protocolHint": {
-        "https": "uses your GitLab account",
+        "https": "uses your account",
         "ssh": "uses your SSH keys"
       },
       "default": "default"
@@ -470,7 +470,7 @@
       "updates": "Updates",
       "updatesHint": "GitMamoru does not update itself yet: install the newer DEB package; it replaces the old one. Your settings and repositories are kept.",
       "releases": "Open the releases page",
-      "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It sends nothing anywhere except to your own GitLab; no telemetry."
+      "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It sends nothing anywhere except to the servers of your own accounts; no telemetry."
     }
   },
   "commands": {
@@ -546,14 +546,15 @@
     "stale": "The repository changed since then (a new commit, another branch, or an operation in progress), so this step cannot be reversed safely.",
     "in_other_worktree": "The branch is checked out in another worktree. Git allows a branch in one worktree only.",
     "worktree_dirty": "The worktree has uncommitted or untracked files, so it is not removed. Commit, stash or delete them there first.",
-    "forbidden": "GitLab does not allow this with this account or token (permission or token scope).",
-    "rate_limited": "GitLab asked to wait before trying again.",
-    "gitlab_failed": "GitLab answered with an error.",
+    "forbidden": "{{provider}} does not allow this with this account or token (permission or token scope).",
+    "rate_limited": "{{provider}} asked to wait before trying again.",
     "secrets_unavailable": "No Secret Service (GNOME Keyring, KWallet) is available to keep the token.",
-    "no_token": "The token of this account is not available; give it again in Settings > GitLab.",
-    "token_refused": "GitLab refused the token: it is wrong, expired or revoked. Give a new one in Settings > Integrations.",
-    "gitlab_not_found": "GitLab has no such thing, or this account cannot see it.",
-    "gitlab_unreachable": "GitLab could not be reached. Local work goes on; try again when the connection is back."
+    "no_token": "The token of this account is not available; give it again in Settings > Integrations.",
+    "token_refused": "{{provider}} refused the token: it is wrong, expired or revoked. Give a new one in Settings > Integrations.",
+    "provider_failed": "{{provider}} answered with an error.",
+    "provider_not_found": "{{provider}} has no such thing, or this account cannot see it.",
+    "provider_unreachable": "{{provider}} could not be reached. Local work goes on; try again when the connection is back.",
+    "unsupported": "{{provider}} does not have this feature."
   },
   "graph": {
     "title": "Commit graph",
@@ -1448,11 +1449,17 @@
       "ended": "Ended"
     }
   },
-  "gitlab": {
+  "accounts": {
     "addAccount": "Add account",
     "newTokenFor": "New token for {{user}}",
     "instance": "Host Domain",
-    "instanceHint": "GitLab.com.",
+    "instanceHint": {
+      "gitlab": "GitLab.com.",
+      "gitlabSelf": "The address of your GitLab server.",
+      "github": "GitHub.com.",
+      "githubEnterprise": "The address of your GitHub Enterprise Server.",
+      "bitbucket": "Bitbucket Cloud."
+    },
     "token": "Personal Access Token",
     "tokenHint": "Checked against the server, then kept in the Secret Service. It is never shown again.",
     "noKeyring": "No Secret Service is available. The token can be kept in memory for this session only; it is never written to a file.",
@@ -1462,16 +1469,15 @@
     "newToken": "New token",
     "remove": "Remove",
     "removeTitle": "Remove {{user}} on {{instance}}?",
-    "removeText": "The token is deleted from the Secret Service. Repositories linked to this account lose the link; nothing changes on GitLab.",
+    "removeText": "The token is deleted from the Secret Service. Repositories linked to this account lose the link; nothing changes on {{provider}}.",
     "storedInKeyring": "Token in the Secret Service",
     "storedInSession": "Token for this session only",
     "tokenName": "Token \"{{name}}\"",
     "expires": "expires {{date}}",
     "noExpiry": "does not expire",
     "scopes": "scopes: {{scopes}}",
-    "missingScope": "This token lacks the \"api\" scope: browsing works, actions do not.",
     "checkAgain": "Check again",
-    "privacy": "GitMamoru talks to your GitLab instances only. Git itself keeps using your SSH keys and credential helpers.",
+    "privacy": "GitMamoru talks only to the servers of your accounts. Git itself keeps using your SSH keys and credential helpers.",
     "state": {
       "connected": "Connected",
       "tokenRefused": "Token refused",
@@ -1485,35 +1491,48 @@
     "scopesTitle": "Scopes:",
     "scope": {
       "api": "Access your API",
-      "read_user": "Read user information"
+      "read_user": "Read user information",
+      "repo": "Repositories, pull requests, issues",
+      "workflow": "Actions workflows",
+      "read_org": "Organisations you belong to",
+      "read_user_bitbucket": "Your profile",
+      "read_workspace_bitbucket": "Your workspaces",
+      "read_repository_bitbucket": "Read repositories",
+      "write_repository_bitbucket": "Write repositories (Git over HTTPS)",
+      "read_pullrequest_bitbucket": "Read pull requests",
+      "write_pullrequest_bitbucket": "Create, approve and merge pull requests",
+      "read_issue_bitbucket": "Read issues",
+      "write_issue_bitbucket": "Create and change issues",
+      "read_pipeline_bitbucket": "Read pipelines",
+      "write_pipeline_bitbucket": "Run and stop pipelines"
     },
-    "generateToken": "Generate a token on GitLab",
+    "generateToken": "Generate a token on {{provider}}",
     "olderServer": "Server version older than 17.0?",
     "generateHere": "Generate a token here.",
-    "introCom": "Accounts on GitLab.com. Each uses a personal access token.",
-    "introSelf": "Accounts on your own GitLab servers. Each uses a personal access token.",
-    "instanceHintSelf": "The address of your GitLab server.",
     "yourServer": "your server",
     "copyLink": "Copy link",
-    "linkCopied": "Link copied"
+    "linkCopied": "Link copied",
+    "intro": {
+      "gitlab": "Accounts on GitLab.com. Each uses a personal access token.",
+      "gitlabSelf": "Accounts on your own GitLab servers. Each uses a personal access token.",
+      "github": "Accounts on GitHub.com. Each uses a personal access token (classic, or fine-grained with access to the repositories).",
+      "githubEnterprise": "Accounts on your GitHub Enterprise Servers. Each uses a personal access token.",
+      "bitbucket": "Accounts on Bitbucket Cloud. Each uses an Atlassian API token with scopes, and the account's e-mail."
+    },
+    "missing": "This token lacks: {{scopes}}. Browsing works, some actions do not.",
+    "login": "Atlassian e-mail",
+    "loginHint": "Bitbucket's API signs in with your Atlassian account's e-mail and the token; Git uses the token alone."
   },
   "integrations": {
     "list": "Integrations",
     "gitlab": "GitLab",
     "gitlabSelf": "GitLab Self-Managed",
-    "later": "Planned",
-    "planned": {
-      "github": "GitHub",
-      "githubEnterprise": "GitHub Enterprise Server",
-      "bitbucket": "Bitbucket",
-      "bitbucketDataCenter": "Bitbucket Data Center",
-      "gitea": "Gitea",
-      "forgejo": "Forgejo",
-      "azureDevops": "Azure DevOps"
-    }
+    "github": "GitHub",
+    "githubEnterprise": "GitHub Enterprise Server",
+    "bitbucket": "Bitbucket Cloud"
   },
   "projects": {
-    "noAccount": "Connect a GitLab account in Settings > Integrations to see your projects here.",
+    "noAccount": "Connect an account in Settings > Integrations to see your projects here.",
     "account": "Account",
     "mode": {
       "mine": "My projects",
@@ -1528,14 +1547,14 @@
     "branches_other": "{{count}} branches",
     "tags_one": "{{count}} tag",
     "tags_other": "{{count}} tags",
-    "openOnGitlab": "Open on GitLab",
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
     "visibility": {
       "private": "Private",
       "internal": "Internal",
       "public": "Public"
-    }
+    },
+    "openOnProvider": "Open on {{provider}}"
   },
   "multi": {
     "rootCommit": "The oldest chosen commit is the first one of the repository; use an interactive rebase.",
@@ -1574,7 +1593,7 @@
     "pickedUncommitted_other": "Changes of {{count}} commits applied, not committed."
   },
   "mergeRequests": {
-    "notLinked": "Connect a GitLab account in Settings > Integrations to see the merge requests of this repository's project.",
+    "notLinked": "Connect an account in Settings > Integrations to see the merge requests of this repository's project.",
     "stateFilter": "State",
     "scopeFilter": "Whose",
     "states": {
@@ -1594,7 +1613,6 @@
     "more": "Show more",
     "close": "Back to the graph",
     "refresh": "Refresh",
-    "openOnGitlab": "Open on GitLab",
     "overview": "Overview",
     "commits": "Commits",
     "changes": "Changes",
@@ -1650,7 +1668,7 @@
     "searchLabels": "Search labels…",
     "needTitle": "A title is needed.",
     "sameBranches": "The source and target branches are the same.",
-    "editTitle": "Edit merge request !{{iid}}",
+    "editTitle": "Edit merge request {{ref}}",
     "newTitle": "New merge request",
     "save": "Save",
     "create": "Create merge request",
@@ -1664,9 +1682,9 @@
     "description": "Description",
     "removeSource": "Delete the source branch when merged",
     "squash": "Squash commits when merged",
-    "mergeTitle": "Merge !{{iid}}",
+    "mergeTitle": "Merge {{ref}}",
     "merge": "Merge",
-    "mergeInto": "Merge {{source}} into {{target}} on GitLab.",
+    "mergeInto": "Merge {{source}} into {{target}} on {{provider}}.",
     "blocked": {
       "notOpen": "Not open.",
       "notAllowed": "You may not merge into the target branch.",
@@ -1677,11 +1695,11 @@
       "discussions_not_resolved": "Threads must be resolved first.",
       "not_approved": "Approvals are still needed.",
       "need_rebase": "The branch must be rebased first.",
-      "checking": "GitLab is still checking whether it can be merged.",
-      "unchecked": "GitLab has not checked yet whether it can be merged.",
+      "checking": "{{provider}} is still checking whether it can be merged.",
+      "unchecked": "{{provider}} has not checked yet whether it can be merged.",
       "blocked_status": "Blocked by another merge request.",
       "requested_changes": "A reviewer asked for changes.",
-      "other": "GitLab does not allow merging yet ({{status}})."
+      "other": "{{provider}} does not allow merging yet ({{status}})."
     },
     "cannotApprove": "You may not approve it.",
     "edit": "Edit",
@@ -1689,7 +1707,7 @@
     "approve": "Approve",
     "closeMr": "Close",
     "reopen": "Reopen",
-    "openExisting": "Open merge request !{{iid}}",
+    "openExisting": "Open merge request {{ref}}",
     "startFrom": "Start a merge request from {{branch}}",
     "new": "New merge request…",
     "pushing": "Pushing…",
@@ -1697,12 +1715,13 @@
     "pushAndStartInto": "Push {{source}} and start a merge request to {{target}}",
     "compareWith": "Compare with",
     "compare": {
-      "headHint": "The merge result against the branch as it is now, as GitLab shows by default: changes the branch already has are left out.",
+      "headHint": "The merge result against the branch as it is now, as {{provider}} shows by default: changes the branch already has are left out.",
       "baseHint": "Everything since the branch point (merge base), including changes the branch already has through other merges."
-    }
+    },
+    "openOnProvider": "Open on {{provider}}"
   },
   "issues": {
-    "notLinked": "Connect a GitLab account in Settings > Integrations to see the issues of this repository's project.",
+    "notLinked": "Connect an account in Settings > Integrations to see the issues of this repository's project.",
     "stateFilter": "State",
     "scopeFilter": "Whose",
     "states": {
@@ -1720,7 +1739,6 @@
     "more": "Show more",
     "close": "Back to the graph",
     "refresh": "Refresh",
-    "openOnGitlab": "Open on GitLab",
     "edit": "Edit",
     "closeIssue": "Close",
     "reopen": "Reopen",
@@ -1749,10 +1767,11 @@
     "reopened": "Issue reopened.",
     "closed": "Issue closed.",
     "stateFailed": "The issue could not be closed or reopened.",
-    "commentFailed": "The comment could not be added."
+    "commentFailed": "The comment could not be added.",
+    "openOnProvider": "Open on {{provider}}"
   },
   "pipelines": {
-    "notLinked": "Connect a GitLab account in Settings > Integrations to see the pipelines of this repository's project.",
+    "notLinked": "Connect an account in Settings > Integrations to see the pipelines of this repository's project.",
     "whichFilter": "Pipelines of",
     "ofBranch": "Of {{branch}}",
     "ofHead": "Of HEAD",
@@ -1763,18 +1782,17 @@
     "close": "Back to the graph",
     "title": "Pipeline #{{id}}",
     "refresh": "Refresh",
-    "openOnGitlab": "Open on GitLab",
     "took": "took {{time}}",
     "cancel": "Cancel pipeline",
     "retry": "Retry pipeline",
     "noJobs": "No jobs.",
     "refreshLog": "Read the log again",
-    "openJob": "Open the job on GitLab",
+    "openJob": "Open the job on {{provider}}",
     "emptyLog": "The log is empty.",
     "chooseJob": "Choose a job to see its log.",
     "started": "Pipeline #{{id}} started for {{ref}}.",
     "runFailed": "The pipeline could not be started.",
-    "actionFailed": "GitLab refused the action.",
+    "actionFailed": "{{provider}} refused the action.",
     "done": {
       "retry": "Pipeline retried.",
       "cancel": "Pipeline canceled.",
@@ -1802,16 +1820,16 @@
       "skipped": "Skipped",
       "manual": "Manual",
       "scheduled": "Scheduled"
-    }
+    },
+    "openOnProvider": "Open on {{provider}}"
   },
   "releases": {
-    "notLinked": "Connect a GitLab account in Settings > Integrations to see the releases of this repository's project.",
+    "notLinked": "Connect an account in Settings > Integrations to see the releases of this repository's project.",
     "new": "New release…",
     "none": "No releases.",
     "more": "Show more",
     "close": "Back to the graph",
     "upcoming": "Upcoming",
-    "openOnGitlab": "Open on GitLab",
     "showInGraph": "Show in the graph",
     "noDescription": "No release notes.",
     "assets": "Assets",
@@ -1821,7 +1839,7 @@
     "tag": "Tag",
     "tagHint": "An existing tag, or a new one.",
     "existingTag": "An existing tag.",
-    "newTag": "A new tag, made on GitLab from the branch on the right.",
+    "newTag": "A new tag, made on {{provider}} from the branch on the right.",
     "from": "Create the tag from",
     "name": "Release name",
     "notes": "Release notes",
@@ -1830,7 +1848,8 @@
     "created": "Release {{tag}} created.",
     "createFailed": "The release could not be created.",
     "fromTag": "Create release from tag…",
-    "showRelease": "Show the release"
+    "showRelease": "Show the release",
+    "openOnProvider": "Open on {{provider}}"
   },
   "trackers": {
     "open": "Open task #{{id}} in {{tracker}}"
@@ -1847,5 +1866,8 @@
     "copied": "Explanation copied",
     "close": "Close",
     "failed": "The agent could not write:"
+  },
+  "hosting": {
+    "anyProvider": "The server"
   }
 }

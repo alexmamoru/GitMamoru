@@ -347,7 +347,7 @@ pub fn prompt(task: &WriteTask, global: &str, instructions: &str, context: &str)
              a bullet list (unless the instructions below say to write no description).",
         ),
         WriteTask::MergeRequest { .. } => (
-            "the title and description of a GitLab merge request for the changes below",
+            "the title and description of a merge request (pull request) for the changes below",
             "Answer with these only, in this form: the first line is the title, at most 100 \
              characters; then an empty line; then the description in Markdown.",
         ),

@@ -10,11 +10,11 @@ export function CopyLinkButton({ url }: { url: string }) {
   return (
     <Button
       onClick={() => {
-        staging.copyText(url, t("gitlab.linkCopied"));
+        staging.copyText(url, t("accounts.linkCopied"));
       }}
     >
       <Link size={13} />
-      {t("gitlab.copyLink")}
+      {t("accounts.copyLink")}
     </Button>
   );
 }

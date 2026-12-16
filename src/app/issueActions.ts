@@ -2,11 +2,11 @@
  * Changing issues on GitLab (GL-ISS-2..4): each action asks the backend,
  * reports the outcome and reads the issue and the list again.
  */
+import { hostingT } from "../features/hosting/useHostingT";
 import { create } from "zustand";
 
-import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
-import { useGitlab } from "../stores/gitlab";
+import { useHosting } from "../stores/hosting";
 import { useIssues } from "../stores/issues";
 import { notifySuccess, reportError } from "../stores/notifications";
 import type { Issue } from "../types/generated/Issue";
@@ -34,12 +34,12 @@ export const useIssueDialogs = create<IssueDialogStore>((set) => ({
 async function change<T>(
   path: string,
   iid: number | null,
-  work: (account: number, project: number) => Promise<T>,
+  work: (account: number, project: string) => Promise<T>,
   done: string | null,
   failed: string,
 ): Promise<T | null> {
   try {
-    const link = useGitlab.getState().repos[path]?.link;
+    const link = useHosting.getState().repos[path]?.link;
     if (!link) throw new Error("not linked");
     const result = await work(link.accountId, link.project.id);
     if (done) notifySuccess(done);
@@ -59,9 +59,9 @@ export const issueActions = {
     const created = await change<Issue>(
       path,
       null,
-      (account, project) => ipc.gitlabIssueCreate(account, project, fields),
-      i18n.t("issues.created"),
-      i18n.t("issues.createFailed"),
+      (account, project) => ipc.hostingIssueCreate(account, project, fields),
+      hostingT(path)("issues.created"),
+      hostingT(path)("issues.createFailed"),
     );
     if (created) useIssues.getState().show(path, created.iid);
     return created;
@@ -71,24 +71,24 @@ export const issueActions = {
       path,
       iid,
       (account, project) =>
-        ipc.gitlabIssueUpdate(account, project, iid, fields),
-      i18n.t("issues.saved"),
-      i18n.t("issues.saveFailed"),
+        ipc.hostingIssueUpdate(account, project, iid, fields),
+      hostingT(path)("issues.saved"),
+      hostingT(path)("issues.saveFailed"),
     ),
   setOpen: (path: string, iid: number, open: boolean) =>
     change(
       path,
       iid,
-      (account, project) => ipc.gitlabIssueSetOpen(account, project, iid, open),
-      i18n.t(open ? "issues.reopened" : "issues.closed"),
-      i18n.t("issues.stateFailed"),
+      (account, project) => ipc.hostingIssueSetOpen(account, project, iid, open),
+      hostingT(path)(open ? "issues.reopened" : "issues.closed"),
+      hostingT(path)("issues.stateFailed"),
     ),
   comment: (path: string, iid: number, body: string) =>
     change(
       path,
       iid,
-      (account, project) => ipc.gitlabIssueNoteAdd(account, project, iid, body),
+      (account, project) => ipc.hostingIssueNoteAdd(account, project, iid, body),
       null,
-      i18n.t("issues.commentFailed"),
+      hostingT(path)("issues.commentFailed"),
     ),
 };

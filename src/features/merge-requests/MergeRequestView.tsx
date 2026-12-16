@@ -27,10 +27,10 @@ import { syncActions } from "../../app/syncActions";
 import type { MergeRequestView as MrView } from "../../types/generated/MergeRequestView";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
-import { CopyLinkButton } from "../gitlab/CopyLinkButton";
+import { CopyLinkButton } from "../hosting/CopyLinkButton";
 import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
 import { ipc } from "../../services/ipc";
-import { useGitlab } from "../../stores/gitlab";
+import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
@@ -38,13 +38,17 @@ import { usePipelines } from "../../stores/pipelines";
 import { useTabs } from "../../stores/tabs";
 import type { DiffTarget } from "../../stores/diff";
 import type { MrFile } from "../../types/generated/MrFile";
-import type { MrUser } from "../../types/generated/MrUser";
+import type { User } from "../../types/generated/User";
 import type { PipelineInfo } from "../../types/generated/PipelineInfo";
 import { splitPath } from "../../utils/paths";
 import { formatDateTime, formatRelative } from "../../utils/time";
 import { DiffView } from "../diff/DiffView";
-import { GitlabAvatar } from "../gitlab/GitlabAvatar";
+import { HostingAvatar } from "../hosting/HostingAvatar";
 import { MrStateIcon } from "./MergeRequestList";
+import { errorText } from "../../i18n/errorText";
+import { useLinkedProvider } from "../../stores/hosting";
+import { requestRef } from "../hosting/providers";
+import { useHostingT } from "../hosting/useHostingT";
 
 type Section = "overview" | "commits" | "changes";
 
@@ -68,7 +72,7 @@ function People({
 }: {
   account: number;
   label: string;
-  people: MrUser[];
+  people: User[];
 }) {
   if (people.length === 0) return null;
   return (
@@ -77,7 +81,7 @@ function People({
       <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
         {people.map((person) => (
           <span key={person.id} className="inline-flex items-center gap-1.5">
-            <GitlabAvatar
+            <HostingAvatar
               account={account}
               url={person.avatarUrl}
               seed={person.username}
@@ -99,7 +103,7 @@ function PipelineMark({
   path: string;
   pipeline: PipelineInfo;
 }) {
-  const { t } = useTranslation();
+  const t = useHostingT(path);
   const ok = pipeline.status === "success";
   const failed = pipeline.status === "failed" || pipeline.status === "canceled";
   const Icon = ok ? CircleCheck : failed ? CircleX : CircleDashed;
@@ -161,7 +165,7 @@ function mergeBlock(view: MrView): string | null {
  * may not take are disabled, with the reason next to them (GL-API-11).
  */
 function MrActions({ path, view }: { path: string; view: MrView }) {
-  const { t } = useTranslation();
+  const t = useHostingT(path);
   const [busy, setBusy] = useState(false);
   const mr = view.details;
   const open = useMrDialogs.getState().open;
@@ -240,8 +244,10 @@ function MrActions({ path, view }: { path: string; view: MrView }) {
 }
 
 export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
-  const { t, i18n } = useTranslation();
-  const link = useGitlab((state) => state.repos[path]?.link ?? null);
+  const { i18n } = useTranslation();
+  const t = useHostingT(path);
+  const provider = useLinkedProvider(path);
+  const link = useHosting((state) => state.repos[path]?.link ?? null);
   const detail = useMergeRequests(
     (state) => state.details[detailKey(path, iid)],
   );
@@ -342,7 +348,9 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                 </span>
               ) : null}
               {mr.draft ? withDraft(mr.title, false) : mr.title}
-              <span className="ml-2 font-normal text-muted">!{iid}</span>
+              <span className="ml-2 font-normal text-muted">
+                {requestRef(provider, iid)}
+              </span>
             </>
           ) : (
             `!${String(iid)}`
@@ -365,14 +373,14 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
               }}
             >
               <ExternalLink size={13} />
-              {t("mergeRequests.openOnGitlab")}
+              {t("mergeRequests.openOnProvider")}
             </Button>
           </>
         ) : null}
       </div>
       {detail?.error ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${detail.error.code}`)} {detail.error.detail ?? ""}
+          {errorText(detail.error)}
         </p>
       ) : !mr ? (
         <p className="flex items-center gap-2 p-6 text-muted">
@@ -384,7 +392,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
           <MrActions path={path} view={view} />
           {/* Source and target branches, author (GL-MR-4). */}
           <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-subtle px-3 py-2 text-xs">
-            <GitlabAvatar
+            <HostingAvatar
               account={account}
               url={mr.author.avatarUrl}
               seed={mr.author.username}
@@ -482,7 +490,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                           key={person.id}
                           className="inline-flex items-center gap-1.5"
                         >
-                          <GitlabAvatar
+                          <HostingAvatar
                             account={account}
                             url={person.avatarUrl}
                             seed={person.username}
