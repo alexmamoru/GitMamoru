@@ -54,7 +54,8 @@ Legend as in Phase 3.
       missing (owner decision 2026-12-16; Settings > Commit graph > Long histories, on
       by default). Status refresh of an 80 000-file working tree (`graph_perf`,
       `GM_PERF_TREE`), warm: median 0.23 s (target under 1 s). Scrolling is virtualised
-      (PERF-2, 3); 60 fps on the kernel-size history is for the owner to confirm.
+      (PERF-2, 3). Checked by the owner on 0.8.0 (2026-12-16): the 1.3-million-commit
+      repository, the background cache and scrolling are fine.
 - [~] Frontend regression tests for the menus that went wrong before: fast-forward,
       merge and rebase oriented as in the reference (a branch behind the checked-out
       one moves), the merge request item (into the clicked branch from the checked-out
