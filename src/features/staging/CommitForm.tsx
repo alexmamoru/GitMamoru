@@ -18,8 +18,10 @@ import { ipc, toAppError } from "../../services/ipc";
 import {
   EMPTY_DRAFT,
   commitMessage,
+  offerOperationMessage,
   splitMessage,
   useCommitDrafts,
+  withdrawOperationMessage,
 } from "../../stores/commitDrafts";
 import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -69,14 +71,15 @@ export function CommitForm({
     (state) => state.repos[path]?.snapshot?.info.operation?.kind ?? null,
   );
   useEffect(() => {
-    if (!operationKind || operationKind === "bisect") return;
+    if (!operationKind || operationKind === "bisect") {
+      // The operation is over: its message does not stay for the next commit.
+      withdrawOperationMessage(path);
+      return;
+    }
     let live = true;
     ipc.opMessage(path).then(
       (message) => {
-        const draft = useCommitDrafts.getState().drafts[path];
-        if (live && message && !draft?.summary && !draft?.description) {
-          useCommitDrafts.getState().update(path, splitMessage(message));
-        }
+        if (live && message) offerOperationMessage(path, message);
       },
       () => undefined,
     );

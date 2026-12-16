@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — 0.8.x (Phase 8)
+
+### Fixed
+
+- The message Git prepared for a merge, cherry-pick or revert leaves the commit form
+  with its operation (committed, aborted), and the next operation's message replaces
+  it; a message the user changed is kept.
+
 ## [0.7.30] — 2026-12-16 (Phase 7, approved)
 
 ### Added
