@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: a strip between panes A and B draws each conflict as a band from
+  its place in A to its place in B, as in PhpStorm, following both panes as they scroll
+  (green once resolved, a click goes to it); where a side's part was removed, the band
+  narrows to a line, also drawn in that pane.
 - Conflict resolution: the A, B and Output panes scroll together on matching lines,
   as in the reference; inside a conflict each pane moves through its own part, and a
   side whose part was removed waits at that place.

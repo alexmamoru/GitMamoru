@@ -28,6 +28,8 @@ export interface Marked {
   /** Whether a line of the mark is taken. */
   taken?: (line: number) => boolean;
   lineLabels?: { take: string; drop: string };
+  /** Colour of the line drawn where the mark is empty. */
+  edge?: string;
 }
 
 export interface CodePaneHandle {
@@ -49,8 +51,10 @@ export const CodePane = forwardRef<
     marks: Marked[];
     /** The user scrolled: the line a third of the way down (fractional). */
     onScrollLine?: (line: number) => void;
+    /** Any scroll, the user's or a following one: the new top, in pixels. */
+    onViewport?: (top: number) => void;
   }
->(function CodePane({ lines, html, marks, onScrollLine }, handle) {
+>(function CodePane({ lines, html, marks, onScrollLine, onViewport }, handle) {
   const ref = useRef<HTMLDivElement>(null);
   const quiet = useRef(false);
   const [scrollTop, setScrollTop] = useState(0);
@@ -80,7 +84,10 @@ export const CodePane = forwardRef<
     Math.ceil((scrollTop + height) / LINE_HEIGHT) + OVERSCAN,
   );
   const markAt = (line: number) =>
-    marks.find((m) => line >= m.start && line < m.start + Math.max(1, m.count));
+    marks.find((m) => m.count > 0 && line >= m.start && line < m.start + m.count);
+  /** Where a side's part is empty (removed there): a line, as in PhpStorm. */
+  const gapAt = (line: number) =>
+    marks.find((m) => m.count === 0 && m.start === line);
   const digits = String(lines.length).length;
   /** "Take this line" (or drop it when taken), as in the reference. */
   const lineButton = (mark: Marked, offset: number) => {
@@ -104,6 +111,7 @@ export const CodePane = forwardRef<
   const rows: ReactNode[] = [];
   for (let line = first; line < last; line++) {
     const mark = markAt(line);
+    const gap = mark ? undefined : gapAt(line);
     const coloured = html?.[line];
     rows.push(
       <div
@@ -125,8 +133,15 @@ export const CodePane = forwardRef<
           lineHeight: `${String(LINE_HEIGHT)}px`,
         }}
       >
+        {gap ? (
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 ${gap.edge ?? "bg-[#9b4dca]"}`}
+          />
+        ) : null}
         <span className="flex w-9 shrink-0 items-center pl-1">
           {mark && mark.start === line ? mark.gutter : null}
+          {gap ? gap.gutter : null}
         </span>
         <span className="flex w-5 shrink-0 items-center justify-center">
           {mark?.onLine && line - mark.start < mark.count
@@ -159,6 +174,7 @@ export const CodePane = forwardRef<
         const element = event.currentTarget;
         const moved = element.scrollTop !== scrollTop;
         setScrollTop(element.scrollTop);
+        onViewport?.(element.scrollTop);
         if (quiet.current) {
           quiet.current = false;
           return;

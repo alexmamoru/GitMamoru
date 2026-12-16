@@ -24,6 +24,7 @@ import type { ConflictVersions } from "../../types/generated/ConflictVersions";
 import type { Operation } from "../../types/generated/Operation";
 import { alignedLine, type PaneId, stretches } from "./align";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
+import { Connectors } from "./Connectors";
 import { type Band, OutputEditor, type OutputHandle } from "./OutputEditor";
 import {
   type Pick,
@@ -137,6 +138,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const [current, setCurrent] = useState(0);
   const paneA = useRef<CodePaneHandle>(null);
   const paneB = useRef<CodePaneHandle>(null);
+  // Scroll positions of A and B, for the bands between them.
+  const [scrollA, setScrollA] = useState(0);
+  const [scrollB, setScrollB] = useState(0);
   const output = useRef<OutputHandle>(null);
   const branchName = head?.kind === "branch" ? head.name : "HEAD";
   const headOid = head && head.kind !== "unborn" ? head.oid : null;
@@ -455,6 +459,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         take: t("conflicts.takeLine"),
         drop: t("conflicts.dropLine"),
       },
+      edge: side === "ours" ? "bg-accent" : "bg-warning",
     }));
 
   const header = (
@@ -596,8 +601,23 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             onScrollLine={(line) => {
               follow("a", line);
             }}
+            onViewport={setScrollA}
           />
         </section>
+        <div className="flex shrink-0 flex-col border-r border-subtle">
+          <div className="h-8 shrink-0 border-b border-subtle" />
+          <Connectors
+            links={where.a.map((a, index) => ({
+              a,
+              b: where.b[index] ?? { start: 0, count: 0 },
+              current: index === current,
+              resolved: (picks[index] ?? []).length > 0,
+            }))}
+            scrollA={scrollA}
+            scrollB={scrollB}
+            onSelect={go}
+          />
+        </div>
         <section
           className="flex min-w-0 flex-1 flex-col"
           aria-label={names.paneB}
@@ -611,6 +631,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             onScrollLine={(line) => {
               follow("b", line);
             }}
+            onViewport={setScrollB}
           />
         </section>
       </div>

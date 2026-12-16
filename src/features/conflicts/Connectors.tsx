@@ -1,0 +1,84 @@
+/**
+ * The strip between panes A and B: each conflict drawn as a band from its
+ * place in A to its place in B, as in PhpStorm's merge view, following both
+ * panes as they scroll. A side whose part is empty (the code was removed
+ * there) narrows the band to a line at that place.
+ */
+import { useEffect, useRef, useState } from "react";
+
+import { LINE_HEIGHT } from "./CodePane";
+
+export interface Link {
+  a: { start: number; count: number };
+  b: { start: number; count: number };
+  /** The conflict shown now: drawn stronger. */
+  current: boolean;
+  /** At least one side is taken: the band turns green. */
+  resolved: boolean;
+}
+
+const WIDTH = 28;
+
+export function Connectors({
+  links,
+  scrollA,
+  scrollB,
+  onSelect,
+}: {
+  links: Link[];
+  scrollA: number;
+  scrollB: number;
+  onSelect: (index: number) => void;
+}) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [height, setHeight] = useState(400);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      setHeight(element.clientHeight || 400);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  const half = WIDTH / 2;
+  return (
+    <svg
+      ref={ref}
+      aria-hidden
+      className="block min-h-0 w-7 flex-1 shrink-0"
+      width={WIDTH}
+    >
+      {links.map((link, index) => {
+        const aTop = link.a.start * LINE_HEIGHT - scrollA;
+        const aBottom = aTop + link.a.count * LINE_HEIGHT;
+        const bTop = link.b.start * LINE_HEIGHT - scrollB;
+        const bBottom = bTop + link.b.count * LINE_HEIGHT;
+        // Off the strip on both sides: nothing to draw.
+        if (Math.max(aBottom, bBottom) < -2 || Math.min(aTop, bTop) > height + 2)
+          return null;
+        const path =
+          `M0,${aTop} C${half},${aTop} ${half},${bTop} ${WIDTH},${bTop} ` +
+          `L${WIDTH},${bBottom} C${half},${bBottom} ${half},${aBottom} 0,${aBottom} Z`;
+        const colour = link.resolved ? "var(--color-success)" : "#9b4dca";
+        return (
+          <path
+            key={index}
+            d={path}
+            fill={colour}
+            fillOpacity={link.current ? 0.45 : 0.22}
+            stroke={colour}
+            strokeOpacity={link.current ? 0.9 : 0.5}
+            strokeWidth={1}
+            className="cursor-pointer"
+            onClick={() => {
+              onSelect(index);
+            }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
