@@ -29,7 +29,10 @@ export const pipelineActions = {
       const pipeline = await ipc.hostingPipelineRun(account, project, gitRef);
       if (pipeline) {
         notifySuccess(
-          hostingT(path)("pipelines.started", { id: pipeline.id, ref: gitRef }),
+          hostingT(path)("pipelines.started", {
+            id: pipeline.number ?? pipeline.id,
+            ref: gitRef,
+          }),
         );
         usePipelines.getState().show(path, pipeline.id);
       } else {

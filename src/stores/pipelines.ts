@@ -196,6 +196,7 @@ export const usePipelines = create<PipelineStore>((set, get) => {
         const text = await ipc.hostingJobLog(
           link.accountId,
           link.project.id,
+          get().shown[path] ?? "",
           job,
         );
         set((store) => ({

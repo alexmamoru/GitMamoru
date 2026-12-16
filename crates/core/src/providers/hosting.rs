@@ -4,6 +4,8 @@
 
 use super::ProviderKind;
 use super::accounts::AccountStatus;
+use super::bitbucket;
+use super::bitbucket::client::BitbucketClient;
 use super::error::ProviderError;
 use super::github;
 use super::github::client::GithubClient;
@@ -20,6 +22,7 @@ use crate::store::accounts::Account;
 pub enum Hosting {
     Gitlab(GitlabClient),
     Github(GithubClient),
+    Bitbucket(BitbucketClient),
 }
 
 impl Hosting {
@@ -28,13 +31,13 @@ impl Hosting {
     pub fn connect(
         provider: ProviderKind,
         instance_url: &str,
-        _login: Option<&str>,
+        login: Option<&str>,
         token: Token,
     ) -> Result<Self, ProviderError> {
         match provider {
             ProviderKind::Gitlab => Ok(Self::Gitlab(GitlabClient::new(instance_url, token)?)),
             ProviderKind::Github => Ok(Self::Github(GithubClient::new(instance_url, token)?)),
-            ProviderKind::Bitbucket => Err(ProviderError::Unsupported),
+            ProviderKind::Bitbucket => Ok(Self::Bitbucket(BitbucketClient::new(instance_url, login, token)?)),
         }
     }
 
@@ -46,6 +49,7 @@ impl Hosting {
         match self {
             Self::Gitlab(_) => ProviderKind::Gitlab,
             Self::Github(_) => ProviderKind::Github,
+            Self::Bitbucket(_) => ProviderKind::Bitbucket,
         }
     }
 
@@ -54,6 +58,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => client.instance(),
             Self::Github(client) => client.instance(),
+            Self::Bitbucket(client) => client.instance(),
         }
     }
 
@@ -62,6 +67,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::accounts::current_user(client),
             Self::Github(client) => github::accounts::current_user(client),
+            Self::Bitbucket(client) => bitbucket::accounts::current_user(client),
         }
     }
 
@@ -70,6 +76,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::accounts::status(client),
             Self::Github(client) => github::accounts::status(client),
+            Self::Bitbucket(client) => bitbucket::accounts::status(client),
         }
     }
 
@@ -78,6 +85,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => client.image(url),
             Self::Github(client) => client.image(url),
+            Self::Bitbucket(client) => client.image(url),
         }
     }
 
@@ -90,6 +98,7 @@ impl Hosting {
         let url = match self {
             Self::Gitlab(client) => gitlab::accounts::avatar_for_email(client, email, 80)?,
             Self::Github(_) => None,
+            Self::Bitbucket(_) => None,
         };
         url.map(|url| self.image(&url)).transpose()
     }
@@ -100,6 +109,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::projects::list(client, search, page),
             Self::Github(client) => github::projects::list(client, search, page),
+            Self::Bitbucket(client) => bitbucket::projects::list(client, search, page),
         }
     }
 
@@ -108,6 +118,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::projects::groups(client, parent, page),
             Self::Github(client) => github::projects::groups(client, parent, page),
+            Self::Bitbucket(client) => bitbucket::projects::groups(client, parent, page),
         }
     }
 
@@ -115,6 +126,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::projects::group_projects(client, group, page),
             Self::Github(client) => github::projects::group_projects(client, group, page),
+            Self::Bitbucket(client) => bitbucket::projects::group_projects(client, group, page),
         }
     }
 
@@ -122,6 +134,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::projects::details(client, project),
             Self::Github(client) => github::projects::details(client, project),
+            Self::Bitbucket(client) => bitbucket::projects::details(client, project),
         }
     }
 
@@ -131,6 +144,7 @@ impl Hosting {
         let found = match self {
             Self::Gitlab(client) => gitlab::projects::project(client, path),
             Self::Github(client) => github::projects::project(client, path),
+            Self::Bitbucket(client) => bitbucket::projects::project(client, path),
         };
         match found {
             Ok(project) => Ok(Some(project)),
@@ -154,6 +168,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::list(client, project, state, scope, search, me, page),
             Self::Github(client) => github::pulls::list(client, project, state, scope, search, me, page),
+            Self::Bitbucket(client) => bitbucket::pulls::list(client, project, state, scope, search, me, page),
         }
     }
 
@@ -167,6 +182,7 @@ impl Hosting {
                 Ok(MergeRequestView { details, approvals })
             }
             Self::Github(client) => github::pulls::view(client, project, iid, me),
+            Self::Bitbucket(client) => bitbucket::pulls::view(client, project, iid, me),
         }
     }
 
@@ -174,6 +190,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::commits(client, project, iid),
             Self::Github(client) => github::pulls::commits(client, project, iid),
+            Self::Bitbucket(client) => bitbucket::pulls::commits(client, project, iid),
         }
     }
 
@@ -181,6 +198,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::files(client, project, iid),
             Self::Github(client) => github::pulls::files(client, project, iid),
+            Self::Bitbucket(client) => bitbucket::pulls::files(client, project, iid),
         }
     }
 
@@ -188,6 +206,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::head_files(client, project, iid, head_sha),
             Self::Github(_) => Ok(None),
+            Self::Bitbucket(_) => Ok(None),
         }
     }
 
@@ -195,6 +214,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::create(client, project, fields),
             Self::Github(client) => github::pulls::create(client, project, fields),
+            Self::Bitbucket(client) => bitbucket::pulls::create(client, project, fields),
         }
     }
 
@@ -202,6 +222,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::update(client, project, iid, fields),
             Self::Github(client) => github::pulls::update(client, project, iid, fields),
+            Self::Bitbucket(client) => bitbucket::pulls::update(client, project, iid, fields),
         }
     }
 
@@ -209,6 +230,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::set_open(client, project, iid, open),
             Self::Github(client) => github::pulls::set_open(client, project, iid, open),
+            Self::Bitbucket(client) => bitbucket::pulls::set_open(client, project, iid, open),
         }
     }
 
@@ -216,6 +238,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::approve(client, project, iid, approve),
             Self::Github(client) => github::pulls::approve(client, project, iid, approve),
+            Self::Bitbucket(client) => bitbucket::pulls::approve(client, project, iid, approve),
         }
     }
 
@@ -223,6 +246,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::merge(client, project, iid, options),
             Self::Github(client) => github::pulls::merge(client, project, iid, options),
+            Self::Bitbucket(client) => bitbucket::pulls::merge(client, project, iid, options),
         }
     }
 
@@ -230,6 +254,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::labels(client, project),
             Self::Github(client) => github::pulls::labels(client, project),
+            Self::Bitbucket(_) => Ok(Vec::new()),
         }
     }
 
@@ -238,6 +263,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::merge_requests::users(client, project, search),
             Self::Github(client) => github::pulls::users(client, project, search),
+            Self::Bitbucket(client) => bitbucket::pulls::users(client, project, search),
         }
     }
 
@@ -258,6 +284,7 @@ impl Hosting {
                 gitlab::issues::list(client, project, state, scope, search, page)
             }
             Self::Github(client) => github::issues::list(client, project, state, scope, search, me, page),
+            Self::Bitbucket(client) => bitbucket::issues::list(client, project, state, scope, search, me, page),
         }
     }
 
@@ -265,6 +292,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::details(client, project, iid),
             Self::Github(client) => github::issues::details(client, project, iid),
+            Self::Bitbucket(client) => bitbucket::issues::details(client, project, iid),
         }
     }
 
@@ -272,6 +300,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::notes(client, project, iid),
             Self::Github(client) => github::issues::notes(client, project, iid),
+            Self::Bitbucket(client) => bitbucket::issues::notes(client, project, iid),
         }
     }
 
@@ -279,6 +308,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::add_note(client, project, iid, body),
             Self::Github(client) => github::issues::add_note(client, project, iid, body),
+            Self::Bitbucket(client) => bitbucket::issues::add_note(client, project, iid, body),
         }
     }
 
@@ -286,6 +316,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::create(client, project, fields),
             Self::Github(client) => github::issues::create(client, project, fields),
+            Self::Bitbucket(client) => bitbucket::issues::create(client, project, fields),
         }
     }
 
@@ -293,6 +324,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::update(client, project, iid, fields),
             Self::Github(client) => github::issues::update(client, project, iid, fields),
+            Self::Bitbucket(client) => bitbucket::issues::update(client, project, iid, fields),
         }
     }
 
@@ -300,6 +332,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::issues::set_open(client, project, iid, open),
             Self::Github(client) => github::issues::set_open(client, project, iid, open),
+            Self::Bitbucket(client) => bitbucket::issues::set_open(client, project, iid, open),
         }
     }
 
@@ -309,6 +342,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::pipelines::list(client, project, git_ref, page),
             Self::Github(client) => github::actions::list(client, project, git_ref, page),
+            Self::Bitbucket(client) => bitbucket::pipelines::list(client, project, git_ref, page),
         }
     }
 
@@ -324,13 +358,20 @@ impl Hosting {
                 let jobs = github::actions::jobs(client, project, id, &workflow)?;
                 Ok(PipelineView { pipeline, jobs })
             }
+            Self::Bitbucket(client) => {
+                let pipeline = bitbucket::pipelines::details(client, project, id)?;
+                let jobs = bitbucket::pipelines::steps(client, project, &pipeline)?;
+                Ok(PipelineView { pipeline, jobs })
+            }
         }
     }
 
-    pub fn job_log(&self, project: &str, job: &str) -> Result<String, ProviderError> {
+    /// A job's log; `pipeline` is the run it belongs to (Bitbucket needs it).
+    pub fn job_log(&self, project: &str, pipeline: &str, job: &str) -> Result<String, ProviderError> {
         match self {
             Self::Gitlab(client) => gitlab::pipelines::log(client, project, job),
             Self::Github(client) => github::actions::log(client, project, job),
+            Self::Bitbucket(client) => bitbucket::pipelines::log(client, project, pipeline, job),
         }
     }
 
@@ -340,6 +381,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::pipelines::run(client, project, git_ref).map(Some),
             Self::Github(client) => github::actions::run(client, project, git_ref),
+            Self::Bitbucket(client) => bitbucket::pipelines::run(client, project, git_ref).map(Some),
         }
     }
 
@@ -347,6 +389,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::pipelines::pipeline_action(client, project, id, action),
             Self::Github(client) => github::actions::run_action(client, project, id, action),
+            Self::Bitbucket(client) => bitbucket::pipelines::pipeline_action(client, project, id, action),
         }
     }
 
@@ -354,6 +397,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::pipelines::job_action(client, project, job, action),
             Self::Github(client) => github::actions::job_action(client, project, job, action),
+            Self::Bitbucket(_) => Err(ProviderError::Unsupported),
         }
     }
 
@@ -363,6 +407,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::releases::list(client, project, page),
             Self::Github(client) => github::releases::list(client, project, page),
+            Self::Bitbucket(_) => Err(ProviderError::Unsupported),
         }
     }
 
@@ -370,6 +415,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::releases::details(client, project, tag),
             Self::Github(client) => github::releases::details(client, project, tag),
+            Self::Bitbucket(_) => Err(ProviderError::Unsupported),
         }
     }
 
@@ -377,6 +423,7 @@ impl Hosting {
         match self {
             Self::Gitlab(client) => gitlab::releases::create(client, project, release),
             Self::Github(client) => github::releases::create(client, project, release),
+            Self::Bitbucket(_) => Err(ProviderError::Unsupported),
         }
     }
 }

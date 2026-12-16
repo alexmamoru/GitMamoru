@@ -92,33 +92,41 @@ Stage 2, GitHub (github.com and Enterprise Server `https://<host>/api/v3`):
 
 Stage 3, Bitbucket Cloud (`https://api.bitbucket.org/2.0`):
 
-- [ ] Accounts: an Atlassian API token with scopes plus the account email (the API uses
-      email and token, Git over HTTPS uses `x-bitbucket-api-token-auth` and the token);
-      "Create a token" opens the Atlassian token page with the needed scopes listed;
-      state and missing scopes shown.
-- [ ] Projects: workspaces and their repositories, search; details (branches, tags);
-      clone; link by remote.
-- [ ] Pull requests: list and filter, details, commits, changed files, create (draft
-      too), edit, reviewers, approve and withdraw approval, merge (merge commit, squash,
-      fast-forward; close the source branch), decline; reopening is not offered
-      (Bitbucket Cloud cannot reopen a declined pull request). No assignees or labels
-      (Bitbucket has none), so they are not shown.
-- [ ] Issues where the repository has the issue tracker enabled; otherwise the Issues
-      panel says it is off.
-- [ ] Pipelines: list with status and history, steps and their logs, run a pipeline for
-      a branch, stop a running one; CI marks on commits (commit statuses).
-- [ ] No Releases panel for Bitbucket (it has no releases).
+- [x] Accounts: an Atlassian API token with scopes plus the account's e-mail (the API
+      signs in with both, Git over HTTPS with `x-bitbucket-api-token-auth` and the
+      token); "Create a token" opens the Atlassian token page, the form lists the scopes;
+      state shown (Bitbucket reports neither scopes nor expiry of API tokens).
+- [x] Projects: the user's workspaces (`/user/workspaces`) and the repositories they are
+      a member of in each (Bitbucket's list of every repository a user can reach is
+      retired), search by name; details (branches, tags; members only for
+      administrators, so none); clone; link by remote.
+- [x] Pull requests: list and filter (state, mine, review requested, search), details
+      (merge base, the head's build status, approvals), commits, changed files, create
+      (draft too, reviewers, close the branch), edit, approve and take back, merge (merge
+      commit, squash, fast-forward; close the source branch), decline; no reopening,
+      assignees or labels (Bitbucket has none), so they are not offered.
+- [x] Issues where the repository has the issue tracker on; otherwise the panel says it
+      is off. Bitbucket's states shown as open or closed; one assignee.
+- [x] Pipelines: list with status and build numbers, steps and their logs, run for a
+      branch, stop; Bitbucket cannot re-run through its API, so that is not offered.
+- [x] No Releases panel for Bitbucket.
+- [x] Words: pull request `#n`, decline, fast-forward, workspaces; tests against a
+      stand-in Bitbucket (4) and checked in the sandbox against one (a debug build reads
+      `GITMAMORU_BITBUCKET_API`): account, link, pull request, merge dialog, pipeline,
+      the issue tracker off, no releases.
 
 Stage 4, checks and release:
 
-- [ ] Tests for each provider against a stand-in server (accounts, 401 / 403 / 404 /
-      429, pagination, every action, token never in a log or error); the token types and
-      redaction cover GitHub (`ghp_`, `github_pat_`, …) and Atlassian tokens.
+- [x] Tests for each provider against a stand-in server (accounts, 401 / 403 / 404 /
+      429, pagination, every action, token never in a URL); redaction masks GitLab
+      (`glpat-`), GitHub (`ghp_`, `github_pat_`, …) and Atlassian (`ATATT`) tokens in
+      any text.
 - [ ] Checked in the Xephyr sandbox with the owner's test accounts: the owner adds the
       tokens in the application; the playground repositories on GitHub and Bitbucket
       (none of the owner's real repositories are changed).
-- [ ] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT, a GitHub and
-      Bitbucket page next to the GitLab one in `docs/`, CHANGELOG, release notes.
+- [ ] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT (stand-in
+      servers), `docs/hosting.md` (accounts, tokens, what each provider has) and
+      CHANGELOG done; release notes at the release.
 - [ ] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, `pnpm
       typecheck`, `pnpm lint`, `pnpm test`; DEB install check on the five systems.
 - [ ] Reviewed and approved by the product owner.

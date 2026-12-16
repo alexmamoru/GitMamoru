@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   token, repositories and organisations, cloning, pull requests (create, edit, review,
   approve, merge with the chosen method, close, reopen), issues, Actions (workflow runs,
   jobs, logs, start, re-run, cancel) and releases.
+- Bitbucket Cloud: accounts with an Atlassian API token and e-mail, workspaces and
+  repositories, cloning, pull requests (create, edit, approve, merge with the chosen
+  strategy, decline), issues where the tracker is on, Pipelines (run, stop, step logs).
+- `docs/hosting.md`: accounts, tokens and what each provider has.
 
 ### Changed
 
@@ -22,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Messages and links name the provider ("Open on GitLab"); API errors say which
   provider answered.
 - Versions after 1.0 are `<major>.<minor>.<build>`; Phase 11 builds are 1.1.x.
+- Known access tokens (GitLab, GitHub, Atlassian) are masked in any message or log,
+  not only inside URLs.
 
 ## [1.0.0] — 2026-12-16 (Phase 9, first release)
 

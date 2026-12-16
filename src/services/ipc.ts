@@ -614,8 +614,9 @@ export const ipc = {
     call<Paged<Pipeline>>("hosting_pipelines", { id, project, gitRef, page }),
   hostingPipeline: (id: number, project: string, pipeline: string) =>
     call<PipelineView>("hosting_pipeline", { id, project, pipeline }),
-  hostingJobLog: (id: number, project: string, job: string) =>
-    call<string>("hosting_job_log", { id, project, job }),
+  /** `pipeline` is the run the job belongs to (Bitbucket needs it). */
+  hostingJobLog: (id: number, project: string, pipeline: string, job: string) =>
+    call<string>("hosting_job_log", { id, project, pipeline, job }),
   hostingPipelineRun: (id: number, project: string, gitRef: string) =>
     call<Pipeline | null>("hosting_pipeline_run", { id, project, gitRef }),
   hostingPipelineAction: (

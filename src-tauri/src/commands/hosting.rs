@@ -50,6 +50,15 @@ fn with_client<T>(
     work(&hosting, &account).map_err(|error| AppError::from(error).from_provider(account.provider))
 }
 
+/// How a provider's API names the account's user in filters ("created by
+/// me"): Bitbucket by UUID, the others by user name.
+fn me(account: &Account) -> &str {
+    match account.provider {
+        ProviderKind::Bitbucket => &account.user_id,
+        ProviderKind::Gitlab | ProviderKind::Github => &account.username,
+    }
+}
+
 /// Runs a request for an account on a blocking thread.
 async fn request<T: Send + 'static>(
     state: State<'_, AppState>,
@@ -243,7 +252,7 @@ pub async fn hosting_merge_requests(
     page: u32,
 ) -> Result<Paged<MergeRequest>, AppError> {
     request(state, id, move |hosting, account| {
-        hosting.merge_requests(&project, mr_state, scope, &search, &account.username, page)
+        hosting.merge_requests(&project, mr_state, scope, &search, me(account), page)
     })
     .await
 }
@@ -256,7 +265,7 @@ pub async fn hosting_merge_request(
     project: String,
     iid: u64,
 ) -> Result<MergeRequestView, AppError> {
-    request(state, id, move |hosting, account| hosting.merge_request(&project, iid, &account.username)).await
+    request(state, id, move |hosting, account| hosting.merge_request(&project, iid, me(account))).await
 }
 
 #[tauri::command]
@@ -384,10 +393,8 @@ pub async fn hosting_issues(
     search: String,
     page: u32,
 ) -> Result<Paged<Issue>, AppError> {
-    request(state, id, move |hosting, account| {
-        hosting.issues(&project, issue_state, scope, &search, &account.username, page)
-    })
-    .await
+    request(state, id, move |hosting, account| hosting.issues(&project, issue_state, scope, &search, me(account), page))
+        .await
 }
 
 /// One issue (GL-ISS-5).
@@ -479,9 +486,10 @@ pub async fn hosting_job_log(
     state: State<'_, AppState>,
     id: i64,
     project: String,
+    pipeline: String,
     job: String,
 ) -> Result<String, AppError> {
-    request(state, id, move |hosting, _| hosting.job_log(&project, &job)).await
+    request(state, id, move |hosting, _| hosting.job_log(&project, &pipeline, &job)).await
 }
 
 /// Runs CI for a branch or tag (GL-CI-4); the run, when the provider shows

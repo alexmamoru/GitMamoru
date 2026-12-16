@@ -1,7 +1,8 @@
 # GitMamoru
 
 A desktop Git client for Linux with a real commit graph, staging, diff, merge and rebase
-tools, and GitLab integration. Built with Tauri 2, Rust, React and TypeScript.
+tools, and GitLab, GitHub and Bitbucket integration. Built with Tauri 2, Rust, React and
+TypeScript.
 
 Everything runs through the `git` you have installed, so results are what Git itself
 gives.
@@ -12,8 +13,9 @@ gives.
   colours), commits and amend, branches, tags, stashes, fetch / pull / push, undo.
 - **Harder work:** merge, rebase (also interactive), cherry-pick, revert, reset; a
   conflict editor with both sides, the result and their links, line by line.
-- **GitLab** (GitLab.com and self-managed): merge requests, issues, pipelines and job
-  logs, releases; tokens kept in the system keyring.
+- **GitLab, GitHub and Bitbucket** (GitLab.com and self-managed, github.com and GitHub
+  Enterprise Server, Bitbucket Cloud): merge and pull requests, issues, CI runs and job
+  logs, releases; tokens kept in the system keyring. See [docs/hosting.md](docs/hosting.md).
 - **Your agents:** coding agents you installed (Claude Code and others) run in
   worktrees, and can write commit messages, merge requests, explanations and conflict
   resolutions. GitMamoru itself has no AI and no telemetry.
@@ -34,6 +36,7 @@ uninstalling. macOS support is planned after the Linux release.
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes |
 | [docs/install.md](docs/install.md) | Installing, updating and uninstalling |
 | [docs/git.md](docs/git.md) | How GitMamoru runs Git; authentication and safety |
+| [docs/hosting.md](docs/hosting.md) | GitLab, GitHub and Bitbucket accounts, tokens, what each provider has |
 | [docs/translations.md](docs/translations.md) | Adding interface languages |
 
 ## Licence

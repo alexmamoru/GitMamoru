@@ -108,6 +108,19 @@ DISPLAY=:99 GDK_BACKEND=x11 WEBKIT_DISABLE_COMPOSITING_MODE=1 HOME=$S/home \
 inside the sandbox; never point a test at a real working copy unless the test only
 reads it (cloning from it is fine).
 
+### Stand-in servers
+
+Provider views are checked against stand-in servers on localhost rather than real
+accounts (the owner's tokens are never used in tests). Each answers the provider's REST
+paths with fixed JSON: a GitLab stand-in is added as a GitLab Self-Managed account
+(`http://127.0.0.1:<port>`), a GitHub one as a GitHub Enterprise Server account (it
+answers under `/api/v3`). Bitbucket Cloud has a fixed address, so a debug build reads
+`GITMAMORU_BITBUCKET_API=http://127.0.0.1:<port>/2.0` to talk to a stand-in instead;
+release builds ignore it. Add stand-in accounts with "Keep the token for this session
+only", so nothing reaches the desktop's keyring, and give a sandbox repository a remote
+on the stand-in to see it linked. The automated tests use the same idea
+(`crates/core/tests/common/stand_in.rs`).
+
 ## Automated tests and Git
 
 Core integration tests (`crates/core/tests/`) run real `git` in temporary directories.

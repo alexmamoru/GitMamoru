@@ -661,10 +661,14 @@ pub struct Pipeline {
     /// Seconds.
     #[serde(default)]
     pub duration: Option<f64>,
-    /// The name of the workflow (GitHub) or pipeline number (Bitbucket);
-    /// `None` on GitLab.
+    /// The name of the workflow (GitHub); `None` elsewhere.
     #[serde(default)]
     pub name: Option<String>,
+    /// The number shown as `#n` where it is not the id (GitHub's run
+    /// number, Bitbucket's build number); `None` on GitLab.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub number: Option<u64>,
 }
 
 /// A job (GitLab, GitHub) or step (Bitbucket) of a CI run.

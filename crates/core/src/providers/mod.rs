@@ -6,6 +6,7 @@
 //! goes through [`hosting::Hosting`], which picks the provider of an account.
 
 pub mod accounts;
+pub mod bitbucket;
 pub mod error;
 pub mod github;
 pub mod gitlab;

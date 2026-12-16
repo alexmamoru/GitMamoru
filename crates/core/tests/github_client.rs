@@ -345,7 +345,7 @@ fn workflow_runs_jobs_logs_and_actions() {
     assert_eq!((runs.total, runs.next), (Some(75), Some(2)));
     let view = github.pipeline("octo/shop", "40").unwrap();
     assert_eq!((view.jobs[0].stage.as_str(), view.jobs[0].status.as_str()), ("CI", "failed"));
-    assert_eq!(github.job_log("octo/shop", "2").unwrap(), "FAIL tests");
+    assert_eq!(github.job_log("octo/shop", "40", "2").unwrap(), "FAIL tests");
     github.pipeline_action("octo/shop", "40", CiAction::Retry).unwrap();
     assert!(matches!(github.job_action("octo/shop", "2", CiAction::Cancel), Err(ProviderError::Unsupported)));
     assert!(matches!(github.pipeline("octo/shop", "not-a-number"), Err(ProviderError::InvalidInput(_))));

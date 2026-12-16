@@ -133,7 +133,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
         </IconButton>
         {pipeline ? <CiStatusIcon status={pipeline.status} size={15} /> : null}
         <span className="min-w-0 flex-1 truncate font-semibold">
-          {t("pipelines.title", { id })}
+          {t("pipelines.title", { id: pipeline?.number ?? id })}
           {pipeline ? (
             <span className="ml-2 font-normal text-muted">
               {t(`pipelines.status.${pipeline.status}`, {
@@ -218,7 +218,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
               >
                 {t("pipelines.cancel")}
               </Button>
-            ) : (
+            ) : caps.retryRun ? (
               <Button
                 className="border border-subtle"
                 disabled={busy}
@@ -228,7 +228,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
               >
                 {t("pipelines.retry")}
               </Button>
-            )}
+            ) : null}
           </div>
           <div className="flex min-h-0 flex-1">
             <div className="w-[34%] min-w-64 max-w-md shrink-0 overflow-y-auto border-r border-subtle py-1 text-xs">
@@ -271,7 +271,8 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
                               </span>
                             </button>
                             {(action === "play" && !caps.playJob) ||
-                            (action === "cancel" && !caps.cancelJob) ? null : (
+                            (action === "cancel" && !caps.cancelJob) ||
+                            (action === "retry" && !caps.retryJob) ? null : (
                             <IconButton
                               label={t(`pipelines.jobAction.${action}`, {
                                 name: item.name,

@@ -1526,7 +1526,10 @@
     },
     "missing": "This token lacks: {{scopes}}. Browsing works, some actions do not.",
     "login": "Atlassian e-mail",
-    "loginHint": "Bitbucket's API signs in with your Atlassian account's e-mail and the token; Git uses the token alone."
+    "loginHint": "Bitbucket's API signs in with your Atlassian account's e-mail and the token; Git uses the token alone.",
+    "token_bitbucket": "API token",
+    "expiresHint_bitbucket": "Atlassian API tokens expire within a year; choose the latest date. GitMamoru says when it is refused.",
+    "expiresHint_github": "Choose \"No expiration\" if your organisation allows it, or a far date; GitMamoru shows when a classic token expires."
   },
   "integrations": {
     "list": "Integrations",
@@ -1753,9 +1756,9 @@
     "reopened_github": "Pull request reopened.",
     "reopened_bitbucket": "Pull request reopened.",
     "closed_github": "Pull request closed.",
-    "closed_bitbucket": "Pull request closed.",
+    "closed_bitbucket": "Pull request declined.",
     "stateFailed_github": "The pull request could not be closed or reopened.",
-    "stateFailed_bitbucket": "The pull request could not be closed or reopened.",
+    "stateFailed_bitbucket": "The pull request could not be declined.",
     "approvedDone_github": "Pull request approved.",
     "approvedDone_bitbucket": "Pull request approved.",
     "merged_github": "Pull request merged.",
@@ -1785,7 +1788,8 @@
       "rebase": "Rebase and merge",
       "rebase_bitbucket": "Fast-forward"
     },
-    "youApproved": "You approved it."
+    "youApproved": "You approved it.",
+    "closeMr_bitbucket": "Decline"
   },
   "issues": {
     "notLinked": "Connect an account in Settings > Integrations to see the issues of this repository's project.",
@@ -1835,7 +1839,8 @@
     "closed": "Issue closed.",
     "stateFailed": "The issue could not be closed or reopened.",
     "commentFailed": "The comment could not be added.",
-    "openOnProvider": "Open on {{provider}}"
+    "openOnProvider": "Open on {{provider}}",
+    "trackerOff": "This repository has no issue tracker turned on."
   },
   "pipelines": {
     "notLinked": "Connect an account in Settings > Integrations to see the pipelines of this repository's project.",

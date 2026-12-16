@@ -54,6 +54,7 @@ import { useHosting } from "../../stores/hosting";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { ProviderIcon } from "../hosting/ProviderIcon";
 import { providerOptions } from "../hosting/useHostingT";
+import { capabilities } from "../hosting/providers";
 import { useLinkedProvider } from "../../stores/hosting";
 import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
@@ -699,7 +700,11 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           (flex-shrink by content). A section the user sized keeps that size;
           when everything does not fit, the panel itself scrolls. */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {SECTIONS.map((section) => {
+            {SECTIONS.filter(
+              (section) =>
+                section !== "releases" ||
+                capabilities(linkedProvider ?? "gitlab").releases,
+            ).map((section) => {
               const collapsed = refsCollapsed[section] ?? false;
               const phase = LATER[section];
               const n = count(section);

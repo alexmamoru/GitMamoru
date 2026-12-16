@@ -56,13 +56,19 @@ export function IssueList({ path, filter }: { path: string; filter: string }) {
     ? `${String(link.accountId)}:${link.project.id}`
     : null;
 
+  const trackerOn = link?.project.issuesEnabled !== false;
   useEffect(() => {
-    if (linked) void load(path);
-  }, [linked, load, path]);
+    if (linked && trackerOn) void load(path);
+  }, [linked, trackerOn, load, path]);
 
   if (!link)
     return (
       <p className="px-7 pb-3 text-xs text-muted">{t("issues.notLinked")}</p>
+    );
+  // Bitbucket repositories have no issue tracker unless it is turned on.
+  if (link.project.issuesEnabled === false)
+    return (
+      <p className="px-7 pb-3 text-xs text-muted">{t("issues.trackerOff")}</p>
     );
 
   const needle = filter.trim().toLocaleLowerCase();

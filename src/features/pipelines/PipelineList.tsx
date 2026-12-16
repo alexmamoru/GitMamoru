@@ -63,7 +63,7 @@ export function PipelineList({
     (pipeline) =>
       !needle ||
       pipeline.ref.toLocaleLowerCase().includes(needle) ||
-      `#${pipeline.id}`.includes(needle) ||
+      `#${pipeline.number ?? pipeline.id}`.includes(needle) ||
       pipeline.status.includes(needle),
   );
 
@@ -120,7 +120,9 @@ export function PipelineList({
                 }}
               >
                 <CiStatusIcon status={pipeline.status} size={13} />
-                <span className="shrink-0 text-muted">#{pipeline.id}</span>
+                <span className="shrink-0 text-muted">
+                  #{pipeline.number ?? pipeline.id}
+                </span>
                 <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
                   {pipeline.ref}
                 </span>

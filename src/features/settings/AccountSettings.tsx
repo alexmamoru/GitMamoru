@@ -162,7 +162,7 @@ function AccountForm({
           </>
         ) : null}
         <label htmlFor="account-token" className="pt-1.5 text-right text-muted">
-          {t("accounts.token")}
+          {t("accounts.token", { context: entry.provider })}
         </label>
         <div className="flex flex-col gap-2">
           <input
@@ -180,14 +180,16 @@ function AccountForm({
           <p className="text-xs text-muted">
             {t("accounts.needsToken")}{" "}
             <span className="text-accent">
-              {host || t("accounts.yourServer")}
+              {entry.provider === "bitbucket"
+                ? "id.atlassian.com"
+                : host || t("accounts.yourServer")}
             </span>{" "}
             {t("accounts.withSettings")}
           </p>
           <div className="rounded bg-raised px-3 py-2 text-xs">
             <p className="font-medium">{t("accounts.expiresAt")}</p>
             <p className="mb-1.5 pl-3 italic text-muted">
-              {t("accounts.expiresHint")}
+              {t("accounts.expiresHint", { context: entry.provider })}
             </p>
             <p className="font-medium">{t("accounts.scopesTitle")}</p>
             {TOKEN_SCOPES[entry.provider].map((scope) => (
@@ -227,7 +229,7 @@ function AccountForm({
               </span>
             ) : null}
           </div>
-          <span className="text-xs text-muted">{t("accounts.tokenHint")}</span>
+          <span className="text-xs text-muted">{t("accounts.tokenHint", { context: entry.provider })}</span>
         </div>
       </div>
       {keyring === false ? (

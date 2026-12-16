@@ -40,6 +40,9 @@ export interface Capabilities {
   playJob: boolean;
   /** Cancelling a single CI job. */
   cancelJob: boolean;
+  /** Retrying a CI run, and a single job. */
+  retryRun: boolean;
+  retryJob: boolean;
   /** Commit authors' pictures by e-mail. */
   authorAvatars: boolean;
 }
@@ -55,6 +58,8 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     issueExtras: true,
     releases: true,
     cancelJob: true,
+    retryRun: true,
+    retryJob: true,
     playJob: true,
     authorAvatars: true,
   },
@@ -68,6 +73,8 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     issueExtras: false,
     releases: true,
     cancelJob: false,
+    retryRun: true,
+    retryJob: true,
     playJob: false,
     authorAvatars: false,
   },
@@ -81,6 +88,8 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     issueExtras: false,
     releases: false,
     cancelJob: false,
+    retryRun: false,
+    retryJob: false,
     playJob: false,
     authorAvatars: false,
   },
@@ -150,7 +159,7 @@ export const INTEGRATIONS: Integration[] = [
     instance: "https://bitbucket.org",
     tokenPlaceholder: "ATATT…",
     needsLogin: true,
-    available: false,
+    available: true,
   },
 ];
 

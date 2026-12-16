@@ -16,6 +16,8 @@ const MAX_JOBS: usize = 1000;
 struct Run {
     id: u64,
     #[serde(default)]
+    run_number: Option<u64>,
+    #[serde(default)]
     name: Option<String>,
     #[serde(default)]
     display_title: Option<String>,
@@ -57,6 +59,7 @@ impl From<Run> for Pipeline {
             finished_at: if finished { run.updated_at } else { None },
             duration: None,
             name: run.name.or(run.display_title),
+            number: run.run_number,
         }
     }
 }

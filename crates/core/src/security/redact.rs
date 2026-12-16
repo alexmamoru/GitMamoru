@@ -14,12 +14,60 @@ fn ends_authority(c: char) -> bool {
     matches!(c, '/' | '?' | '#' | '\'' | '"' | '<' | '>' | '`') || c.is_whitespace()
 }
 
-/// Masks the credentials of every `scheme://userinfo@host` URL in `text`.
+/// Prefixes of access tokens the providers issue: GitLab's personal tokens,
+/// GitHub's classic, OAuth, app and fine-grained tokens, Atlassian's API
+/// tokens.
+const TOKEN_PREFIXES: [&str; 9] = ["glpat-", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "ATATT", "ATCTT"];
+
+/// Masks known access tokens anywhere in `text`, keeping their prefix so the
+/// kind of token can still be told (GL-SEC-4, 5).
+fn mask_tokens(text: &str) -> Cow<'_, str> {
+    let is_token_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '=');
+    let mut out = String::new();
+    let mut rest = text;
+    let mut changed = false;
+    loop {
+        let found = TOKEN_PREFIXES
+            .iter()
+            .filter_map(|prefix| rest.find(prefix).map(|at| (at, *prefix)))
+            .filter(|(at, _)| {
+                rest[..*at].chars().next_back().is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+            })
+            .min_by_key(|(at, _)| *at);
+        let Some((at, prefix)) = found else { break };
+        let body_start = at + prefix.len();
+        let body_len = rest[body_start..].find(|c: char| !is_token_char(c)).unwrap_or(rest.len() - body_start);
+        out.push_str(&rest[..body_start]);
+        // A prefix alone (e.g. in a hint "glpat-…") is not a token.
+        if body_len >= 8 {
+            out.push_str(MASK);
+            changed = true;
+        } else {
+            out.push_str(&rest[body_start..body_start + body_len]);
+        }
+        rest = &rest[body_start + body_len..];
+    }
+    if !changed {
+        return Cow::Borrowed(text);
+    }
+    out.push_str(rest);
+    Cow::Owned(out)
+}
+
+/// Masks the credentials of every `scheme://userinfo@host` URL in `text`,
+/// and known access tokens anywhere in it.
 ///
 /// A password is always masked. A user name without a password is masked for
 /// HTTP(S), where access tokens are commonly passed as the user name; for other
 /// schemes such as `ssh://git@host` it is an ordinary account name and kept.
 pub fn redact(text: &str) -> Cow<'_, str> {
+    match redact_urls(text) {
+        Cow::Borrowed(text) => mask_tokens(text),
+        Cow::Owned(text) => Cow::Owned(mask_tokens(&text).into_owned()),
+    }
+}
+
+fn redact_urls(text: &str) -> Cow<'_, str> {
     if !text.contains("://") {
         return Cow::Borrowed(text);
     }
@@ -69,6 +117,17 @@ pub fn redact_config_value<'a>(key: &str, value: &'a str) -> Cow<'a, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn masks_tokens_of_every_provider() {
+        assert_eq!(redact("token glpat-AbCdEf123456789 refused"), "token glpat-*** refused");
+        assert_eq!(redact("Bearer ghp_0123456789abcdefABCDEF0123456789abcd."), "Bearer ghp_***.");
+        assert_eq!(redact("github_pat_11ABCDEFG0_xyzXYZ0123456789"), "github_pat_***");
+        assert_eq!(redact("pw=ATATT3xFfGF0abcdefghijklmnop=1234"), "pw=ATATT***");
+        // A prefix alone, or inside a longer word, is left.
+        assert_eq!(redact("placeholder glpat-… here"), "placeholder glpat-… here");
+        assert_eq!(redact("myghp_notatoken"), "myghp_notatoken");
+    }
 
     #[test]
     fn masks_passwords_in_any_scheme() {

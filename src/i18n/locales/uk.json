@@ -1590,7 +1590,10 @@
     },
     "missing": "Токену бракує: {{scopes}}. Перегляд працює, частина дій — ні.",
     "login": "E-mail Atlassian",
-    "loginHint": "API Bitbucket входить за e-mail вашого акаунта Atlassian і токеном; Git використовує лише токен."
+    "loginHint": "API Bitbucket входить за e-mail вашого акаунта Atlassian і токеном; Git використовує лише токен.",
+    "token_bitbucket": "API-токен",
+    "expiresHint_bitbucket": "API-токени Atlassian діють не більше року; виберіть найпізнішу дату. GitMamoru скаже, коли токен перестануть приймати.",
+    "expiresHint_github": "Виберіть «No expiration», якщо організація дозволяє, або далеку дату; GitMamoru показує строк classic-токена."
   },
   "integrations": {
     "list": "Інтеграції",
@@ -1849,9 +1852,9 @@
     "reopened_github": "Pull request знову відкрито.",
     "reopened_bitbucket": "Pull request знову відкрито.",
     "closed_github": "Pull request закрито.",
-    "closed_bitbucket": "Pull request закрито.",
+    "closed_bitbucket": "Pull request відхилено.",
     "stateFailed_github": "Не вдалося закрити або відкрити pull request.",
-    "stateFailed_bitbucket": "Не вдалося закрити або відкрити pull request.",
+    "stateFailed_bitbucket": "Не вдалося відхилити pull request.",
     "approvedDone_github": "Pull request схвалено.",
     "approvedDone_bitbucket": "Pull request схвалено.",
     "merged_github": "Pull request злито.",
@@ -1881,7 +1884,8 @@
       "rebase": "Rebase і злиття",
       "rebase_bitbucket": "Fast-forward"
     },
-    "youApproved": "Ви схвалили."
+    "youApproved": "Ви схвалили.",
+    "closeMr_bitbucket": "Відхилити"
   },
   "issues": {
     "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",
@@ -1931,7 +1935,8 @@
     "closed": "Задачу закрито.",
     "stateFailed": "Не вдалося закрити або відкрити задачу.",
     "commentFailed": "Не вдалося додати коментар.",
-    "openOnProvider": "Відкрити на {{provider}}"
+    "openOnProvider": "Відкрити на {{provider}}",
+    "trackerOff": "У цьому репозиторії не ввімкнено трекер задач."
   },
   "pipelines": {
     "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити пайплайни проєкту цього репозиторію.",

@@ -24,7 +24,11 @@ user: User | null, startedAt: string | null, finishedAt: string | null,
  */
 duration: number | null, 
 /**
- * The name of the workflow (GitHub) or pipeline number (Bitbucket);
- * `None` on GitLab.
+ * The name of the workflow (GitHub); `None` elsewhere.
  */
-name: string | null, };
+name: string | null, 
+/**
+ * The number shown as `#n` where it is not the id (GitHub's run
+ * number, Bitbucket's build number); `None` on GitLab.
+ */
+number: number | null, };
