@@ -12,8 +12,8 @@ tracks status and the acceptance criteria of the current phase.
 | 4 | Daily Git workflow | Done, approved 2026-12-14 |
 | 5 | Advanced Git operations | Done, approved 2026-12-15 |
 | 6 | Advanced repository tools | Done, approved 2026-12-15 |
-| 7 | GitLab integration | In progress |
-| 8 | Testing and stabilisation | Not started |
+| 7 | GitLab integration | Done, approved 2026-12-16 |
+| 8 | Testing and stabilisation | In progress |
 | 9 | Linux production release | Not started |
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
@@ -26,7 +26,7 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [~] Instances, secure credential storage, authentication, accounts (GL-ACC-1..8,
+- [x] Instances, secure credential storage, authentication, accounts (GL-ACC-1..8,
       GL-SEC-1..9, SET-9): Settings > GitLab: add an account on GitLab.com or a
       self-hosted instance with a personal access token ("Create a token" opens the
       instance's token page with the `api` scope); the token is checked (`GET /user`),
@@ -41,7 +41,7 @@ Legend as in Phase 3.
       store, client against a stand-in server (401 / 403 / 404 / 429, pagination,
       unreachable), session tokens. In the window: account added against a stand-in
       instance, removed, no token in the database.
-- [~] Projects (GL-PROJ-1..4, 6, 7): the Clone dialog has a GitLab tab: account,
+- [x] Projects (GL-PROJ-1..4, 6, 7): the Clone dialog has a GitLab tab: account,
       "My projects" with search (membership, most recently active first, more pages on
       demand) or "Groups" with subgroups and a path to go back; avatars, namespace,
       visibility; the chosen project's description, visibility, stars, branch and tag
@@ -50,14 +50,14 @@ Legend as in Phase 3.
       from GitLab through the backend (token sent to the instance only) as `data:` URLs.
       Tests against a stand-in server. In the window: list, search, groups, details,
       avatars against a stand-in instance.
-- [~] Repository association (GL-PROJ-5): remotes are matched to connected instances by
+- [x] Repository association (GL-PROJ-5): remotes are matched to connected instances by
       their address (HTTPS, `git@host:path`, `ssh://`, instances under a path); the first
       one (origin first) whose project the account can see links the repository. The
       toolbar shows the project (avatar and path, a click opens it on GitLab); remotes on
       GitLab show the project's avatar (linked remote) or the GitLab mark, in the left
       panel and on graph labels. Read again when remotes or accounts change; a GitLab
       failure only leaves the project unknown. Tests. In the window against a stand-in.
-- [~] Merge requests: list, details (GL-MR-1, 4, 5): the left panel's "Merge requests"
+- [x] Merge requests: list, details (GL-MR-1, 4, 5): the left panel's "Merge requests"
       section lists the linked project's merge requests (state: open, merged, closed,
       all; whose: everyone's, created by me, assigned to me, review requested; the panel
       search filters by title, number, author, branch; more pages on demand). A click
@@ -67,7 +67,7 @@ Legend as in Phase 3.
       `/changes` on older servers), with the diff read locally between the merge
       request's base and head once they are in the repository, else a Fetch button.
       Tests against a stand-in server. In the window against a stand-in instance.
-- [~] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8): "New merge request…"
+- [x] Merge requests: create and manage (GL-MR-2, 3, 6, 7, 8): "New merge request…"
       in the panel, "Push … and start a merge request" / "Start a merge request from …"
       in the commit and branch menus ("Open merge request !n" when one is open). The
       dialog: from and into branches (a branch not on the remote yet offers Push),
@@ -82,7 +82,7 @@ Legend as in Phase 3.
       reopen.
 - Code review and discussions (GL-CR-1..5): dropped by the owner on 2026-12-16 (done
   on GitLab).
-- [~] Issues (GL-ISS-1..5): the left panel's "Issues" section lists the linked project's
+- [x] Issues (GL-ISS-1..5): the left panel's "Issues" section lists the linked project's
       issues (state: open, closed, all; whose: everyone's, created by me, assigned to me;
       the panel search filters by title, number, author, assignee, label; more pages on
       demand) and "New issue…". A click shows it in the centre: state, author, assignees,
@@ -91,7 +91,7 @@ Legend as in Phase 3.
       labels, due date, confidential) and Close / Reopen. Tests against a stand-in
       server. In the window against a stand-in instance: list, details, comment, close,
       edit.
-- [~] CI/CD pipelines and jobs (GL-CI-1..5): the left panel's "Pipelines" section lists
+- [x] CI/CD pipelines and jobs (GL-CI-1..5): the left panel's "Pipelines" section lists
       the pipelines of the checked-out branch (or of all branches), newest first, read
       again when branches move; "Run pipeline for <branch>". A click (also on the
       pipeline status of a merge request) shows it in the centre: status, branch,
@@ -102,7 +102,7 @@ Legend as in Phase 3.
       running job are read again every 5 seconds. Tests (log cleaning; API against a
       stand-in). In the window against a stand-in instance: list, jobs, log, run,
       cancel.
-- [~] Releases (GL-REL-1..3): the left panel's "Releases" section lists the linked
+- [x] Releases (GL-REL-1..3): the left panel's "Releases" section lists the linked
       project's releases, newest first, and "New release…"; a tag's menu has "Create
       release from tag…" (or "Show the release"). A click shows it in the centre: name,
       tag, commit (a click shows it in the graph), author, date, upcoming, notes, assets
@@ -110,7 +110,7 @@ Legend as in Phase 3.
       tag, or a new one made on GitLab from a branch (fetched afterwards), a name and
       notes. Tests against a stand-in server. In the window against a stand-in instance:
       list, details, create.
-- [~] API behaviour (GL-API-1..11): REST only (GL-API-1); lists come in pages with
+- [x] API behaviour (GL-API-1..11): REST only (GL-API-1); lists come in pages with
       "Show more", totals when GitLab gives them (GL-API-2); a "retry after" of up to
       10 s is waited out once for reads, a longer one is reported with its time
       (GL-API-3); a refused permission or token scope says so (GL-API-4); features
@@ -121,6 +121,10 @@ Legend as in Phase 3.
       Git never waits on them (GL-API-9); all GitLab calls are in the provider module
       (GL-API-10); merge request actions the user may not take are disabled with
       GitLab's reason (GL-API-11). Tests against a stand-in server (429, 401, 404).
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (357),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (169).
+- [x] Reviewed and approved by the product owner (2026-12-16), as 0.7.30, after checks
+      against a real GitLab.
 
 ## Phase 6
 
