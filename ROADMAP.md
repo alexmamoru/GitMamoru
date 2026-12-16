@@ -14,7 +14,7 @@ tracks status and the acceptance criteria of the current phase.
 | 6 | Advanced repository tools | Done, approved 2026-12-15 |
 | 7 | GitLab integration | Done, approved 2026-12-16 |
 | 8 | Testing and stabilisation | Done, approved 2026-12-16 |
-| 9 | Linux production release | In progress |
+| 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
 
@@ -32,28 +32,33 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [~] DEB package: depends on `git (>= 1:2.34)` (the minimum the application checks),
+- [x] DEB package: depends on `git (>= 1:2.34)` (the minimum the application checks),
       section `vcs`, Maintainer, homepage, long description; icons 16 to 512 in the
       standard hicolor folders; desktop entry (PKG-2, PKG-4).
-- [~] Installation checked in clean containers (`scripts/check-install.sh`): Ubuntu
+- [x] Installation checked in clean containers (`scripts/check-install.sh`): Ubuntu
       22.04 (git 2.34) and 24.04, Debian 12, Linux Mint 21.3 and 22.1: installed with its
       dependencies by apt, started on a virtual display (screenshot of the start screen),
       removed cleanly. Moved here from Phase 8.
 - [x] AppImage (PKG-1): dropped by the owner; the DEB is the only package.
-- [~] Installation, update and uninstallation instructions (`docs/install.md`: DEB with
+- [x] Installation, update and uninstallation instructions (`docs/install.md`: DEB with
       apt, updating, uninstalling and removing settings and keyring
       entries); README brought up to date.
-- [~] Settings > About: version and commit, the releases page, that updates are
+- [x] Settings > About: version and commit, the releases page, that updates are
       installed by hand, the licence (SET-11 as decided); the "Planned settings"
       section is gone (updates were its last item).
-- [~] Checks before the repository can be public (2026-12-16): licences of all 383
+- [x] Checks before the repository can be public (2026-12-16): licences of all 383
       Rust crates and 68 frontend packages that go into the build are GPL-3.0
       compatible (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0, CDLA-Permissive);
       gitleaks found no secrets in the whole history (only test tokens and a
       placeholder); no other product is named in the application or its documents.
       Commits carry the owner's personal email as author.
-- [~] Release notes drafted (`docs/release-notes-1.0.0.md`); 1.0.0 after the owner's
+- [x] Release notes (`docs/release-notes-1.0.0.md`); released as 1.0.0 after the owner's
       approval.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (363),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (188); the 1.0.0 DEB checked on Ubuntu
+      22.04 / 24.04, Debian 12, Linux Mint 21.3 / 22.1.
+- [x] Reviewed and approved by the product owner (2026-12-16), as 0.9.2; released as
+      1.0.0.
 
 ## Phase 8
 

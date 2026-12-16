@@ -5,7 +5,7 @@ and GitLab integration. It runs the `git` installed on the system, so every resu
 what Git itself gives.
 
 **Package:** `GitMamoru_1.0.0_amd64.deb` for Ubuntu 22.04+, Debian 12+ and Linux Mint
-21+. See [installing, updating and uninstalling](install.md).
+21+. See [installing, updating and uninstalling](https://github.com/alexmamoru/GitMamoru/blob/main/docs/install.md).
 
 ## What it does
 
