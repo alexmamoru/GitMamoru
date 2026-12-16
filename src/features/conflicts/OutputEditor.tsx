@@ -2,10 +2,12 @@ import {
   type KeyboardEvent,
   forwardRef,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
 
+import { highlightLines } from "../diff/highlight";
 import { LINE_HEIGHT } from "./CodePane";
 
 export interface OutputHandle {
@@ -31,12 +33,17 @@ export const OutputEditor = forwardRef<
   OutputHandle,
   {
     value: string;
+    /** Syntax colours drawn under the text; `null` for plain text. */
+    language?: string | null;
     bands: Band[];
     label: string;
     onChange: (value: string) => void;
     onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   }
->(function OutputEditor({ value, bands, label, onChange, onKeyDown }, handle) {
+>(function OutputEditor(
+  { value, language = null, bands, label, onChange, onKeyDown },
+  handle,
+) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [scroll, setScroll] = useState({ top: 0, left: 0, height: 400 });
   useImperativeHandle(handle, () => ({
@@ -50,6 +57,10 @@ export const OutputEditor = forwardRef<
     },
   }));
   const lineCount = value.split("\n").length;
+  const coloured = useMemo(
+    () => (language ? highlightLines(value, language) : null),
+    [value, language],
+  );
   const digits = String(lineCount).length;
   const first = Math.max(0, Math.floor(scroll.top / LINE_HEIGHT) - OVERSCAN);
   const last = Math.min(
@@ -99,12 +110,32 @@ export const OutputEditor = forwardRef<
             />
           ))}
         </div>
+        {coloured ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 whitespace-pre pl-1 pr-3 text-fg"
+          >
+            {coloured.slice(first, last).map((html, index) => (
+              <div
+                key={first + index}
+                className="absolute"
+                style={{
+                  top: (first + index) * LINE_HEIGHT - scroll.top,
+                  left: `calc(0.25rem - ${String(scroll.left)}px)`,
+                  height: LINE_HEIGHT,
+                }}
+                // From highlightLines, which escapes all text.
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            ))}
+          </div>
+        ) : null}
         <textarea
           ref={area}
           aria-label={label}
           spellCheck={false}
           wrap="off"
-          className="absolute inset-0 resize-none bg-transparent pl-1 pr-3 text-fg outline-none"
+          className={`absolute inset-0 resize-none bg-transparent pl-1 pr-3 outline-none ${coloured ? "text-transparent caret-fg selection:bg-accent/30 selection:text-transparent" : "text-fg"}`}
           style={{ lineHeight: `${String(LINE_HEIGHT)}px` }}
           value={value}
           onChange={(event) => {

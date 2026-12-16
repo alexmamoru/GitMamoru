@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { highlightLine, languageFor } from "./highlight";
+import { highlightLine, highlightLines, languageFor } from "./highlight";
 
 describe("syntax highlighting", () => {
   it("picks the language from the file name", () => {
@@ -17,5 +17,21 @@ describe("syntax highlighting", () => {
     expect(html).not.toContain("<b>");
     expect(html).toMatch(/<span class="hljs-keyword">const<\/span>/);
     expect(highlightLine("<script>", null)).toBe("&lt;script&gt;");
+  });
+
+  it("highlights a whole text with spans closed on each line", () => {
+    const text = "<?php\n/**\n * Rows <b>\n */\nfunction a() {}";
+    const lines = highlightLines(text, "php");
+    expect(lines).toHaveLength(5);
+    // The comment keeps its colour on every line it spans.
+    for (const line of lines.slice(1, 4))
+      expect(line).toMatch(/^<span class="hljs-comment">/);
+    expect(lines[2]).toContain("&lt;b&gt;");
+    for (const line of lines) {
+      const opened = (line.match(/<span/g) ?? []).length;
+      const closed = (line.match(/<\/span>/g) ?? []).length;
+      expect(opened).toBe(closed);
+    }
+    expect(highlightLines("a\n<b>", null)).toEqual(["a", "&lt;b&gt;"]);
   });
 });

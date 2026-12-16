@@ -16,6 +16,8 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { useConflicts } from "../../stores/conflicts";
+import { useSettings } from "../../stores/settings";
+import { highlightLines, languageFor } from "../diff/highlight";
 import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import type { ConflictVersions } from "../../types/generated/ConflictVersions";
@@ -166,6 +168,18 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   );
   const linesA = useMemo(() => splitLines(sideText(parts, "ours")), [parts]);
   const linesB = useMemo(() => splitLines(sideText(parts, "theirs")), [parts]);
+  // Syntax colours, as in diffs (Settings > Diff); a whole side at once so
+  // block comments and strings keep their colours across lines.
+  const syntax = useSettings((state) => state.diffSyntax);
+  const language = syntax ? languageFor(file) : null;
+  const htmlA = useMemo(
+    () => (language ? highlightLines(linesA.join("\n"), language) : undefined),
+    [linesA, language],
+  );
+  const htmlB = useMemo(
+    () => (language ? highlightLines(linesB.join("\n"), language) : undefined),
+    [linesB, language],
+  );
   const where = useMemo(
     () => ({
       a: conflictLines(parts, (b) => b.ours),
@@ -241,6 +255,23 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       return moved;
     });
   }, [blocks, outputStarts, picks, current, editedMap]);
+
+  // Opening a file shows its first conflict, in the three panes.
+  const shownFirst = useRef<ConflictVersions | null>(null);
+  useEffect(() => {
+    if (!versions || shownFirst.current === versions || blocks.length === 0)
+      return;
+    const frame = requestAnimationFrame(() => {
+      shownFirst.current = versions;
+      setCurrent(0);
+      paneA.current?.scrollToLine(where.a[0]?.start ?? 0);
+      paneB.current?.scrollToLine(where.b[0]?.start ?? 0);
+      output.current?.scrollToLine(outputStarts[0]?.start ?? 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [versions, blocks, where, outputStarts]);
 
   /**
    * Applies new picks. After a hand edit only the changed conflicts are
@@ -506,14 +537,24 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           aria-label={names.paneA}
         >
           {paneTitle("ours", "A", names.paneA, "border-accent text-accent")}
-          <CodePane ref={paneA} lines={linesA} marks={marksFor("ours")} />
+          <CodePane
+            ref={paneA}
+            lines={linesA}
+            html={htmlA}
+            marks={marksFor("ours")}
+          />
         </section>
         <section
           className="flex min-w-0 flex-1 flex-col"
           aria-label={names.paneB}
         >
           {paneTitle("theirs", "B", names.paneB, "border-warning text-warning")}
-          <CodePane ref={paneB} lines={linesB} marks={marksFor("theirs")} />
+          <CodePane
+            ref={paneB}
+            lines={linesB}
+            html={htmlB}
+            marks={marksFor("theirs")}
+          />
         </section>
       </div>
       <div className="flex min-h-0 flex-1 basis-0 flex-col border-t border-subtle">
@@ -559,6 +600,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           ref={output}
           label={t("conflicts.output")}
           value={result}
+          language={language}
           bands={outputBands}
           onChange={setEdited}
           onKeyDown={(event) => {

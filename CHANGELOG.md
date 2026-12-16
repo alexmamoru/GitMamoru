@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: syntax colours in the A, B and Output panes (Settings > Diff >
+  syntax), whole sides highlighted at once so block comments keep their colours; the
+  view opens on the first conflict.
 - Agent writing: the commit title is asked for within 72 characters with a description
   after it; an answer on one long line is split, its first sentence (or words) becoming
   the title and the whole line the description.

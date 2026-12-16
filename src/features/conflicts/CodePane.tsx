@@ -32,8 +32,13 @@ export interface CodePaneHandle {
  */
 export const CodePane = forwardRef<
   CodePaneHandle,
-  { lines: string[]; marks: Marked[] }
->(function CodePane({ lines, marks }, handle) {
+  {
+    lines: string[];
+    /** The lines as highlighted HTML (escaped text and highlight.js spans). */
+    html?: string[];
+    marks: Marked[];
+  }
+>(function CodePane({ lines, html, marks }, handle) {
   const ref = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(400);
@@ -69,6 +74,7 @@ export const CodePane = forwardRef<
   const rows: ReactNode[] = [];
   for (let line = first; line < last; line++) {
     const mark = markAt(line);
+    const coloured = html?.[line];
     rows.push(
       <div
         key={line}
@@ -97,7 +103,15 @@ export const CodePane = forwardRef<
         >
           {line + 1}
         </span>
-        <span className="pr-4 text-fg">{lines[line]}</span>
+        {coloured !== undefined ? (
+          <span
+            className="pr-4 text-fg"
+            // From highlightLines, which escapes all text.
+            dangerouslySetInnerHTML={{ __html: coloured }}
+          />
+        ) : (
+          <span className="pr-4 text-fg">{lines[line]}</span>
+        )}
       </div>,
     );
   }

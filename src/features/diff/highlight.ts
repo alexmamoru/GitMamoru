@@ -134,3 +134,39 @@ export function highlightLine(text: string, language: string | null): string {
 export function escapeHtml(text: string): string {
   return escape(text);
 }
+
+/** Above this size a whole text is highlighted line by line (faster, less exact). */
+const WHOLE_TEXT_LIMIT = 400_000;
+
+/**
+ * HTML of each line of a whole text, highlighted together so that
+ * constructs spanning lines (block comments, strings) keep their colours.
+ * Spans open at a line end are closed there and reopened on the next line.
+ */
+export function highlightLines(text: string, language: string | null): string[] {
+  const lines = text.split("\n");
+  if (!language) return lines.map(escape);
+  if (text.length > WHOLE_TEXT_LIMIT) return lines.map((line) => highlightLine(line, language));
+  const html = hljs.highlight(text, { language, ignoreIllegals: true }).value;
+  const out: string[] = [];
+  const open: string[] = [];
+  let current = open.join("");
+  const tag = /<span[^>]*>|<\/span>|\n/g;
+  let last = 0;
+  for (let match = tag.exec(html); match; match = tag.exec(html)) {
+    current += html.slice(last, match.index);
+    last = match.index + match[0].length;
+    if (match[0] === "\n") {
+      out.push(current + "</span>".repeat(open.length));
+      current = open.join("");
+    } else if (match[0] === "</span>") {
+      open.pop();
+      current += match[0];
+    } else {
+      open.push(match[0]);
+      current += match[0];
+    }
+  }
+  out.push(current + html.slice(last) + "</span>".repeat(open.length));
+  return out;
+}
