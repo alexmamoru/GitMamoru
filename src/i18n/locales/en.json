@@ -1179,7 +1179,9 @@
       "rebase": "Rebasing {{branch}}",
       "cherryPick": "Cherry-picking {{commit}} onto {{branch}}",
       "revert": "Reverting {{commit}} on {{branch}}"
-    }
+    },
+    "takeLine": "Take this line",
+    "dropLine": "Leave this line out"
   },
   "conflictCheck": {
     "text_one": "This branch would conflict with {{target}} in {{count}} file:",

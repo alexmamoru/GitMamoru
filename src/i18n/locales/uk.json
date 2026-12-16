@@ -1237,7 +1237,9 @@
       "rebase": "Rebase {{branch}}",
       "cherryPick": "Cherry-pick {{commit}} у {{branch}}",
       "revert": "Revert {{commit}} у {{branch}}"
-    }
+    },
+    "takeLine": "Взяти цей рядок",
+    "dropLine": "Прибрати цей рядок"
   },
   "conflictCheck": {
     "text_one": "Ця гілка конфліктуватиме з {{target}} в {{count}} файлі:",

@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: single lines of a conflict can be taken ("+" on a line of pane A or
+  B, as the reference's "Take this line"), in the order chosen; on a side taken whole,
+  the button leaves that one line out.
 - Conflict resolution: syntax colours in the A, B and Output panes (Settings > Diff >
   syntax), whole sides highlighted at once so block comments keep their colours; the
   view opens on the first conflict.

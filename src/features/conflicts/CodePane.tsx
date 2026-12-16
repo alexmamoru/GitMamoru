@@ -1,3 +1,4 @@
+import { Check, Plus } from "lucide-react";
 import {
   type ReactNode,
   forwardRef,
@@ -20,6 +21,11 @@ export interface Marked {
   gutter?: ReactNode;
   /** Clicking any line of the mark, e.g. to choose this side of a conflict. */
   onClick?: () => void;
+  /** Takes or drops one line of the mark (its offset in the mark), shown on hover. */
+  onLine?: (line: number) => void;
+  /** Whether a line of the mark is taken. */
+  taken?: (line: number) => boolean;
+  lineLabels?: { take: string; drop: string };
 }
 
 export interface CodePaneHandle {
@@ -71,6 +77,25 @@ export const CodePane = forwardRef<
   const markAt = (line: number) =>
     marks.find((m) => line >= m.start && line < m.start + Math.max(1, m.count));
   const digits = String(lines.length).length;
+  /** "Take this line" (or drop it when taken), as in the reference. */
+  const lineButton = (mark: Marked, offset: number) => {
+    const taken = mark.taken?.(offset) ?? false;
+    const label = taken ? mark.lineLabels?.drop : mark.lineLabels?.take;
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        className={`flex size-4 items-center justify-center rounded-full ${taken ? "bg-success text-white" : "invisible border border-success text-success group-hover:visible hover:bg-success hover:text-white"}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          mark.onLine?.(offset);
+        }}
+      >
+        {taken ? <Check size={10} /> : <Plus size={10} />}
+      </button>
+    );
+  };
   const rows: ReactNode[] = [];
   for (let line = first; line < last; line++) {
     const mark = markAt(line);
@@ -82,12 +107,13 @@ export const CodePane = forwardRef<
           mark?.onClick
             ? (event) => {
                 // The check box handles its own clicks.
-                if ((event.target as HTMLElement).closest("input")) return;
+                if ((event.target as HTMLElement).closest("input, button"))
+                  return;
                 mark.onClick?.();
               }
             : undefined
         }
-        className={`absolute inset-x-0 flex whitespace-pre font-mono text-xs ${mark?.tone ?? ""} ${mark?.onClick ? "cursor-pointer hover:brightness-125" : ""}`}
+        className={`group absolute inset-x-0 flex whitespace-pre font-mono text-xs ${mark?.tone ?? ""} ${mark?.onClick ? "cursor-pointer hover:brightness-125" : ""}`}
         style={{
           top: line * LINE_HEIGHT,
           height: LINE_HEIGHT,
@@ -96,6 +122,11 @@ export const CodePane = forwardRef<
       >
         <span className="flex w-9 shrink-0 items-center pl-1">
           {mark && mark.start === line ? mark.gutter : null}
+        </span>
+        <span className="flex w-5 shrink-0 items-center justify-center">
+          {mark?.onLine && line - mark.start < mark.count
+            ? lineButton(mark, line - mark.start)
+            : null}
         </span>
         <span
           className="shrink-0 select-none pr-3 text-right text-muted"

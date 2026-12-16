@@ -36,6 +36,9 @@ import {
   segments,
   sideText,
   togglePick,
+  toggleLine,
+  lineTaken,
+  samePick,
 } from "./markers";
 
 /** Names of the two sides: during a rebase "ours" is the branch being rebased onto. */
@@ -225,8 +228,9 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         return;
       }
       let line = start;
-      for (const side of pick) {
-        const count = lineCount(block[side]);
+      for (const item of pick) {
+        const side = typeof item === "string" ? item : item.side;
+        const count = typeof item === "string" ? lineCount(block[item]) : 1;
         bands.push({
           start: line,
           count,
@@ -285,7 +289,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         const before = picks[i] ?? [];
         const after = next[i] ?? [];
         const block = blocks[i];
-        if (!block || before.join() === after.join()) continue;
+        if (!block || samePick(before, after)) continue;
         const range = outputStarts[i] ?? { start: 0, count: 0 };
         const replacement = conflictResult(block, after)
           .replace(/\n$/, "")
@@ -307,16 +311,30 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       picks.map((pick, i) => (i === index ? togglePick(pick, side) : pick)),
     );
   };
+  /** One line of a side of a conflict, in or out of the result. */
+  const toggleLineAt = (index: number, side: Side, line: number) => {
+    const block = blocks[index];
+    if (!block) return;
+    applyPicks(
+      picks.map((pick, i) =>
+        i === index ? toggleLine(pick, block, side, line) : pick,
+      ),
+    );
+  };
   /** The check box of a pane: this side in every conflict, or in none. */
   const toggleAll = (side: Side) => {
     const every = picks.every((pick) => pick.includes(side));
     applyPicks(
       picks.map((pick) =>
         every
-          ? pick.filter((s) => s !== side)
+          ? pick.filter(
+              (item) =>
+                item !== side &&
+                !(typeof item !== "string" && item.side === side),
+            )
           : pick.includes(side)
             ? pick
-            : [...pick, side],
+            : togglePick(pick, side),
       ),
     );
   };
@@ -403,6 +421,14 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       gutter: box(index, side),
       onClick: () => {
         toggle(index, side);
+      },
+      onLine: (line) => {
+        toggleLineAt(index, side, line);
+      },
+      taken: (line) => lineTaken(picks[index] ?? [], side, line),
+      lineLabels: {
+        take: t("conflicts.takeLine"),
+        drop: t("conflicts.dropLine"),
       },
     }));
 

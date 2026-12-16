@@ -156,12 +156,51 @@ export function segments(text: string): Segment[] {
 /** A side of a conflict: the current one (A) or the incoming one (B). */
 export type Side = "ours" | "theirs";
 
+/** A whole side, or one line of a side (0-based within that side of the conflict). */
+export type PickItem = Side | { side: Side; line: number };
+
 /**
- * The sides of a conflict that go into the result, in the order they were
- * chosen (as in the reference: B then A puts B's lines first). Empty keeps
- * the conflict.
+ * What of a conflict goes into the result, in the order it was chosen (as in
+ * the reference: B then A puts B's lines first): whole sides or single
+ * lines. Empty keeps the conflict.
  */
-export type Pick = Side[];
+export type Pick = PickItem[];
+
+/** The lines of one side of a conflict, without their newlines. */
+export function sideLines(text: string): string[] {
+  if (text === "") return [];
+  return text.replace(/\n$/, "").split("\n");
+}
+
+const isLine = (item: PickItem, side: Side): item is { side: Side; line: number } =>
+  typeof item !== "string" && item.side === side;
+
+/** Whether one line of a side is in the result (alone, or with its whole side). */
+export function lineTaken(pick: Pick, side: Side, line: number): boolean {
+  return pick.includes(side) || pick.some((item) => isLine(item, side) && item.line === line);
+}
+
+/**
+ * Adds or removes one line of a side. With the whole side taken, removing a
+ * line keeps the side's other lines, each on its own.
+ */
+export function toggleLine(pick: Pick, block: ConflictBlock, side: Side, line: number): Pick {
+  const at = pick.indexOf(side);
+  if (at !== -1) {
+    const rest = sideLines(block[side])
+      .map((_, i) => ({ side, line: i }))
+      .filter((item) => item.line !== line);
+    return [...pick.slice(0, at), ...rest, ...pick.slice(at + 1)];
+  }
+  if (pick.some((item) => isLine(item, side) && item.line === line))
+    return pick.filter((item) => !(isLine(item, side) && item.line === line));
+  return [...pick, { side, line }];
+}
+
+/** Picks compared by value (line items are objects). */
+export function samePick(a: Pick, b: Pick): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
 
 /** The text of one side: common parts and that side of every conflict. */
 export function sideText(parts: readonly Segment[], side: Side): string {
@@ -170,9 +209,13 @@ export function sideText(parts: readonly Segment[], side: Side): string {
     .join("");
 }
 
-/** Adds or removes a side, keeping the order of choice. */
+/**
+ * Adds or removes a whole side, keeping the order of choice; single lines
+ * of that side give way to it.
+ */
 export function togglePick(pick: Pick, side: Side): Pick {
-  return pick.includes(side) ? pick.filter((s) => s !== side) : [...pick, side];
+  if (pick.includes(side)) return pick.filter((item) => item !== side);
+  return [...pick.filter((item) => !isLine(item, side)), side];
 }
 
 function markers(block: ConflictBlock): string {
@@ -184,7 +227,11 @@ function markers(block: ConflictBlock): string {
 export function conflictResult(block: ConflictBlock, pick: Pick): string {
   if (pick.length === 0) return markers(block);
   return pick
-    .map((side) => block[side])
+    .map((item) =>
+      typeof item === "string"
+        ? block[item]
+        : `${sideLines(block[item.side])[item.line] ?? ""}\n`,
+    )
     .reduce((all, text) => joinSides(all, text), "");
 }
 

@@ -4,7 +4,10 @@ import {
   lineMap,
   replaceRegion,
   togglePick,
+  toggleLine,
+  lineTaken,
   composeResult,
+  conflictResult,
   conflictLines,
   lineOf,
   parseConflicts,
@@ -123,6 +126,36 @@ describe("composing a result", () => {
       { start: 1, count: 1 },
       { start: 3, count: 1 },
     ]);
+  });
+});
+
+describe("single lines", () => {
+  const block = parseConflicts(
+    "<<<<<<< HEAD\na1\na2\na3\n=======\nb1\nb2\n>>>>>>> feature\n",
+  )[0]!;
+
+  it("takes lines one by one, in the order chosen", () => {
+    let pick = toggleLine([], block, "theirs", 1);
+    pick = toggleLine(pick, block, "ours", 0);
+    expect(conflictResult(block, pick)).toBe("b2\na1\n");
+    expect(lineTaken(pick, "ours", 0)).toBe(true);
+    expect(lineTaken(pick, "ours", 1)).toBe(false);
+    // Clicking a taken line again removes it.
+    expect(conflictResult(block, toggleLine(pick, block, "ours", 0))).toBe(
+      "b2\n",
+    );
+  });
+
+  it("removes one line from a whole side, keeping the others in place", () => {
+    const pick = toggleLine(["theirs", "ours"], block, "ours", 1);
+    expect(conflictResult(block, pick)).toBe("b1\nb2\na1\na3\n");
+    expect(lineTaken(pick, "ours", 1)).toBe(false);
+  });
+
+  it("taking a whole side replaces its single lines", () => {
+    const pick = togglePick([{ side: "ours", line: 2 }], "ours");
+    expect(pick).toEqual(["ours"]);
+    expect(conflictResult(block, pick)).toBe("a1\na2\na3\n");
   });
 });
 

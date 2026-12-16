@@ -1237,7 +1237,9 @@
       "rebase": "Rebase {{branch}}",
       "cherryPick": "Cherry-pick {{commit}} в {{branch}}",
       "revert": "Revert {{commit}} в {{branch}}"
-    }
+    },
+    "takeLine": "Взять эту строку",
+    "dropLine": "Убрать эту строку"
   },
   "conflictCheck": {
     "text_one": "Эта ветка будет конфликтовать с {{target}} в {{count}} файле:",
