@@ -3,17 +3,25 @@
 A desktop Git client for Linux with a real commit graph, staging, diff, merge and rebase
 tools, and GitLab integration. Built with Tauri 2, Rust, React and TypeScript.
 
-**Status: early development (Phase 4 of 10).** GitMamoru opens, clones and creates
-repositories, draws the commit graph, and covers the daily workflow: staging (down to
-single lines), diffs, commits, branches, fetch, pull and push. Merge, rebase, stash and
-conflict resolution come next. See [ROADMAP.md](ROADMAP.md).
+Everything runs through the `git` you have installed, so results are what Git itself
+gives.
 
-- Linux: Ubuntu 22.04+, Debian 12+, Linux Mint 21+. macOS support is planned after the
-  Linux release (Phase 10).
-- Uses the `git` executable installed on the system (2.34 or newer).
-- No built-in AI and no telemetry. Coding agents you installed yourself (Claude Code and
-  others) can be started in worktrees.
+- **History:** a real commit graph (lanes, merges, stashes, worktrees), fast on very long
+  histories; filters, search, file history and blame, comparisons.
+- **Daily work:** staging down to single lines, diffs (unified or side by side, syntax
+  colours), commits and amend, branches, tags, stashes, fetch / pull / push, undo.
+- **Harder work:** merge, rebase (also interactive), cherry-pick, revert, reset; a
+  conflict editor with both sides, the result and their links, line by line.
+- **GitLab** (GitLab.com and self-managed): merge requests, issues, pipelines and job
+  logs, releases; tokens kept in the system keyring.
+- **Your agents:** coding agents you installed (Claude Code and others) run in
+  worktrees, and can write commit messages, merge requests, explanations and conflict
+  resolutions. GitMamoru itself has no AI and no telemetry.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
+
+**Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+ (64-bit), with `git` 2.34 or
+newer. See [docs/install.md](docs/install.md) for the DEB and AppImage packages,
+updating and uninstalling. macOS support is planned after the Linux release.
 
 ## Documentation
 
@@ -24,6 +32,7 @@ conflict resolution come next. See [ROADMAP.md](ROADMAP.md).
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Setup, commands, conventions |
 | [ROADMAP.md](ROADMAP.md) | Phases, acceptance criteria, status |
 | [CHANGELOG.md](CHANGELOG.md) | Notable changes |
+| [docs/install.md](docs/install.md) | Installing, updating and uninstalling |
 | [docs/git.md](docs/git.md) | How GitMamoru runs Git; authentication and safety |
 | [docs/translations.md](docs/translations.md) | Adding interface languages |
 

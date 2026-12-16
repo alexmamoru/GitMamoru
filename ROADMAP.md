@@ -40,8 +40,12 @@ Legend as in Phase 3.
       dependencies by apt, started on a virtual display (screenshot of the start screen),
       removed cleanly. Moved here from Phase 8.
 - [ ] AppImage (PKG-1).
-- [ ] Installation, update and uninstallation instructions; README brought up to date.
-- [ ] Version and a link to the releases in the application (SET-11 as decided).
+- [~] Installation, update and uninstallation instructions (`docs/install.md`: DEB with
+      apt, AppImage and FUSE, updating, uninstalling and removing settings and keyring
+      entries); README brought up to date.
+- [~] Settings > About: version and commit, the releases page, that updates are
+      installed by hand, the licence (SET-11 as decided); the "Planned settings"
+      section is gone (updates were its last item).
 - [ ] Release notes; 1.0.0 after the owner's approval.
 
 ## Phase 8

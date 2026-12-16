@@ -13,7 +13,6 @@ import {
 } from "../../app/commands";
 import { shortcutOf } from "../../app/shortcuts";
 import { Button } from "../../components/ui/Button";
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { GitSettings } from "./GitSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
 import { DiffSettings } from "./DiffSettings";
@@ -33,6 +32,7 @@ import {
 } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
 import { ipc } from "../../services/ipc";
+import type { AppInfo } from "../../types/generated/AppInfo";
 import type { Browser } from "../../types/generated/Browser";
 import { useTabs } from "../../stores/tabs";
 import { LogOut } from "lucide-react";
@@ -52,14 +52,9 @@ const SECTIONS = [
   "agents",
   "writing",
   "trackers",
-  "planned",
+  "about",
 ] as const;
 type SettingsSection = (typeof SECTIONS)[number];
-
-/** Settings that depend on features of later phases, with the phase that adds them. */
-const PLANNED: { key: string; phase: number }[] = [
-  { key: "updates", phase: 9 },
-];
 
 function Field({
   label,
@@ -699,25 +694,48 @@ function BrowserSettings() {
   );
 }
 
-function Planned() {
+/**
+ * The version this is and where newer ones are (SET-11, as decided: no
+ * updater yet; packages are installed by hand).
+ */
+function About() {
   const { t } = useTranslation();
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  useEffect(() => {
+    ipc.appInfo().then(setInfo, () => {
+      setInfo(null);
+    });
+  }, []);
   return (
     <>
-      <p className="py-3 text-muted">{t("settings.planned.intro")}</p>
-      <ul>
-        {PLANNED.map(({ key, phase }) => (
-          <li
-            key={key}
-            className="flex items-center gap-2 border-t border-subtle py-2"
+      <Field label={t("settings.about.version")}>
+        <span className="select-text font-mono">
+          {info
+            ? `${info.name} ${info.version}${info.commit ? ` (${info.commit})` : ""}`
+            : "…"}
+        </span>
+      </Field>
+      <Field
+        label={t("settings.about.updates")}
+        hint={t("settings.about.updatesHint")}
+      >
+        <div>
+          <Button
+            className="border border-subtle"
+            onClick={() => {
+              void ipc.openUrl(RELEASES_URL);
+            }}
           >
-            <span className="flex-1">{t(`settings.planned.items.${key}`)}</span>
-            <PhaseBadge phase={phase} />
-          </li>
-        ))}
-      </ul>
+            {t("settings.about.releases")}
+          </Button>
+        </div>
+      </Field>
+      <p className="py-3 text-xs text-muted">{t("settings.about.licence")}</p>
     </>
   );
 }
+
+const RELEASES_URL = "https://github.com/alexmamoru/GitMamoru/releases";
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
   appearance: Appearance,
@@ -732,7 +750,7 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   agents: Agents,
   writing: WritingSettingsView,
   trackers: Trackers,
-  planned: Planned,
+  about: About,
 };
 
 export function SettingsView() {

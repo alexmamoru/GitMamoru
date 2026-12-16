@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased] — 0.9.x (Phase 9)
 
+### Added
+
+- Settings > About: the version and commit, a link to the releases page, how to update,
+  the licence. Installation, update and uninstall instructions in docs/install.md.
+
 ### Changed
 
 - DEB package: depends on git 2.34 or newer, has a Maintainer, a homepage and a long

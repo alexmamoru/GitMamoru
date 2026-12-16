@@ -252,7 +252,6 @@
       "appearance": "Appearance",
       "git": "Git",
       "shortcuts": "Keyboard shortcuts",
-      "planned": "Planned settings",
       "graph": "Commit graph",
       "diff": "Diff",
       "sync": "Pull and push",
@@ -261,7 +260,8 @@
       "integrations": "Integrations",
       "trackers": "Task trackers",
       "browser": "Browser",
-      "writing": "Agent writing"
+      "writing": "Agent writing",
+      "about": "About"
     },
     "theme": {
       "label": "Theme",
@@ -298,12 +298,6 @@
       "reset": "Default",
       "resetAll": "Restore all default shortcuts",
       "taken": "{{shortcut}} is already used by \"{{command}}\"."
-    },
-    "planned": {
-      "intro": "These settings arrive together with the features they belong to.",
-      "items": {
-        "updates": "Application updates"
-      }
     },
     "graph": {
       "columns": "Columns",
@@ -470,6 +464,13 @@
       },
       "maxLines": "Most changed lines of a file given in full",
       "maxLinesHint": "The agent sees every changed file by name, but images, binary files and files with more changed lines than this (lock files, generated code) are given by name only, without their content. 0: no limit."
+    },
+    "about": {
+      "version": "Version",
+      "updates": "Updates",
+      "updatesHint": "GitMamoru does not update itself yet: install the newer DEB package, or replace the AppImage. Your settings and repositories are kept.",
+      "releases": "Open the releases page",
+      "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It sends nothing anywhere except to your own GitLab; no telemetry."
     }
   },
   "commands": {
