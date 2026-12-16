@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatRelative } from "./time";
+import { formatDateTime, formatRelative, setDateLocale } from "./time";
 
 const now = 1_800_000_000;
 
@@ -17,3 +17,15 @@ describe("formatRelative", () => {
     expect(formatRelative(now - 3 * 3600, now, "ru")).toBe("3 часа назад");
   });
 });
+
+describe("formatDateTime", () => {
+  it("follows the system's format in numbers only, whatever the interface language", () => {
+    setDateLocale("ru-UA");
+    const text = formatDateTime(Date.UTC(2026, 11, 7, 7, 43) / 1000, "en");
+    // Day before month, dots, a 24-hour clock; no month name in any language.
+    expect(text).toMatch(/^07\.12\.2026, \d{2}:43$/);
+    expect(text).not.toMatch(/\p{L}/u);
+    setDateLocale(null);
+  });
+});
+

@@ -19,6 +19,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Dates are written in numbers only in the system's format ("07.12.2026, 07:43"): month
+  names came in the system's language instead of the interface's.
 - Graph labels: a local branch and a remote branch of the same name at the same commit
   are one label (computer and cloud icons) also without an upstream, as in the
   reference (branches pushed without -u showed twice).

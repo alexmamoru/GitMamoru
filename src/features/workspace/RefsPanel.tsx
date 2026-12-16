@@ -25,7 +25,7 @@ import {
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
-import { dateLocale } from "../../utils/time";
+import { formatDateTime } from "../../utils/time";
 
 import { activateRef, refMenuItems } from "../branches/refMenu";
 import { syncActions } from "../../app/syncActions";
@@ -486,9 +486,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 entry.branch
                   ? t("stash.onBranch", { branch: entry.branch })
                   : null,
-                new Date(entry.time * 1000).toLocaleString(
-                  dateLocale(i18n.language),
-                ),
+                formatDateTime(entry.time, i18n.language),
               ]
                 .filter(Boolean)
                 .join("\n")}

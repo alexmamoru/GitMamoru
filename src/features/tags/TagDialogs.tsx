@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
-import { dateLocale } from "../../utils/time";
+import { formatDateTime } from "../../utils/time";
 
 import { tagActions } from "../../app/tagActions";
 import { Button } from "../../components/ui/Button";
@@ -186,9 +186,7 @@ function Details({ path, name }: { path: string; name: string }) {
               <dt className="text-muted">{t("tags.details.date")}</dt>
               <dd>
                 {details.taggerTime
-                  ? new Date(details.taggerTime * 1000).toLocaleString(
-                      dateLocale(i18n.language),
-                    )
+                  ? formatDateTime(details.taggerTime, i18n.language)
                   : ""}
               </dd>
             </>

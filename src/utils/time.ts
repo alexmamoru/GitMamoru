@@ -19,8 +19,9 @@ export function formatRelative(seconds: number, nowSeconds: number, language: st
 }
 
 /**
- * The locale dates and times are written in: the system's (LC_TIME), so they
- * look as in the rest of the desktop whatever the interface language. Known
+ * The locale whose format dates and times follow: the system's (LC_TIME), so
+ * they look as in the rest of the desktop. Only numbers are written with it;
+ * words stay in the interface language. Known
  * after start; until then, and when the system has none, the language given.
  */
 let systemDateLocale: string | null = null;
@@ -37,9 +38,17 @@ export function dateLocale(fallback: string): string {
   return systemDateLocale ?? fallback;
 }
 
-/** Full date and time for tooltips. */
+/**
+ * Full date and time, in numbers only ("07.12.2026, 07:43"): the system's
+ * format (order, separators, 24-hour clock) without words, so no month name
+ * comes in the system's language instead of the interface's.
+ */
 export function formatDateTime(seconds: number, language: string): string {
-  return new Intl.DateTimeFormat(dateLocale(language), { dateStyle: "medium", timeStyle: "short" }).format(
-    seconds * 1000,
-  );
+  return new Intl.DateTimeFormat(dateLocale(language), {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(seconds * 1000);
 }
