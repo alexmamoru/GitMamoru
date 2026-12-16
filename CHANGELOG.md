@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] — Phase 11 (1.1.x)
+## [1.1.2] — 2026-12-16 (Phase 11)
 
 ### Added
 
@@ -19,8 +19,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - One model for every hosting provider: accounts, projects, merge requests, issues, CI
-  and releases go through `hosting_*` commands that pick the account's provider, ready
-  for GitHub and Bitbucket Cloud. GitLab works as before; its accounts, tokens and
+  and releases go through `hosting_*` commands that pick the account's provider.
+  GitLab works as before; its accounts, tokens and
   repository links are kept.
 - Settings > Integrations lists the providers that work, without the "Planned" list.
 - Messages and links name the provider ("Open on GitLab"); API errors say which

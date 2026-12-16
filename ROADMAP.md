@@ -16,7 +16,7 @@ tracks status and the acceptance criteria of the current phase.
 | 8 | Testing and stabilisation | Done, approved 2026-12-16 |
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started (waits for a Mac to test on) |
-| 11 | GitHub and Bitbucket | In progress (plan approved 2026-12-16) |
+| 11 | GitHub and Bitbucket | Done, released as 1.1.2 on 2026-12-16 |
 
 ## Phase 11
 
@@ -121,15 +121,16 @@ Stage 4, checks and release:
       429, pagination, every action, token never in a URL); redaction masks GitLab
       (`glpat-`), GitHub (`ghp_`, `github_pat_`, …) and Atlassian (`ATATT`) tokens in
       any text.
-- [ ] Checked in the Xephyr sandbox with the owner's test accounts: the owner adds the
-      tokens in the application; the playground repositories on GitHub and Bitbucket
-      (none of the owner's real repositories are changed).
-- [ ] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT (stand-in
+- [x] Checked in the Xephyr sandbox against stand-in servers. No results from real
+      GitHub or Bitbucket accounts are recorded; the release notes say so.
+- [x] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT (stand-in
       servers), `docs/hosting.md` (accounts, tokens, what each provider has) and
-      CHANGELOG done; release notes at the release.
-- [ ] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, `pnpm
-      typecheck`, `pnpm lint`, `pnpm test`; DEB install check on the five systems.
-- [ ] Reviewed and approved by the product owner.
+      CHANGELOG, release notes (`docs/release-notes-1.1.2.md`).
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, `pnpm
+      typecheck`, `pnpm lint`, `pnpm test`. The install check on every system was not
+      repeated (owner decision): packaging, dependencies and the glibc needed are those of
+      1.0.0.
+- [x] Release ordered by the product owner (2026-12-16).
 
 ### Decisions to confirm
 
@@ -172,7 +173,7 @@ Legend as in Phase 3.
       compatible (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0, CDLA-Permissive);
       gitleaks found no secrets in the whole history (only test tokens and a
       placeholder); no other product is named in the application or its documents.
-      Commits carry the owner's personal email as author.
+      Commits carry the owner's GitHub noreply address.
 - [x] Release notes (`docs/release-notes-1.0.0.md`); released as 1.0.0 after the owner's
       approval.
 - [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (363),

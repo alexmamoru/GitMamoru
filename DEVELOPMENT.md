@@ -58,11 +58,16 @@ version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
 ## Release packages
 
 - DEB: `pnpm deb` builds `target/release/bundle/deb/GitMamoru_<version>_amd64.deb`; it
-  uses the system's libraries, so any build machine will do. It is the only package
+  uses the system's libraries. It is the only package
   (owner decision, 2026-12-16).
 - `scripts/check-install.sh <deb>` installs it with apt in clean containers of Ubuntu
   22.04 / 24.04, Debian 12 and Linux Mint 21.3 / 22.1 (Docker), starts it on a virtual
   display, screenshots it and removes it.
+- The install check is not run for every build or release (owner decision, 2026-12-16).
+  Before a release, compare with the previous one: the DEB's `Depends`, and the newest
+  glibc symbols (`objdump -T`; weak ones do not count). Run the install check only when
+  these, the packaging, the Tauri version or the build machine changed, or a supported
+  system was added.
 
 ## Continuous integration
 

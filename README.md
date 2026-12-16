@@ -23,7 +23,7 @@ gives.
 
 **Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+ (64-bit), with `git` 2.34 or
 newer. See [docs/install.md](docs/install.md) for the DEB package, updating and
-uninstalling. macOS support is planned after the Linux release.
+uninstalling. macOS support is planned.
 
 ## Documentation
 

@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn masks_tokens_of_every_provider() {
         assert_eq!(redact("token glpat-AbCdEf123456789 refused"), "token glpat-*** refused");
-        assert_eq!(redact("Bearer ghp_0123456789abcdefABCDEF0123456789abcd."), "Bearer ghp_***.");
+        assert_eq!(redact("Bearer ghp_EXAMPLEexample."), "Bearer ghp_***.");
         assert_eq!(redact("github_pat_11ABCDEFG0_xyzXYZ0123456789"), "github_pat_***");
         assert_eq!(redact("pw=ATATT3xFfGF0abcdefghijklmnop=1234"), "pw=ATATT***");
         // A prefix alone, or inside a longer word, is left.
