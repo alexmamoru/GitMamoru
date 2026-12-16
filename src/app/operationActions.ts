@@ -24,12 +24,13 @@ import type { Step } from "../types/generated/Step";
 async function run(
   path: string,
   action: () => Promise<void>,
-  success: string,
+  /** The message, or a function giving it once the action is done. */
+  success: string | (() => string),
   failure: string,
 ): Promise<boolean> {
   try {
     await action();
-    notifySuccess(success);
+    notifySuccess(typeof success === "string" ? success : success());
     return true;
   } catch (error) {
     const appError = toAppError(error);
@@ -221,8 +222,11 @@ export const operationActions = {
       i18n.t("operations.failed.reset"),
     ),
 
-  step: (path: string, step: Step) =>
-    run(
+  step: (path: string, step: Step) => {
+    const kind = useRepoState.getState().repos[path]?.snapshot?.info.operation?.kind;
+    // After Continue or Skip the operation may be over: say so, not "continued".
+    let finished = false;
+    return run(
       path,
       () =>
         ipc.opStep(path, step).then(async (kept) => {
@@ -235,10 +239,17 @@ export const operationActions = {
             if (stash) suggestMessage(path, stash.message);
           }
           if (step !== "abort") await cleanOrigFiles(path);
+          await useRepoState.getState().refresh(path);
+          finished =
+            !useRepoState.getState().repos[path]?.snapshot?.info.operation;
         }),
-      i18n.t(`operations.steps.${step}`),
+      () =>
+        step !== "abort" && finished && kind && kind !== "bisect"
+          ? i18n.t(`operations.finished.${kind}`)
+          : i18n.t(`operations.steps.${step}`),
       i18n.t(`operations.failed.${step}`),
-    ),
+    );
+  },
 
   /** Keeps one side of a conflicted file and marks it resolved. */
   take: (path: string, file: string, side: Side) =>

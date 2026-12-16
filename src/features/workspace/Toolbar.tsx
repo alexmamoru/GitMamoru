@@ -228,13 +228,17 @@ function PullAction({
   path,
   busy,
   behind,
+  bare,
 }: {
   path: string;
   busy: boolean;
   behind: number;
+  /** A bare repository has no working tree to pull into: the button fetches. */
+  bare: boolean;
 }) {
   const { t } = useTranslation();
-  const pullButton = useSettings((state) => state.pullButton);
+  const chosen = useSettings((state) => state.pullButton);
+  const pullButton = bare ? "fetchAll" : chosen;
   const update = useSettings((state) => state.update);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const close = useCallback(() => {
@@ -256,19 +260,22 @@ function PullAction({
         disabled={busy}
         onClick={() => void runPullButton(path, pullButton)}
       />
-      <button
-        type="button"
-        aria-label={t("sync.pullMenu")}
-        aria-haspopup="menu"
-        aria-expanded={anchor !== null}
-        className="flex w-4 items-end justify-center rounded pb-1.5 text-muted hover:bg-raised hover:text-fg"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          setAnchor((open) => (open ? null : box));
-        }}
-      >
-        <ChevronDown size={12} />
-      </button>
+      {/* No pull modes in a bare repository: only fetching makes sense. */}
+      {bare ? null : (
+        <button
+          type="button"
+          aria-label={t("sync.pullMenu")}
+          aria-haspopup="menu"
+          aria-expanded={anchor !== null}
+          className="flex w-4 items-end justify-center rounded pb-1.5 text-muted hover:bg-raised hover:text-fg"
+          onClick={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            setAnchor((open) => (open ? null : box));
+          }}
+        >
+          <ChevronDown size={12} />
+        </button>
+      )}
       {anchor ? (
         <PullChoiceMenu
           anchor={anchor}
@@ -446,6 +453,7 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
           path={tab.path}
           busy={busy}
           behind={upstream?.behind ?? 0}
+          bare={view?.snapshot?.info.isBare ?? false}
         />
         <Action
           label={t("toolbar.push")}

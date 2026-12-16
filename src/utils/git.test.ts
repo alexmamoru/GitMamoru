@@ -19,10 +19,10 @@ describe("git labels", () => {
   it("describes operations in progress", () => {
     const t = i18n.t.bind(i18n);
     expect(operationLabel({ kind: "merge" }, t)).toBe("Merge in progress");
-    expect(operationLabel({ kind: "rebase", step: 2, total: 5, interactive: true }, t)).toBe(
+    expect(operationLabel({ kind: "rebase", step: 2, total: 5, interactive: true, branch: "feature" }, t)).toBe(
       "Rebase in progress (step 2 of 5)",
     );
-    expect(operationLabel({ kind: "rebase", step: null, total: null, interactive: false }, t)).toBe(
+    expect(operationLabel({ kind: "rebase", step: null, total: null, interactive: false, branch: null }, t)).toBe(
       "Rebase in progress",
     );
   });

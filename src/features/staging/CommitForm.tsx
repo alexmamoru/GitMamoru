@@ -88,6 +88,10 @@ export function CommitForm({
     };
   }, [path, operationKind]);
   const [error, setError] = useState<AppError | null>(null);
+  // In a rebase, cherry-pick or revert a commit is a step of the operation:
+  // pushing then would send unfinished work (from a detached HEAD in a
+  // rebase). A commit that concludes a merge may be pushed.
+  const pushAllowed = !operationKind || operationKind === "merge";
 
   /**
    * With amend on, the last commit's message is filled in, as the reference
@@ -141,7 +145,10 @@ export function CommitForm({
         (result) => {
           clear(path);
           // "Push after committing": the push reports itself.
-          if (push || useSettings.getState().commitPushAfter)
+          if (
+            pushAllowed &&
+            (push || useSettings.getState().commitPushAfter)
+          )
             void syncActions.push(path);
           notifySuccess(
             t(draft.amend ? "commit.amended" : "commit.created", {
@@ -359,7 +366,7 @@ export function CommitForm({
                 : t("commit.nothingStaged")}
         </Button>
         {/* With "push after committing" on, the main button already pushes. */}
-        {pushAfter ? null : (
+        {pushAfter || !pushAllowed ? null : (
           <Button
             variant="primary"
             disabled={!ready}

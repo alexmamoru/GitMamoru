@@ -164,7 +164,13 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     });
   };
   const output = useRef<OutputHandle>(null);
-  const branchName = head?.kind === "branch" ? head.name : "HEAD";
+  // During a rebase HEAD is detached: the rebased branch has the name.
+  const branchName =
+    operation?.kind === "rebase" && operation.branch
+      ? operation.branch
+      : head?.kind === "branch"
+        ? head.name
+        : "HEAD";
   const headOid = head && head.kind !== "unborn" ? head.oid : null;
 
   useEffect(() => {

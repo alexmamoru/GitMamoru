@@ -1119,7 +1119,14 @@
     "autostashRevert": "Auto stash before revert of {{commit}}",
     "cherryPickAsk_one": "Do you want to immediately commit the cherry-picked changes?",
     "cherryPickAsk_other": "Do you want to immediately commit the changes of the {{count}} cherry-picked commits?",
-    "pickedUncommitted": "Changes of {{commit}} applied, not committed."
+    "pickedUncommitted": "Changes of {{commit}} applied, not committed.",
+    "finished": {
+      "merge": "Merge committed.",
+      "rebase": "Rebase finished.",
+      "cherryPick": "Cherry-pick finished.",
+      "revert": "Revert finished.",
+      "applyMailbox": "Patches applied."
+    }
   },
   "conflicts": {
     "open": "Open conflict editor",

@@ -25,6 +25,9 @@ pub enum Operation {
         step: Option<u32>,
         total: Option<u32>,
         interactive: bool,
+        /// The branch being rebased (HEAD is detached meanwhile); `None` when
+        /// a detached HEAD itself is rebased.
+        branch: Option<String>,
     },
     /// `git am` applying patches from a mailbox.
     ApplyMailbox,
@@ -171,6 +174,12 @@ fn read_number(path: &Path) -> Option<u32> {
 
 /// Detects an interrupted operation from the marker files Git leaves in the
 /// (per-worktree) Git directory.
+/// The branch named in a rebase's `head-name` file (`refs/heads/x` → `x`).
+fn read_branch(path: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    text.trim().strip_prefix("refs/heads/").filter(|name| !name.is_empty()).map(str::to_owned)
+}
+
 pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
     let merge_dir = git_dir.join("rebase-merge");
     if merge_dir.is_dir() {
@@ -178,6 +187,7 @@ pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
             step: read_number(&merge_dir.join("msgnum")),
             total: read_number(&merge_dir.join("end")),
             interactive: merge_dir.join("interactive").exists(),
+            branch: read_branch(&merge_dir.join("head-name")),
         });
     }
     let apply_dir = git_dir.join("rebase-apply");
@@ -189,6 +199,7 @@ pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
             step: read_number(&apply_dir.join("next")),
             total: read_number(&apply_dir.join("last")),
             interactive: false,
+            branch: read_branch(&apply_dir.join("head-name")),
         });
     }
     [

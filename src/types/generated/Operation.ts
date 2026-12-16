@@ -4,4 +4,9 @@
  * An operation that stopped half-way and waits for the user, possibly
  * started outside the application.
  */
-export type Operation = { "kind": "merge" } | { "kind": "rebase", step: number | null, total: number | null, interactive: boolean, } | { "kind": "applyMailbox" } | { "kind": "cherryPick" } | { "kind": "revert" } | { "kind": "bisect" };
+export type Operation = { "kind": "merge" } | { "kind": "rebase", step: number | null, total: number | null, interactive: boolean, 
+/**
+ * The branch being rebased (HEAD is detached meanwhile); `None` when
+ * a detached HEAD itself is rebased.
+ */
+branch: string | null, } | { "kind": "applyMailbox" } | { "kind": "cherryPick" } | { "kind": "revert" } | { "kind": "bisect" };

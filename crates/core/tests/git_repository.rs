@@ -147,7 +147,9 @@ fn detects_merge_and_rebase_in_progress() {
     let rebase = sandbox.git().run_with(&root, ["rebase", "other"], gitmamoru_core::git::RunOptions::write());
     assert!(rebase.is_err(), "the rebase must conflict");
     match inspect(&git, &root).unwrap().operation {
-        Some(Operation::Rebase { step: Some(1), total: Some(1), .. }) => {}
+        Some(Operation::Rebase { step: Some(1), total: Some(1), branch, .. }) => {
+            assert_eq!(branch.as_deref(), Some("main"), "the rebased branch, not HEAD");
+        }
         other => panic!("unexpected {other:?}"),
     }
 }

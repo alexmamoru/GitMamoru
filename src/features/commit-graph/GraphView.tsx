@@ -1286,8 +1286,13 @@ export function GraphView({
   const conflictNotice = useRepoState((state) => {
     const snapshot = state.repos[tab.path]?.snapshot;
     if (!snapshot?.changes?.conflicted) return null;
+    const operation = snapshot.info.operation;
     const branch =
-      snapshot.head.kind === "detached" ? "HEAD" : snapshot.head.name;
+      operation?.kind === "rebase" && operation.branch
+        ? operation.branch
+        : snapshot.head.kind === "detached"
+          ? "HEAD"
+          : snapshot.head.name;
     // Conflicts without an operation come from applying a stash (also the
     // automatic one after a merge or rebase).
     const kind = snapshot.info.operation?.kind ?? "stash";

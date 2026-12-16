@@ -19,6 +19,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   it; a message the user changed is kept.
 - The list of conflicted files in the right panel had almost no height during a merge;
   it now gets a share like the other lists.
+- During a rebase the conflict notice and view name the rebased branch, not "HEAD".
+- "Commit & push" is not offered during a rebase, cherry-pick or revert (pushing there
+  would send unfinished work); "push after committing" waits for the operation too.
+- A bare repository's Pull button fetches (there is no working tree to pull into).
+- After Continue or Skip, a finished operation says so ("Rebase finished.").
 
 ## [0.7.30] — 2026-12-16 (Phase 7, approved)
 

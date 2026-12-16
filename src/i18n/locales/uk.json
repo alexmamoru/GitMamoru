@@ -1169,7 +1169,14 @@
     "cherryPickAsk_few": "Закомітити зміни {{count}} перенесених комітів одразу?",
     "cherryPickAsk_many": "Закомітити зміни {{count}} перенесених комітів одразу?",
     "cherryPickAsk_other": "Закомітити зміни {{count}} перенесених комітів одразу?",
-    "pickedUncommitted": "Зміни {{commit}} застосовано без коміту."
+    "pickedUncommitted": "Зміни {{commit}} застосовано без коміту.",
+    "finished": {
+      "merge": "Злиття закомічено.",
+      "rebase": "Rebase завершено.",
+      "cherryPick": "Cherry-pick завершено.",
+      "revert": "Revert завершено.",
+      "applyMailbox": "Патчі застосовано."
+    }
   },
   "conflicts": {
     "open": "Відкрити редактор конфлікту",
