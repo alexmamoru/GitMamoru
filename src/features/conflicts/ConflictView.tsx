@@ -31,8 +31,13 @@ import { alignedLine, type PaneId, stretches } from "./align";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
 import { Connectors } from "./Connectors";
 import { originBands, OriginLegend } from "./OriginBands";
-import { provenance } from "./provenance";
-import { type Band, OutputEditor, type OutputHandle } from "./OutputEditor";
+import { provenance, wordChanges } from "./provenance";
+import {
+  type Band,
+  type LineChange,
+  OutputEditor,
+  type OutputHandle,
+} from "./OutputEditor";
 import {
   type Pick,
   type Side,
@@ -234,6 +239,24 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
    * with markers) in purple. After a hand edit, unchanged lines keep their
    * highlight and edited lines lose it.
    */
+  const origins = useMemo(
+    () => (edited === null ? null : provenance(parts, edited)),
+    [parts, edited],
+  );
+  /** Lines taken from a side and changed: what changed in them. */
+  const lineChanges = useMemo(() => {
+    const map = new Map<number, LineChange>();
+    if (!origins || edited === null) return map;
+    const lines = edited.split("\n");
+    origins.forEach((item, line) => {
+      if (item?.source === undefined) return;
+      map.set(line, {
+        source: item.source,
+        ...wordChanges(item.source, lines[line] ?? ""),
+      });
+    });
+    return map;
+  }, [origins, edited]);
   const outputBands = useMemo((): Band[] => {
     const bands: Band[] = [];
     blocks.forEach((block, i) => {
@@ -271,8 +294,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     if (edited === null) return bands;
     // Edited by hand or by the agent: each changed line shows where it
     // comes from, so the resolution can be checked line by line.
-    return originBands(provenance(parts, edited));
-  }, [blocks, outputStarts, picks, current, edited, parts]);
+    return originBands(origins ?? []);
+  }, [blocks, outputStarts, picks, current, edited, origins]);
 
   /**
    * Scrolling one pane scrolls the other two to the matching lines, so the
@@ -751,6 +774,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
           value={result}
           language={language}
           bands={outputBands}
+          changes={lineChanges}
           onScrollLine={(line) => {
             follow("output", line);
           }}

@@ -10,7 +10,7 @@ import {
 import { highlightLines } from "../diff/highlight";
 import { anchorLine, scrollQuietly } from "./align";
 import { LINE_HEIGHT } from "./CodePane";
-import { stripes } from "./OriginBands";
+import { Pencil } from "lucide-react";
 
 function letterTone(letter: string | undefined): string {
   if (letter?.startsWith("A")) return "text-accent";
@@ -31,8 +31,17 @@ export interface Band {
   tone: string;
   /** Shown in the gutter of every line of the band: where the lines come from. */
   letter?: string;
-  /** A colour for diagonal stripes: lines taken from a side and changed. */
-  pattern?: string;
+  /** Lines taken from a side and changed: a pencil next to the letter. */
+  edited?: boolean;
+}
+
+/** A line taken from a side and changed: the side's line and what changed. */
+export interface LineChange {
+  source: string;
+  /** Ranges (start, end) of the line that are new. */
+  added: [number, number][];
+  /** Ranges of the source line that are gone. */
+  removed: [number, number][];
 }
 
 const OVERSCAN = 20;
@@ -54,14 +63,28 @@ export const OutputEditor = forwardRef<
     onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
     /** The user scrolled: the line a third of the way down (fractional). */
     onScrollLine?: (line: number) => void;
+    /** Changed lines by number: their changes are shown in the line and on hover. */
+    changes?: ReadonlyMap<number, LineChange>;
   }
 >(function OutputEditor(
-  { value, language = null, bands, label, onChange, onKeyDown, onScrollLine },
+  {
+    value,
+    language = null,
+    bands,
+    label,
+    onChange,
+    onKeyDown,
+    onScrollLine,
+    changes,
+  },
   handle,
 ) {
   const area = useRef<HTMLTextAreaElement>(null);
   const quiet = useRef(false);
   const [scroll, setScroll] = useState({ top: 0, left: 0, height: 400 });
+  // A changed line under the pointer: its diff is shown above it.
+  const [hover, setHover] = useState<number | null>(null);
+  const hovered = hover !== null ? changes?.get(hover) : undefined;
   useImperativeHandle(handle, () => ({
     scrollToLine: (line) => {
       if (area.current) scrollQuietly(area.current, line, LINE_HEIGHT, quiet);
@@ -92,7 +115,12 @@ export const OutputEditor = forwardRef<
         className="absolute inset-x-0 flex justify-between pl-1.5 pr-3 text-muted"
         style={{ top: line * LINE_HEIGHT - scroll.top }}
       >
-        <span className={letterTone(band?.letter)}>{band?.letter ?? ""}</span>
+        <span
+          className={`flex items-center gap-0.5 ${letterTone(band?.letter)}`}
+        >
+          {band?.letter ?? ""}
+          {band?.edited ? <Pencil size={9} aria-hidden /> : null}
+        </span>
         <span>{line + 1}</span>
       </div>,
     );
@@ -118,12 +146,28 @@ export const OutputEditor = forwardRef<
               style={{
                 top: band.start * LINE_HEIGHT - scroll.top,
                 height: Math.max(1, band.count) * LINE_HEIGHT,
-                backgroundImage: band.pattern
-                  ? stripes(band.pattern)
-                  : undefined,
               }}
             />
           ))}
+          {/* The new words of changed lines. */}
+          {changes
+            ? [...changes].flatMap(([line, change]) =>
+                line < first || line >= last
+                  ? []
+                  : change.added.map(([from, to]) => (
+                      <div
+                        key={`${String(line)}:${String(from)}`}
+                        className="absolute rounded-sm bg-success/35"
+                        style={{
+                          top: line * LINE_HEIGHT - scroll.top,
+                          height: LINE_HEIGHT,
+                          left: `calc(0.25rem + ${String(from)}ch - ${String(scroll.left)}px)`,
+                          width: `${String(to - from)}ch`,
+                        }}
+                      />
+                    )),
+              )
+            : null}
         </div>
         {coloured ? (
           <div
@@ -157,6 +201,17 @@ export const OutputEditor = forwardRef<
             onChange(event.target.value);
           }}
           onKeyDown={onKeyDown}
+          onMouseMove={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            const line = Math.floor(
+              (event.clientY - box.top + event.currentTarget.scrollTop) /
+                LINE_HEIGHT,
+            );
+            setHover(changes?.has(line) ? line : null);
+          }}
+          onMouseLeave={() => {
+            setHover(null);
+          }}
           onScroll={(event) => {
             const element = event.currentTarget;
             const moved = element.scrollTop !== scroll.top;
@@ -169,7 +224,68 @@ export const OutputEditor = forwardRef<
             });
           }}
         />
+        {hovered && hover !== null ? (
+          <LineDiff
+            change={hovered}
+            line={value.split("\n")[hover] ?? ""}
+            top={hover * LINE_HEIGHT - scroll.top}
+          />
+        ) : null}
       </div>
     </div>
   );
 });
+
+/** Pieces of a text, with the given ranges marked. */
+function marked(text: string, ranges: [number, number][], tone: string) {
+  const pieces = [];
+  let at = 0;
+  for (const [from, to] of ranges) {
+    if (from > at) pieces.push(<span key={`t${String(at)}`}>{text.slice(at, from)}</span>);
+    pieces.push(
+      <span key={`m${String(from)}`} className={`rounded-sm ${tone}`}>
+        {text.slice(from, to)}
+      </span>,
+    );
+    at = to;
+  }
+  if (at < text.length) pieces.push(<span key={`t${String(at)}`}>{text.slice(at)}</span>);
+  return pieces;
+}
+
+/** What a changed line was and what it is now, shown above it. */
+function LineDiff({
+  change,
+  line,
+  top,
+}: {
+  change: LineChange;
+  line: string;
+  top: number;
+}) {
+  const below = top < 2 * LINE_HEIGHT + 8;
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute left-2 right-2 z-10 overflow-hidden rounded border border-subtle bg-raised px-2 py-1 shadow-lg"
+      style={
+        below
+          ? { top: top + LINE_HEIGHT + 4 }
+          : { top: top - 4, transform: "translateY(-100%)" }
+      }
+    >
+      <div className="flex whitespace-pre">
+        <span className="w-4 shrink-0 text-danger">−</span>
+        <span className="text-muted">
+          {marked(change.source, change.removed, "bg-danger/35 text-fg")}
+        </span>
+      </div>
+      <div className="flex whitespace-pre">
+        <span className="w-4 shrink-0 text-success">+</span>
+        <span className="text-fg">
+          {marked(line, change.added, "bg-success/35")}
+        </span>
+      </div>
+    </div>
+  );
+}

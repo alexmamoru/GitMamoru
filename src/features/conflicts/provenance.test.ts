@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { segments } from "./markers";
-import { provenance, similarity } from "./provenance";
+import { provenance, similarity, wordChanges } from "./provenance";
 
 const merged = [
   "function a() {",
@@ -30,10 +30,10 @@ describe("origin of output lines", () => {
     ].join("\n");
     expect(provenance(parts, output)).toEqual([
       null,
-      "b",
-      "a",
-      "bModified",
-      "new",
+      { origin: "b" },
+      { origin: "a" },
+      { origin: "bModified", source: "  log('found');" },
+      { origin: "new" },
       null,
       null,
     ]);
@@ -42,8 +42,10 @@ describe("origin of output lines", () => {
   it("marks conflicts still in the output, and edits of the common text", () => {
     const output = merged.replace("function a() {", "function renamed() {");
     const origins = provenance(parts, output);
-    expect(origins[0]).toBe("new");
-    expect(origins.slice(1, 8).every((o) => o === "unresolved")).toBe(true);
+    expect(origins[0]).toEqual({ origin: "new" });
+    expect(origins.slice(1, 8).every((o) => o?.origin === "unresolved")).toBe(
+      true,
+    );
     expect(origins[8]).toBeNull();
   });
 
@@ -51,5 +53,16 @@ describe("origin of output lines", () => {
     expect(similarity("  return $a;", "return $a;")).toBe(1);
     expect(similarity("return $a;", "return $b;")).toBeGreaterThan(0.5);
     expect(similarity("return $a;", "while (true) {}")).toBeLessThan(0.5);
+  });
+
+  it("finds the changed words of a line", () => {
+    const source = "  log('found');";
+    const line = "  log('found', ['id' => $id]);";
+    const { added, removed } = wordChanges(source, line);
+    expect(added.map(([a, b]) => line.slice(a, b))).toEqual([", ['id' => $id]"]);
+    expect(removed).toEqual([]);
+    const swap = wordChanges("$a = load($id);", "$a = find($id);");
+    expect(swap.added.map(([a, b]) => "$a = find($id);".slice(a, b))).toEqual(["find"]);
+    expect(swap.removed.map(([a, b]) => "$a = load($id);".slice(a, b))).toEqual(["load"]);
   });
 });
