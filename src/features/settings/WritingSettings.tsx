@@ -65,6 +65,25 @@ const PHRASES: Record<"global" | WritingKindId, { id: string; text: string }[]> 
       { id: "components", text: "Name the affected components and files." },
       { id: "beginner", text: "Use beginner-friendly language." },
     ],
+    resolve: [
+      {
+        id: "both",
+        text: "Keep the changes of both sides when they are compatible.",
+      },
+      {
+        id: "current",
+        text: "When the sides cannot be combined, prefer the current side (ours).",
+      },
+      {
+        id: "incoming",
+        text: "When the sides cannot be combined, prefer the incoming side (theirs).",
+      },
+      { id: "style", text: "Keep the code style of the surrounding lines." },
+      {
+        id: "noDuplicates",
+        text: "Do not duplicate code that both sides added in the same way.",
+      },
+    ],
   };
 
 const input =

@@ -802,6 +802,10 @@ Decision 2026-12-16 (owner): as the reference's AI commit message, pull request 
   instructions, and per kind (commit message, merge request, explanation) an optional
   command of its own and instructions, with ready-made phrases to add (Conventional
   Commits, 50 character limit, issue numbers, testing instructions, bullet points…).
+- AIW-7. Conflict view: "Resolve with agent" gives the agent each conflict of the file
+  with 15 lines around it, both sides and the base when Git wrote it, and puts its
+  resolutions into the output, to check, edit and save as usual (as the reference's
+  "Auto-resolve with AI").
 - AIW-6. Nothing is written without the user asking; the answer only fills the fields,
   which stay editable, and nothing is committed or sent without the usual buttons.
 
@@ -1284,7 +1288,7 @@ Open:
 - 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
 - 2026-12-16: Owner decision: the user's own agent writes commit messages, merge
-  requests and explanations of changes (AIW-1..6); OV-1 and REF-9 changed accordingly.
+  requests and explanations of changes, and resolves conflicts (AIW-1..7); OV-1 and REF-9 changed accordingly.
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux
   release; OV-12 changed from "Linux only" to "Linux first". Provider integrations move
   to Phase 11.

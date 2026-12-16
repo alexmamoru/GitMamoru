@@ -22,6 +22,10 @@ pub async fn agent_write(state: State<'_, AppState>, path: String, request: Writ
         };
         let text = writer::prompt(&request.task, &request.global, &request.instructions, &context);
         let answer = writer::run_agent(&request.command, &root, &text)?;
+        if let writer::WriteTask::Resolve { conflicts, .. } = &request.task {
+            let parts = writer::parse_resolutions(&answer, conflicts.len())?;
+            return Ok(Written { title: String::new(), body: String::new(), parts });
+        }
         Ok(writer::parse(&request.task, &answer))
     })
     .await

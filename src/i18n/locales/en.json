@@ -420,12 +420,14 @@
       "kinds": {
         "commit": "Commit message",
         "mergeRequest": "Merge request",
-        "explain": "Explain changes"
+        "explain": "Explain changes",
+        "resolve": "Conflict resolution"
       },
       "kindHints": {
         "commit": "The ✦ button of the commit form: title and description from the staged changes.",
         "mergeRequest": "\"Write with agent\" in the new merge request dialog: title and description from the branch's commits and changes.",
-        "explain": "\"Explain changes\" in the commit details."
+        "explain": "\"Explain changes\" in the commit details.",
+        "resolve": "\"Resolve with agent\" in the conflict view: each conflict with the lines around it, both sides and the base; the answer goes to the output, to check before saving."
       },
       "phrases": {
         "global": {
@@ -454,6 +456,13 @@
           "bullets": "Use bullet points",
           "components": "Include affected components",
           "beginner": "Beginner-friendly language"
+        },
+        "resolve": {
+          "both": "Keep both sides",
+          "current": "Prefer current",
+          "incoming": "Prefer incoming",
+          "style": "Keep code style",
+          "noDuplicates": "No duplicates"
         }
       },
       "maxLines": "Most changed lines of a file given in full",
@@ -1181,7 +1190,12 @@
       "revert": "Reverting {{commit}} on {{branch}}"
     },
     "takeLine": "Take this line",
-    "dropLine": "Leave this line out"
+    "dropLine": "Leave this line out",
+    "resolveWithAgent": "Resolve with agent",
+    "resolving": "The agent is resolving…",
+    "resolveWithAgentHint": "Your agent resolves every conflict of this file; the result goes to the output, to check before saving.",
+    "resolvedByAgent_one": "The agent resolved the conflict. Check the output, then save.",
+    "resolvedByAgent_other": "The agent resolved {{count}} conflicts. Check the output, then save."
   },
   "conflictCheck": {
     "text_one": "This branch would conflict with {{target}} in {{count}} file:",

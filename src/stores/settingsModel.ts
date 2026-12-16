@@ -118,12 +118,18 @@ export interface WritingSettings {
   commit: WritingKind;
   mergeRequest: WritingKind;
   explain: WritingKind;
+  resolve: WritingKind;
 }
 
 /** Changed lines per file given to the agent; 0 turns the limit off. */
 export const MAX_FILE_LINES = { min: 0, max: 100000 } as const;
 
-export const WRITING_KINDS = ["commit", "mergeRequest", "explain"] as const;
+export const WRITING_KINDS = [
+  "commit",
+  "mergeRequest",
+  "explain",
+  "resolve",
+] as const;
 export type WritingKindId = (typeof WRITING_KINDS)[number];
 
 export const DEFAULT_WRITING: WritingSettings = {
@@ -133,6 +139,7 @@ export const DEFAULT_WRITING: WritingSettings = {
   commit: { command: "", instructions: "" },
   mergeRequest: { command: "", instructions: "" },
   explain: { command: "", instructions: "" },
+  resolve: { command: "", instructions: "" },
 };
 
 /**
@@ -482,6 +489,7 @@ const SCHEMA: {
         commit: kind(r.commit),
         mergeRequest: kind(r.mergeRequest),
         explain: kind(r.explain),
+        resolve: kind(r.resolve),
       };
     },
   },

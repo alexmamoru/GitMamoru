@@ -8,4 +8,8 @@ title: string,
 /**
  * The rest; the whole answer for explanations.
  */
-body: string, };
+body: string, 
+/**
+ * For conflicts: the text replacing each conflict, in order.
+ */
+parts: Array<string>, };

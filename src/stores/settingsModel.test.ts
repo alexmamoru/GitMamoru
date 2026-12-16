@@ -124,6 +124,7 @@ describe("decodeSettings", () => {
         commit: { command: "", instructions: "Use feat:" },
         mergeRequest: { command: "", instructions: "" },
         explain: { command: "", instructions: "" },
+        resolve: { command: "", instructions: "" },
       },
     });
   });

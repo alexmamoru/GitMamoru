@@ -2,7 +2,9 @@ import {
   ChevronDown,
   ChevronUp,
   CircleCheck,
+  Loader2,
   Save,
+  Sparkles,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -11,12 +13,14 @@ import { flushSync } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { agentWrite, reportWritingError } from "../../app/agentWriting";
 import { operationActions } from "../../app/operationActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { useConflicts } from "../../stores/conflicts";
+import { notifyInfo } from "../../stores/notifications";
 import { useSettings } from "../../stores/settings";
 import { highlightLines, languageFor } from "../diff/highlight";
 import { useRepoState } from "../../stores/repoState";
@@ -399,6 +403,54 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     output.current?.scrollToLine(editedMap ? (editedMap[line] ?? line) : line);
   };
 
+  /**
+   * Asks the user's agent to resolve every conflict (AIW-7); its answer goes
+   * to the output, to check and save as usual.
+   */
+  const [resolving, setResolving] = useState(false);
+  const resolveWithAgent = () => {
+    const around = 15;
+    const lastLines = (text: string) =>
+      text.split("\n").slice(-around - 1).join("\n");
+    const firstLines = (text: string) =>
+      text.split("\n").slice(0, around).join("\n");
+    const conflicts = parts.flatMap((part, index) => {
+      if (part.kind !== "conflict") return [];
+      const before = parts[index - 1];
+      const after = parts[index + 1];
+      return [
+        {
+          before: before?.kind === "text" ? lastLines(before.text) : "",
+          ours: part.block.ours,
+          base: part.block.base,
+          theirs: part.block.theirs,
+          after: after?.kind === "text" ? firstLines(after.text) : "",
+        },
+      ];
+    });
+    setResolving(true);
+    agentWrite(path, {
+      kind: "resolve",
+      file,
+      oursLabel: `${names.ours}: ${branchName}`,
+      theirsLabel: `${names.theirs}: ${blocks[0]?.theirsLabel ?? ""}`,
+      conflicts,
+    })
+      .then((written) => {
+        let conflict = 0;
+        const text = parts
+          .map((part) =>
+            part.kind === "text" ? part.text : (written.parts[conflict++] ?? ""),
+          )
+          .join("");
+        setEdited(text);
+        notifyInfo(t("conflicts.resolvedByAgent", { count: conflicts.length }));
+      }, reportWritingError)
+      .finally(() => {
+        setResolving(false);
+      });
+  };
+
   /** After a file is resolved, open the next conflicted one, or go back to the graph. */
   const next = async () => {
     await useRepoState.getState().refresh(path);
@@ -473,7 +525,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     }));
 
   const header = (
-    <div className="flex shrink-0 items-center gap-2 border-b border-subtle px-3 py-2 text-xs">
+    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap border-b border-subtle px-3 py-2 text-xs">
       <TriangleAlert size={14} className="shrink-0 text-caution" />
       <span className="min-w-0 truncate font-mono text-sm text-fg" title={file}>
         {file}
@@ -485,6 +537,23 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         · {names.context}
       </span>
       <span className="flex-1" />
+      {blocks.length > 0 && versions && !versions.binary ? (
+        <Button
+          className="h-7 border border-[#9b4dca] text-fg"
+          disabled={busy || resolving}
+          title={t("conflicts.resolveWithAgentHint")}
+          onClick={resolveWithAgent}
+        >
+          {resolving ? (
+            <Loader2 size={13} className="animate-spin" />
+          ) : (
+            <Sparkles size={13} />
+          )}
+          {resolving
+            ? t("conflicts.resolving")
+            : t("conflicts.resolveWithAgent")}
+        </Button>
+      ) : null}
       <Button
         className="h-7 border border-accent"
         disabled={busy}

@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: "Resolve with agent" (as the reference's "Auto-resolve with AI"):
+  your agent gets each conflict with the lines around it, both sides and the base, and
+  its resolutions fill the output, to check and save; Settings > Agent writing has a
+  Conflict resolution section with its own instructions and phrases.
 - Conflict resolution: a strip between panes A and B draws each conflict as a band from
   its place in A to its place in B, as in PhpStorm, following both panes as they scroll
   in the colours of the A and B backgrounds (a click goes to it); where a side's part was removed, the band

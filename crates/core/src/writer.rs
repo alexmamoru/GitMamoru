@@ -28,6 +28,22 @@ pub enum WriteTask {
     MergeRequest { source: String, target: String },
     /// An explanation of a commit (or stash).
     Explain { oid: String },
+    /// Resolutions of the conflicts of a file (AIW-7), one per conflict.
+    #[serde(rename_all = "camelCase")]
+    Resolve { file: String, ours_label: String, theirs_label: String, conflicts: Vec<ConflictPart> },
+}
+
+/// One conflict of a file, with the lines around it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ConflictPart {
+    pub before: String,
+    pub ours: String,
+    /// The common ancestor's lines (diff3 style), when Git wrote them.
+    pub base: Option<String>,
+    pub theirs: String,
+    pub after: String,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -54,6 +70,8 @@ pub struct Written {
     pub title: String,
     /// The rest; the whole answer for explanations.
     pub body: String,
+    /// For conflicts: the text replacing each conflict, in order.
+    pub parts: Vec<String>,
 }
 
 /// The changes given to the agent are cut beyond this size.
@@ -231,7 +249,90 @@ pub fn context(git: &Git, root: &Path, task: &WriteTask, max_lines: u32) -> Resu
             let diff = changes(git, root, &["show", "--format=", "--diff-merges=first-parent", oid], max_lines)?;
             Ok(format!("The commit (git show):\n{header}\n{}", cut(diff, MAX_CONTEXT)))
         }
+        WriteTask::Resolve { file, ours_label, theirs_label, conflicts } => {
+            if conflicts.is_empty() {
+                return Err(AppError::new(ErrorCode::InvalidInput, "The file has no conflict left."));
+            }
+            let fenced = |text: &str| {
+                format!("```\n{}{}```\n", text, if text.ends_with('\n') || text.is_empty() { "" } else { "\n" })
+            };
+            let mut text =
+                format!("File: {file}\nCurrent side (ours): {ours_label}\nIncoming side (theirs): {theirs_label}\n");
+            for (i, part) in conflicts.iter().enumerate() {
+                text.push_str(&format!(
+                    "\n=== CONFLICT {} ===\nLines before (unchanged):\n{}",
+                    i + 1,
+                    fenced(&part.before)
+                ));
+                text.push_str(&format!("Current side (ours):\n{}", fenced(&part.ours)));
+                if let Some(base) = &part.base {
+                    text.push_str(&format!("Common ancestor (base):\n{}", fenced(base)));
+                }
+                text.push_str(&format!("Incoming side (theirs):\n{}", fenced(&part.theirs)));
+                text.push_str(&format!("Lines after (unchanged):\n{}", fenced(&part.after)));
+            }
+            if text.len() > MAX_CONTEXT * 2 {
+                return Err(AppError::new(
+                    ErrorCode::InvalidInput,
+                    "The conflicts of this file are too large to give to the agent.",
+                ));
+            }
+            Ok(text)
+        }
     }
+}
+
+/// The text replacing each conflict, from an answer with one
+/// `=== RESOLUTION n ===` line before each.
+pub fn parse_resolutions(answer: &str, expected: usize) -> Result<Vec<String>, AppError> {
+    let mut parts: Vec<Option<String>> = vec![None; expected];
+    let mut current: Option<usize> = None;
+    let mut lines: Vec<&str> = Vec::new();
+    let flush = |current: Option<usize>, lines: &mut Vec<&str>, parts: &mut Vec<Option<String>>| {
+        if let Some(i) = current {
+            // Code fences around a resolution are not part of it.
+            while lines.last().is_some_and(|l| l.trim().is_empty()) {
+                lines.pop();
+            }
+            if lines.first().is_some_and(|l| l.trim_start().starts_with("```")) {
+                lines.remove(0);
+                if lines.last().is_some_and(|l| l.trim() == "```") {
+                    lines.pop();
+                }
+            }
+            let mut text = lines.join("\n");
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            if let Some(slot) = parts.get_mut(i) {
+                *slot = Some(text);
+            }
+        }
+        lines.clear();
+    };
+    for line in answer.lines() {
+        let marker = line.trim().strip_prefix("=== RESOLUTION ").and_then(|r| r.strip_suffix(" ==="));
+        if let Some(number) = marker.and_then(|n| n.trim().parse::<usize>().ok()) {
+            flush(current, &mut lines, &mut parts);
+            current = number.checked_sub(1);
+            continue;
+        }
+        if current.is_some() {
+            if lines.is_empty() && line.trim().is_empty() {
+                continue;
+            }
+            lines.push(line);
+        }
+    }
+    flush(current, &mut lines, &mut parts);
+    let missing = parts.iter().filter(|p| p.is_none()).count();
+    if missing > 0 {
+        return Err(AppError::internal(format!(
+            "The agent's answer has no resolution for {missing} of the {expected} conflicts."
+        ))
+        .with_detail(answer.chars().take(4000).collect::<String>()));
+    }
+    Ok(parts.into_iter().flatten().collect())
 }
 
 /// The whole request sent to the agent.
@@ -252,6 +353,14 @@ pub fn prompt(task: &WriteTask, global: &str, instructions: &str, context: &str)
         WriteTask::Explain { .. } => (
             "an explanation of the commit below for a developer",
             "Answer with the explanation only; Markdown is allowed.",
+        ),
+        WriteTask::Resolve { .. } => (
+            "the resolution of each merge conflict below",
+            "For each conflict, in order, write a line `=== RESOLUTION n ===` (n is the \
+             conflict's number), then the exact lines that replace the conflict: the merged \
+             code, keeping the intent of both sides where they are compatible, with the \
+             file's indentation. Do not repeat the lines before or after, do not write \
+             conflict markers, and do not explain.",
         ),
     };
     let mut text = format!(
@@ -280,7 +389,7 @@ pub fn parse(task: &WriteTask, answer: &str) -> Written {
         text = inner.trim_end().strip_suffix("```").unwrap_or(inner).trim();
     }
     if matches!(task, WriteTask::Explain { .. }) {
-        return Written { title: String::new(), body: text.to_owned() };
+        return Written { title: String::new(), body: text.to_owned(), parts: Vec::new() };
     }
     let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
     let title = first.trim().trim_start_matches('#').trim();
@@ -289,14 +398,14 @@ pub fn parse(task: &WriteTask, answer: &str) -> Written {
     let limit = if matches!(task, WriteTask::Commit { .. }) { COMMIT_TITLE_LIMIT } else { REQUEST_TITLE_LIMIT };
     let body = rest.trim();
     if title.chars().count() <= limit {
-        return Written { title: title.to_owned(), body: body.to_owned() };
+        return Written { title: title.to_owned(), body: body.to_owned(), parts: Vec::new() };
     }
     // A title far too long (an agent that wrote everything on one line):
     // its first sentence, or its first words, become the title; the whole
     // line goes to the description.
     let short = shorten(title, limit);
     let body = if body.is_empty() { title.to_owned() } else { format!("{title}\n\n{body}") };
-    Written { title: short, body }
+    Written { title: short, body, parts: Vec::new() }
 }
 
 /// Commit titles longer than this are shortened (the commit form's limit).
@@ -410,11 +519,15 @@ mod tests {
     fn answers_become_title_and_body() {
         assert_eq!(
             parse(&COMMIT, "fix(menu): keep the order\n\nThe menu kept\nits order.\n"),
-            Written { title: "fix(menu): keep the order".into(), body: "The menu kept\nits order.".into() }
+            Written {
+                title: "fix(menu): keep the order".into(),
+                body: "The menu kept\nits order.".into(),
+                parts: Vec::new()
+            }
         );
         assert_eq!(
             parse(&COMMIT, "```\nfeat: x\n\nbody\n```"),
-            Written { title: "feat: x".into(), body: "body".into() }
+            Written { title: "feat: x".into(), body: "body".into(), parts: Vec::new() }
         );
         let mr = WriteTask::MergeRequest { source: "a".into(), target: "b".into() };
         assert_eq!(parse(&mr, "# Title: Menu order\n\n## Why\n- x").title, "Menu order");
@@ -466,6 +579,29 @@ mod tests {
             ]
         );
         assert_eq!(left_out(b"900\t20\tcomposer.lock\0", 0), []);
+    }
+
+    #[test]
+    fn a_resolve_request_comes_in_camel_case() {
+        let request: WriteRequest = serde_json::from_str(
+            r#"{"task":{"kind":"resolve","file":"a.php","oursLabel":"main","theirsLabel":"feature",
+                "conflicts":[{"before":"x\n","ours":"a\n","base":null,"theirs":"b\n","after":"y\n"}]},
+                "command":"c","global":"","instructions":""}"#,
+        )
+        .unwrap();
+        let WriteTask::Resolve { conflicts, ours_label, .. } = &request.task else { panic!("not a resolve task") };
+        assert_eq!((ours_label.as_str(), conflicts.len()), ("main", 1));
+        let text = prompt(&request.task, "", "", "CONTEXT");
+        assert!(text.contains("=== RESOLUTION n ==="));
+    }
+
+    #[test]
+    fn resolutions_are_read_per_conflict() {
+        let answer = "Here you go\n=== RESOLUTION 1 ===\n    $a = 1;\n    $b = 2;\n\n=== RESOLUTION 2 ===\n```php\nreturn $x;\n```\n";
+        assert_eq!(parse_resolutions(answer, 2).unwrap(), ["    $a = 1;\n    $b = 2;\n", "return $x;\n"]);
+        // An empty resolution removes the conflict's lines.
+        assert_eq!(parse_resolutions("=== RESOLUTION 1 ===\n", 1).unwrap(), [""]);
+        assert!(parse_resolutions("=== RESOLUTION 1 ===\nx\n", 2).is_err());
     }
 
     #[test]

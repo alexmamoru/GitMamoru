@@ -15,6 +15,7 @@ const KIND: Record<WriteTask["kind"], WritingKindId> = {
   commit: "commit",
   mergeRequest: "mergeRequest",
   explain: "explain",
+  resolve: "resolve",
 };
 
 export function agentWrite(path: string, task: WriteTask): Promise<Written> {
