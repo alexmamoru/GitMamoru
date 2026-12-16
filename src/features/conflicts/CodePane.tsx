@@ -6,6 +6,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -92,6 +93,10 @@ export const CodePane = forwardRef<
   const gapAt = (line: number) =>
     marks.find((m) => m.count === 0 && m.start === line);
   const digits = String(lines.length).length;
+  const longest = useMemo(
+    () => lines.reduce((most, line) => Math.max(most, line.length), 0),
+    [lines],
+  );
   /** "Take this line" (or drop it when taken), as in the reference. */
   const lineButton = (mark: Marked, offset: number) => {
     const taken = mark.taken?.(offset) ?? false;
@@ -184,8 +189,13 @@ export const CodePane = forwardRef<
       }}
     >
       <div
-        className="relative min-w-max"
-        style={{ height: lines.length * LINE_HEIGHT }}
+        className="relative min-w-full"
+        style={{
+          height: lines.length * LINE_HEIGHT,
+          // As wide as the longest line (with the gutter), so highlights
+          // reach the end of long lines when scrolled sideways.
+          width: `calc(${String(longest + digits + 2)}ch + 4.5rem)`,
+        }}
       >
         {rows}
       </div>
