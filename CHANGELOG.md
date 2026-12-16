@@ -15,6 +15,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   repositories, cloning, pull requests (create, edit, approve, merge with the chosen
   strategy, decline), issues where the tracker is on, Pipelines (run, stop, step logs).
 - `docs/hosting.md`: accounts, tokens and what each provider has.
+- New versions: GitMamoru looks for a newer release at the start and every hour (Settings >
+  About turns it off) and tells about it under a bell in the tab strip. A message has the
+  DEB download, checked against the checksum GitHub publishes and then opened in the
+  system's package installer, and a link to the release page.
 
 ### Changed
 

@@ -51,5 +51,6 @@ offered.
 
 ## Privacy
 
-GitMamoru talks only to the servers of your accounts, and Git keeps using your own
-credentials. No telemetry.
+GitMamoru talks only to the servers of your accounts and, to look for new versions, to
+GitHub (Settings > About turns that off). Git keeps using your own credentials. No
+telemetry.

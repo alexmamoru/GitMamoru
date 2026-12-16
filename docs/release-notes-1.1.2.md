@@ -21,6 +21,11 @@ GitLab accounts, tokens and repository links from 1.0.0 are kept.
   fast-forward, decline.
 - Pipelines: run, stop, step logs; issues where the repository's tracker is on.
 
+**New versions**
+- A bell in the tab strip tells about new versions of GitMamoru, looked for every hour.
+  Download the package from the message (its checksum is verified), install it, or open
+  the release page. Settings > About turns the check off.
+
 **Everywhere**
 - The interface uses each provider's words and shows its mark; what a provider does not
   have is not offered. See
@@ -34,5 +39,4 @@ GitLab accounts, tokens and repository links from 1.0.0 are kept.
 - GitHub cannot take back an approval; Bitbucket cannot reopen a declined pull request or
   re-run a pipeline through its API.
 - Bitbucket Data Center is not supported.
-- GitMamoru does not update itself yet: install the newer package by hand (Settings >
-  About opens the releases page).
+- Coming from 1.0.0, install this package by hand; 1.0.0 cannot look for new versions.

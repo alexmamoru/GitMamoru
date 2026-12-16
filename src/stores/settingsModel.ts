@@ -92,6 +92,10 @@ export interface Settings {
   notifySuccess: boolean;
   /** Seconds a notice other than an error stays (SET-10). */
   notifySeconds: number;
+  /** Look for new versions of the application every hour (SET-11). */
+  checkUpdates: boolean;
+  /** Messages about new versions, newest first. */
+  updateMessages: UpdateMessage[];
   /** Coding agents that can be started in a worktree; the first is the default (AGENT-3). */
   agents: AgentCommand[];
   /** What the left panel shows: branches, or worktrees with their agents (AGENT-1). */
@@ -102,6 +106,39 @@ export interface Settings {
   browser: BrowserChoice;
   /** Writing with the user's own agent (AIW-1..6). */
   writing: WritingSettings;
+}
+
+/** A message about a new version of the application (SET-11). */
+export interface UpdateMessage {
+  version: string;
+  /** When it was released, in Unix seconds; when it was found if not known. */
+  time: number;
+  pageUrl: string;
+  hasPackage: boolean;
+  read: boolean;
+  /** Deleted by the user; kept so the same version is not told again. */
+  deleted: boolean;
+}
+
+/** Messages kept, deleted ones included. */
+export const MAX_UPDATE_MESSAGES = 50;
+
+function updateMessages(value: unknown): UpdateMessage[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return (value as unknown[])
+    .filter((item): item is UpdateMessage => {
+      if (typeof item !== "object" || item === null) return false;
+      const m = item as Record<string, unknown>;
+      return (
+        typeof m.version === "string" &&
+        typeof m.time === "number" &&
+        typeof m.pageUrl === "string" &&
+        typeof m.hasPackage === "boolean" &&
+        typeof m.read === "boolean" &&
+        typeof m.deleted === "boolean"
+      );
+    })
+    .slice(0, MAX_UPDATE_MESSAGES);
 }
 
 /** One kind of writing: its own agent command (empty: the main one) and instructions. */
@@ -274,6 +311,8 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcuts: {},
   notifySuccess: true,
   notifySeconds: 6,
+  checkUpdates: true,
+  updateMessages: [],
   agents: DEFAULT_AGENTS,
   taskTrackers: [],
   browser: { kind: "default" },
@@ -518,6 +557,8 @@ const SCHEMA: {
     key: "layout.refs_mode",
     decode: (v) => (v === "list" || v === "agents" ? v : undefined),
   },
+  checkUpdates: { key: "updates.check", decode: bool },
+  updateMessages: { key: "updates.messages", decode: updateMessages },
   notifySeconds: {
     key: "notify.seconds",
     decode: (v) =>

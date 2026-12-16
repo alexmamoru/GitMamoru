@@ -108,6 +108,8 @@ describe("decodeSettings", () => {
       shortcuts: { "repo.undo": "Alt+Z", "tab.close": null },
       notifySuccess: false,
       notifySeconds: 30,
+      checkUpdates: true,
+      updateMessages: [],
       agents: [{ name: "Codex", command: "codex" }],
       refsMode: "agents",
       taskTrackers: [

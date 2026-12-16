@@ -68,7 +68,8 @@ interacting with GitLab. It is a real product for daily professional work.
 - OV-14. Product name: **GitMamoru**. The project is open source under GPL-3.0-or-later.
   Every dependency must have a GPL-compatible licence.
 - OV-15. No telemetry, no crash reporting, no analytics. The only network traffic is to
-  Git remotes, configured GitLab instances and the update check.
+  Git remotes, the servers of connected accounts (avatars included) and the update check
+  (GitHub, hourly, can be turned off).
 
 ---
 
@@ -757,7 +758,10 @@ Mandatory.
 - SET-8. Keyboard shortcuts; configurable where practical.
 - SET-9. GitLab accounts and instances.
 - SET-10. Notifications.
-- SET-11. Application updates where supported.
+- SET-11. Application updates: at the start and every hour the application looks for a
+  newer release on GitHub (can be turned off) and tells about it under a bell in the tab
+  strip; each message has the DEB download and a link to the release page. The package is
+  checked against the SHA-256 published by GitHub and opened in the system's installer.
 - SET-12. Command palette for frequently used actions.
 - SET-13. Interface language (see I18N).
 
@@ -863,7 +867,8 @@ Recommendations to be settled in Phase 0. None is binding until approved.
   data directory, settings in the config directory, logs in the state directory.
 - DEC-8. Updates (AppImage dropped 2026-12-16): AppImage through the Tauri updater with
   signed artefacts; DEB updated
-  by installing a newer package; Flatpak through its own mechanism.
+  by installing a newer package, which the application downloads (SET-11); Flatpak
+  through its own mechanism.
 - DEC-9. Decided: English and Russian, extensible by file (I18N-1..5).
 - DEC-10. Decided: no telemetry (OV-15).
 
@@ -1323,3 +1328,5 @@ Open:
   to Phase 11.
 - 2026-12-16: Owner decision: Phase 11 is GitHub (with Enterprise Server) and Bitbucket
   Cloud, same features as GitLab, token sign-in (PRV-1..7); Phase 10 waits for a Mac.
+- 2026-12-16: Owner decision: hourly check for new versions with messages under a bell,
+  DEB download and a link to the release (SET-11, DEC-8, OV-15 changed).

@@ -66,6 +66,10 @@ pub enum ErrorCode {
     ProviderUnreachable,
     /// The provider has no such feature (PRV-2).
     Unsupported,
+    /// The release has no package for this computer (SET-11).
+    NoPackage,
+    /// A downloaded package is not the released one; it was deleted.
+    WrongChecksum,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]
@@ -198,6 +202,18 @@ impl From<crate::providers::error::ProviderError> for AppError {
             other => other.to_string(),
         };
         AppError::new(code, message).with_detail(redact(&detail).into_owned())
+    }
+}
+
+impl From<crate::updates::UpdateError> for AppError {
+    fn from(err: crate::updates::UpdateError) -> Self {
+        use crate::updates::UpdateError as U;
+        match err {
+            U::Provider(e) => AppError::from(e).from_provider(crate::providers::ProviderKind::Github),
+            U::Io(e) => e.into(),
+            U::NoPackage => AppError::new(ErrorCode::NoPackage, "The release has no package for this computer."),
+            U::Checksum => AppError::new(ErrorCode::WrongChecksum, "The downloaded package is damaged."),
+        }
     }
 }
 

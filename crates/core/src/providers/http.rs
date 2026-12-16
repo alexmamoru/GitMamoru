@@ -55,9 +55,14 @@ const SHORT_WAIT_SECONDS: u64 = 10;
 const MAX_IMAGE_BYTES: u64 = 1024 * 1024;
 
 fn agent() -> ureq::Agent {
+    agent_with(Duration::from_secs(30), false)
+}
+
+fn agent_with(timeout: Duration, https_only: bool) -> ureq::Agent {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(30)))
+        .timeout_global(Some(timeout))
+        .https_only(https_only)
         .http_status_as_error(false)
         .user_agent(concat!("GitMamoru/", env!("CARGO_PKG_VERSION")))
         // The system's certificate store, so self-hosted servers with a
@@ -318,6 +323,20 @@ impl Api {
             .map_err(|e| ProviderError::Unexpected(e.to_string()))?;
         Ok((kind, bytes))
     }
+}
+
+/// `GET` of a public address as JSON, without any account.
+pub fn get_public<T: DeserializeOwned>(url: &str) -> Result<T, ProviderError> {
+    let agent = agent_with(Duration::from_secs(30), url.starts_with("https://"));
+    let response = agent.get(url).header("Accept", "application/json").call().map_err(|e| network(&e))?;
+    Api::check(response)?.body_mut().read_json().map_err(|e| ProviderError::Unexpected(e.to_string()))
+}
+
+/// A public file to be read as it arrives, without any account. An `https`
+/// address cannot redirect to an unprotected one.
+pub fn download_public(url: &str, timeout: Duration, limit: u64) -> Result<impl std::io::Read + use<>, ProviderError> {
+    let response = agent_with(timeout, url.starts_with("https://")).get(url).call().map_err(|e| network(&e))?;
+    Ok(Api::check(response)?.into_body().into_with_config().limit(limit).reader())
 }
 
 /// `https://gitlab.com`, `gitlab.example.org`, `https://host/gitlab/` →

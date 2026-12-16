@@ -471,9 +471,10 @@
     "about": {
       "version": "Version",
       "updates": "Updates",
-      "updatesHint": "GitMamoru does not update itself yet: install the newer DEB package; it replaces the old one. Your settings and repositories are kept.",
+      "updatesHint": "GitMamoru asks GitHub for new releases and tells you under the bell. Installing a package replaces the old version; your settings and repositories are kept.",
       "releases": "Open the releases page",
-      "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It sends nothing anywhere except to the servers of your own accounts; no telemetry."
+      "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It talks only to the servers of your own accounts and repositories, and to GitHub to look for new versions (can be turned off); no telemetry.",
+      "checkUpdates": "Look for new versions every hour"
     }
   },
   "commands": {
@@ -557,7 +558,9 @@
     "provider_failed": "{{provider}} answered with an error.",
     "provider_not_found": "{{provider}} has no such thing, or this account cannot see it.",
     "provider_unreachable": "{{provider}} could not be reached. Local work goes on; try again when the connection is back.",
-    "unsupported": "{{provider}} does not have this feature."
+    "unsupported": "{{provider}} does not have this feature.",
+    "no_package": "This release has no package for this computer; open its page.",
+    "wrong_checksum": "The downloaded package is not the released one and was deleted. Try again."
   },
   "graph": {
     "title": "Commit graph",
@@ -1954,5 +1957,32 @@
   },
   "hosting": {
     "anyProvider": "The server"
+  },
+  "updates": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread_one": "Notifications, {{count}} unread",
+    "bellUnread_other": "Notifications, {{count}} unread",
+    "all": "All",
+    "unread": "Unread",
+    "empty": "No notifications.",
+    "emptyUnread": "No unread notifications.",
+    "available": "Version {{version}} of GitMamoru is available.",
+    "installed": "You have this version or a newer one.",
+    "download": "Download DEB",
+    "downloading": "Downloading… {{percent}}%",
+    "install": "Install",
+    "release": "Release page",
+    "saved": "Saved as {{path}}. Restart GitMamoru after installing.",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "delete": "Delete",
+    "markAllRead": "Mark all as read",
+    "deleteAll": "Delete all",
+    "checkNow": "Check for updates",
+    "latest": "You have the latest version.",
+    "checkFailed": "Could not look for a new version.",
+    "downloadFailed": "The package could not be downloaded.",
+    "installFailed": "The package could not be opened."
   }
 }

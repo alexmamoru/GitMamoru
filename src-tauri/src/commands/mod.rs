@@ -16,6 +16,7 @@ pub mod system;
 pub mod tags;
 pub mod terminal;
 pub mod undo;
+pub mod updates;
 pub mod worktrees;
 pub mod writer;
 

@@ -126,8 +126,11 @@ Stage 4, checks and release:
 - [x] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT (stand-in
       servers), `docs/hosting.md` (accounts, tokens, what each provider has) and
       CHANGELOG, release notes (`docs/release-notes-1.1.2.md`).
-- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, `pnpm
-      typecheck`, `pnpm lint`, `pnpm test`. The install check on every system was not
+- [x] New versions (added by the owner, SET-11): hourly check, messages under a bell, DEB
+      download with its checksum verified, link to the release. Checked in the sandbox
+      against a stand-in feed.
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (402), `pnpm
+      typecheck`, `pnpm lint`, `pnpm test` (197). The install check on every system was not
       repeated (owner decision): packaging, dependencies and the glibc needed are those of
       1.0.0.
 - [x] Release ordered by the product owner (2026-12-16).

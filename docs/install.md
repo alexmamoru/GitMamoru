@@ -19,12 +19,16 @@ same. GitMamoru then appears in the menu under Development (or Programming).
 
 ## Updating
 
-GitMamoru does not update itself yet. Settings > About shows the version you have and
-opens the releases page.
+GitMamoru looks for a newer version at the start and every hour, and tells about it under
+the bell at the top right. **Download DEB** saves the package in your downloads folder and
+verifies its checksum; **Install** opens it in the system's package installer. Restart
+GitMamoru afterwards. Settings > About shows the version you have, and turns the check
+off.
 
-Install the newer package the same way; it replaces the old one.
+A package from the releases page can also be installed by hand as above; it replaces the
+old one. Version 1.0.0 does not look for updates, so leave it this way.
 
-Your repositories list, settings and GitLab accounts are kept: they are stored outside
+Your repositories list, settings and accounts are kept: they are stored outside
 the package (see below).
 
 ## Uninstalling
@@ -39,7 +43,7 @@ rm -rf ~/.local/share/io.github.alexmamoru.GitMamoru \
        ~/.cache/io.github.alexmamoru.GitMamoru
 ```
 
-GitLab tokens kept in the system keyring stay there; remove the GitLab accounts in
+Tokens kept in the system keyring stay there; remove the accounts in
 Settings > Integrations before uninstalling to delete them, or remove the entries named
 "GitMamoru" in the keyring application (Passwords and Keys, or KWallet).
 

@@ -19,6 +19,8 @@ import { DiffSettings } from "./DiffSettings";
 import { GraphSettings } from "./GraphSettings";
 import { SyncSettings } from "./SyncSettings";
 import { availableLanguages } from "../../i18n";
+import { checkForUpdate } from "../../app/updateActions";
+import { useUpdates } from "../../stores/updates";
 import { useSettings } from "../../stores/settings";
 import {
   type AgentCommand,
@@ -700,6 +702,9 @@ function BrowserSettings() {
  */
 function About() {
   const { t } = useTranslation();
+  const checkUpdates = useSettings((state) => state.checkUpdates);
+  const update = useSettings((state) => state.update);
+  const checking = useUpdates((state) => state.checking);
   const [info, setInfo] = useState<AppInfo | null>(null);
   useEffect(() => {
     ipc.appInfo().then(setInfo, () => {
@@ -719,7 +724,26 @@ function About() {
         label={t("settings.about.updates")}
         hint={t("settings.about.updatesHint")}
       >
-        <div>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={checkUpdates}
+            onChange={(event) => {
+              update({ checkUpdates: event.target.checked });
+            }}
+          />
+          {t("settings.about.checkUpdates")}
+        </label>
+        <div className="flex gap-2">
+          <Button
+            className="border border-subtle"
+            disabled={checking}
+            onClick={() => {
+              void checkForUpdate(true);
+            }}
+          >
+            {t("updates.checkNow")}
+          </Button>
           <Button
             className="border border-subtle"
             onClick={() => {

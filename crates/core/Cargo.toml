@@ -24,3 +24,5 @@ keyring = { version = "3", default-features = false, features = ["async-secret-s
 ureq = { version = "3", default-features = false, features = ["native-tls", "json", "gzip"] }
 # Temporary files for `git merge-file`, which reads its inputs from paths.
 tempfile = "3"
+# Checksums of downloaded updates.
+sha2 = "0.10"

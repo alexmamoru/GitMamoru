@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "../components/ui/IconButton";
 import { type RepoTab, useTabs } from "../stores/tabs";
 import { beginDrag } from "../utils/drag";
+import { NotificationCenter } from "./NotificationCenter";
 import { requestCloseTab } from "./repositoryActions";
 
 /** Pixels the pointer moves before a press on a tab becomes a drag. */
@@ -172,7 +173,8 @@ export function TabStrip() {
           <Plus size={15} />
         </IconButton>
       </div>
-      <div className="ml-auto flex items-center border-l border-subtle px-1">
+      <div className="ml-auto flex items-center gap-0.5 border-l border-subtle px-1">
+        <NotificationCenter />
         <IconButton
           label={t("tabs.settings")}
           pressed={view.kind === "settings"}

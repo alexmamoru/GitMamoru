@@ -63,6 +63,9 @@ version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
 - `scripts/check-install.sh <deb>` installs it with apt in clean containers of Ubuntu
   22.04 / 24.04, Debian 12 and Linux Mint 21.3 / 22.1 (Docker), starts it on a virtual
   display, screenshots it and removes it.
+- The update check reads the published GitHub releases (SET-11): the tag must be
+  `v<version>` and the DEB must keep the name `GitMamoru_<version>_amd64.deb`. Attach the
+  package before publishing the release.
 - The install check is not run for every build or release (owner decision, 2026-12-16).
   Before a release, compare with the previous one: the DEB's `Depends`, and the newest
   glibc symbols (`objdump -T`; weak ones do not count). Run the install check only when
@@ -121,7 +124,9 @@ paths with fixed JSON: a GitLab stand-in is added as a GitLab Self-Managed accou
 (`http://127.0.0.1:<port>`), a GitHub one as a GitHub Enterprise Server account (it
 answers under `/api/v3`). Bitbucket Cloud has a fixed address, so a debug build reads
 `GITMAMORU_BITBUCKET_API=http://127.0.0.1:<port>/2.0` to talk to a stand-in instead;
-release builds ignore it. Add stand-in accounts with "Keep the token for this session
+release builds ignore it. In the same way `GITMAMORU_UPDATES_API` replaces the release feed
+of the update check (`<api>/releases`, `<api>/releases/tags/v<version>`; packages under
+`<api>/dl/`). Add stand-in accounts with "Keep the token for this session
 only", so nothing reaches the desktop's keyring, and give a sandbox repository a remote
 on the stand-in to see it linked. The automated tests use the same idea
 (`crates/core/tests/common/stand_in.rs`).

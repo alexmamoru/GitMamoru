@@ -92,6 +92,7 @@ import type { RepoChanged } from "../types/generated/RepoChanged";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
 import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
+import type { UpdateInfo } from "../types/generated/UpdateInfo";
 import type { UserLocales } from "../types/generated/UserLocales";
 import type { WatchStatus } from "../types/generated/WatchStatus";
 
@@ -129,6 +130,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   provider_not_found: true,
   provider_unreachable: true,
   unsupported: true,
+  no_package: true,
+  wrong_checksum: true,
 };
 
 function isAppError(value: unknown): value is AppError {
@@ -476,6 +479,13 @@ export const ipc = {
     run("terminal_resize", { id, cols, rows }),
   terminalClose: (id: number) => run("terminal_close", { id }),
 
+  /** The newest version, when it is newer than the running one (SET-11). */
+  updateCheck: () => call<UpdateInfo | null>("update_check"),
+  /** Downloads and checks the package; gives its path. */
+  updateDownload: (version: string) =>
+    call<string>("update_download", { version }),
+  /** Opens the downloaded package in the system's installer. */
+  updateInstall: () => run("update_install"),
   hostingAccounts: () => call<Account[]>("hosting_accounts"),
   hostingKeyringAvailable: () => call<boolean>("hosting_keyring_available"),
   /** The token goes to the backend once and is never sent back (GL-SEC-8). */
@@ -667,6 +677,19 @@ export const events = {
     listen<AskpassRequest>("askpass-request", (event) => {
       handler(event.payload);
     }),
+  onUpdateProgress: (
+    handler: (progress: {
+      version: string;
+      received: number;
+      total: number;
+    }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ version: string; received: number; total: number }>(
+      "update-progress",
+      (event) => {
+        handler(event.payload);
+      },
+    ),
   onAskpassClosed: (handler: (id: number) => void): Promise<UnlistenFn> =>
     listen<number>("askpass-closed", (event) => {
       handler(event.payload);
