@@ -52,7 +52,9 @@ Legend as in Phase 3.
       rows 5.0 s without Git's commit-graph cache, 0.24 s with it; all rows 9 s; 340 MB.
       The cache is now written in the background when a first page is slow and it is
       missing (owner decision 2026-12-16; Settings > Commit graph > Long histories, on
-      by default). Status refresh on a kernel-size working tree is still to measure.
+      by default). Status refresh of an 80 000-file working tree (`graph_perf`,
+      `GM_PERF_TREE`), warm: median 0.23 s (target under 1 s). Scrolling is virtualised
+      (PERF-2, 3); 60 fps on the kernel-size history is for the owner to confirm.
 - [~] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
       as data URLs, no `unsafe-eval`) and the window has only `core:default` (SEC-17);
       the four places that insert HTML take highlight.js output, whose text is escaped

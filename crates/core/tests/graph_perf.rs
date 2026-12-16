@@ -39,3 +39,23 @@ fn large_history() {
         first.rows.len()
     );
 }
+
+/// PERF-11: status refresh of a kernel-size working tree, warm cache.
+/// `GM_PERF_TREE=/path cargo test --release -p gitmamoru-core --test graph_perf -- --ignored --nocapture`
+#[test]
+#[ignore = "needs GM_PERF_TREE pointing at a large working tree"]
+fn large_working_tree_status() {
+    let repo = PathBuf::from(std::env::var("GM_PERF_TREE").expect("GM_PERF_TREE"));
+    let git = Git::new(locate(None).unwrap());
+    // The first run warms the file system cache and Git's index.
+    gitmamoru_core::git::repository::snapshot(&git, &repo, 1000).unwrap();
+    let mut times = Vec::new();
+    for _ in 0..5 {
+        let started = Instant::now();
+        let snap = gitmamoru_core::git::repository::snapshot(&git, &repo, 1000).unwrap();
+        times.push(started.elapsed());
+        assert!(snap.changes.is_some());
+    }
+    times.sort();
+    println!("status refresh, warm: median {:?}, worst {:?}", times[2], times[4]);
+}
