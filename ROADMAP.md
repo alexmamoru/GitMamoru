@@ -18,6 +18,32 @@ tracks status and the acceptance criteria of the current phase.
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
 
+## Phase 9
+
+Deliverable: a production-ready Linux desktop application, released as 1.0.0.
+Branch: `phase-9-linux-release`. Builds of this phase are 0.9.x.
+
+Owner decisions (2026-12-16): Maintainer "Dubyna Mamoru
+<alexmamoru@users.noreply.github.com>"; 1.0.0 at the end of the phase; no updater for
+now (the version and a link to the releases instead; the signed AppImage updater of
+DEC-8 when the releases are public); no Flatpak in this phase.
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+- [~] DEB package: depends on `git (>= 1:2.34)` (the minimum the application checks),
+      section `vcs`, Maintainer, homepage, long description; icons 16 to 512 in the
+      standard hicolor folders; desktop entry (PKG-2, PKG-4).
+- [~] Installation checked in clean containers (`scripts/check-install.sh`): Ubuntu
+      22.04 (git 2.34) and 24.04, Debian 12, Linux Mint 21.3 and 22.1: installed with its
+      dependencies by apt, started on a virtual display (screenshot of the start screen),
+      removed cleanly. Moved here from Phase 8.
+- [ ] AppImage (PKG-1).
+- [ ] Installation, update and uninstallation instructions; README brought up to date.
+- [ ] Version and a link to the releases in the application (SET-11 as decided).
+- [ ] Release notes; 1.0.0 after the owner's approval.
+
 ## Phase 8
 
 Deliverable: a stable application with no known critical or high-priority defects.

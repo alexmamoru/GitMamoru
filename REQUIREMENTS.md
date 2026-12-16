@@ -1287,6 +1287,9 @@ Open:
   (GL-SEC-6 changed).
 - 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
+- 2026-12-16: Owner decisions for Phase 9: release as 1.0.0; package Maintainer "Dubyna
+  Mamoru <alexmamoru@users.noreply.github.com>"; no updater yet (version and a link to
+  the releases; DEC-8's signed AppImage updater once releases are public); Flatpak later.
 - 2026-12-16: Owner decision: for long histories, Git's commit-graph cache is written
   in the background when it is missing (PERF-11), with a setting to turn it off.
 - 2026-12-16: Owner decision: the user's own agent writes commit messages, merge

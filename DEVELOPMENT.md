@@ -21,7 +21,7 @@ pnpm install
 ## Application icon
 
 The source is `assets/icon.svg`. After changing it, regenerate the PNG files used by the
-Linux bundles and copy `32x32.png`, `128x128.png`, `128x128@2x.png` and `icon.png` into
+Linux bundles and copy `16x16.png` … `256x256.png` and `icon.png` (512) into
 `src-tauri/icons/`:
 
 ```sh
