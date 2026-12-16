@@ -39,7 +39,10 @@ Legend as in Phase 3.
       22.04 (git 2.34) and 24.04, Debian 12, Linux Mint 21.3 and 22.1: installed with its
       dependencies by apt, started on a virtual display (screenshot of the start screen),
       removed cleanly. Moved here from Phase 8.
-- [ ] AppImage (PKG-1).
+- [~] AppImage (PKG-1): built in an Ubuntu 22.04 container (`scripts/build-appimage.sh`),
+      about 85 MB with GTK and WebKit inside; starts on Ubuntu 22.04, Debian 12 and Linux
+      Mint 21.3 without WebKit installed (`scripts/check-appimage.sh`). Built on the
+      development machine (glibc 2.39) it did not start on those systems.
 - [~] Installation, update and uninstallation instructions (`docs/install.md`: DEB with
       apt, AppImage and FUSE, updating, uninstalling and removing settings and keyring
       entries); README brought up to date.

@@ -16,6 +16,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   description, section vcs, and icons from 16 to 512 pixels in the standard folders.
   Installation is checked in clean Ubuntu 22.04 / 24.04, Debian 12 and Linux Mint 21 / 22
   containers by `scripts/check-install.sh`.
+- AppImage built on Ubuntu 22.04 (`scripts/build-appimage.sh`), so it also runs on
+  Ubuntu 22.04, Debian 12 and Linux Mint 21; checked by `scripts/check-appimage.sh`.
 
 ### Fixed
 

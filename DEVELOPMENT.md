@@ -52,6 +52,20 @@ A package for testing is made with: bump, commit, then `pnpm deb`. The build emb
 short id of the commit (`src-tauri/build.rs`); the status bar shows it next to the
 version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
 
+## Release packages
+
+- DEB: `pnpm deb` builds `target/release/bundle/deb/GitMamoru_<version>_amd64.deb` on
+  this machine; it uses the system's libraries, so any build machine will do.
+- AppImage: `scripts/build-appimage.sh` builds it in an Ubuntu 22.04 container from the
+  committed sources (commit first). An AppImage carries GTK and WebKit, which need the
+  glibc they were built with: built on a newer system it would not start on Ubuntu
+  22.04, Debian 12 or Linux Mint 21.
+- Checks in clean containers (Docker):
+  `scripts/check-install.sh <deb>` installs the DEB with apt on Ubuntu 22.04 / 24.04,
+  Debian 12 and Linux Mint 21.3 / 22.1, starts it on a virtual display, screenshots it
+  and removes it; `scripts/check-appimage.sh <AppImage>` starts the AppImage on Ubuntu
+  22.04, Debian 12 and Linux Mint 21.3 without WebKit installed.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on GitHub Actions for every push and pull request, on
