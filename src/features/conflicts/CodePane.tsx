@@ -31,6 +31,11 @@ export interface Marked {
   lineLabels?: { take: string; drop: string };
   /** Colour of the line drawn where the mark is empty. */
   edge?: string;
+  /**
+   * Buttons at the right edge of the pane, on the mark's first line, as in
+   * PhpStorm's merge view; they stay in view when scrolled sideways.
+   */
+  actions?: ReactNode;
 }
 
 export interface CodePaneHandle {
@@ -175,6 +180,7 @@ export const CodePane = forwardRef<
     );
   }
   return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
     <div
       ref={ref}
       className="relative min-h-0 flex-1 select-text overflow-auto"
@@ -198,6 +204,26 @@ export const CodePane = forwardRef<
         }}
       >
         {rows}
+      </div>
+    </div>
+      {/* The marks' buttons, over the visible part of the pane. */}
+      <div
+        aria-hidden={false}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        {marks.map((mark) =>
+          mark.actions &&
+          mark.start * LINE_HEIGHT >= scrollTop - LINE_HEIGHT &&
+          mark.start * LINE_HEIGHT <= scrollTop + height ? (
+            <div
+              key={mark.start}
+              className="pointer-events-auto absolute right-3 flex gap-0.5"
+              style={{ top: mark.start * LINE_HEIGHT - scrollTop + 1 }}
+            >
+              {mark.actions}
+            </div>
+          ) : null,
+        )}
       </div>
     </div>
   );

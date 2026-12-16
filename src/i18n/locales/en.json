@@ -1210,7 +1210,10 @@
       "bothHint": "The same line is in A and in B.",
       "unresolved": "conflict",
       "unresolvedHint": "Still a conflict with its markers."
-    }
+    },
+    "applySide": "Take {{side}}",
+    "ignoreSide": "Leave {{side}} out",
+    "stripLabel": "Conflicts in the file"
   },
   "conflictCheck": {
     "text_one": "This branch would conflict with {{target}} in {{count}} file:",

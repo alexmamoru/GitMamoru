@@ -30,6 +30,7 @@ import type { Operation } from "../../types/generated/Operation";
 import { alignedLine, type PaneId, stretches } from "./align";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
 import { Connectors } from "./Connectors";
+import { MarkerStrip, type StripMark } from "./MarkerStrip";
 import { originBands, OriginLegend } from "./OriginBands";
 import { provenance, wordChanges } from "./provenance";
 import {
@@ -257,6 +258,24 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     });
     return map;
   }, [origins, edited]);
+  /** The marks beside the output: each conflict, or after an edit each changed stretch. */
+  const stripMarks = useMemo((): StripMark[] => {
+    if (edited === null)
+      return blocks.map((_, i) => ({
+        start: outputStarts[i]?.start ?? 0,
+        count: outputStarts[i]?.count ?? 1,
+        resolved: (picks[i] ?? []).length > 0,
+        current: i === current,
+        index: i,
+      }));
+    return originBands(origins ?? []).map((band) => ({
+      start: band.start,
+      count: band.count,
+      resolved: band.letter !== undefined,
+      current: false,
+      index: null,
+    }));
+  }, [edited, blocks, outputStarts, picks, current, origins]);
   const outputBands = useMemo((): Band[] => {
     const bands: Band[] = [];
     blocks.forEach((block, i) => {
@@ -515,6 +534,47 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       </span>
     );
   };
+  /**
+   * "»" takes this side into the result, "×" leaves it out (with nothing
+   * chosen yet, the other side is taken), as in PhpStorm's merge view.
+   */
+  const sideActions = (index: number, side: Side) => {
+    const pick = picks[index] ?? [];
+    const taken = pick.includes(side);
+    const other: Side = side === "ours" ? "theirs" : "ours";
+    const name = side === "ours" ? names.ours : names.theirs;
+    const button =
+      "flex size-4 items-center justify-center rounded border border-subtle bg-surface text-[11px] leading-none text-fg hover:border-accent disabled:opacity-40";
+    return (
+      <>
+        <button
+          type="button"
+          className={button}
+          title={t("conflicts.applySide", { side: name })}
+          aria-label={t("conflicts.applySide", { side: name })}
+          disabled={taken}
+          onClick={() => {
+            toggle(index, side);
+          }}
+        >
+          »
+        </button>
+        <button
+          type="button"
+          className={button}
+          title={t("conflicts.ignoreSide", { side: name })}
+          aria-label={t("conflicts.ignoreSide", { side: name })}
+          disabled={!taken && pick.length > 0}
+          onClick={() => {
+            if (taken) toggle(index, side);
+            else toggle(index, other);
+          }}
+        >
+          ×
+        </button>
+      </>
+    );
+  };
   const marksFor = (side: Side): Marked[] =>
     (side === "ours" ? where.a : where.b).map((range, index) => ({
       start: range.start,
@@ -540,6 +600,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         drop: t("conflicts.dropLine"),
       },
       edge: side === "ours" ? "bg-accent" : "bg-warning",
+      actions: sideActions(index, side),
     }));
 
   const header = (
@@ -768,6 +829,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             {t("conflicts.reset")}
           </Button>
         </div>
+        <div className="flex min-h-0 flex-1">
         <OutputEditor
           ref={output}
           label={t("conflicts.output")}
@@ -787,6 +849,13 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             }
           }}
         />
+        <MarkerStrip
+          marks={stripMarks}
+          lines={result.split("\n").length}
+          label={t("conflicts.stripLabel")}
+          onSelect={go}
+        />
+        </div>
       </div>
       {confirmMarkers ? (
         <ConfirmDialog

@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased] — 0.8.x (Phase 8)
 
+### Added
+
+- Conflict resolution, as in PhpStorm: "»" (take this side) and "×" (leave it out; with
+  nothing chosen, the other side is taken) at the right edge of each conflict in panes
+  A and B; a strip beside the output marks every conflict where it is in the file
+  (purple unresolved, green resolved, the current one framed), a click goes to it.
+
 ### Fixed
 
 - The message Git prepared for a merge, cherry-pick or revert leaves the commit form

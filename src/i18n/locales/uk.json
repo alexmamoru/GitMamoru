@@ -1270,7 +1270,10 @@
       "bothHint": "Такий рядок є і в A, і в B.",
       "unresolved": "конфлікт",
       "unresolvedHint": "Конфлікт із маркерами ще не розв'язано."
-    }
+    },
+    "applySide": "Взяти {{side}}",
+    "ignoreSide": "Не брати {{side}}",
+    "stripLabel": "Конфлікти у файлі"
   },
   "conflictCheck": {
     "text_one": "Ця гілка конфліктуватиме з {{target}} в {{count}} файлі:",

@@ -1270,7 +1270,10 @@
       "bothHint": "Такая строка есть и в A, и в B.",
       "unresolved": "конфликт",
       "unresolvedHint": "Конфликт с маркерами ещё не разрешён."
-    }
+    },
+    "applySide": "Взять {{side}}",
+    "ignoreSide": "Не брать {{side}}",
+    "stripLabel": "Конфликты в файле"
   },
   "conflictCheck": {
     "text_one": "Эта ветка будет конфликтовать с {{target}} в {{count}} файле:",
