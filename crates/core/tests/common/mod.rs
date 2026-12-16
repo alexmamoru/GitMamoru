@@ -3,6 +3,8 @@
 
 #![allow(dead_code)]
 
+pub mod stand_in;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;

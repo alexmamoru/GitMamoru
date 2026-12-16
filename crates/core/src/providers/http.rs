@@ -136,6 +136,15 @@ fn error_message(body: &str) -> String {
             })
         })
         .unwrap_or_default();
+    // GitHub's validation errors list what is wrong.
+    let details: Vec<String> = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.get("errors").and_then(|e| e.as_array()).cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|e| e.get("message").and_then(|m| m.as_str()).map(str::to_owned))
+        .collect();
+    let message = if details.is_empty() { message } else { format!("{message}: {}", details.join("; ")) };
     redact(&message).chars().take(500).collect()
 }
 

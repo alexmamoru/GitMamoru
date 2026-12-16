@@ -99,7 +99,10 @@
       "tags": "Tags",
       "stashes": "Stashes",
       "pipelines": "Pipelines",
-      "releases": "Releases"
+      "releases": "Releases",
+      "mergeRequests_github": "Pull requests",
+      "mergeRequests_bitbucket": "Pull requests",
+      "pipelines_github": "Workflow runs"
     },
     "graph": {
       "title": "Commit graph",
@@ -620,7 +623,9 @@
       "interactiveRebase": "Interactive rebase of {{branch}} from here…",
       "drop": "Drop commit",
       "moveUp": "Move commit up",
-      "moveDown": "Move commit down"
+      "moveDown": "Move commit down",
+      "pushAndRequest_github": "Push {{branch}} and start a pull request",
+      "pushAndRequest_bitbucket": "Push {{branch}} and start a pull request"
     },
     "resizeColumn": "Drag to resize the column; double-click for its default width",
     "stashRow": "A stash: double click applies it, right click for more",
@@ -1536,7 +1541,11 @@
     "account": "Account",
     "mode": {
       "mine": "My projects",
-      "groups": "Groups"
+      "groups": "Groups",
+      "groups_github": "Organisations",
+      "groups_bitbucket": "Workspaces",
+      "mine_github": "My repositories",
+      "mine_bitbucket": "My repositories"
     },
     "search": "Search projects",
     "allGroups": "All groups",
@@ -1554,7 +1563,9 @@
       "internal": "Internal",
       "public": "Public"
     },
-    "openOnProvider": "Open on {{provider}}"
+    "openOnProvider": "Open on {{provider}}",
+    "allGroups_github": "All organisations",
+    "allGroups_bitbucket": "All workspaces"
   },
   "multi": {
     "rootCommit": "The oldest chosen commit is the first one of the repository; use an interactive rebase.",
@@ -1699,7 +1710,12 @@
       "unchecked": "{{provider}} has not checked yet whether it can be merged.",
       "blocked_status": "Blocked by another merge request.",
       "requested_changes": "A reviewer asked for changes.",
-      "other": "{{provider}} does not allow merging yet ({{status}})."
+      "other": "{{provider}} does not allow merging yet ({{status}}).",
+      "ci_must_pass_github": "The workflow run must pass first.",
+      "ci_still_running_github": "The workflow run is still running.",
+      "blocked_status_github": "Blocked by another pull request.",
+      "blocked_status_bitbucket": "Blocked by another pull request.",
+      "protected": "Branch protection blocks the merge: required reviews or checks are missing."
     },
     "cannotApprove": "You may not approve it.",
     "edit": "Edit",
@@ -1718,7 +1734,58 @@
       "headHint": "The merge result against the branch as it is now, as {{provider}} shows by default: changes the branch already has are left out.",
       "baseHint": "Everything since the branch point (merge base), including changes the branch already has through other merges."
     },
-    "openOnProvider": "Open on {{provider}}"
+    "openOnProvider": "Open on {{provider}}",
+    "notLinked_github": "Connect an account in Settings > Integrations to see the pull requests of this repository's project.",
+    "notLinked_bitbucket": "Connect an account in Settings > Integrations to see the pull requests of this repository's project.",
+    "none_github": "No pull requests.",
+    "none_bitbucket": "No pull requests.",
+    "pipelineLabel_github": "Workflow run",
+    "notFetched_github": "The commits of this pull request are not in the repository yet. Fetch to see the changes.",
+    "notFetched_bitbucket": "The commits of this pull request are not in the repository yet. Fetch to see the changes.",
+    "created_github": "Pull request created.",
+    "created_bitbucket": "Pull request created.",
+    "createFailed_github": "The pull request could not be created.",
+    "createFailed_bitbucket": "The pull request could not be created.",
+    "updatedDone_github": "Pull request saved.",
+    "updatedDone_bitbucket": "Pull request saved.",
+    "updateFailed_github": "The pull request could not be saved.",
+    "updateFailed_bitbucket": "The pull request could not be saved.",
+    "reopened_github": "Pull request reopened.",
+    "reopened_bitbucket": "Pull request reopened.",
+    "closed_github": "Pull request closed.",
+    "closed_bitbucket": "Pull request closed.",
+    "stateFailed_github": "The pull request could not be closed or reopened.",
+    "stateFailed_bitbucket": "The pull request could not be closed or reopened.",
+    "approvedDone_github": "Pull request approved.",
+    "approvedDone_bitbucket": "Pull request approved.",
+    "merged_github": "Pull request merged.",
+    "merged_bitbucket": "Pull request merged.",
+    "mergeFailed_github": "The pull request could not be merged.",
+    "mergeFailed_bitbucket": "The pull request could not be merged.",
+    "editTitle_github": "Edit pull request {{ref}}",
+    "editTitle_bitbucket": "Edit pull request {{ref}}",
+    "newTitle_github": "New pull request",
+    "newTitle_bitbucket": "New pull request",
+    "create_github": "Create pull request",
+    "create_bitbucket": "Create pull request",
+    "openExisting_github": "Open pull request {{ref}}",
+    "openExisting_bitbucket": "Open pull request {{ref}}",
+    "startFrom_github": "Start a pull request from {{branch}}",
+    "startFrom_bitbucket": "Start a pull request from {{branch}}",
+    "new_github": "New pull request…",
+    "new_bitbucket": "New pull request…",
+    "startInto_github": "Start a pull request to {{target}} from {{source}}",
+    "startInto_bitbucket": "Start a pull request to {{target}} from {{source}}",
+    "pushAndStartInto_github": "Push {{source}} and start a pull request to {{target}}",
+    "pushAndStartInto_bitbucket": "Push {{source}} and start a pull request to {{target}}",
+    "method": {
+      "title": "Merge method",
+      "merge": "Merge commit",
+      "squash": "Squash and merge",
+      "rebase": "Rebase and merge",
+      "rebase_bitbucket": "Fast-forward"
+    },
+    "youApproved": "You approved it."
   },
   "issues": {
     "notLinked": "Connect an account in Settings > Integrations to see the issues of this repository's project.",
@@ -1796,7 +1863,10 @@
     "done": {
       "retry": "Pipeline retried.",
       "cancel": "Pipeline canceled.",
-      "play": "Pipeline started."
+      "play": "Pipeline started.",
+      "retry_github": "Workflow run retried.",
+      "cancel_github": "Workflow run canceled.",
+      "play_github": "Workflow run started."
     },
     "jobDone": {
       "retry": "Job retried.",
@@ -1821,7 +1891,17 @@
       "manual": "Manual",
       "scheduled": "Scheduled"
     },
-    "openOnProvider": "Open on {{provider}}"
+    "openOnProvider": "Open on {{provider}}",
+    "notLinked_github": "Connect an account in Settings > Integrations to see the workflow runs of this repository's project.",
+    "whichFilter_github": "Workflow runs of",
+    "runFor_github": "Run workflows for {{branch}}",
+    "none_github": "No workflow runs.",
+    "title_github": "Workflow run #{{id}}",
+    "cancel_github": "Cancel workflow run",
+    "retry_github": "Retry workflow run",
+    "started_github": "Workflow run #{{id}} started for {{ref}}.",
+    "runFailed_github": "The workflow run could not be started.",
+    "startedLater": "Started for {{ref}}; the run shows up in the list shortly."
   },
   "releases": {
     "notLinked": "Connect an account in Settings > Integrations to see the releases of this repository's project.",

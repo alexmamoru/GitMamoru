@@ -256,7 +256,7 @@ pub async fn hosting_merge_request(
     project: String,
     iid: u64,
 ) -> Result<MergeRequestView, AppError> {
-    request(state, id, move |hosting, _| hosting.merge_request(&project, iid)).await
+    request(state, id, move |hosting, account| hosting.merge_request(&project, iid, &account.username)).await
 }
 
 #[tauri::command]
@@ -384,7 +384,10 @@ pub async fn hosting_issues(
     search: String,
     page: u32,
 ) -> Result<Paged<Issue>, AppError> {
-    request(state, id, move |hosting, _| hosting.issues(&project, issue_state, scope, &search, page)).await
+    request(state, id, move |hosting, account| {
+        hosting.issues(&project, issue_state, scope, &search, &account.username, page)
+    })
+    .await
 }
 
 /// One issue (GL-ISS-5).
@@ -481,14 +484,15 @@ pub async fn hosting_job_log(
     request(state, id, move |hosting, _| hosting.job_log(&project, &job)).await
 }
 
-/// Runs CI for a branch or tag (GL-CI-4).
+/// Runs CI for a branch or tag (GL-CI-4); the run, when the provider shows
+/// it already.
 #[tauri::command]
 pub async fn hosting_pipeline_run(
     state: State<'_, AppState>,
     id: i64,
     project: String,
     git_ref: String,
-) -> Result<Pipeline, AppError> {
+) -> Result<Option<Pipeline>, AppError> {
     request(state, id, move |hosting, _| hosting.pipeline_run(&project, &git_ref)).await
 }
 

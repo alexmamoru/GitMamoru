@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased] — Phase 11 (1.1.x)
 
+### Added
+
+- GitHub (github.com and GitHub Enterprise Server): accounts with a personal access
+  token, repositories and organisations, cloning, pull requests (create, edit, review,
+  approve, merge with the chosen method, close, reopen), issues, Actions (workflow runs,
+  jobs, logs, start, re-run, cancel) and releases.
+
 ### Changed
 
 - One model for every hosting provider: accounts, projects, merge requests, issues, CI

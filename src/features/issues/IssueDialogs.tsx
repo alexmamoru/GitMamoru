@@ -19,6 +19,8 @@ import {
   PeoplePicker,
 } from "../merge-requests/MergeRequestDialogs";
 import { useHostingT } from "../hosting/useHostingT";
+import { capabilities } from "../hosting/providers";
+import { useLinkedProvider } from "../../stores/hosting";
 
 function IssueForm({
   path,
@@ -30,6 +32,7 @@ function IssueForm({
   onClose: () => void;
 }) {
   const t = useHostingT(path);
+  const extras = capabilities(useLinkedProvider(path) ?? "gitlab").issueExtras;
   const link = useHosting((state) => state.repos[path]?.link ?? null);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
@@ -69,9 +72,9 @@ function IssueForm({
       description,
       assigneeIds: assignees.map((person) => person.id),
       labels,
-      confidential,
+      confidential: extras ? confidential : null,
       // Empty clears a due date of an issue being edited.
-      dueDate: dueDate || (existing?.dueDate ? "" : null),
+      dueDate: extras ? dueDate || (existing?.dueDate ? "" : null) : null,
     };
     const done = existing
       ? await issueActions.update(path, existing.iid, fields)
@@ -133,6 +136,7 @@ function IssueForm({
         chosen={labels}
         onChange={setLabels}
       />
+      {extras ? (
       <div className="flex flex-wrap items-end gap-6">
         <label className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted">
@@ -158,6 +162,7 @@ function IssueForm({
           {t("issues.confidentialField")}
         </label>
       </div>
+      ) : null}
     </Dialog>
   );
 }

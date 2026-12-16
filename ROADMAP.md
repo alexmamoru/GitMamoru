@@ -58,25 +58,37 @@ Stage 1, one model for every provider (no change in behaviour for GitLab):
 
 Stage 2, GitHub (github.com and Enterprise Server `https://<host>/api/v3`):
 
-- [ ] Accounts: a fine-grained or classic personal access token, checked with `GET
-      /user`; "Create a token" opens the token page with the needed permissions (classic:
-      `repo`, `workflow`, `read:org`); state, token expiry and missing permissions shown;
-      Git over HTTPS to that host answered with the account.
-- [ ] Projects: own, organisation and searched repositories; details (branches, tags,
-      collaborators where allowed); clone; a local repository linked by its remote.
-- [ ] Pull requests: list and filter, details, commits, changed files, create (draft
-      too), edit, assign, reviewers, labels, approve (a review with "Approve"), merge
-      (merge, squash, rebase; delete the branch after), close and reopen; mergeability
-      and checks; actions the user may not do are disabled.
-- [ ] Issues: list and search, details, comments, create, edit, assign, labels, close and
-      reopen.
-- [ ] Actions: workflow runs with status and history, jobs and their logs, run a
-      workflow that allows it (`workflow_dispatch`), re-run and cancel; CI marks on
-      commits and branches in the graph (check runs and statuses).
-- [ ] Releases: list, details with assets, create (the tag from a branch or commit when
-      it does not exist).
-- [ ] Rate limits (primary and secondary) reported with the time to wait; pagination by
-      `Link` headers.
+- [x] Accounts: a fine-grained or classic personal access token, checked with `GET
+      /user`; "Create a token" opens the token page with the needed scopes (`repo`,
+      `workflow`, `read:org`); state, expiry and missing scopes of classic tokens shown
+      (GitHub reports neither for fine-grained ones); Git over HTTPS to that host answered
+      with the account (`x-access-token` and the login are accepted user names).
+- [x] Projects: own, collaborator and organisation repositories (a search reads up to
+      1000 of them and filters, as GitHub's search cannot be limited to them);
+      organisations; details (branches, tags, collaborators where allowed); clone; a
+      local repository linked by its remote (`ssh.github.com` too).
+- [x] Pull requests: list and filter (merged, closed, mine, assigned, review requested,
+      search), details (the merge base from `compare`, the newest workflow run of the
+      head, reviews, push permission), commits, changed files, create (draft too), edit,
+      assignees, reviewers (asked and no longer asked), labels, approve (a review with
+      "Approve"; GitHub has no taking back), merge (merge commit, squash, rebase; the
+      branch deleted after when asked), close and reopen; branch protection shown as the
+      reason a merge is blocked.
+- [x] Issues: list (pull requests left out) and search (GitHub's issue search),
+      details, comments, create, edit, assignees, labels, close and reopen; no
+      confidential issues or due dates on GitHub, so those fields are hidden.
+- [x] Actions: workflow runs with status and history, jobs (grouped under the
+      workflow) and their logs (followed to storage without the token, timestamps
+      removed), run the workflows of a branch that declare `workflow_dispatch`, re-run
+      failed jobs, cancel a run, re-run a job (GitHub cannot cancel or start a single
+      job, so those are not offered).
+- [x] Releases: list, details with assets and source archives, create (the tag from a
+      branch or commit when it does not exist).
+- [x] Rate limits (429, and GitHub's 403 with an exhausted quota) reported with the time
+      to wait; pagination by `Link` headers; validation errors with GitHub's reasons.
+- [x] Words: pull request `#n`, workflow runs, organisations; tests against a stand-in
+      GitHub Enterprise Server (6) and checked in the sandbox against one: account,
+      link, pull request, merge dialog with the method, workflow run, job log.
 
 Stage 3, Bitbucket Cloud (`https://api.bitbucket.org/2.0`):
 

@@ -27,10 +27,15 @@ export const pipelineActions = {
     try {
       const { account, project } = linkOf(path);
       const pipeline = await ipc.hostingPipelineRun(account, project, gitRef);
-      notifySuccess(
-        hostingT(path)("pipelines.started", { id: pipeline.id, ref: gitRef }),
-      );
-      usePipelines.getState().show(path, pipeline.id);
+      if (pipeline) {
+        notifySuccess(
+          hostingT(path)("pipelines.started", { id: pipeline.id, ref: gitRef }),
+        );
+        usePipelines.getState().show(path, pipeline.id);
+      } else {
+        // GitHub starts workflows without saying which run they became.
+        notifySuccess(hostingT(path)("pipelines.startedLater", { ref: gitRef }));
+      }
     } catch (error) {
       reportError(toAppError(error), hostingT(path)("pipelines.runFailed"));
     } finally {

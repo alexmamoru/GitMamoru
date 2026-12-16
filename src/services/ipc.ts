@@ -617,7 +617,7 @@ export const ipc = {
   hostingJobLog: (id: number, project: string, job: string) =>
     call<string>("hosting_job_log", { id, project, job }),
   hostingPipelineRun: (id: number, project: string, gitRef: string) =>
-    call<Pipeline>("hosting_pipeline_run", { id, project, gitRef }),
+    call<Pipeline | null>("hosting_pipeline_run", { id, project, gitRef }),
   hostingPipelineAction: (
     id: number,
     project: string,

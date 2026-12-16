@@ -28,6 +28,8 @@ export interface Capabilities {
   requestLabels: boolean;
   /** Reopening a closed merge request. */
   reopen: boolean;
+  /** Taking an approval back. */
+  unapprove: boolean;
   /** The merge method is chosen per merge (not set by the project). */
   mergeMethod: boolean;
   /** Issues are confidential, have due dates. */
@@ -36,6 +38,8 @@ export interface Capabilities {
   releases: boolean;
   /** Starting a manual CI job. */
   playJob: boolean;
+  /** Cancelling a single CI job. */
+  cancelJob: boolean;
   /** Commit authors' pictures by e-mail. */
   authorAvatars: boolean;
 }
@@ -45,10 +49,12 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     nestedGroups: true,
     assignees: true,
     requestLabels: true,
+    unapprove: true,
     reopen: true,
     mergeMethod: false,
     issueExtras: true,
     releases: true,
+    cancelJob: true,
     playJob: true,
     authorAvatars: true,
   },
@@ -56,10 +62,12 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     nestedGroups: false,
     assignees: true,
     requestLabels: true,
+    unapprove: false,
     reopen: true,
     mergeMethod: true,
     issueExtras: false,
     releases: true,
+    cancelJob: false,
     playJob: false,
     authorAvatars: false,
   },
@@ -67,10 +75,12 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
     nestedGroups: false,
     assignees: false,
     requestLabels: false,
+    unapprove: true,
     reopen: false,
     mergeMethod: true,
     issueExtras: false,
     releases: false,
+    cancelJob: false,
     playJob: false,
     authorAvatars: false,
   },
@@ -124,7 +134,7 @@ export const INTEGRATIONS: Integration[] = [
     instance: "https://github.com",
     tokenPlaceholder: "github_pat_… / ghp_…",
     needsLogin: false,
-    available: false,
+    available: true,
   },
   {
     id: "githubEnterprise",
@@ -132,7 +142,7 @@ export const INTEGRATIONS: Integration[] = [
     instance: null,
     tokenPlaceholder: "github_pat_… / ghp_…",
     needsLogin: false,
-    available: false,
+    available: true,
   },
   {
     id: "bitbucket",

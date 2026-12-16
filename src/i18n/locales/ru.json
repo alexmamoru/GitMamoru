@@ -101,7 +101,10 @@
       "tags": "Теги",
       "stashes": "Stash",
       "pipelines": "Пайплайны",
-      "releases": "Релизы"
+      "releases": "Релизы",
+      "mergeRequests_github": "Pull requests",
+      "mergeRequests_bitbucket": "Pull requests",
+      "pipelines_github": "Запуски"
     },
     "graph": {
       "title": "Граф коммитов",
@@ -624,7 +627,9 @@
       "interactiveRebase": "Интерактивный rebase {{branch}} отсюда…",
       "drop": "Удалить коммит (drop)",
       "moveUp": "Переместить коммит вверх",
-      "moveDown": "Переместить коммит вниз"
+      "moveDown": "Переместить коммит вниз",
+      "pushAndRequest_github": "Push {{branch}} и создать pull request",
+      "pushAndRequest_bitbucket": "Push {{branch}} и создать pull request"
     },
     "resizeColumn": "Перетащите, чтобы изменить ширину колонки; двойной щелчок — ширина по умолчанию",
     "stashRow": "Stash: двойной щелчок применяет, правый — другие действия",
@@ -1600,7 +1605,11 @@
     "account": "Аккаунт",
     "mode": {
       "mine": "Мои проекты",
-      "groups": "Группы"
+      "groups": "Группы",
+      "groups_github": "Организации",
+      "groups_bitbucket": "Workspaces",
+      "mine_github": "Мои репозитории",
+      "mine_bitbucket": "Мои репозитории"
     },
     "search": "Поиск проектов",
     "allGroups": "Все группы",
@@ -1624,7 +1633,9 @@
       "internal": "Внутренний",
       "public": "Публичный"
     },
-    "openOnProvider": "Открыть на {{provider}}"
+    "openOnProvider": "Открыть на {{provider}}",
+    "allGroups_github": "Все организации",
+    "allGroups_bitbucket": "Все workspaces"
   },
   "multi": {
     "rootCommit": "Самый старый выбранный коммит — первый в репозитории; используйте интерактивный rebase.",
@@ -1795,7 +1806,12 @@
       "unchecked": "{{provider}} ещё не проверил, можно ли слить.",
       "blocked_status": "Заблокирован другим merge request.",
       "requested_changes": "Ревьюер попросил изменения.",
-      "other": "{{provider}} пока не даёт слить ({{status}})."
+      "other": "{{provider}} пока не даёт слить ({{status}}).",
+      "ci_must_pass_github": "Сначала должен пройти запуск.",
+      "ci_still_running_github": "Запуск ещё выполняется.",
+      "blocked_status_github": "Заблокирован другим pull request.",
+      "blocked_status_bitbucket": "Заблокирован другим pull request.",
+      "protected": "Слияние запрещено защитой ветки: не хватает обязательных одобрений или проверок."
     },
     "cannotApprove": "Вам нельзя его одобрить.",
     "edit": "Изменить",
@@ -1814,7 +1830,58 @@
       "headHint": "Результат слияния против текущего состояния ветки, как {{provider}} показывает по умолчанию: изменения, которые в ветке уже есть, не показываются.",
       "baseHint": "Всё с момента ответвления (merge base), включая изменения, которые уже попали в ветку через другие слияния."
     },
-    "openOnProvider": "Открыть на {{provider}}"
+    "openOnProvider": "Открыть на {{provider}}",
+    "notLinked_github": "Подключите аккаунт в Настройки > Интеграции, чтобы видеть pull requests проекта этого репозитория.",
+    "notLinked_bitbucket": "Подключите аккаунт в Настройки > Интеграции, чтобы видеть pull requests проекта этого репозитория.",
+    "none_github": "Нет pull requests.",
+    "none_bitbucket": "Нет pull requests.",
+    "pipelineLabel_github": "Запуск",
+    "notFetched_github": "Коммитов этого pull request ещё нет в репозитории. Сделайте fetch, чтобы увидеть изменения.",
+    "notFetched_bitbucket": "Коммитов этого pull request ещё нет в репозитории. Сделайте fetch, чтобы увидеть изменения.",
+    "created_github": "Pull request создан.",
+    "created_bitbucket": "Pull request создан.",
+    "createFailed_github": "Не удалось создать pull request.",
+    "createFailed_bitbucket": "Не удалось создать pull request.",
+    "updatedDone_github": "Pull request сохранён.",
+    "updatedDone_bitbucket": "Pull request сохранён.",
+    "updateFailed_github": "Не удалось сохранить pull request.",
+    "updateFailed_bitbucket": "Не удалось сохранить pull request.",
+    "reopened_github": "Pull request снова открыт.",
+    "reopened_bitbucket": "Pull request снова открыт.",
+    "closed_github": "Pull request закрыт.",
+    "closed_bitbucket": "Pull request закрыт.",
+    "stateFailed_github": "Не удалось закрыть или открыть pull request.",
+    "stateFailed_bitbucket": "Не удалось закрыть или открыть pull request.",
+    "approvedDone_github": "Pull request одобрен.",
+    "approvedDone_bitbucket": "Pull request одобрен.",
+    "merged_github": "Pull request слит.",
+    "merged_bitbucket": "Pull request слит.",
+    "mergeFailed_github": "Не удалось слить pull request.",
+    "mergeFailed_bitbucket": "Не удалось слить pull request.",
+    "editTitle_github": "Изменить pull request {{ref}}",
+    "editTitle_bitbucket": "Изменить pull request {{ref}}",
+    "newTitle_github": "Новый pull request",
+    "newTitle_bitbucket": "Новый pull request",
+    "create_github": "Создать pull request",
+    "create_bitbucket": "Создать pull request",
+    "openExisting_github": "Открыть pull request {{ref}}",
+    "openExisting_bitbucket": "Открыть pull request {{ref}}",
+    "startFrom_github": "Создать pull request из {{branch}}",
+    "startFrom_bitbucket": "Создать pull request из {{branch}}",
+    "new_github": "Новый pull request…",
+    "new_bitbucket": "Новый pull request…",
+    "startInto_github": "Создать pull request в {{target}} из {{source}}",
+    "startInto_bitbucket": "Создать pull request в {{target}} из {{source}}",
+    "pushAndStartInto_github": "Push {{source}} и создать pull request в {{target}}",
+    "pushAndStartInto_bitbucket": "Push {{source}} и создать pull request в {{target}}",
+    "method": {
+      "title": "Способ слияния",
+      "merge": "Коммит слияния",
+      "squash": "Squash и слияние",
+      "rebase": "Rebase и слияние",
+      "rebase_bitbucket": "Fast-forward"
+    },
+    "youApproved": "Вы одобрили."
   },
   "issues": {
     "notLinked": "Подключите аккаунт в Настройки > Интеграции, чтобы видеть задачи проекта этого репозитория.",
@@ -1892,7 +1959,10 @@
     "done": {
       "retry": "Пайплайн перезапущен.",
       "cancel": "Пайплайн отменён.",
-      "play": "Пайплайн запущен."
+      "play": "Пайплайн запущен.",
+      "retry_github": "Запуск перезапущен.",
+      "cancel_github": "Запуск отменён.",
+      "play_github": "Запуск запущен."
     },
     "jobDone": {
       "retry": "Задание перезапущено.",
@@ -1917,7 +1987,17 @@
       "manual": "Ручной",
       "scheduled": "Запланирован"
     },
-    "openOnProvider": "Открыть на {{provider}}"
+    "openOnProvider": "Открыть на {{provider}}",
+    "notLinked_github": "Подключите аккаунт в Настройки > Интеграции, чтобы видеть запуски проекта этого репозитория.",
+    "whichFilter_github": "Запуски",
+    "runFor_github": "Запустить workflows для {{branch}}",
+    "none_github": "Нет запусков.",
+    "title_github": "Запуск #{{id}}",
+    "cancel_github": "Отменить запуск",
+    "retry_github": "Перезапустить запуск",
+    "started_github": "Запуск #{{id}} начат для {{ref}}.",
+    "runFailed_github": "Не удалось запустить запуск.",
+    "startedLater": "Запущено для {{ref}}; запуск скоро появится в списке."
   },
   "releases": {
     "notLinked": "Подключите аккаунт в Настройки > Интеграции, чтобы видеть релизы проекта этого репозитория.",

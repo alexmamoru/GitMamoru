@@ -101,7 +101,10 @@
       "tags": "Теги",
       "stashes": "Stash",
       "pipelines": "Пайплайни",
-      "releases": "Релізи"
+      "releases": "Релізи",
+      "mergeRequests_github": "Pull requests",
+      "mergeRequests_bitbucket": "Pull requests",
+      "pipelines_github": "Запуски"
     },
     "graph": {
       "title": "Граф комітів",
@@ -624,7 +627,9 @@
       "interactiveRebase": "Інтерактивний rebase {{branch}} звідси…",
       "drop": "Видалити коміт (drop)",
       "moveUp": "Перемістити коміт вгору",
-      "moveDown": "Перемістити коміт вниз"
+      "moveDown": "Перемістити коміт вниз",
+      "pushAndRequest_github": "Push {{branch}} і створити pull request",
+      "pushAndRequest_bitbucket": "Push {{branch}} і створити pull request"
     },
     "resizeColumn": "Перетягніть, щоб змінити ширину колонки; подвійне клацання — ширина за замовчуванням",
     "stashRow": "Stash: подвійне клацання застосовує, правий — інші дії",
@@ -1600,7 +1605,11 @@
     "account": "Акаунт",
     "mode": {
       "mine": "Мої проєкти",
-      "groups": "Групи"
+      "groups": "Групи",
+      "groups_github": "Організації",
+      "groups_bitbucket": "Workspaces",
+      "mine_github": "Мої репозиторії",
+      "mine_bitbucket": "Мої репозиторії"
     },
     "search": "Пошук проєктів",
     "allGroups": "Усі групи",
@@ -1624,7 +1633,9 @@
       "internal": "Внутрішній",
       "public": "Публічний"
     },
-    "openOnProvider": "Відкрити на {{provider}}"
+    "openOnProvider": "Відкрити на {{provider}}",
+    "allGroups_github": "Усі організації",
+    "allGroups_bitbucket": "Усі workspaces"
   },
   "multi": {
     "rootCommit": "Найстаріший вибраний коміт — перший у репозиторії; використайте інтерактивний rebase.",
@@ -1795,7 +1806,12 @@
       "unchecked": "{{provider}} ще не перевірив, чи можна злити.",
       "blocked_status": "Заблоковано іншим merge request.",
       "requested_changes": "Рецензент попросив зміни.",
-      "other": "{{provider}} поки не дає злити ({{status}})."
+      "other": "{{provider}} поки не дає злити ({{status}}).",
+      "ci_must_pass_github": "Спершу має пройти запуск.",
+      "ci_still_running_github": "Запуск ще виконується.",
+      "blocked_status_github": "Заблоковано іншим pull request.",
+      "blocked_status_bitbucket": "Заблоковано іншим pull request.",
+      "protected": "Злиття заборонене захистом гілки: бракує обов'язкових схвалень або перевірок."
     },
     "cannotApprove": "Вам не можна його схвалити.",
     "edit": "Змінити",
@@ -1814,7 +1830,58 @@
       "headHint": "Результат злиття проти поточного стану гілки, як {{provider}} показує типово: зміни, які гілка вже має, не показуються.",
       "baseHint": "Усе від моменту відгалуження (merge base), включно зі змінами, які вже потрапили в гілку через інші злиття."
     },
-    "openOnProvider": "Відкрити на {{provider}}"
+    "openOnProvider": "Відкрити на {{provider}}",
+    "notLinked_github": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити pull requests проєкту цього репозиторію.",
+    "notLinked_bitbucket": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити pull requests проєкту цього репозиторію.",
+    "none_github": "Немає pull requests.",
+    "none_bitbucket": "Немає pull requests.",
+    "pipelineLabel_github": "Запуск",
+    "notFetched_github": "Комітів цього pull request ще немає в репозиторії. Зробіть fetch, щоб побачити зміни.",
+    "notFetched_bitbucket": "Комітів цього pull request ще немає в репозиторії. Зробіть fetch, щоб побачити зміни.",
+    "created_github": "Pull request створено.",
+    "created_bitbucket": "Pull request створено.",
+    "createFailed_github": "Не вдалося створити pull request.",
+    "createFailed_bitbucket": "Не вдалося створити pull request.",
+    "updatedDone_github": "Pull request збережено.",
+    "updatedDone_bitbucket": "Pull request збережено.",
+    "updateFailed_github": "Не вдалося зберегти pull request.",
+    "updateFailed_bitbucket": "Не вдалося зберегти pull request.",
+    "reopened_github": "Pull request знову відкрито.",
+    "reopened_bitbucket": "Pull request знову відкрито.",
+    "closed_github": "Pull request закрито.",
+    "closed_bitbucket": "Pull request закрито.",
+    "stateFailed_github": "Не вдалося закрити або відкрити pull request.",
+    "stateFailed_bitbucket": "Не вдалося закрити або відкрити pull request.",
+    "approvedDone_github": "Pull request схвалено.",
+    "approvedDone_bitbucket": "Pull request схвалено.",
+    "merged_github": "Pull request злито.",
+    "merged_bitbucket": "Pull request злито.",
+    "mergeFailed_github": "Не вдалося злити pull request.",
+    "mergeFailed_bitbucket": "Не вдалося злити pull request.",
+    "editTitle_github": "Змінити pull request {{ref}}",
+    "editTitle_bitbucket": "Змінити pull request {{ref}}",
+    "newTitle_github": "Новий pull request",
+    "newTitle_bitbucket": "Новий pull request",
+    "create_github": "Створити pull request",
+    "create_bitbucket": "Створити pull request",
+    "openExisting_github": "Відкрити pull request {{ref}}",
+    "openExisting_bitbucket": "Відкрити pull request {{ref}}",
+    "startFrom_github": "Створити pull request з {{branch}}",
+    "startFrom_bitbucket": "Створити pull request з {{branch}}",
+    "new_github": "Новий pull request…",
+    "new_bitbucket": "Новий pull request…",
+    "startInto_github": "Створити pull request у {{target}} з {{source}}",
+    "startInto_bitbucket": "Створити pull request у {{target}} з {{source}}",
+    "pushAndStartInto_github": "Push {{source}} і створити pull request у {{target}}",
+    "pushAndStartInto_bitbucket": "Push {{source}} і створити pull request у {{target}}",
+    "method": {
+      "title": "Спосіб злиття",
+      "merge": "Коміт злиття",
+      "squash": "Squash і злиття",
+      "rebase": "Rebase і злиття",
+      "rebase_bitbucket": "Fast-forward"
+    },
+    "youApproved": "Ви схвалили."
   },
   "issues": {
     "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити задачі проєкту цього репозиторію.",
@@ -1892,7 +1959,10 @@
     "done": {
       "retry": "Пайплайн перезапущено.",
       "cancel": "Пайплайн скасовано.",
-      "play": "Пайплайн запущено."
+      "play": "Пайплайн запущено.",
+      "retry_github": "Запуск перезапущено.",
+      "cancel_github": "Запуск скасовано.",
+      "play_github": "Запуск запущено."
     },
     "jobDone": {
       "retry": "Завдання перезапущено.",
@@ -1917,7 +1987,17 @@
       "manual": "Ручний",
       "scheduled": "Заплановано"
     },
-    "openOnProvider": "Відкрити на {{provider}}"
+    "openOnProvider": "Відкрити на {{provider}}",
+    "notLinked_github": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити запуски проєкту цього репозиторію.",
+    "whichFilter_github": "Запуски",
+    "runFor_github": "Запустити workflows для {{branch}}",
+    "none_github": "Немає запусків.",
+    "title_github": "Запуск #{{id}}",
+    "cancel_github": "Скасувати запуск",
+    "retry_github": "Перезапустити запуск",
+    "started_github": "Запуск #{{id}} розпочато для {{ref}}.",
+    "runFailed_github": "Не вдалося запустити запуск.",
+    "startedLater": "Запущено для {{ref}}; запуск невдовзі з'явиться у списку."
   },
   "releases": {
     "notLinked": "Підключіть акаунт у Налаштування > Інтеграції, щоб бачити релізи проєкту цього репозиторію.",

@@ -53,6 +53,8 @@ import { AgentsPanel } from "../agents/AgentsPanel";
 import { useHosting } from "../../stores/hosting";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { ProviderIcon } from "../hosting/ProviderIcon";
+import { providerOptions } from "../hosting/useHostingT";
+import { useLinkedProvider } from "../../stores/hosting";
 import { openRepository } from "../../app/repositoryActions";
 import { staging } from "../../app/stagingActions";
 import { ipc, toAppError } from "../../services/ipc";
@@ -271,6 +273,7 @@ function SectionResizer({
 /** Left panel: branches, remote branches, tags and later sections (REF-2). */
 export function RefsPanel({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
+  const linkedProvider = useLinkedProvider(tab.path);
   const refsCollapsed = useSettings((state) => state.refsCollapsed);
   const refsMode = useSettings((state) => state.refsMode);
   const activeAgents = useAgents(
@@ -743,7 +746,10 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                       );
                     })()}
                     <span className="flex-1 truncate">
-                      {t(`workspace.sections.${section}`)}
+                      {t(
+                        `workspace.sections.${section}`,
+                        providerOptions(linkedProvider),
+                      )}
                     </span>
                     {n !== null ? <span className="text-fg">{n}</span> : null}
                     {phase !== undefined ? <PhaseBadge phase={phase} /> : null}

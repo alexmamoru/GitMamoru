@@ -179,7 +179,7 @@ export function ProjectPicker({
                 setPath([]);
               }}
             >
-              {t(`projects.mode.${m}`)}
+              {t(`projects.mode.${m}`, { context: currentAccount?.provider })}
             </button>
           ))}
         </span>
@@ -204,7 +204,7 @@ export function ProjectPicker({
                 setPath([]);
               }}
             >
-              {t("projects.allGroups")}
+              {t("projects.allGroups", { context: currentAccount?.provider })}
             </button>
             {path.map((g, index) => (
               <span key={g.id} className="flex min-w-0 items-center gap-1">

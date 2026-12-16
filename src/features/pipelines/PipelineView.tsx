@@ -30,6 +30,8 @@ import { HostingAvatar } from "../hosting/HostingAvatar";
 import { CiStatusIcon } from "./CiStatus";
 import { errorText } from "../../i18n/errorText";
 import { useHostingT } from "../hosting/useHostingT";
+import { capabilities } from "../hosting/providers";
+import { useLinkedProvider } from "../../stores/hosting";
 
 /** How often a running pipeline, and a running job's log, are read again. */
 const POLL_MS = 5000;
@@ -54,6 +56,7 @@ function duration(value: number | null | undefined): string {
 export function PipelineView({ path, id }: { path: string; id: string }) {
   const { i18n } = useTranslation();
   const t = useHostingT(path);
+  const caps = capabilities(useLinkedProvider(path) ?? "gitlab");
   const link = useHosting((state) => state.repos[path]?.link ?? null);
   const detail = usePipelines((state) => state.details[pipelineKey(path, id)]);
   const chosenJob = usePipelines((state) => state.job[path]);
@@ -267,6 +270,8 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
                                 {duration(item.duration)}
                               </span>
                             </button>
+                            {(action === "play" && !caps.playJob) ||
+                            (action === "cancel" && !caps.cancelJob) ? null : (
                             <IconButton
                               label={t(`pipelines.jobAction.${action}`, {
                                 name: item.name,
@@ -292,6 +297,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
                                 <RotateCw size={12} />
                               )}
                             </IconButton>
+                            )}
                           </div>
                         </li>
                       );

@@ -30,7 +30,8 @@ import type { User } from "../../types/generated/User";
 import type { ProjectLabel } from "../../types/generated/ProjectLabel";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { useHostingT } from "../hosting/useHostingT";
-import { requestRef } from "../hosting/providers";
+import { capabilities, requestRef } from "../hosting/providers";
+import type { MergeMethod } from "../../types/generated/MergeMethod";
 import { useLinkedProvider } from "../../stores/hosting";
 
 const field =
@@ -309,11 +310,18 @@ function MergeRequestForm({
   );
   const startTitle =
     existing?.title ?? (source === current && lastCommit ? lastCommit : source);
+  // GitLab marks drafts by the title; the others by a flag.
+  const draftByTitle = (provider ?? "gitlab") === "gitlab";
+  const caps = capabilities(provider ?? "gitlab");
   const [title, setTitle] = useState(
-    existing ? withDraft(startTitle, false) : startTitle,
+    existing && draftByTitle ? withDraft(startTitle, false) : startTitle,
   );
   const [draft, setDraft] = useState(
-    existing ? isDraftTitle(existing.title) : false,
+    existing
+      ? draftByTitle
+        ? isDraftTitle(existing.title)
+        : existing.draft
+      : false,
   );
   const [description, setDescription] = useState(existing?.description ?? "");
   const [assignees, setAssignees] = useState<User[]>(
@@ -362,14 +370,14 @@ function MergeRequestForm({
     const fields = {
       sourceBranch: existing ? null : source,
       targetBranch: target,
-      title: withDraft(title.trim(), draft),
+      title: draftByTitle ? withDraft(title.trim(), draft) : title.trim(),
       description,
-      assigneeIds: assignees.map((person) => person.id),
+      assigneeIds: caps.assignees ? assignees.map((person) => person.id) : null,
       reviewerIds: reviewers.map((person) => person.id),
-      labels,
-      removeSourceBranch: removeSource,
-      squash,
-      draft: null,
+      labels: caps.requestLabels ? labels : null,
+      removeSourceBranch: provider === "github" ? null : removeSource,
+      squash: draftByTitle ? squash : null,
+      draft: draftByTitle || existing ? null : draft,
     };
     const done = existing
       ? await mergeRequestActions.update(path, existing.iid, fields)
@@ -502,16 +510,18 @@ function MergeRequestForm({
           </Button>
         }
       />
-      <label className="flex items-center gap-2 text-xs">
-        <input
-          type="checkbox"
-          checked={draft}
-          onChange={(event) => {
-            setDraft(event.target.checked);
-          }}
-        />
-        {t("mergeRequests.markDraft")}
-      </label>
+      {draftByTitle || !existing ? (
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={draft}
+            onChange={(event) => {
+              setDraft(event.target.checked);
+            }}
+          />
+          {t("mergeRequests.markDraft")}
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1">
         <span className="text-xs font-medium text-muted">
           {t("mergeRequests.description")}
@@ -525,13 +535,15 @@ function MergeRequestForm({
         />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <PeoplePicker
-          label={t("mergeRequests.assignees")}
-          account={link.accountId}
-          project={link.project.id}
-          chosen={assignees}
-          onChange={setAssignees}
-        />
+        {caps.assignees ? (
+          <PeoplePicker
+            label={t("mergeRequests.assignees")}
+            account={link.accountId}
+            project={link.project.id}
+            chosen={assignees}
+            onChange={setAssignees}
+          />
+        ) : null}
         <PeoplePicker
           label={t("mergeRequests.reviewers")}
           account={link.accountId}
@@ -540,32 +552,38 @@ function MergeRequestForm({
           onChange={setReviewers}
         />
       </div>
-      <LabelPicker
-        labels={projectLabels}
-        chosen={labels}
-        onChange={setLabels}
-      />
+      {caps.requestLabels ? (
+        <LabelPicker
+          labels={projectLabels}
+          chosen={labels}
+          onChange={setLabels}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={removeSource}
-            onChange={(event) => {
-              setRemoveSource(event.target.checked);
-            }}
-          />
-          {t("mergeRequests.removeSource")}
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={squash}
-            onChange={(event) => {
-              setSquash(event.target.checked);
-            }}
-          />
-          {t("mergeRequests.squash")}
-        </label>
+        {provider !== "github" ? (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={removeSource}
+              onChange={(event) => {
+                setRemoveSource(event.target.checked);
+              }}
+            />
+            {t("mergeRequests.removeSource")}
+          </label>
+        ) : null}
+        {draftByTitle ? (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={squash}
+              onChange={(event) => {
+                setSquash(event.target.checked);
+              }}
+            />
+            {t("mergeRequests.squash")}
+          </label>
+        ) : null}
       </div>
     </Dialog>
   );
@@ -586,6 +604,8 @@ function MergeDialog({
   const [removeSource, setRemoveSource] = useState(
     mr.forceRemoveSourceBranch ?? false,
   );
+  const choosesMethod = capabilities(provider ?? "gitlab").mergeMethod;
+  const [method, setMethod] = useState<MergeMethod>("merge");
   const [busy, setBusy] = useState(false);
   return (
     <Dialog
@@ -600,7 +620,7 @@ function MergeDialog({
             squash,
             shouldRemoveSourceBranch: removeSource,
             sha: mr.sha,
-            method: null,
+            method: choosesMethod ? method : null,
           })
           .then((done) => {
             setBusy(false);
@@ -632,16 +652,37 @@ function MergeDialog({
         />
         {t("mergeRequests.removeSource")}
       </label>
-      <label className="flex items-center gap-2 text-xs">
-        <input
-          type="checkbox"
-          checked={squash}
-          onChange={(event) => {
-            setSquash(event.target.checked);
-          }}
-        />
-        {t("mergeRequests.squash")}
-      </label>
+      {choosesMethod ? (
+        <fieldset className="flex flex-col gap-1 text-xs">
+          <legend className="mb-1 font-medium text-muted">
+            {t("mergeRequests.method.title")}
+          </legend>
+          {(["merge", "squash", "rebase"] as const).map((choice) => (
+            <label key={choice} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="merge-method"
+                checked={method === choice}
+                onChange={() => {
+                  setMethod(choice);
+                }}
+              />
+              {t(`mergeRequests.method.${choice}`)}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={squash}
+            onChange={(event) => {
+              setSquash(event.target.checked);
+            }}
+          />
+          {t("mergeRequests.squash")}
+        </label>
+      )}
     </Dialog>
   );
 }

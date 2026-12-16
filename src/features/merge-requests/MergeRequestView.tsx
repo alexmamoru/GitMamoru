@@ -47,7 +47,7 @@ import { HostingAvatar } from "../hosting/HostingAvatar";
 import { MrStateIcon } from "./MergeRequestList";
 import { errorText } from "../../i18n/errorText";
 import { useLinkedProvider } from "../../stores/hosting";
-import { requestRef } from "../hosting/providers";
+import { capabilities, requestRef } from "../hosting/providers";
 import { useHostingT } from "../hosting/useHostingT";
 
 type Section = "overview" | "commits" | "changes";
@@ -166,6 +166,7 @@ function mergeBlock(view: MrView): string | null {
  */
 function MrActions({ path, view }: { path: string; view: MrView }) {
   const t = useHostingT(path);
+  const caps = capabilities(useLinkedProvider(path) ?? "gitlab");
   const [busy, setBusy] = useState(false);
   const mr = view.details;
   const open = useMrDialogs.getState().open;
@@ -189,6 +190,8 @@ function MrActions({ path, view }: { path: string; view: MrView }) {
     );
   if (opened && approvals && !hasApproved && !canApprove)
     reasons.push(t("mergeRequests.cannotApprove"));
+  if (opened && hasApproved && !caps.unapprove)
+    reasons.push(t("mergeRequests.youApproved"));
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle px-3 py-1.5">
       <Button
@@ -200,7 +203,7 @@ function MrActions({ path, view }: { path: string; view: MrView }) {
       >
         {t("mergeRequests.edit")}
       </Button>
-      {opened && approvals ? (
+      {opened && approvals && (!hasApproved || caps.unapprove) ? (
         <Button
           className="border border-subtle"
           disabled={busy || (!hasApproved && !canApprove)}
@@ -224,7 +227,7 @@ function MrActions({ path, view }: { path: string; view: MrView }) {
           {t("mergeRequests.merge")}
         </Button>
       ) : null}
-      {mr.state === "opened" || mr.state === "closed" ? (
+      {opened || (mr.state === "closed" && caps.reopen) ? (
         <Button
           variant={opened ? "danger" : "ghost"}
           className={opened ? "" : "border border-subtle"}

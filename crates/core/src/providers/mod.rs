@@ -7,6 +7,7 @@
 
 pub mod accounts;
 pub mod error;
+pub mod github;
 pub mod gitlab;
 pub mod hosting;
 pub mod http;
