@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — 0.9.x (Phase 9)
+
+### Fixed
+
+- Graph labels: a local branch and a remote branch of the same name at the same commit
+  are one label (computer and cloud icons) also without an upstream, as in the
+  reference (branches pushed without -u showed twice).
+
 ## [0.8.1] — 2026-12-16 (Phase 8, approved)
 
 ### Added
