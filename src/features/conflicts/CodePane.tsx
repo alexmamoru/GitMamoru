@@ -36,6 +36,8 @@ export interface CodePaneHandle {
   scrollToLine: (line: number) => void;
   /** Follows another pane: scrolls without reporting it back. */
   followLine: (line: number) => void;
+  /** Where the pane is scrolled now, in pixels. */
+  top: () => number;
 }
 
 /**
@@ -77,6 +79,7 @@ export const CodePane = forwardRef<
     followLine: (line) => {
       if (ref.current) scrollQuietly(ref.current, line, LINE_HEIGHT, quiet);
     },
+    top: () => ref.current?.scrollTop ?? 0,
   }));
   const first = Math.max(0, Math.floor(scrollTop / LINE_HEIGHT) - OVERSCAN);
   const last = Math.min(
@@ -174,12 +177,10 @@ export const CodePane = forwardRef<
         const element = event.currentTarget;
         const moved = element.scrollTop !== scrollTop;
         setScrollTop(element.scrollTop);
+        if (quiet.current) quiet.current = false;
+        else if (moved) onScrollLine?.(anchorLine(element, LINE_HEIGHT));
+        // After the other panes followed, so all positions are of one moment.
         onViewport?.(element.scrollTop);
-        if (quiet.current) {
-          quiet.current = false;
-          return;
-        }
-        if (moved) onScrollLine?.(anchorLine(element, LINE_HEIGHT));
       }}
     >
       <div

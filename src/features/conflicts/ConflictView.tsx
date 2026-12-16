@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -138,9 +139,18 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const [current, setCurrent] = useState(0);
   const paneA = useRef<CodePaneHandle>(null);
   const paneB = useRef<CodePaneHandle>(null);
-  // Scroll positions of A and B, for the bands between them.
-  const [scrollA, setScrollA] = useState(0);
-  const [scrollB, setScrollB] = useState(0);
+  // Scroll positions of A and B, for the bands between them: read from both
+  // panes at once and drawn before the next paint, so bands stay attached to
+  // their places even when scrolling fast.
+  const [scrolls, setScrolls] = useState({ a: 0, b: 0 });
+  const updateBands = () => {
+    flushSync(() => {
+      setScrolls({
+        a: paneA.current?.top() ?? 0,
+        b: paneB.current?.top() ?? 0,
+      });
+    });
+  };
   const output = useRef<OutputHandle>(null);
   const branchName = head?.kind === "branch" ? head.name : "HEAD";
   const headOid = head && head.kind !== "unborn" ? head.oid : null;
@@ -601,7 +611,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             onScrollLine={(line) => {
               follow("a", line);
             }}
-            onViewport={setScrollA}
+            onViewport={updateBands}
           />
         </section>
         <div className="flex shrink-0 flex-col border-r border-subtle">
@@ -612,8 +622,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
               b: where.b[index] ?? { start: 0, count: 0 },
               current: index === current,
             }))}
-            scrollA={scrollA}
-            scrollB={scrollB}
+            scrollA={scrolls.a}
+            scrollB={scrolls.b}
             onSelect={go}
           />
         </div>
@@ -630,7 +640,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             onScrollLine={(line) => {
               follow("b", line);
             }}
-            onViewport={setScrollB}
+            onViewport={updateBands}
           />
         </section>
       </div>
