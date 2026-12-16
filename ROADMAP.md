@@ -15,8 +15,104 @@ tracks status and the acceptance criteria of the current phase.
 | 7 | GitLab integration | Done, approved 2026-12-16 |
 | 8 | Testing and stabilisation | Done, approved 2026-12-16 |
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
-| 10 | macOS support | Not started |
-| 11 | Future provider integrations | Needs an explicit product decision |
+| 10 | macOS support | Not started (waits for a Mac to test on) |
+| 11 | GitHub and Bitbucket | In progress: plan waits for the owner's approval |
+
+## Phase 11
+
+Deliverable: GitHub (github.com and GitHub Enterprise Server) and Bitbucket Cloud
+integrations with the same features as the GitLab one. Branch: `phase-11-providers`.
+Builds of this phase are 1.1.x (see DEVELOPMENT.md, "Versioning"); the approved build is
+released.
+
+Owner decisions (2026-12-16): GitHub and Bitbucket, before macOS; the same features as
+GitLab (accounts, projects and cloning, repository link, pull requests, issues, CI,
+releases; Bitbucket has no releases, its tags are the local ones); Bitbucket Cloud only
+(no Data Center); GitHub including Enterprise Server; sign-in with a token pasted in the
+settings, as for GitLab (no OAuth application to register).
+
+Legend as in Phase 3.
+
+### Acceptance criteria
+
+Stage 1, one model for every provider (no change in behaviour for GitLab):
+
+- [ ] Provider-neutral model and commands (PRV-1..4): accounts, projects, pull/merge
+      requests, issues, CI runs and jobs, releases and users in one set of types; ids
+      and project keys are strings (GitHub `owner/repo`, Bitbucket `workspace/repo`,
+      GitLab the project id); `hosting_*` commands dispatch on the account's provider;
+      each account reports its capabilities, and the interface hides or disables what a
+      provider lacks, with the reason (GL-API-11 for every provider).
+- [ ] Words follow the provider: merge request `!12` on GitLab, pull request `#12` on
+      GitHub and Bitbucket; pipelines on GitLab and Bitbucket, workflow runs on GitHub;
+      the provider's mark in the remote list, the settings and "Open on …" links.
+- [ ] Settings > Integrations lists accounts of every provider; Settings > GitLab becomes
+      Settings > Accounts with "Add account" for GitLab, GitHub or Bitbucket.
+- [ ] Existing GitLab accounts, links and tokens keep working after the update (no new
+      token, no lost links); all GitLab tests pass unchanged in substance.
+
+Stage 2, GitHub (github.com and Enterprise Server `https://<host>/api/v3`):
+
+- [ ] Accounts: a fine-grained or classic personal access token, checked with `GET
+      /user`; "Create a token" opens the token page with the needed permissions (classic:
+      `repo`, `workflow`, `read:org`); state, token expiry and missing permissions shown;
+      Git over HTTPS to that host answered with the account.
+- [ ] Projects: own, organisation and searched repositories; details (branches, tags,
+      collaborators where allowed); clone; a local repository linked by its remote.
+- [ ] Pull requests: list and filter, details, commits, changed files, create (draft
+      too), edit, assign, reviewers, labels, approve (a review with "Approve"), merge
+      (merge, squash, rebase; delete the branch after), close and reopen; mergeability
+      and checks; actions the user may not do are disabled.
+- [ ] Issues: list and search, details, comments, create, edit, assign, labels, close and
+      reopen.
+- [ ] Actions: workflow runs with status and history, jobs and their logs, run a
+      workflow that allows it (`workflow_dispatch`), re-run and cancel; CI marks on
+      commits and branches in the graph (check runs and statuses).
+- [ ] Releases: list, details with assets, create (the tag from a branch or commit when
+      it does not exist).
+- [ ] Rate limits (primary and secondary) reported with the time to wait; pagination by
+      `Link` headers.
+
+Stage 3, Bitbucket Cloud (`https://api.bitbucket.org/2.0`):
+
+- [ ] Accounts: an Atlassian API token with scopes plus the account email (the API uses
+      email and token, Git over HTTPS uses `x-bitbucket-api-token-auth` and the token);
+      "Create a token" opens the Atlassian token page with the needed scopes listed;
+      state and missing scopes shown.
+- [ ] Projects: workspaces and their repositories, search; details (branches, tags);
+      clone; link by remote.
+- [ ] Pull requests: list and filter, details, commits, changed files, create (draft
+      too), edit, reviewers, approve and withdraw approval, merge (merge commit, squash,
+      fast-forward; close the source branch), decline; reopening is not offered
+      (Bitbucket Cloud cannot reopen a declined pull request). No assignees or labels
+      (Bitbucket has none), so they are not shown.
+- [ ] Issues where the repository has the issue tracker enabled; otherwise the Issues
+      panel says it is off.
+- [ ] Pipelines: list with status and history, steps and their logs, run a pipeline for
+      a branch, stop a running one; CI marks on commits (commit statuses).
+- [ ] No Releases panel for Bitbucket (it has no releases).
+
+Stage 4, checks and release:
+
+- [ ] Tests for each provider against a stand-in server (accounts, 401 / 403 / 404 /
+      429, pagination, every action, token never in a log or error); the token types and
+      redaction cover GitHub (`ghp_`, `github_pat_`, …) and Atlassian tokens.
+- [ ] Checked in the Xephyr sandbox with the owner's test accounts: the owner adds the
+      tokens in the application; the playground repositories on GitHub and Bitbucket
+      (none of the owner's real repositories are changed).
+- [ ] Documents: README, ARCHITECTURE (provider abstraction), DEVELOPMENT, a GitHub and
+      Bitbucket page next to the GitLab one in `docs/`, CHANGELOG, release notes.
+- [ ] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, `pnpm
+      typecheck`, `pnpm lint`, `pnpm test`; DEB install check on the five systems.
+- [ ] Reviewed and approved by the product owner.
+
+### Decisions to confirm
+
+- Versions: builds 1.1.0, 1.1.1, …; the approved build is tagged and released as it is
+  (a pre-release suffix would sort above the release in Debian).
+- Test accounts: a GitHub token for the playground repository and a Bitbucket account
+  with a test workspace, added by the owner in the application; I never read or ask for
+  a token.
 
 ## Phase 9
 

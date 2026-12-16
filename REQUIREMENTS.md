@@ -1121,12 +1121,32 @@ Deliverable: a macOS build with the same features as the Linux one.
 
 Covers: MAC-1..6.
 
-### Phase 11: Future Provider Integrations
+### Phase 11: GitHub and Bitbucket
 
-Only after the application is stable and the GitLab integration is complete. Candidates:
-GitHub, Bitbucket, Gitea, Forgejo, Azure DevOps.
+Product decision (owner, 2026-12-16): GitHub (github.com and GitHub Enterprise Server)
+and Bitbucket Cloud, with the same features as GitLab (§17, without code review, which
+is dropped for every provider). Sign-in with a pasted token. Bitbucket Data Center,
+Gitea, Forgejo and Azure DevOps stay candidates that need a new decision.
 
-Do not start this phase automatically. Wait for an explicit product decision.
+- PRV-1. One provider-neutral model for accounts, projects, pull/merge requests, issues,
+  CI runs and jobs, releases and users; provider API logic only in its provider module
+  (GL-API-10 for every provider).
+- PRV-2. Each account reports its capabilities; a feature the provider lacks is hidden or
+  disabled with the reason, never offered and then failing.
+- PRV-3. The interface uses the provider's words (merge request or pull request,
+  pipeline or workflow run) and mark.
+- PRV-4. Existing GitLab accounts, tokens and repository links survive the update.
+- PRV-5. GitHub: accounts with a personal access token (github.com and Enterprise
+  Server), repositories, pull requests, issues, Actions, releases; GL-API-1..9 apply
+  (pagination by `Link` headers, primary and secondary rate limits).
+- PRV-6. Bitbucket Cloud: accounts with an Atlassian API token and email, workspaces and
+  repositories, pull requests (no assignees, labels or reopening, which Bitbucket does
+  not have), issues where enabled, Pipelines; no releases.
+- PRV-7. Tokens of every provider follow GL-SEC-1..9.
+
+Deliverable: GitHub and Bitbucket Cloud integrations equal to the GitLab one.
+
+Covers: PRV-1..7.
 
 ---
 
@@ -1301,3 +1321,5 @@ Open:
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux
   release; OV-12 changed from "Linux only" to "Linux first". Provider integrations move
   to Phase 11.
+- 2026-12-16: Owner decision: Phase 11 is GitHub (with Enterprise Server) and Bitbucket
+  Cloud, same features as GitLab, token sign-in (PRV-1..7); Phase 10 waits for a Mac.
