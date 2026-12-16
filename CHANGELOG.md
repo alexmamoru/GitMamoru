@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Long histories: when the first page of the graph is slow and Git's commit-graph cache
+  is missing, it is written in the background (as git gc does), so the next opening is
+  fast: on 1.3 million commits the first rows came in 0.24 s instead of 5 s. Settings >
+  Commit graph > Long histories turns it off.
 - Conflict resolution, as in PhpStorm: "»" (take this side) and "×" (leave it out; with
   nothing chosen, the other side is taken) at the right edge of each conflict in panes
   A and B; a strip beside the output marks every conflict where it is in the file

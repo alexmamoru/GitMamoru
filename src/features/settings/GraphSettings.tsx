@@ -142,6 +142,21 @@ export function GraphSettings() {
           {t("settings.graph.columnWidthHint")}
         </p>
       </Field>
+      <Field label={t("settings.graph.commitGraph")}>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={settings.graphCommitGraph}
+            onChange={(event) => {
+              settings.update({ graphCommitGraph: event.target.checked });
+            }}
+          />
+          {t("settings.graph.commitGraphLabel")}
+        </label>
+        <p className="text-xs text-muted">
+          {t("settings.graph.commitGraphHint")}
+        </p>
+      </Field>
     </>
   );
 }

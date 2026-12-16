@@ -324,7 +324,10 @@
       },
       "columnWidthHint": "Drag the boundary between two columns, anywhere along it, to change their width; double-click it to restore the default.",
       "zoom": "Zoom",
-      "zoomHint": "Ctrl and + or − change it, Ctrl+0 resets it."
+      "zoomHint": "Ctrl and + or − change it, Ctrl+0 resets it.",
+      "commitGraph": "Long histories",
+      "commitGraphLabel": "Build Git's commit-graph cache when a long history opens slowly",
+      "commitGraphHint": "Without it Git reads the whole history before showing the first commits. It is the cache git gc and git maintenance write (in .git/objects/info); the history and your files are not changed."
     },
     "diff": {
       "layout": "Layout",
@@ -626,7 +629,12 @@
     "copied": "Copied.",
     "patchTitle": "Save patch",
     "patchSaved": "Patch saved to {{file}}.",
-    "patchFailed": "Could not create the patch."
+    "patchFailed": "Could not create the patch.",
+    "commitGraph": {
+      "building": "This history is long and Git's commit-graph cache is missing: building it in the background, so the graph opens faster next time.",
+      "built": "Git's commit-graph cache is built: the graph of this repository opens faster now.",
+      "failed": "Git's commit-graph cache could not be built."
+    }
   },
   "details": {
     "commit": "Commit",

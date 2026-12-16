@@ -83,6 +83,7 @@ describe("decodeSettings", () => {
       graphShowAuthor: false,
       graphShowDate: true,
       graphShowSha: false,
+      graphCommitGraph: true,
       graphAvatars: "initials",
       graphZoom: 1.3,
       diffLayout: "split",

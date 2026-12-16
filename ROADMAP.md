@@ -47,8 +47,12 @@ Legend as in Phase 3.
       message stayed in the commit form after it; the conflicted files list had no
       height; conflict "»" / "×" buttons and a strip of conflict marks (as in PhpStorm).
 - [~] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
-      opening, in a debug build. The Linux-kernel-size measurement (PERF-11) is still
-      to do.
+      opening, in a debug build. PERF-11 on 1.3 million commits
+      (`scripts/make-large-repo.py`, `graph_perf`, release): open 0.23 s; first 200
+      rows 5.0 s without Git's commit-graph cache, 0.24 s with it; all rows 9 s; 340 MB.
+      The cache is now written in the background when a first page is slow and it is
+      missing (owner decision 2026-12-16; Settings > Commit graph > Long histories, on
+      by default). Status refresh on a kernel-size working tree is still to measure.
 - [~] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
       as data URLs, no `unsafe-eval`) and the window has only `core:default` (SEC-17);
       the four places that insert HTML take highlight.js output, whose text is escaped

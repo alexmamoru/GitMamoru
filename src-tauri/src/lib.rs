@@ -133,6 +133,8 @@ pub fn run() {
             commands::locales::system_date_locale,
             commands::writer::agent_write,
             commands::graph::graph_open,
+            commands::graph::graph_has_commit_graph,
+            commands::graph::graph_write_commit_graph,
             commands::graph::graph_rows,
             commands::graph::graph_find,
             commands::graph::graph_locate,

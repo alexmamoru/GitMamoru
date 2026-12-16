@@ -96,3 +96,21 @@ fn an_unreachable_remote_is_a_network_error() {
     let failed = gitmamoru_core::git::sync::fetch(&git, &root, Some("origin"), false, run).unwrap_err();
     assert_eq!(code(failed), ErrorCode::Network);
 }
+
+/// PERF-11: the commit-graph cache is found once written, and writing it
+/// leaves the history and the working tree as they were.
+#[test]
+fn the_commit_graph_is_written_on_request() {
+    use gitmamoru_core::git::commit_graph::{has_commit_graph, write_commit_graph};
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("a.txt"), "changed\n");
+    let common = root.join(".git");
+    assert!(!has_commit_graph(&common));
+    let before = sandbox.sh(&root, &["rev-parse", "HEAD"]);
+    write_commit_graph(&git, &root).unwrap();
+    assert!(has_commit_graph(&common));
+    assert_eq!(sandbox.sh(&root, &["rev-parse", "HEAD"]), before);
+    assert_eq!(sandbox.sh(&root, &["status", "--porcelain"]).trim(), "?? a.txt");
+}

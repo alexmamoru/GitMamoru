@@ -1287,6 +1287,8 @@ Open:
   (GL-SEC-6 changed).
 - 2026-12-15: Owner decision: agents in worktrees (AGENT-1..6) in Phase 6; OV-1 and
   REF-9 changed accordingly (no built-in AI; the user's own agent programs can be run).
+- 2026-12-16: Owner decision: for long histories, Git's commit-graph cache is written
+  in the background when it is missing (PERF-11), with a setting to turn it off.
 - 2026-12-16: Owner decision: the user's own agent writes commit messages, merge
   requests and explanations of changes, and resolves conflicts (AIW-1..7); OV-1 and REF-9 changed accordingly.
 - 2026-12-15: Owner decision: macOS support as Phase 10 (MAC-1..6), after the Linux

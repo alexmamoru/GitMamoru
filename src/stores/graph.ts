@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { ensureCommitGraph } from "../app/commitGraph";
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { CommitFilter } from "../types/generated/CommitFilter";
@@ -348,6 +349,7 @@ export const useGraph = create<GraphStore>((set, get) => {
         },
       }));
       try {
+        const openedAt = performance.now();
         const opened = await ipc.graphOpen(path, query);
         const stale = () => get().graphs[path]?.query !== query;
         // A newer open may have started while this one ran.
@@ -377,6 +379,8 @@ export const useGraph = create<GraphStore>((set, get) => {
           void ipc.graphClose(opened.session).catch(() => undefined);
           return;
         }
+        // A slow first page of a long history: Git's commit-graph cache may be missing.
+        void ensureCommitGraph(path, performance.now() - openedAt);
         const replaced = get().graphs[path]?.session;
         reloading.delete(path);
         set((state) => {

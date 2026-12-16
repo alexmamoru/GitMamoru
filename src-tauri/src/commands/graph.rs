@@ -92,3 +92,30 @@ pub async fn commit_details(state: State<'_, AppState>, path: String, oid: Strin
     })
     .await
 }
+
+/// Whether the repository has Git's commit-graph cache (PERF-11).
+#[tauri::command]
+pub async fn graph_has_commit_graph(state: State<'_, AppState>, path: String) -> Result<bool, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let info = gitmamoru_core::git::repository::inspect(&git, &root)?;
+        Ok(gitmamoru_core::git::commit_graph::has_commit_graph(std::path::Path::new(&info.common_dir)))
+    })
+    .await
+}
+
+/// Writes Git's commit-graph cache, so long histories open fast (PERF-11).
+#[tauri::command]
+pub async fn graph_write_commit_graph(state: State<'_, AppState>, path: String) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        // Only objects/info changes; the history and working tree stay as they are.
+        let _guard = state.locks.read(&root);
+        Ok(gitmamoru_core::git::commit_graph::write_commit_graph(&git, &root)?)
+    })
+    .await
+}

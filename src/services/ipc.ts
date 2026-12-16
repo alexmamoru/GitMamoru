@@ -636,6 +636,10 @@ export const ipc = {
   openUrl: (url: string) => run("open_url", { url }),
   browsersList: () => call<Browser[]>("browsers_list"),
   systemDateLocale: () => call<string | null>("system_date_locale"),
+  graphHasCommitGraph: (path: string) =>
+    call<boolean>("graph_has_commit_graph", { path }),
+  graphWriteCommitGraph: (path: string) =>
+    run("graph_write_commit_graph", { path }),
   agentWrite: (path: string, request: WriteRequest) =>
     call<Written>("agent_write", { path, request }),
 

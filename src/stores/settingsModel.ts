@@ -33,6 +33,11 @@ export interface Settings {
   graphShowAuthor: boolean;
   graphShowDate: boolean;
   graphShowSha: boolean;
+  /**
+   * When a long history opens slowly for lack of Git's commit-graph cache,
+   * write it in the background (PERF-11).
+   */
+  graphCommitGraph: boolean;
   graphAvatars: AvatarStyle;
   /** Scale of the commit graph area, 1 = 100 %. */
   graphZoom: number;
@@ -246,6 +251,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graphShowAuthor: true,
   graphShowDate: true,
   graphShowSha: true,
+  graphCommitGraph: true,
   graphAvatars: "identicon",
   graphZoom: 1,
   diffLayout: "unified",
@@ -349,6 +355,7 @@ const SCHEMA: {
   graphShowAuthor: { key: "graph.show_author", decode: bool },
   graphShowDate: { key: "graph.show_date", decode: bool },
   graphShowSha: { key: "graph.show_sha", decode: bool },
+  graphCommitGraph: { key: "graph.commit_graph", decode: bool },
   graphAvatars: {
     key: "graph.avatars",
     decode: (v) => (v === "identicon" || v === "initials" ? v : undefined),

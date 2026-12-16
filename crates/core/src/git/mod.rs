@@ -6,6 +6,7 @@ pub mod blob;
 pub mod branches;
 pub mod clone;
 pub mod commit;
+pub mod commit_graph;
 pub mod compare;
 pub mod config;
 pub mod conflict_check;
