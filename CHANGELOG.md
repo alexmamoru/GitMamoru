@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The message Git prepared for a merge, cherry-pick or revert leaves the commit form
   with its operation (committed, aborted), and the next operation's message replaces
   it; a message the user changed is kept.
+- The list of conflicted files in the right panel had almost no height during a merge;
+  it now gets a share like the other lists.
 
 ## [0.7.30] — 2026-12-16 (Phase 7, approved)
 

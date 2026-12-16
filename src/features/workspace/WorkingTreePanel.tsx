@@ -838,6 +838,9 @@ export function WorkingTreePanel({
               </Button>
             }
             grow
+            // A share like the other lists (whose weights add up to 100), not
+            // the default 1 that left it no height at all.
+            weight={50}
           >
             {list("conflicted", conflicted)}
           </Section>
