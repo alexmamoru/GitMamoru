@@ -46,6 +46,12 @@ Legend as in Phase 3.
 - [~] Settings > About: version and commit, the releases page, that updates are
       installed by hand, the licence (SET-11 as decided); the "Planned settings"
       section is gone (updates were its last item).
+- [~] Checks before the repository can be public (2026-12-16): licences of all 383
+      Rust crates and 68 frontend packages that go into the build are GPL-3.0
+      compatible (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0, CDLA-Permissive);
+      gitleaks found no secrets in the whole history (only test tokens and a
+      placeholder); no other product is named in the application or its documents.
+      Commits carry the owner's personal email as author.
 - [~] Release notes drafted (`docs/release-notes-1.0.0.md`); 1.0.0 after the owner's
       approval.
 
