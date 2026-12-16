@@ -338,12 +338,13 @@ export function CommitForm({
           ) : null}
         </div>
       ) : null}
+      {/* Disabled, they look like the disabled stage / unstage buttons. */}
       <div className="flex gap-2">
         <Button
           type="submit"
           variant="primary"
           disabled={!ready}
-          className="h-8 min-w-0 flex-1 justify-center"
+          className="h-8 min-w-0 flex-1 justify-center disabled:border disabled:border-accent disabled:bg-accent/15 disabled:text-fg disabled:hover:bg-accent/15"
           title="Ctrl+Enter"
         >
           {busy
@@ -359,7 +360,7 @@ export function CommitForm({
           <Button
             variant="primary"
             disabled={!ready}
-            className="h-8 shrink-0 justify-center px-2 text-[11px]"
+            className="h-8 shrink-0 justify-center px-2 text-[11px] disabled:border disabled:border-accent disabled:bg-accent/15 disabled:text-fg disabled:hover:bg-accent/15"
             title={`${t("commit.andPushHint")} (Ctrl+Shift+Enter)`}
             onClick={() => {
               submit(true);
