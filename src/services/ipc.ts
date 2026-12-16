@@ -635,6 +635,7 @@ export const ipc = {
     call<ProjectDetails>("gitlab_project", { id, project }),
   openUrl: (url: string) => run("open_url", { url }),
   browsersList: () => call<Browser[]>("browsers_list"),
+  systemDateLocale: () => call<string | null>("system_date_locale"),
   agentWrite: (path: string, request: WriteRequest) =>
     call<Written>("agent_write", { path, request }),
 

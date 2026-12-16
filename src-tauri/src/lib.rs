@@ -130,6 +130,7 @@ pub fn run() {
             commands::system::pick_directory,
             commands::system::open_url,
             commands::system::browsers_list,
+            commands::locales::system_date_locale,
             commands::writer::agent_write,
             commands::graph::graph_open,
             commands::graph::graph_rows,

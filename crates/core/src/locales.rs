@@ -114,3 +114,40 @@ mod tests {
         assert_eq!(loaded.skipped, ["Not A Tag.json", "es.json", "fr.json", "it.json"]);
     }
 }
+
+/// The system's locale for dates and times, as a BCP 47 tag ("ru-UA"):
+/// from `LC_ALL`, `LC_TIME` or `LANG`, as the C library reads them. `None`
+/// for the C / POSIX locale or a value that is not a locale name.
+pub fn system_date_locale() -> Option<String> {
+    let value = ["LC_ALL", "LC_TIME", "LANG"]
+        .into_iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty())?;
+    date_locale_tag(&value)
+}
+
+fn date_locale_tag(value: &str) -> Option<String> {
+    let name = value.split(['.', '@']).next().unwrap_or("");
+    if name.is_empty() || name == "C" || name == "POSIX" {
+        return None;
+    }
+    let tag = name.replace('_', "-");
+    let valid = tag.len() <= 35
+        && tag.split('-').all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()));
+    valid.then_some(tag)
+}
+
+#[cfg(test)]
+mod date_locale_tests {
+    use super::date_locale_tag;
+
+    #[test]
+    fn locale_names_become_tags() {
+        assert_eq!(date_locale_tag("ru_UA.UTF-8").as_deref(), Some("ru-UA"));
+        assert_eq!(date_locale_tag("de_DE@euro").as_deref(), Some("de-DE"));
+        assert_eq!(date_locale_tag("en_GB").as_deref(), Some("en-GB"));
+        assert_eq!(date_locale_tag("C.UTF-8"), None);
+        assert_eq!(date_locale_tag("POSIX"), None);
+        assert_eq!(date_locale_tag("../x"), None);
+    }
+}

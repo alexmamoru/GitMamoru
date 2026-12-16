@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Dates and times are written as on the rest of the desktop (the system's LC_TIME, e.g.
+  16.12.2026, 14:55), whatever the interface language; relative times ("3 hours ago")
+  stay in the interface language.
 - Conflict resolution: once the output is edited (by hand or by the agent), each changed
   line shows where it comes from: A or B as it was, A or B changed (a pencil next to
   the letter, the new words highlighted in the line, and on hover the line as it was

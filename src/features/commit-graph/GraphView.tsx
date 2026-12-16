@@ -25,6 +25,7 @@ import {
 import { createPortal } from "react-dom";
 import { useHoverTip } from "../../components/ui/hoverTip";
 import { useTranslation } from "react-i18next";
+import { dateLocale } from "../../utils/time";
 
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { beginDrag } from "../../utils/drag";
@@ -1548,7 +1549,7 @@ export function GraphView({
 
   const formatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(i18n.language, {
+      new Intl.DateTimeFormat(dateLocale(i18n.language), {
         dateStyle: "short",
         timeStyle: "short",
       }),

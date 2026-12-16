@@ -14,3 +14,9 @@ pub async fn locales_load_user(app: AppHandle) -> Result<UserLocales, AppError> 
         .map_err(|err| AppError::internal("The configuration directory is unknown.").with_detail(err.to_string()))?;
     Ok(load_user_locales(&config_dir.join(LOCALES_DIR))?)
 }
+
+/// The system's locale for dates and times ("ru-UA"), or `None`.
+#[tauri::command]
+pub fn system_date_locale() -> Option<String> {
+    gitmamoru_core::locales::system_date_locale()
+}

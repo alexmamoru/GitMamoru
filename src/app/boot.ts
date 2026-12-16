@@ -8,6 +8,7 @@ import { useSettings } from "../stores/settings";
 import { useTasks } from "../stores/tasks";
 import { useUi } from "../stores/ui";
 import { useAskpass } from "../stores/askpass";
+import { setDateLocale } from "../utils/time";
 import { startAutoFetch } from "./autoFetch";
 import {
   handleTaskUpdate,
@@ -21,10 +22,13 @@ let started: Promise<void> | null = null;
 async function start(): Promise<void> {
   // Settings are required: without the database the application cannot keep
   // any state, so a failure here is fatal and rejects. Translations are optional.
-  const [stored, locales] = await Promise.all([
+  const [stored, locales, dates] = await Promise.all([
     ipc.settingsLoad(),
     ipc.localesLoadUser().catch(toAppError),
+    ipc.systemDateLocale().catch(() => null),
   ]);
+  // Dates as on the rest of the desktop, whatever the interface language.
+  setDateLocale(dates);
 
   const ignored: string[] = [];
   if ("files" in locales) {
