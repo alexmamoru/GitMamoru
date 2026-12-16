@@ -13,8 +13,8 @@ tracks status and the acceptance criteria of the current phase.
 | 5 | Advanced Git operations | Done, approved 2026-12-15 |
 | 6 | Advanced repository tools | Done, approved 2026-12-15 |
 | 7 | GitLab integration | Done, approved 2026-12-16 |
-| 8 | Testing and stabilisation | In progress |
-| 9 | Linux production release | Not started |
+| 8 | Testing and stabilisation | Done, approved 2026-12-16 |
+| 9 | Linux production release | In progress |
 | 10 | macOS support | Not started |
 | 11 | Future provider integrations | Needs an explicit product decision |
 
@@ -27,26 +27,26 @@ Legend as in Phase 3.
 
 ### Acceptance criteria
 
-- [~] Fixture repositories by script (TEST-3): `scripts/make-fixtures.py <folder>` builds
+- [x] Fixture repositories by script (TEST-3): `scripts/make-fixtures.py <folder>` builds
       octopus and criss-cross merges, a 20 000-commit linear history, 60 parallel
       branches, renames (one uncommitted), a merge and a rebase stopped on conflicts, a
       detached HEAD, a shallow clone, a bare repository, worktrees, and unusual paths
       (Cyrillic, emoji, spaces, a leading dash) with a binary file; Git runs with the
       user's configuration hidden.
-- [~] Scenario tests (`crates/core/tests/scenarios.rs`): a repository of another owner
+- [x] Scenario tests (`crates/core/tests/scenarios.rs`): a repository of another owner
       is refused with its own error and `safe.directory` is never bypassed in the source
       (SEC-19); a criss-cross history opens and merges; a missing Git executable is
       reported; an unreachable remote is a network error. Already covered elsewhere:
       octopus, detached HEAD, shallow and bare repositories, renames, partial staging,
       merge / rebase / cherry-pick conflicts and their abort, worktrees, cancellation,
       GitLab 401 / 403 / 404 / 429 and older servers (against a stand-in server).
-- [~] Manual pass over the fixtures in the nested display found and fixed: the rebased
+- [x] Manual pass over the fixtures in the nested display found and fixed: the rebased
       branch was shown as "HEAD"; "Commit & push" was offered during a rebase,
       cherry-pick or revert; Pull was offered in a bare repository; Continue said
       "continued" when the operation had finished. Tails from Phase 7: the operation's
       message stayed in the commit form after it; the conflicted files list had no
       height; conflict "»" / "×" buttons and a strip of conflict marks (as in PhpStorm).
-- [~] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
+- [x] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
       opening, in a debug build. PERF-11 on 1.3 million commits
       (`scripts/make-large-repo.py`, `graph_perf`, release): open 0.23 s; first 200
       rows 5.0 s without Git's commit-graph cache, 0.24 s with it; all rows 9 s; 340 MB.
@@ -56,11 +56,11 @@ Legend as in Phase 3.
       `GM_PERF_TREE`), warm: median 0.23 s (target under 1 s). Scrolling is virtualised
       (PERF-2, 3). Checked by the owner on 0.8.0 (2026-12-16): the 1.3-million-commit
       repository, the background cache and scrolling are fine.
-- [~] Frontend regression tests for the menus that went wrong before: fast-forward,
+- [x] Frontend regression tests for the menus that went wrong before: fast-forward,
       merge and rebase oriented as in the reference (a branch behind the checked-out
       one moves), the merge request item (into the clicked branch from the checked-out
       one, push first, open an existing one), merge requests grouped by branch.
-- [~] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
+- [x] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
       as data URLs, no `unsafe-eval`) and the window has only `core:default` (SEC-17);
       the four places that insert HTML take highlight.js output, whose text is escaped
       (a test feeds hostile content to all of them). No log files; error details are
@@ -68,7 +68,11 @@ Legend as in Phase 3.
       (discard, delete branch / tag / stash / worktree / remote, hard reset, force push,
       abort); dropping commits does not ask but is undone with Undo, as in the
       reference (SEC-5, SEC-6).
-- [ ] Linux environment: installed DEB on Linux Mint, Ubuntu and Debian (with Phase 9).
+- [x] Linux environment: moved to Phase 9 with the owner's agreement (installing the DEB
+      on Linux Mint, Ubuntu and Debian is part of the release).
+- [x] Standing checks: `cargo fmt`, `cargo clippy -D warnings`, `cargo test` (363),
+      `pnpm typecheck`, `pnpm lint`, `pnpm test` (184).
+- [x] Reviewed and approved by the product owner (2026-12-16), as 0.8.1.
 
 ## Phase 7
 

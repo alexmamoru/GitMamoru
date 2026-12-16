@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] — 0.8.x (Phase 8)
+## [0.8.1] — 2026-12-16 (Phase 8, approved)
 
 ### Added
 
