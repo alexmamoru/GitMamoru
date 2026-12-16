@@ -1219,7 +1219,6 @@
     "count_other": "{{count}} конфликта",
     "saveShort": "Сохранить",
     "output": "Результат",
-    "editedHint": "Правлено вручную: изменённые строки не подсвечиваются.",
     "resetOutput": "Сбросить результат",
     "position": "конфликт {{index}} из {{total}}",
     "markAllResolved": "Пометить все разрешёнными",
@@ -1255,7 +1254,23 @@
     "resolvedByAgent_one": "Агент разрешил {{count}} конфликт. Проверьте Output и сохраните.",
     "resolvedByAgent_few": "Агент разрешил {{count}} конфликта. Проверьте Output и сохраните.",
     "resolvedByAgent_many": "Агент разрешил {{count}} конфликтов. Проверьте Output и сохраните.",
-    "resolvedByAgent_other": "Агент разрешил {{count}} конфликта. Проверьте Output и сохраните."
+    "resolvedByAgent_other": "Агент разрешил {{count}} конфликта. Проверьте Output и сохраните.",
+    "origins": {
+      "a": "из A",
+      "b": "из B",
+      "aModified": "A изменена",
+      "bModified": "B изменена",
+      "new": "новая",
+      "aHint": "Взята из A без изменений.",
+      "bHint": "Взята из B без изменений.",
+      "aModifiedHint": "Взята из A и изменена.",
+      "bModifiedHint": "Взята из B и изменена.",
+      "newHint": "Нет ни в одной стороне: написана агентом или вручную.",
+      "both": "в обеих",
+      "bothHint": "Такая строка есть и в A, и в B.",
+      "unresolved": "конфликт",
+      "unresolvedHint": "Конфликт с маркерами ещё не разрешён."
+    }
   },
   "conflictCheck": {
     "text_one": "Эта ветка будет конфликтовать с {{target}} в {{count}} файле:",

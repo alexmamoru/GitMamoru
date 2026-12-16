@@ -1219,7 +1219,6 @@
     "count_other": "{{count}} конфлікту",
     "saveShort": "Зберегти",
     "output": "Результат",
-    "editedHint": "Відредаговано вручну: змінені рядки не підсвічуються.",
     "resetOutput": "Скинути результат",
     "position": "конфлікт {{index}} з {{total}}",
     "markAllResolved": "Позначити всі розв'язаними",
@@ -1255,7 +1254,23 @@
     "resolvedByAgent_one": "Агент розв'язав {{count}} конфлікт. Перевірте Output і збережіть.",
     "resolvedByAgent_few": "Агент розв'язав {{count}} конфлікти. Перевірте Output і збережіть.",
     "resolvedByAgent_many": "Агент розв'язав {{count}} конфліктів. Перевірте Output і збережіть.",
-    "resolvedByAgent_other": "Агент розв'язав {{count}} конфлікту. Перевірте Output і збережіть."
+    "resolvedByAgent_other": "Агент розв'язав {{count}} конфлікту. Перевірте Output і збережіть.",
+    "origins": {
+      "a": "з A",
+      "b": "з B",
+      "aModified": "A змінено",
+      "bModified": "B змінено",
+      "new": "новий",
+      "aHint": "Взято з A без змін.",
+      "bHint": "Взято з B без змін.",
+      "aModifiedHint": "Взято з A і змінено.",
+      "bModifiedHint": "Взято з B і змінено.",
+      "newHint": "Немає в жодній стороні: написано агентом або вручну.",
+      "both": "в обох",
+      "bothHint": "Такий рядок є і в A, і в B.",
+      "unresolved": "конфлікт",
+      "unresolvedHint": "Конфлікт із маркерами ще не розв'язано."
+    }
   },
   "conflictCheck": {
     "text_one": "Ця гілка конфліктуватиме з {{target}} в {{count}} файлі:",

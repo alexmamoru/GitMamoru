@@ -1163,7 +1163,6 @@
     "count_other": "{{count}} conflicts",
     "saveShort": "Save",
     "output": "Output",
-    "editedHint": "Edited by hand: changed lines are not highlighted.",
     "resetOutput": "Reset output",
     "position": "conflict {{index}} of {{total}}",
     "markAllResolved": "Mark all resolved",
@@ -1195,7 +1194,23 @@
     "resolving": "The agent is resolving…",
     "resolveWithAgentHint": "Your agent resolves every conflict of this file; the result goes to the output, to check before saving.",
     "resolvedByAgent_one": "The agent resolved {{count}} conflict. Check the output, then save.",
-    "resolvedByAgent_other": "The agent resolved {{count}} conflicts. Check the output, then save."
+    "resolvedByAgent_other": "The agent resolved {{count}} conflicts. Check the output, then save.",
+    "origins": {
+      "a": "from A",
+      "b": "from B",
+      "aModified": "A changed",
+      "bModified": "B changed",
+      "new": "new",
+      "aHint": "Taken from A as it was.",
+      "bHint": "Taken from B as it was.",
+      "aModifiedHint": "Taken from A and changed.",
+      "bModifiedHint": "Taken from B and changed.",
+      "newHint": "In neither side: written by the agent or by hand.",
+      "both": "in both",
+      "bothHint": "The same line is in A and in B.",
+      "unresolved": "conflict",
+      "unresolvedHint": "Still a conflict with its markers."
+    }
   },
   "conflictCheck": {
     "text_one": "This branch would conflict with {{target}} in {{count}} file:",

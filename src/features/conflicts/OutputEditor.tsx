@@ -10,6 +10,14 @@ import {
 import { highlightLines } from "../diff/highlight";
 import { anchorLine, scrollQuietly } from "./align";
 import { LINE_HEIGHT } from "./CodePane";
+import { stripes } from "./OriginBands";
+
+function letterTone(letter: string | undefined): string {
+  if (letter?.startsWith("A")) return "text-accent";
+  if (letter?.startsWith("B")) return "text-warning";
+  if (letter === "+") return "text-success";
+  return "text-muted";
+}
 
 export interface OutputHandle {
   scrollToLine: (line: number) => void;
@@ -23,6 +31,8 @@ export interface Band {
   tone: string;
   /** Shown in the gutter of every line of the band: where the lines come from. */
   letter?: string;
+  /** A colour for diagonal stripes: lines taken from a side and changed. */
+  pattern?: string;
 }
 
 const OVERSCAN = 20;
@@ -82,9 +92,7 @@ export const OutputEditor = forwardRef<
         className="absolute inset-x-0 flex justify-between pl-1.5 pr-3 text-muted"
         style={{ top: line * LINE_HEIGHT - scroll.top }}
       >
-        <span className={band?.letter === "A" ? "text-accent" : "text-warning"}>
-          {band?.letter ?? ""}
-        </span>
+        <span className={letterTone(band?.letter)}>{band?.letter ?? ""}</span>
         <span>{line + 1}</span>
       </div>,
     );
@@ -110,6 +118,9 @@ export const OutputEditor = forwardRef<
               style={{
                 top: band.start * LINE_HEIGHT - scroll.top,
                 height: Math.max(1, band.count) * LINE_HEIGHT,
+                backgroundImage: band.pattern
+                  ? stripes(band.pattern)
+                  : undefined,
               }}
             />
           ))}

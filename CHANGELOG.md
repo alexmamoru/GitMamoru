@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 
+- Conflict resolution: once the output is edited (by hand or by the agent), each changed
+  line shows where it comes from: A or B as it was, A or B changed (striped), in both
+  sides, new, or still in conflict, with a legend; resolutions can be checked line by
+  line.
 - Conflict resolution: "Resolve with agent" (as the reference's "Auto-resolve with AI"):
   your agent gets each conflict with the lines around it, both sides and the base, and
   its resolutions fill the output, to check and save; Settings > Agent writing has a

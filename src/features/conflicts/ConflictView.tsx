@@ -30,6 +30,8 @@ import type { Operation } from "../../types/generated/Operation";
 import { alignedLine, type PaneId, stretches } from "./align";
 import { CodePane, type CodePaneHandle, type Marked } from "./CodePane";
 import { Connectors } from "./Connectors";
+import { originBands, OriginLegend } from "./OriginBands";
+import { provenance } from "./provenance";
 import { type Band, OutputEditor, type OutputHandle } from "./OutputEditor";
 import {
   type Pick,
@@ -266,18 +268,11 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         line += count;
       }
     });
-    if (!editedMap) return bands;
-    // Follow the unchanged lines into the edited text, one line per band.
-    return bands.flatMap((band) => {
-      const moved: Band[] = [];
-      for (let line = band.start; line < band.start + band.count; line++) {
-        const to = editedMap[line];
-        if (to !== null && to !== undefined)
-          moved.push({ ...band, start: to, count: 1 });
-      }
-      return moved;
-    });
-  }, [blocks, outputStarts, picks, current, editedMap]);
+    if (edited === null) return bands;
+    // Edited by hand or by the agent: each changed line shows where it
+    // comes from, so the resolution can be checked line by line.
+    return originBands(provenance(parts, edited));
+  }, [blocks, outputStarts, picks, current, edited, parts]);
 
   /**
    * Scrolling one pane scrolls the other two to the matching lines, so the
@@ -719,9 +714,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
             {t("conflicts.output")}
           </span>
           <span className="flex-1" />
-          {edited !== null ? (
-            <span className="text-muted">{t("conflicts.editedHint")}</span>
-          ) : null}
+          {edited !== null ? <OriginLegend /> : null}
           <span className={left > 0 ? "text-caution" : "text-success"}>
             {blocks.length > 0
               ? t("conflicts.position", {
