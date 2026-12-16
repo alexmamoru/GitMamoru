@@ -15,6 +15,7 @@ use ts_rs::TS;
 
 use crate::error::{AppError, ErrorCode};
 use crate::git::{Git, GitError, RunOptions, is_object_id};
+use crate::security::redact::redact;
 
 /// What the agent is asked to write.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
@@ -330,7 +331,7 @@ pub fn parse_resolutions(answer: &str, expected: usize) -> Result<Vec<String>, A
         return Err(AppError::internal(format!(
             "The agent's answer has no resolution for {missing} of the {expected} conflicts."
         ))
-        .with_detail(answer.chars().take(4000).collect::<String>()));
+        .with_detail(redact(&answer.chars().take(4000).collect::<String>()).into_owned()));
     }
     Ok(parts.into_iter().flatten().collect())
 }
@@ -501,10 +502,11 @@ pub fn run_agent(command: &str, root: &Path, input: &str) -> Result<String, AppE
     let answer = String::from_utf8_lossy(&out).trim().to_owned();
     if !status.success() {
         let detail = if err.is_empty() { answer } else { err };
-        return Err(AppError::internal(format!("The agent ended with an error ({status}).")).with_detail(detail));
+        return Err(AppError::internal(format!("The agent ended with an error ({status})."))
+            .with_detail(redact(&detail).into_owned()));
     }
     if answer.is_empty() {
-        return Err(AppError::internal("The agent gave no answer.").with_detail(err));
+        return Err(AppError::internal("The agent gave no answer.").with_detail(redact(&err).into_owned()));
     }
     Ok(answer)
 }

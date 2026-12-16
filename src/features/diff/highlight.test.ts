@@ -34,4 +34,21 @@ describe("syntax highlighting", () => {
     }
     expect(highlightLines("a\n<b>", null)).toEqual(["a", "&lt;b&gt;"]);
   });
+
+  it("never turns file content into markup (SEC-17)", () => {
+    const hostile = [
+      "<?php echo '<img src=x onerror=alert(1)>'; ?>",
+      "/* <script>alert(1)</script>",
+      "*/ $a = \"</span><b onclick=x>\";",
+    ].join("\n");
+    for (const html of [
+      ...highlightLines(hostile, "php"),
+      ...highlightLines(hostile, null),
+      ...hostile.split("\n").map((line) => highlightLine(line, "php")),
+    ]) {
+      // Only highlight.js spans: no other element can come from the text.
+      expect(html.replace(/<span class="hljs-[\w-]+(?: [\w-]+)*">|<\/span>/g, "")).not.toMatch(/[<>]/);
+    }
+  });
 });
+

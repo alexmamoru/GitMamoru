@@ -49,8 +49,14 @@ Legend as in Phase 3.
 - [~] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
       opening, in a debug build. The Linux-kernel-size measurement (PERF-11) is still
       to do.
-- [ ] Security review: Tauri capabilities and CSP (SEC-17), logging without secrets
-      (SEC-12), destructive operations confirmed (SEC-5).
+- [~] Security review: the CSP loads nothing remote (`default-src 'self'`, images only
+      as data URLs, no `unsafe-eval`) and the window has only `core:default` (SEC-17);
+      the four places that insert HTML take highlight.js output, whose text is escaped
+      (a test feeds hostile content to all of them). No log files; error details are
+      redacted, now the agent's output too (SEC-12). Destructive operations ask first
+      (discard, delete branch / tag / stash / worktree / remote, hard reset, force push,
+      abort); dropping commits does not ask but is undone with Undo, as in the
+      reference (SEC-5, SEC-6).
 - [ ] Linux environment: installed DEB on Linux Mint, Ubuntu and Debian (with Phase 9).
 
 ## Phase 7
