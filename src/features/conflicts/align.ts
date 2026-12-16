@@ -42,7 +42,7 @@ export function stretches(
       counts = {
         a: lineCount(block.ours),
         b: lineCount(block.theirs),
-        output: lineCount(conflictResult(block, picks[conflict] ?? [])),
+        output: lineCount(conflictResult(block, picks[conflict] ?? [], "base")),
       };
       conflict++;
     }

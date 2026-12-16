@@ -20,6 +20,11 @@ export interface ConflictBlock {
   theirs: string;
   oursLabel: string;
   theirsLabel: string;
+  /**
+   * The common ancestor's lines when Git did not write them in the file
+   * (found with `git merge-file --diff3`): shown, never saved.
+   */
+  ancestor?: string | null;
 }
 
 export type Choice = "ours" | "theirs" | "both" | "bothTheirsFirst" | "base";
@@ -223,9 +228,23 @@ function markers(block: ConflictBlock): string {
   return `<<<<<<< ${block.oursLabel}\n${block.ours}${base}=======\n${block.theirs}>>>>>>> ${block.theirsLabel}\n`;
 }
 
+/**
+ * What an unresolved conflict shows: its markers (what is saved, so the
+ * conflict is not lost), or, for display, the common ancestor's lines as the
+ * reference shows them (markers when the ancestor is not known).
+ */
+export type Unresolved = "markers" | "base";
+
 /** What one conflict contributes to the result. */
-export function conflictResult(block: ConflictBlock, pick: Pick): string {
-  if (pick.length === 0) return markers(block);
+export function conflictResult(
+  block: ConflictBlock,
+  pick: Pick,
+  unresolved: Unresolved = "markers",
+): string {
+  if (pick.length === 0)
+    return unresolved === "base" && (block.base ?? block.ancestor) != null
+      ? (block.base ?? block.ancestor ?? "")
+      : markers(block);
   return pick
     .map((item) =>
       typeof item === "string"
@@ -242,15 +261,40 @@ export function conflictResult(block: ConflictBlock, pick: Pick): string {
 export function composeResult(
   parts: readonly Segment[],
   picks: readonly Pick[],
+  unresolved: Unresolved = "markers",
 ): string {
   let conflict = 0;
   return parts
     .map((part) =>
       part.kind === "text"
         ? part.text
-        : conflictResult(part.block, picks[conflict++] ?? []),
+        : conflictResult(part.block, picks[conflict++] ?? [], unresolved),
     )
     .join("");
+}
+
+/**
+ * Gives each conflict of `parts` the common ancestor's lines from the same
+ * file merged again with them (`git merge-file --diff3`), when both have the
+ * same conflicts in the same order.
+ */
+export function withBase(parts: Segment[], mergedBase: string | null): Segment[] {
+  if (!mergedBase) return parts;
+  const bases = parseConflicts(mergedBase);
+  const count = parts.filter((p) => p.kind === "conflict").length;
+  if (bases.length !== count) return parts;
+  let i = 0;
+  return parts.map((part) => {
+    if (part.kind !== "conflict") return part;
+    const found = bases[i++];
+    const same =
+      found !== undefined &&
+      found.ours === part.block.ours &&
+      found.theirs === part.block.theirs;
+    return same && part.block.base === null
+      ? { kind: "conflict", block: { ...part.block, ancestor: found.base } }
+      : part;
+  });
 }
 
 function joinSides(first: string, second: string): string {

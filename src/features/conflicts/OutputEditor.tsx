@@ -7,10 +7,30 @@ import {
   useState,
 } from "react";
 
-import { highlightLines } from "../diff/highlight";
+import { escapeHtml, highlightLines } from "../diff/highlight";
 import { anchorLine, scrollQuietly } from "./align";
 import { LINE_HEIGHT } from "./CodePane";
 import { Pencil } from "lucide-react";
+
+const MARKER = /^(<{7}|={7}|>{7}|\|{7})( |$)/;
+
+/**
+ * Highlights code that may still hold conflict markers: they are left out of
+ * the highlighting (in PHP "<<<" starts a heredoc and would colour the rest
+ * of the file as a string) and shown as plain text.
+ */
+export function highlightWithMarkers(value: string, language: string): string[] {
+  const lines = value.split("\n");
+  const isMarker = lines.map((line) => MARKER.test(line));
+  if (!isMarker.some(Boolean)) return highlightLines(value, language);
+  const html = highlightLines(
+    lines.map((line, i) => (isMarker[i] ? "" : line)).join("\n"),
+    language,
+  );
+  return html.map((line, i) =>
+    isMarker[i] ? escapeHtml(lines[i] ?? "") : line,
+  );
+}
 
 function letterTone(letter: string | undefined): string {
   if (letter?.startsWith("A")) return "text-accent";
@@ -95,7 +115,7 @@ export const OutputEditor = forwardRef<
   }));
   const lineCount = value.split("\n").length;
   const coloured = useMemo(
-    () => (language ? highlightLines(value, language) : null),
+    () => (language ? highlightWithMarkers(value, language) : null),
     [value, language],
   );
   const digits = String(lineCount).length;

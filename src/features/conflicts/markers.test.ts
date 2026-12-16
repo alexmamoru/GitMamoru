@@ -5,6 +5,7 @@ import {
   replaceRegion,
   togglePick,
   toggleLine,
+  withBase,
   lineTaken,
   composeResult,
   conflictResult,
@@ -126,6 +127,26 @@ describe("composing a result", () => {
       { start: 1, count: 1 },
       { start: 3, count: 1 },
     ]);
+  });
+});
+
+describe("the ancestor of unresolved conflicts", () => {
+  const merged = "a\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> topic\nz\n";
+  const diff3 =
+    "a\n<<<<<<< ours\nmine\n||||||| base\nold\n=======\ntheirs\n>>>>>>> theirs\nz\n";
+
+  it("is shown in place of the markers, and the markers are what is saved", () => {
+    const parts = withBase(segments(merged), diff3);
+    expect(composeResult(parts, [[]], "base")).toBe("a\nold\nz\n");
+    // Saved as Git wrote it: no ancestor section added to the markers.
+    expect(composeResult(parts, [[]], "markers")).toBe(merged);
+    expect(composeResult(parts, [["theirs"]], "base")).toBe("a\ntheirs\nz\n");
+  });
+
+  it("is left out when the second merge does not match", () => {
+    const parts = withBase(segments(merged), diff3.replace("mine", "other"));
+    expect(composeResult(parts, [[]], "base")).toBe(merged);
+    expect(withBase(segments(merged), null)).toEqual(segments(merged));
   });
 });
 

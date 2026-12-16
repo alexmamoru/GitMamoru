@@ -18,6 +18,12 @@ theirs: string | null,
  */
 merged: string | null, 
 /**
+ * The three versions merged again with the common ancestor's lines in
+ * each conflict (`git merge-file --diff3`), so the view can show what was
+ * there before; `None` when it cannot be made.
+ */
+mergedBase: string | null, 
+/**
  * Some version is not text, or too large: only taking a side is offered.
  */
 binary: boolean, };

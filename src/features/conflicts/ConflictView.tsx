@@ -43,6 +43,7 @@ import {
   type Pick,
   type Side,
   composeResult,
+  withBase,
   conflictLines,
   conflictResult,
   lineMap,
@@ -190,7 +191,11 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     };
   }, [path, file]);
 
-  const parts = useMemo(() => segments(versions?.merged ?? ""), [versions]);
+  const parts = useMemo(
+    () =>
+      withBase(segments(versions?.merged ?? ""), versions?.mergedBase ?? null),
+    [versions],
+  );
   const blocks = useMemo(
     () => parts.flatMap((p) => (p.kind === "conflict" ? [p.block] : [])),
     [parts],
@@ -223,12 +228,24 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     }),
     [parts],
   );
-  const composed = useMemo(() => composeResult(parts, picks), [parts, picks]);
+  // Shown as the reference does: an unresolved conflict as the common
+  // ancestor's lines; saved with its markers, so it is not lost.
+  const composed = useMemo(
+    () => composeResult(parts, picks, "base"),
+    [parts, picks],
+  );
   const result = edited ?? composed;
-  const left = parseConflicts(result).length;
+  const toSave =
+    edited ?? composeResult(parts, picks, "markers");
+  const left =
+    edited === null
+      ? picks.filter((pick) => pick.length === 0).length
+      : parseConflicts(edited).length;
   const outputStarts = useMemo(
     () =>
-      conflictLines(parts, (block, i) => conflictResult(block, picks[i] ?? [])),
+      conflictLines(parts, (block, i) =>
+        conflictResult(block, picks[i] ?? [], "base"),
+      ),
     [parts, picks],
   );
   /** Where each line of the composed result is in the hand-edited one; null when edited. */
@@ -377,7 +394,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
         const block = blocks[i];
         if (!block || samePick(before, after)) continue;
         const range = outputStarts[i] ?? { start: 0, count: 0 };
-        const replacement = conflictResult(block, after)
+        const replacement = conflictResult(block, after, "base")
           .replace(/\n$/, "")
           .split("\n");
         lines = replaceRegion(
@@ -513,7 +530,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     });
   };
   const save = () => {
-    finish(() => operationActions.save(path, file, result));
+    finish(() => operationActions.save(path, file, toSave));
   };
 
   const box = (index: number, side: Side) => {

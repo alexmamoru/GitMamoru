@@ -30,6 +30,10 @@ pub struct ConflictVersions {
     pub theirs: Option<String>,
     /// The working file with Git's conflict markers; `None` when it is missing.
     pub merged: Option<String>,
+    /// The three versions merged again with the common ancestor's lines in
+    /// each conflict (`git merge-file --diff3`), so the view can show what was
+    /// there before; `None` when it cannot be made.
+    pub merged_base: Option<String>,
     /// Some version is not text, or too large: only taking a side is offered.
     pub binary: bool,
 }
@@ -122,7 +126,48 @@ pub fn versions(git: &Git, root: &Path, path: &str) -> Result<ConflictVersions, 
         },
         Err(_) => None,
     };
-    Ok(ConflictVersions { path: path.to_owned(), base, ours, theirs, merged, binary })
+    let merged_base = match (&ours, &theirs) {
+        (Some(ours), Some(theirs)) if !binary => {
+            merge_with_base(git, root, ours, base.as_deref().unwrap_or(""), theirs).ok()
+        }
+        _ => None,
+    };
+    Ok(ConflictVersions { path: path.to_owned(), base, ours, theirs, merged, merged_base, binary })
+}
+
+/// `git merge-file -p --diff3` of three texts: each conflict with the
+/// ancestor's lines between `|||||||` and `=======`. Nothing in the
+/// repository is written; the texts go through a temporary folder.
+fn merge_with_base(git: &Git, root: &Path, ours: &str, base: &str, theirs: &str) -> Result<String, GitError> {
+    let dir = tempfile::tempdir()?;
+    let files = [("ours", ours), ("base", base), ("theirs", theirs)].map(|(name, text)| {
+        let file = dir.path().join(name);
+        fs::write(&file, text).map(|()| file)
+    });
+    let [ours, base, theirs] = files;
+    let (ours, base, theirs) = (ours?, base?, theirs?);
+    let to_text = |p: &std::path::PathBuf| p.to_string_lossy().into_owned();
+    // The exit code is the number of conflicts (capped at 127).
+    let codes: Vec<i32> = (0..=127).collect();
+    let output = git.run_with(
+        root,
+        [
+            "merge-file".to_owned(),
+            "-p".into(),
+            "--diff3".into(),
+            "-L".into(),
+            "ours".into(),
+            "-L".into(),
+            "base".into(),
+            "-L".into(),
+            "theirs".into(),
+            to_text(&ours),
+            to_text(&base),
+            to_text(&theirs),
+        ],
+        RunOptions::read().ok_codes(&codes),
+    )?;
+    String::from_utf8(output.stdout).map_err(|_| GitError::Unexpected("merge-file output"))
 }
 
 /// Which side to keep for a whole file.

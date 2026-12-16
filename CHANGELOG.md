@@ -28,6 +28,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   would send unfinished work); "push after committing" waits for the operation too.
 - A bare repository's Pull button fetches (there is no working tree to pull into).
 - After Continue or Skip, a finished operation says so ("Rebase finished.").
+- Conflict output: an unresolved conflict is shown as the common ancestor's lines (as
+  in the reference, found with `git merge-file --diff3`) instead of Git's markers;
+  saving it unresolved still writes the markers, after asking. Conflict marker lines no
+  longer break the syntax colours (in PHP `<<<` started a heredoc).
 - Error details from the writing agent are redacted like Git's (credentials in URLs).
 
 ## [0.7.30] — 2026-12-16 (Phase 7, approved)
