@@ -207,6 +207,8 @@ async function run(
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
   /** The application menu of macOS, with its labels by item. */
+  /** The theme of the title bar (macOS). */
+  windowTheme: (dark: boolean) => run("window_theme", { dark }),
   menuSet: (labels: Record<string, string>) => run("menu_set", { labels }),
   /** All stored settings as `key -> JSON text`. */
   settingsLoad: () => call<Record<string, string>>("settings_load"),

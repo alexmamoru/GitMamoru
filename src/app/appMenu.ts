@@ -41,6 +41,7 @@ function labels(): Record<string, string> {
       .filter((command) => COMMANDS.includes(command.id))
       .map((command) => [command.id, i18n.t(command.titleKey)]),
     ["app.about", i18n.t("menu.about")],
+    ["view.settings", i18n.t("menu.settings")],
   ]) as Record<string, string>;
 }
 

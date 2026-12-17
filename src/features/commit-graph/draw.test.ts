@@ -61,6 +61,7 @@ const options: DrawOptions = {
   laneWidth: 16,
   colors: LANE_COLORS.dark,
   background: "#000",
+  shade: { color: "0, 0, 0", strength: 0.75 },
   ring: "#fff",
   selectedIndex: null,
   avatars: "initials",

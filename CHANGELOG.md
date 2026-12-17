@@ -19,6 +19,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- In the light theme the commit graph had a black band at its right edge.
+- In a narrow window the columns of the graph lay over the panel beside it. Now the hash,
+  date and author give way to the messages, and the commit form leaves room for the files.
 - A folder that Git ignores and that appears while its repository is open, such as
   `node_modules/`, is no longer watched; installing packages caused needless refreshes.
 - The repository's information page had a leftover "Phase 4" note about remotes. Remotes

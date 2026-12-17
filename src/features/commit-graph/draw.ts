@@ -92,6 +92,8 @@ export interface DrawOptions {
   colors: readonly string[];
   /** Fill behind hollow nodes; the graph background. */
   background: string;
+  /** The shade at the right edge: "r, g, b" and how strong it is, by theme. */
+  shade: { color: string; strength: number };
   /** Ring around the selected node. */
   ring: string;
   selectedIndex: number | null;
@@ -340,11 +342,12 @@ function drawEdgeShadow(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
+  shade: DrawOptions["shade"],
 ) {
   const size = 14;
   const gradient = ctx.createLinearGradient(width - size, 0, width, 0);
-  gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
-  gradient.addColorStop(1, "rgba(0, 0, 0, 0.55)");
+  gradient.addColorStop(0, `rgba(${shade.color}, 0)`);
+  gradient.addColorStop(1, `rgba(${shade.color}, ${String(shade.strength * 0.7)})`);
   ctx.fillStyle = gradient;
   ctx.fillRect(width - size, 0, size, height);
 }
@@ -469,7 +472,7 @@ function withShadow(
 ) {
   const limit = options.width - options.gutter;
   if (overflows(rows, options.laneWidth, limit)) {
-    drawEdgeShadow(ctx, limit, rows.length * options.rowHeight);
+    drawEdgeShadow(ctx, limit, rows.length * options.rowHeight, options.shade);
   }
   drawNodes();
 }
@@ -663,8 +666,9 @@ function drawFull(
   // The shade over the right of the column: bands and lines fade into it.
   if (options.gutter > 0) {
     const shade = ctx.createLinearGradient(limit, 0, edge, 0);
-    shade.addColorStop(0, "rgba(0, 0, 0, 0)");
-    shade.addColorStop(1, "rgba(0, 0, 0, 0.75)");
+    const { color, strength } = options.shade;
+    shade.addColorStop(0, `rgba(${color}, 0)`);
+    shade.addColorStop(1, `rgba(${color}, ${String(strength)})`);
     ctx.fillStyle = shade;
     ctx.fillRect(limit, 0, edge - limit, rows.length * h);
   }

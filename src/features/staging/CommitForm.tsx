@@ -178,8 +178,9 @@ export function CommitForm({
 
   return (
     <form
-      className="flex shrink-0 flex-col gap-2 border-t border-subtle p-3"
-      style={{ height }}
+      className="flex shrink-0 flex-col gap-2 overflow-y-auto border-t border-subtle p-3"
+      // In a low window the lists of files keep some room too.
+      style={{ height, maxHeight: "max(55%, 11rem)" }}
       onSubmit={(event) => {
         event.preventDefault();
         submit();

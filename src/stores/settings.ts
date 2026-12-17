@@ -3,6 +3,7 @@ import { create } from "zustand";
 import i18n, { isAvailableLanguage } from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { reportError } from "./notifications";
+import { isMac } from "../utils/platform";
 import {
   DEFAULT_SETTINGS,
   type Settings,
@@ -19,11 +20,18 @@ interface SettingsState extends Settings {
   preview: (patch: Partial<Settings>) => void;
 }
 
+/** The theme the title bar was given last (macOS). */
+let titleBar: Settings["theme"] | null = null;
+
 function applyAppearance({ theme, darkPalette, language }: Settings) {
   // A stored language whose translation file has been removed falls back to English.
   const effective = isAvailableLanguage(language)
     ? language
     : DEFAULT_SETTINGS.language;
+  if (isMac && titleBar !== theme) {
+    titleBar = theme;
+    ipc.windowTheme(theme === "dark").catch(() => undefined);
+  }
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.palette =
     theme === "dark" ? darkPalette : "default";

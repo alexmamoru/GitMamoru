@@ -98,10 +98,29 @@ body {
 /* In the base layer, so a component can replace it (e.g. the graph, whose
    selected row already shows where the keyboard is). */
 @layer base {
+  /* Lists look the same on every system; macOS draws its own glossy ones. */
+  select {
+    appearance: none;
+    padding-right: 1.5rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238892a4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+    background-position: right 0.4rem center;
+    background-repeat: no-repeat;
+  }
+
   :focus-visible {
     outline: 2px solid var(--gm-accent);
     outline-offset: 1px;
   }
+}
+
+/* The shade where the graph's column ends (read by its canvas). */
+:root {
+  --graph-shade: 0, 0, 0;
+  --graph-shade-strength: 0.75;
+}
+:root[data-theme="light"] {
+  --graph-shade: 70, 82, 105;
+  --graph-shade-strength: 0.22;
 }
 
 /* Syntax colours of diff lines (highlight.js classes), per theme. */

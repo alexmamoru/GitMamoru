@@ -2136,6 +2136,7 @@
     "minimize": "Minimize",
     "zoom": "Zoom",
     "fullscreen": "Full Screen",
-    "about": "About GitMamoru"
+    "about": "About GitMamoru",
+    "settings": "Settings…"
   }
 }

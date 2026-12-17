@@ -2258,6 +2258,7 @@
     "minimize": "Свернуть",
     "zoom": "Увеличить",
     "fullscreen": "Во весь экран",
-    "about": "О программе GitMamoru"
+    "about": "О программе GitMamoru",
+    "settings": "Настройки…"
   }
 }

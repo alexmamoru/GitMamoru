@@ -119,6 +119,8 @@ const AUTO_GRAPH_SHARE = 0.4;
 const AUTO_GRAPH_MIN = 150;
 /** Width always left for commit messages. */
 const MESSAGE_MIN = 220;
+/** Below this width of the messages, other columns are left out. */
+const MESSAGE_FIT = 140;
 /** Placeholder rows shown below the loaded ones while history is still being read. */
 const TAIL = 60;
 
@@ -872,7 +874,7 @@ function Header({ columns }: { columns: Columns }) {
   const cell = "shrink-0 truncate pr-3";
   return (
     <div
-      className="relative flex h-7 shrink-0 select-none items-center border-b border-subtle bg-surface font-semibold uppercase tracking-wide text-muted"
+      className="relative flex h-7 shrink-0 select-none items-center overflow-hidden border-b border-subtle bg-surface font-semibold uppercase tracking-wide text-muted"
       style={{ fontSize: Math.round(columns.font * 0.85) }}
     >
       <div className={`${cell} px-2`} style={{ width: columns.refs }}>
@@ -1026,11 +1028,22 @@ export function GraphView({
     sha: sized("sha"),
     font: Math.round(BASE.font * zoom * 10) / 10,
   };
-  const fixedColumns =
+  // In a narrow window the least needed columns give way to the messages.
+  const shown = { author: graphShowAuthor, date: graphShowDate, sha: graphShowSha };
+  const widthOfShown = () =>
     widths.refs +
-    (graphShowAuthor ? widths.author : 0) +
-    (graphShowDate ? widths.date : 0) +
-    (graphShowSha ? widths.sha : 0);
+    (shown.author ? widths.author : 0) +
+    (shown.date ? widths.date : 0) +
+    (shown.sha ? widths.sha : 0);
+  for (const key of ["sha", "date", "author"] as const)
+    if (
+      areaWidth > 0 &&
+      areaWidth - widthOfShown() - Math.min(needed, AUTO_GRAPH_MIN) <
+        MESSAGE_FIT
+    )
+      shown[key] = false;
+  const { author: showAuthor, date: showDate, sha: showSha } = shown;
+  const fixedColumns = widthOfShown();
   const roomLeft = Math.max(
     GRAPH_COLUMN_LIMITS.min,
     areaWidth - fixedColumns - MESSAGE_MIN,
@@ -1067,9 +1080,9 @@ export function GraphView({
       font,
       graph: graphColumn,
       band,
-      showAuthor: graphShowAuthor,
-      showDate: graphShowDate,
-      showSha: graphShowSha,
+      showAuthor,
+      showDate,
+      showSha,
     }),
     [
       refs,
@@ -1079,9 +1092,9 @@ export function GraphView({
       font,
       graphColumn,
       band,
-      graphShowAuthor,
-      graphShowDate,
-      graphShowSha,
+      showAuthor,
+      showDate,
+      showSha,
     ],
   );
   // Boundaries left of the message resize the column on their left, those
@@ -1097,13 +1110,7 @@ export function GraphView({
   ];
   let right = areaWidth;
   for (const key of ["sha", "date", "author"] as const) {
-    const shown =
-      key === "sha"
-        ? graphShowSha
-        : key === "date"
-          ? graphShowDate
-          : graphShowAuthor;
-    if (!shown) continue;
+    if (!shown[key]) continue;
     right -= columns[key];
     boundaries.push({ key, x: right, direction: -1, width: columns[key] });
   }
@@ -1271,6 +1278,10 @@ export function GraphView({
       laneWidth,
       colors,
       background: style.getPropertyValue("--gm-canvas").trim() || "#000",
+      shade: {
+        color: style.getPropertyValue("--graph-shade").trim() || "0, 0, 0",
+        strength: Number(style.getPropertyValue("--graph-shade-strength")),
+      },
       ring: style.getPropertyValue("--gm-text").trim() || "#fff",
       selectedIndex,
       chosen: multi.size > 1 ? (row) => multi.has(rowKey(row)) : undefined,

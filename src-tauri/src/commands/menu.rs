@@ -98,6 +98,18 @@ pub async fn menu_set(app: AppHandle, labels: HashMap<String, String>) -> Result
     Ok(())
 }
 
+/// The title bar of macOS follows the theme of the application, not of the system.
+#[tauri::command]
+pub async fn window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<(), AppError> {
+    if cfg!(target_os = "macos") {
+        let theme = if dark { tauri::Theme::Dark } else { tauri::Theme::Light };
+        window
+            .set_theme(Some(theme))
+            .map_err(|e| AppError::internal("The theme could not be set.").with_detail(e.to_string()))?;
+    }
+    Ok(())
+}
+
 /// Passes the chosen item on to the window.
 pub fn chosen<R: Runtime>(app: &AppHandle<R>, event: &tauri::menu::MenuEvent) {
     let _ = app.emit(EVENT_MENU_COMMAND, event.id().as_ref());
