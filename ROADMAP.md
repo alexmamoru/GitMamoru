@@ -31,11 +31,14 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
 
 - [x] Stage 1: builds on macOS and passes every automated test there (420 Rust tests on
       macOS 15, Apple Silicon); Linux stays green.
-- [ ] Stage 2: no Linux tools needed: opening files and links, browsers, finding Git,
+- [x] Stage 2: no Linux tools needed: opening files and links, browsers, finding Git,
       terminal and agents, askpass, Keychain (MAC-1, MAC-4).
-- [ ] Stage 3: Cmd shortcuts, application menu, icon, both themes on screenshots (MAC-2, MAC-3).
-- [ ] Stage 4: a universal `.dmg`, updates with it, installation notes (MAC-5).
-- [ ] Stage 5: check by hand, beta (MAC-6 is decided after it).
+- [x] Stage 3: Cmd shortcuts, application menu, icon, both themes on screenshots (MAC-2, MAC-3).
+- [x] Stage 4: a universal `.dmg`, updates with it, installation notes (MAC-5).
+- [x] Beta 1.3.2 released without a check by hand, and saying so (owner decision,
+      2026-12-17).
+- [ ] Stage 5: reports from the beta or a check by hand; then the release (MAC-6 is decided
+      after the beta).
 
 ## Phase 12
 

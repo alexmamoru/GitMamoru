@@ -1385,3 +1385,5 @@ Open:
   at the start (TABS-7).
 - 2026-12-17: Owner decision: Phase 10 starts without a Mac at hand: macOS 13 or later,
   built and tested on GitHub Actions, an unsigned beta first; signing is decided after it.
+- 2026-12-17: Owner decision: the macOS beta is published at once, as a pre-release that says it
+  was not tried by hand.

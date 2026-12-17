@@ -1,7 +1,7 @@
 # Installing GitMamoru
 
 GitMamoru runs on 64-bit Linux: Ubuntu 22.04 or newer, Debian 12 or newer, Linux Mint
-21 or newer. It uses the `git` installed on the system (2.34 or newer).
+21 or newer; a version for [macOS](#macos) is in beta. It uses the `git` installed on the system (2.34 or newer).
 
 Each release is published as a DEB package, `GitMamoru_<version>_amd64.deb` (about
 9 MB), on the [releases page](https://github.com/alexmamoru/GitMamoru/releases).
@@ -51,8 +51,9 @@ Your repositories are never touched by installing or removing GitMamoru.
 
 ## macOS
 
-A version for macOS 13 and later (Apple Silicon and Intel) is in preparation and not
-released yet. This is how it will work.
+The version for macOS 13 and later (Apple Silicon and Intel) is a beta: it passes the
+automated tests on a Mac, but was not tried by hand. It is on the
+[releases page](https://github.com/alexmamoru/GitMamoru/releases), marked as a pre-release.
 
 1. Open `GitMamoru_<version>_universal.dmg` and drag GitMamoru to Applications.
 2. The application is not signed with an Apple Developer ID yet, so macOS refuses its first

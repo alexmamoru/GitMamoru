@@ -1,8 +1,8 @@
 # GitMamoru
 
-A desktop Git client for Linux with a real commit graph, staging, diff, merge and rebase
-tools, and GitLab, GitHub and Bitbucket integration. Built with Tauri 2, Rust, React and
-TypeScript.
+A desktop Git client for Linux (and macOS, in beta) with a real commit graph, staging,
+diff, merge and rebase tools, and GitLab, GitHub and Bitbucket integration. Built with
+Tauri 2, Rust, React and TypeScript.
 
 Everything runs through the `git` you have installed, so results are what Git itself
 gives.
@@ -25,7 +25,8 @@ gives.
 
 **Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+ (64-bit), with `git` 2.34 or
 newer. See [docs/install.md](docs/install.md) for the DEB package, updating and
-uninstalling. macOS support is planned.
+uninstalling. A [beta for macOS 13+](docs/install.md#macos) is on the releases page, marked
+as a pre-release; it was not tried by hand yet.
 
 ## Documentation
 
