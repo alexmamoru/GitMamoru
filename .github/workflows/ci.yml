@@ -54,6 +54,8 @@ jobs:
           sw_vers; uname -m; git --version
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --no-fail-fast
+      - name: Tokens in the Keychain
+        run: cargo test -p gitmamoru-core --lib -- --ignored the_system_keyring
 
   frontend:
     name: Frontend (typecheck, lint, tests, build)

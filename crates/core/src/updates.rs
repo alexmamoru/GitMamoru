@@ -96,20 +96,33 @@ fn version(text: &str) -> Option<(u64, u64, u64)> {
     parts.next().is_none().then_some(found)
 }
 
-/// Debian's name for this computer's architecture.
-fn architecture() -> &'static str {
-    match std::env::consts::ARCH {
+/// The file a release has for this computer: a Debian package, named after its
+/// architecture as Debian does, or a disk image for every Mac.
+pub fn package_name(version: &str) -> String {
+    let architecture = match std::env::consts::ARCH {
         "x86_64" => "amd64",
         "aarch64" => "arm64",
         other => other,
+    };
+    if cfg!(target_os = "macos") {
+        format!("GitMamoru_{version}_universal.dmg")
+    } else {
+        format!("GitMamoru_{version}_{architecture}.deb")
     }
 }
 
+/// The version of the application bundle a program of it belongs to (macOS).
+pub fn bundle_version(program: &Path) -> Option<String> {
+    let info = program.parent()?.parent()?.join("Info.plist");
+    let info = plist::Value::from_file(info).ok()?;
+    Some(info.as_dictionary()?.get("CFBundleShortVersionString")?.as_string()?.to_owned())
+}
+
 impl Release {
-    /// The DEB for this computer and its checksum.
+    /// The package for this computer and its checksum.
     fn package(&self, feed: &Feed) -> Option<(&Asset, String)> {
         let version = self.tag_name.strip_prefix('v').unwrap_or(&self.tag_name);
-        let name = format!("GitMamoru_{version}_{}.deb", architecture());
+        let name = package_name(version);
         let asset = self.assets.iter().find(|a| a.name == name)?;
         let digest = asset.digest.as_deref()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         let usable = digest.len() == 64
@@ -155,7 +168,7 @@ pub struct Package {
     pub checksum: String,
 }
 
-/// Downloads the DEB of `wanted` into `folder`, telling `progress` the bytes
+/// Downloads the package of `wanted` into `folder`, telling `progress` the bytes
 /// received and their total. The file gets its name only after its checksum
 /// is right; one already there is not downloaded again.
 pub fn download(
@@ -206,6 +219,19 @@ pub fn download(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn version_of_an_application_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let contents = dir.path().join("GitMamoru.app/Contents");
+        std::fs::create_dir_all(contents.join("MacOS")).unwrap();
+        let program = contents.join("MacOS/gitmamoru");
+        assert_eq!(bundle_version(&program), None);
+        let text =
+            "<plist version=\"1.0\"><dict><key>CFBundleShortVersionString</key><string>1.3.1</string></dict></plist>";
+        std::fs::write(contents.join("Info.plist"), text).unwrap();
+        assert_eq!(bundle_version(&program).as_deref(), Some("1.3.1"));
+    }
 
     #[test]
     fn versions_are_compared_as_numbers() {

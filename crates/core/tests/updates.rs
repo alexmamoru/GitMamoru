@@ -14,10 +14,10 @@ fn digest() -> String {
 }
 
 fn release(address: &str, version: &str, digest: &str, extra: &str) -> String {
-    let assets: Vec<String> = ["amd64", "arm64"]
+    let assets: Vec<String> = ["amd64.deb", "arm64.deb", "universal.dmg"]
         .iter()
-        .map(|arch| {
-            let name = format!("GitMamoru_{version}_{arch}.deb");
+        .map(|kind| {
+            let name = format!("GitMamoru_{version}_{kind}");
             format!(
                 r#"{{"name":"{name}","size":13,"digest":"sha256:{digest}","browser_download_url":"{address}/dl/{name}"}}"#
             )

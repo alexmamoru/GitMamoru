@@ -55,6 +55,17 @@ press 'key code 53'
 press 'keystroke "p" using command down'
 shot palette
 press 'key code 53'
+# The changed file in the panel on the right, then what it shows is searched.
+press 'click at {754, 240}'
+shot diff
+press 'keystroke "f" using command down'
+press 'keystroke "step7"'
+shot diff-search
+press 'key code 53'
+press 'key code 53'
+press 'keystroke "h" using {command down, shift down}'
+shot repositories
+press 'click at {60, 72}'
 press 'keystroke "`" using control down'
 sleep 2
 press 'keystroke "echo $PATH; locale; git --version"'

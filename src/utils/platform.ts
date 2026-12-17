@@ -9,3 +9,6 @@ export function primaryKey(event: {
 }): boolean {
   return isMac ? event.metaKey : event.ctrlKey;
 }
+
+/** For texts that differ by system: their macOS variant ends in `_macos`. */
+export const systemText = { context: isMac ? "macos" : undefined };

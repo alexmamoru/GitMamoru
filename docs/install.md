@@ -48,3 +48,24 @@ Settings > Integrations before uninstalling to delete them, or remove the entrie
 "GitMamoru" in the keyring application (Passwords and Keys, or KWallet).
 
 Your repositories are never touched by installing or removing GitMamoru.
+
+## macOS
+
+A version for macOS 13 and later (Apple Silicon and Intel) is in preparation and not
+released yet. This is how it will work.
+
+1. Open `GitMamoru_<version>_universal.dmg` and drag GitMamoru to Applications.
+2. The application is not signed with an Apple Developer ID yet, so macOS refuses its first
+   start. Try to open it once, then go to System Settings > Privacy & Security, find the
+   message about GitMamoru and choose **Open Anyway**. On macOS 13 and 14 it is enough to
+   Control-click the application and choose **Open**. This is needed once.
+3. Git comes with Apple's command line tools (`xcode-select --install`) or from Homebrew
+   (`brew install git`); GitMamoru finds either.
+
+To update, download the new version from the message under the bell, open the disk image,
+quit GitMamoru and replace it in Applications. macOS may ask again whether GitMamoru may
+use its tokens in the Keychain, because an unsigned application counts as a new one.
+
+To uninstall, move GitMamoru to the Trash. Its settings are in
+`~/Library/Application Support/io.github.alexmamoru.GitMamoru`; tokens are in Keychain
+Access under "GitMamoru".

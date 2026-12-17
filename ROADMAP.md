@@ -29,7 +29,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
 
 ### Acceptance criteria
 
-- [ ] Stage 1: builds on macOS and passes every automated test there; Linux stays green.
+- [x] Stage 1: builds on macOS and passes every automated test there (420 Rust tests on
+      macOS 15, Apple Silicon); Linux stays green.
 - [ ] Stage 2: no Linux tools needed: opening files and links, browsers, finding Git,
       terminal and agents, askpass, Keychain (MAC-1, MAC-4).
 - [ ] Stage 3: Cmd shortcuts, application menu, icon, both themes on screenshots (MAC-2, MAC-3).

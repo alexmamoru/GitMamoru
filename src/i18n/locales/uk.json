@@ -2183,7 +2183,10 @@
     "shells_one": "{{count}} відкритий термінал",
     "shells_few": "{{count}} відкриті термінали",
     "shells_many": "{{count}} відкритих терміналів",
-    "shells_other": "{{count}} відкритого терміналу"
+    "shells_other": "{{count}} відкритого терміналу",
+    "download_macos": "Завантажити",
+    "install_macos": "Відкрити образ",
+    "saved_macos": "Збережено: {{path}}. Завершіть GitMamoru, перетягніть нову версію до «Програм» і замініть стару."
   },
   "profiles": {
     "title": "Профілі",

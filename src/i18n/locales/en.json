@@ -2061,7 +2061,10 @@
     "restartText": "A restart ends or leaves unfinished:",
     "restartFailed": "GitMamoru could not be restarted.",
     "shells_one": "{{count}} open terminal",
-    "shells_other": "{{count}} open terminals"
+    "shells_other": "{{count}} open terminals",
+    "download_macos": "Download",
+    "install_macos": "Open the disk image",
+    "saved_macos": "Saved as {{path}}. Quit GitMamoru, then drag the new one to Applications and replace the old one."
   },
   "profiles": {
     "title": "Profiles",

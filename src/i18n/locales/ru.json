@@ -2183,7 +2183,10 @@
     "shells_one": "{{count}} открытый терминал",
     "shells_few": "{{count}} открытых терминала",
     "shells_many": "{{count}} открытых терминалов",
-    "shells_other": "{{count}} открытого терминала"
+    "shells_other": "{{count}} открытого терминала",
+    "download_macos": "Скачать",
+    "install_macos": "Открыть образ",
+    "saved_macos": "Сохранено: {{path}}. Завершите GitMamoru, перетащите новую версию в «Программы» и замените старую."
   },
   "profiles": {
     "title": "Профили",

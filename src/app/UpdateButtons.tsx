@@ -6,6 +6,7 @@ import { Button } from "../components/ui/Button";
 import { ipc } from "../services/ipc";
 import type { UpdateMessage } from "../stores/settingsModel";
 import { useUpdates } from "../stores/updates";
+import { systemText } from "../utils/platform";
 import {
   changeMessage,
   downloadUpdate,
@@ -36,7 +37,7 @@ export function UpdateButtons({
           mine?.state === "ready" ? (
             <Button variant="primary" onClick={() => void installUpdate()}>
               <PackageCheck size={14} />
-              {t("updates.install")}
+              {t("updates.install", systemText)}
             </Button>
           ) : (
             <Button
@@ -51,7 +52,7 @@ export function UpdateButtons({
               )}
               {mine
                 ? t("updates.downloading", { percent: mine.percent })
-                : t("updates.download")}
+                : t("updates.download", systemText)}
             </Button>
           )
         ) : null}
@@ -72,7 +73,7 @@ export function UpdateButtons({
       ) : null}
       {mine?.state === "ready" ? (
         <p className="select-text break-words text-xs text-muted">
-          {t("updates.saved", { path: mine.path })}
+          {t("updates.saved", { path: mine.path, ...systemText })}
         </p>
       ) : null}
     </>

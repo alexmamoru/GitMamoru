@@ -105,6 +105,23 @@ impl Secrets {
 mod tests {
     use super::*;
 
+    /// Uses the real keyring of the user, so only on request: CI runs it on
+    /// macOS with `cargo test -- --ignored the_system_keyring`.
+    #[test]
+    #[ignore = "writes to the system keyring"]
+    fn the_system_keyring_keeps_a_token() {
+        let secrets = Secrets::default();
+        let name = format!("gitmamoru-test:{}", std::process::id());
+        assert!(secrets.keyring_available());
+        assert!(secrets.get(&name, TokenStorage::Keyring).unwrap().is_none());
+        for value in ["first", "second"] {
+            secrets.store(&name, &Token::new(value.into()), TokenStorage::Keyring).unwrap();
+            assert_eq!(secrets.get(&name, TokenStorage::Keyring).unwrap().unwrap().expose(), value);
+        }
+        secrets.delete(&name).unwrap();
+        assert!(secrets.get(&name, TokenStorage::Keyring).unwrap().is_none());
+    }
+
     #[test]
     fn session_tokens_stay_in_memory_and_go_away() {
         let secrets = Secrets::default();

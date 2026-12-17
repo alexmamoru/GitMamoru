@@ -107,11 +107,16 @@ pub fn remember_executable() {
     }
 }
 
-/// Whether the package of `version` is installed by now. The system's
-/// installer is another program, so its end is only seen in the package list.
+/// Whether `version` is installed by now. The system's installer is another
+/// program, so its end is only seen in the package list; on macOS the user
+/// replaces the application, and the new one tells its version.
 #[tauri::command]
 pub async fn update_installed(version: String) -> Result<bool, AppError> {
     blocking(move || {
+        if cfg!(target_os = "macos") {
+            let found = EXECUTABLE.get().and_then(|program| updates::bundle_version(program));
+            return Ok(found.is_some_and(|found| found == version));
+        }
         let output = std::process::Command::new("dpkg-query")
             .args(["-W", "-f", "${db:Status-Status} ${Version}", "git-mamoru"])
             .stdin(std::process::Stdio::null())
