@@ -17,7 +17,7 @@ tracks status and the acceptance criteria of the current phase.
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started (waits for a Mac to test on) |
 | 11 | GitHub and Bitbucket | Done, released as 1.1.2 on 2026-12-16 |
-| 12 | Profiles | Implemented, waiting for the owner's check |
+| 12 | Profiles | Done, released as 1.2.0 on 2026-12-17 |
 
 ## Phase 12
 
@@ -39,7 +39,7 @@ a repository may be in several profiles; background fetches only for the profile
 - [x] A token connected in one profile answers Git there and is neither shown nor used in
       the other, checked with a stand-in server (PROF-5).
 - [x] A shell started before a switch is the same shell after coming back (PROF-6).
-- [ ] The owner's check with real repositories, keys and accounts.
+- [x] Release approved by the owner (2026-12-17); release notes (`docs/release-notes-1.2.0.md`).
 
 ## Phase 11
 
