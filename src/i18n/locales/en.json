@@ -264,7 +264,8 @@
       "trackers": "Task trackers",
       "browser": "Browser",
       "writing": "Agent writing",
-      "about": "About"
+      "about": "About",
+      "profiles": "Profiles"
     },
     "theme": {
       "label": "Theme",
@@ -508,7 +509,8 @@
       "moveTabRight": "Move tab right",
       "undo": "Undo last operation",
       "redo": "Redo",
-      "terminal": "Show or hide the terminal"
+      "terminal": "Show or hide the terminal",
+      "manageProfiles": "Manage profiles"
     }
   },
   "status": {
@@ -560,7 +562,8 @@
     "provider_unreachable": "{{provider}} could not be reached. Local work goes on; try again when the connection is back.",
     "unsupported": "{{provider}} does not have this feature.",
     "no_package": "This release has no package for this computer; open its page.",
-    "wrong_checksum": "The downloaded package is not the released one and was deleted. Try again."
+    "wrong_checksum": "The downloaded package is not the released one and was deleted. Try again.",
+    "not_an_ssh_key": "This file is missing or is not an SSH key."
   },
   "graph": {
     "title": "Commit graph",
@@ -1984,5 +1987,44 @@
     "checkFailed": "Could not look for a new version.",
     "downloadFailed": "The package could not be downloaded.",
     "installFailed": "The package could not be opened."
+  },
+  "profiles": {
+    "title": "Profiles",
+    "main": "Main",
+    "current": "Profile: {{name}}",
+    "manage": "Manage profiles",
+    "about": "Each profile has its own tabs, list of repositories and provider accounts. The appearance and the other settings are shared.",
+    "new": "New profile",
+    "create": "Create profile",
+    "edit": "Edit",
+    "delete": "Delete",
+    "switch": "Switch",
+    "inUse": "In use",
+    "name": "Name",
+    "nameExample": "Work",
+    "nameTaken": "There is already a profile with this name.",
+    "color": "Colour",
+    "identity": "Commit author",
+    "identityHint": "Leave empty to use your Git configuration. A repository with its own name and e-mail keeps them.",
+    "identityFromGit": "Author from your Git configuration",
+    "ssh": "SSH key",
+    "sshSystem": "System SSH settings",
+    "sshOwn": "A key of this profile",
+    "sshFile": "Private key file",
+    "sshHint": "Offered first to every server; other keys of the SSH agent are not used. Only the path is stored.",
+    "sshNamed": "SSH key {{file}}",
+    "sshPick": "Choose an SSH key",
+    "deleteInUse": "Switch to another profile to delete this one.",
+    "deleteTitle": "Delete the profile {{name}}?",
+    "deleteText": "Its tabs, list of repositories and groups are deleted, and the tokens no other profile uses. The repositories stay on disk.",
+    "deleteAgents": "Agents still running there will be stopped: {{names}}",
+    "deleteFailed": "The profile could not be deleted.",
+    "switchFailed": "Could not switch the profile.",
+    "loadFailed": "Part of the profile could not be loaded.",
+    "unsavedTitle": "Switch to {{name}}?",
+    "unsavedText": "A file open in the editor has unsaved changes. They will be lost.",
+    "moveTo": "Move to profile",
+    "moveBusy": "{{name}} was not moved: it has unfinished work.",
+    "moveFailed": "{{name}} could not be moved."
   }
 }

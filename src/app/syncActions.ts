@@ -209,7 +209,11 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   if (task.state === "running") return true;
   const path = task.target;
   const name = path.split("/").pop() ?? path;
-  const refreshed = useRepoState.getState().refresh(path);
+  // Not open any more: its tab was closed, or another profile is in use.
+  const open = useRepoState.getState().repos[path] !== undefined;
+  const refreshed = open
+    ? useRepoState.getState().refresh(path)
+    : Promise.resolve();
   // Whatever changed on a remote or came from it cannot be undone here.
   if (task.state === "succeeded" && task.kind !== "fetch")
     recordBarrier(path, task.kind === "pull" ? "pull" : "push");
@@ -227,7 +231,7 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
       const head = useRepoState.getState().repos[path]?.snapshot?.head;
       notifySuccess(
         pullMessage(
-          before,
+          open ? before : undefined,
           head && head.kind !== "unborn" ? head.oid : null,
           name,
         ),

@@ -69,6 +69,8 @@ interface TabsState {
   beforeSettings: View;
   toggleSection: (tabId: string, section: SectionId) => void;
   setCentre: (tabId: string, centre: TabUi["centre"]) => void;
+  /** Puts back how the tab of a repository looked. */
+  setUi: (path: string, ui: TabUi) => void;
 }
 
 let nextTabId = 1;
@@ -167,6 +169,11 @@ export const useTabs = create<TabsState>((set, get) => ({
             }
           : tab,
       ),
+    }));
+  },
+  setUi: (path, ui) => {
+    set((state) => ({
+      tabs: state.tabs.map((tab) => (tab.path === path ? { ...tab, ui } : tab)),
     }));
   },
   setCentre: (tabId, centre) => {

@@ -13,7 +13,7 @@ const MAX_IDENTITY_LEN: usize = 256;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct ConfigEntry {
-    /// `system`, `global`, `local`, `worktree` or `command`.
+    /// `system`, `global`, `profile`, `local`, `worktree` or `command`.
     pub scope: String,
     /// Where the value comes from, e.g. `file:.git/config`.
     pub origin: String,
@@ -57,7 +57,16 @@ impl Scope {
 /// The effective configuration seen from `cwd`, in Git's reading order.
 pub fn list(git: &Git, cwd: &Path) -> Result<Vec<ConfigEntry>, GitError> {
     let output = git.run(cwd, ["config", "-z", "--list", "--show-origin", "--show-scope"])?;
-    parse(output.stdout_str()?)
+    let mut entries = parse(output.stdout_str()?)?;
+    if let Some(profile) = git.profile() {
+        // The file that carries the profile's settings is ours: its values are
+        // named after the profile, and how it includes the user's files is left out.
+        entries.retain(|e| !(e.key == "include.path" && profile.is_origin(&e.origin)));
+        for entry in entries.iter_mut().filter(|e| profile.is_origin(&e.origin)) {
+            entry.scope = "profile".to_owned();
+        }
+    }
+    Ok(entries)
 }
 
 /// Parses `scope\0origin\0key\nvalue\0` triples.
@@ -95,8 +104,9 @@ pub fn identity_from(entries: &[ConfigEntry]) -> Identity {
     Identity { name: last("user.name"), email: last("user.email") }
 }
 
-/// The identity in the global configuration only.
+/// The identity in the global configuration only, without the profile's.
 pub fn global_identity(git: &Git) -> Result<Identity, GitError> {
+    let git = git.clone().with_profile(None);
     let get = |key: &str| -> Result<Option<ScopedValue>, GitError> {
         let output =
             git.run_with(Path::new("/"), ["config", "--global", "--get", key], RunOptions::read().ok_codes(&[0, 1]))?;
@@ -109,7 +119,8 @@ pub fn global_identity(git: &Git) -> Result<Identity, GitError> {
     Ok(Identity { name: get("user.name")?, email: get("user.email")? })
 }
 
-fn validate(value: &str) -> Result<(), GitError> {
+/// Whether `value` can be a name or an e-mail of a commit author.
+pub fn validate(value: &str) -> Result<(), GitError> {
     if value.chars().count() > MAX_IDENTITY_LEN {
         return Err(GitError::InvalidInput("the value is too long"));
     }
@@ -129,6 +140,8 @@ pub fn set_identity(git: &Git, scope: Scope, cwd: &Path, name: &str, email: &str
     let (name, email) = (name.trim(), email.trim());
     validate(name)?;
     validate(email)?;
+    // A profile stands in for the global file; the user's own one is meant.
+    let git = &git.clone().with_profile(None);
     for (key, value) in [("user.name", name), ("user.email", email)] {
         if value.is_empty() {
             // Exit code 5: the key was not set, which is the wanted outcome.

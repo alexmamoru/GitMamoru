@@ -21,7 +21,7 @@ pub async fn agent_write(state: State<'_, AppState>, path: String, request: Writ
             writer::context(&git, &root, &request.task, request.max_file_lines)?
         };
         let text = writer::prompt(&request.task, &request.global, &request.instructions, &context);
-        let answer = writer::run_agent(&request.command, &root, &text)?;
+        let answer = writer::run_agent(&request.command, &root, &text, git.profile())?;
         if let writer::WriteTask::Resolve { conflicts, .. } = &request.task {
             let parts = writer::parse_resolutions(&answer, conflicts.len())?;
             return Ok(Written { title: String::new(), body: String::new(), parts });

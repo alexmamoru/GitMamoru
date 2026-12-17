@@ -53,6 +53,7 @@ pub struct Account {
 }
 
 /// The data of an account to add.
+#[derive(Clone, Copy)]
 pub struct NewAccount<'a> {
     pub provider: ProviderKind,
     pub instance_url: &'a str,
@@ -89,8 +90,30 @@ fn account(row: &Row<'_>) -> rusqlite::Result<Account> {
 }
 
 impl Store {
-    pub fn list_accounts(&self) -> Result<Vec<Account>, StoreError> {
-        let sql = format!("SELECT {COLUMNS} FROM provider_accounts ORDER BY instance_url, username");
+    /// The accounts a profile uses.
+    pub fn list_accounts(&self, profile: i64) -> Result<Vec<Account>, StoreError> {
+        let sql = format!(
+            "SELECT {COLUMNS} FROM provider_accounts
+             WHERE id IN (SELECT account_id FROM profile_accounts WHERE profile_id = ?1)
+             ORDER BY instance_url, username"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        Ok(stmt.query_map([profile], account)?.collect::<Result<_, _>>()?)
+    }
+
+    /// The account of every profile that keeps its token under `secret_ref`.
+    pub fn account_by_secret(&self, secret_ref: &str) -> Result<Option<Account>, StoreError> {
+        use rusqlite::OptionalExtension;
+        let sql = format!("SELECT {COLUMNS} FROM provider_accounts WHERE secret_ref = ?1");
+        Ok(self.conn.query_row(&sql, [secret_ref], account).optional()?)
+    }
+
+    /// Accounts no profile uses any more.
+    pub fn unused_accounts(&self) -> Result<Vec<Account>, StoreError> {
+        let sql = format!(
+            "SELECT {COLUMNS} FROM provider_accounts
+             WHERE id NOT IN (SELECT account_id FROM profile_accounts)"
+        );
         let mut stmt = self.conn.prepare(&sql)?;
         Ok(stmt.query_map([], account)?.collect::<Result<_, _>>()?)
     }
@@ -101,8 +124,10 @@ impl Store {
         Ok(self.conn.query_row(&sql, [id], account).optional()?)
     }
 
-    /// Adds the account, or updates the one of the same user on the same instance.
-    pub fn save_account(&self, new: &NewAccount<'_>, now: i64) -> Result<Account, StoreError> {
+    /// Adds the account to a profile, or updates the one of the same user on
+    /// the same instance (which other profiles may use too).
+    pub fn save_account(&self, profile: i64, new: &NewAccount<'_>, now: i64) -> Result<Account, StoreError> {
+        let tx = self.conn.unchecked_transaction()?;
         let sql = format!(
             "INSERT INTO provider_accounts
                (provider, instance_url, user_id, username, display_name, avatar_url, secret_ref, storage, created_at,
@@ -113,7 +138,7 @@ impl Store {
                avatar_url = excluded.avatar_url, storage = excluded.storage, login = excluded.login
              RETURNING {COLUMNS}"
         );
-        Ok(self.conn.query_row(
+        let saved = tx.query_row(
             &sql,
             rusqlite::params![
                 new.provider.as_str(),
@@ -128,7 +153,19 @@ impl Store {
                 new.login
             ],
             account,
-        )?)
+        )?;
+        tx.execute(
+            "INSERT OR IGNORE INTO profile_accounts (profile_id, account_id) VALUES (?1, ?2)",
+            (profile, saved.id),
+        )?;
+        tx.commit()?;
+        Ok(saved)
+    }
+
+    /// Takes the account out of a profile; it stays stored until deleted.
+    pub fn unlink_account(&self, profile: i64, id: i64) -> Result<(), StoreError> {
+        self.conn.execute("DELETE FROM profile_accounts WHERE profile_id = ?1 AND account_id = ?2", (profile, id))?;
+        Ok(())
     }
 
     pub fn delete_account(&self, id: i64) -> Result<(), StoreError> {
@@ -155,16 +192,26 @@ mod tests {
             secret_ref: "gitlab:https://gitlab.com:42",
             storage: TokenStorage::Keyring,
         };
-        let saved = store.save_account(&new, 1).unwrap();
+        let saved = store.save_account(1, &new, 1).unwrap();
         assert_eq!(saved.username, "ann");
         // The same user again updates the row.
-        let again = store.save_account(&NewAccount { username: "ann2", ..new }, 2).unwrap();
+        let again = store.save_account(1, &NewAccount { username: "ann2", ..new }, 2).unwrap();
         assert_eq!(again.id, saved.id);
-        assert_eq!(store.list_accounts().unwrap().len(), 1);
+        assert_eq!(store.list_accounts(1).unwrap().len(), 1);
+        // A second profile shares the stored account, not the list.
+        let other = store
+            .create_profile(&crate::store::profiles::ProfileFields { name: "B".into(), ..Default::default() })
+            .unwrap();
+        assert!(store.list_accounts(other.id).unwrap().is_empty());
+        assert_eq!(store.save_account(other.id, &NewAccount { username: "ann2", ..new }, 3).unwrap().id, saved.id);
+        store.unlink_account(1, saved.id).unwrap();
+        assert!(store.unused_accounts().unwrap().is_empty());
+        store.delete_profile(other.id).unwrap();
+        assert_eq!(store.unused_accounts().unwrap().len(), 1);
         // The secret name is not serialised.
         let json = serde_json::to_string(&again).unwrap();
         assert!(!json.contains("secret"), "{json}");
         store.delete_account(saved.id).unwrap();
-        assert!(store.list_accounts().unwrap().is_empty());
+        assert!(store.list_accounts(1).unwrap().is_empty());
     }
 }

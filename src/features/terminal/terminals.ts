@@ -31,7 +31,16 @@ export interface TerminalSession {
   listeners: Set<() => void>;
 }
 
+/** By profile and key: the same repository has its own terminal in each profile. */
 const sessions = new Map<string, TerminalSession>();
+
+let scope = "";
+const scoped = (key: string) => `${scope}\n${key}`;
+
+/** Terminals are looked up in this profile from now on; the others keep running. */
+export function setTerminalScope(profile: string) {
+  scope = profile;
+}
 const byId = new Map<number, TerminalSession>();
 
 function cssColour(name: string, fallback: string): string {
@@ -84,7 +93,7 @@ export function terminalFor(
   agent: AgentLaunch | null = null,
 ): TerminalSession {
   listenOnce();
-  const existing = sessions.get(key);
+  const existing = sessions.get(scoped(key));
   if (existing) return existing;
   const element = document.createElement("div");
   element.className = "h-full w-full";
@@ -132,13 +141,13 @@ export function terminalFor(
     }
     return true;
   });
-  sessions.set(key, session);
+  sessions.set(scoped(key), session);
   return session;
 }
 
 /** The terminal named `key`, if it exists. */
 export function existingTerminal(key: string): TerminalSession | undefined {
-  return sessions.get(key);
+  return sessions.get(scoped(key));
 }
 
 /** Starts the shell (and its agent) once the terminal has a size. */
@@ -165,6 +174,16 @@ export function stopShell(session: TerminalSession) {
 
 /** Ends the shell and forgets the terminal, with its tab or agent session. */
 export function disposeTerminal(key: string) {
+  dispose(scoped(key));
+}
+
+/** Ends every terminal of a profile, when it is deleted. */
+export function disposeTerminals(profile: string) {
+  for (const key of [...sessions.keys()])
+    if (key.startsWith(`${profile}\n`)) dispose(key);
+}
+
+function dispose(key: string) {
   const session = sessions.get(key);
   if (!session) return;
   sessions.delete(key);

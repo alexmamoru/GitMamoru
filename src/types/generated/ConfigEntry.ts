@@ -2,7 +2,7 @@
 
 export type ConfigEntry = { 
 /**
- * `system`, `global`, `local`, `worktree` or `command`.
+ * `system`, `global`, `profile`, `local`, `worktree` or `command`.
  */
 scope: string, 
 /**

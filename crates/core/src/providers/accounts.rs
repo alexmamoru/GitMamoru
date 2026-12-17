@@ -79,8 +79,10 @@ pub fn verify(credentials: &Credentials<'_>) -> Result<(String, User), AccountEr
 
 /// Stores a verified account: the token in the Secret Service (or memory),
 /// the metadata in the database (GL-ACC-1, GL-SEC-1..3).
+#[allow(clippy::too_many_arguments)]
 pub fn save(
     store: &Store,
+    profile: i64,
     secrets: &Secrets,
     credentials: &Credentials<'_>,
     instance: &str,
@@ -89,13 +91,14 @@ pub fn save(
     now: i64,
 ) -> Result<Account, AccountError> {
     let secret = secret_ref(credentials.provider, instance, &user.id);
-    if let Some(old) = store.list_accounts()?.into_iter().find(|a| a.secret_ref == secret)
+    if let Some(old) = store.account_by_secret(&secret)?
         && old.storage != storage
     {
         secrets.delete(&old.secret_ref)?;
     }
     secrets.store(&secret, &credentials.token, storage)?;
     Ok(store.save_account(
+        profile,
         &NewAccount {
             provider: credentials.provider,
             instance_url: instance,
@@ -125,11 +128,18 @@ pub fn hosting(store: &Store, secrets: &Secrets, id: i64) -> Result<(Account, Ho
     Ok((account, hosting))
 }
 
-/// Removes the token, then the account (GL-SEC-7).
-pub fn remove(store: &Store, secrets: &Secrets, id: i64) -> Result<(), AccountError> {
-    if let Some(account) = store.account(id)? {
+/// Takes an account out of a profile. The token and the account go once no
+/// profile uses them (GL-SEC-7, PROF-5).
+pub fn remove(store: &Store, secrets: &Secrets, profile: i64, id: i64) -> Result<(), AccountError> {
+    store.unlink_account(profile, id)?;
+    remove_unused(store, secrets)
+}
+
+/// Deletes accounts without a profile, the token first.
+pub fn remove_unused(store: &Store, secrets: &Secrets) -> Result<(), AccountError> {
+    for account in store.unused_accounts()? {
         secrets.delete(&account.secret_ref)?;
-        store.delete_account(id)?;
+        store.delete_account(account.id)?;
     }
     Ok(())
 }

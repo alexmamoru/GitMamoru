@@ -2,6 +2,7 @@
 //! tabs and settings. Git stays the source of truth for repository data.
 
 pub mod accounts;
+pub mod profiles;
 pub mod repositories;
 mod settings;
 
@@ -15,6 +16,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0001_initial.sql"),
     include_str!("migrations/0002_providers.sql"),
     include_str!("migrations/0003_account_login.sql"),
+    include_str!("migrations/0004_profiles.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -23,6 +25,8 @@ pub enum StoreError {
     NewerSchema { found: u32, supported: u32 },
     #[error("invalid setting: {0}")]
     InvalidSetting(&'static str),
+    #[error("the name is already used")]
+    NameTaken,
     #[error(transparent)]
     Sqlite(#[from] rusqlite::Error),
 }
@@ -92,9 +96,12 @@ mod tests {
         assert_eq!(
             table_names(&store),
             [
-                "open_tabs",
+                "profile_accounts",
+                "profile_groups",
+                "profile_repositories",
+                "profile_tabs",
+                "profiles",
                 "provider_accounts",
-                "repo_groups",
                 "repo_provider_links",
                 "repo_settings",
                 "repositories",
@@ -139,29 +146,35 @@ mod tests {
     }
 
     #[test]
-    fn removing_a_repository_cascades_and_ungroups() {
-        let store = Store::open_in_memory().unwrap();
-        store
-            .conn
-            .execute_batch(
-                "INSERT INTO repo_groups (id, name) VALUES (1, 'work');
-                 INSERT INTO repositories (id, path, group_id, added_at) VALUES (1, '/r', 1, 0);
-                 INSERT INTO open_tabs (position, repository_id) VALUES (0, 1);
-                 INSERT INTO repo_settings (repository_id, key, value) VALUES (1, 'k', '1');
-                 DELETE FROM repo_groups WHERE id = 1;",
-            )
-            .unwrap();
-        let group: Option<i64> =
-            store.conn.query_row("SELECT group_id FROM repositories WHERE id = 1", [], |r| r.get(0)).unwrap();
-        assert_eq!(group, None);
-
-        store.conn.execute("DELETE FROM repositories WHERE id = 1", []).unwrap();
-        let left: i64 = store
-            .conn
-            .query_row("SELECT (SELECT count(*) FROM open_tabs) + (SELECT count(*) FROM repo_settings)", [], |r| {
-                r.get(0)
-            })
-            .unwrap();
-        assert_eq!(left, 0);
+    fn data_of_earlier_versions_goes_to_the_first_profile() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+        migrate(&mut conn, &MIGRATIONS[..3]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO repo_groups (id, name, position) VALUES (7, 'Work', 1);
+             INSERT INTO repositories (id, path, is_favorite, group_id, added_at, last_opened_at)
+               VALUES (1, '/a', 1, 7, 0, 5), (2, '/b', 0, NULL, 0, 6);
+             INSERT INTO open_tabs (position, repository_id, is_active) VALUES (0, 2, 0), (1, 1, 1);
+             INSERT INTO repo_settings (repository_id, key, value) VALUES (1, 'k', '1');
+             INSERT INTO provider_accounts (id, provider, instance_url, user_id, username, secret_ref, created_at)
+               VALUES (3, 'gitlab', 'https://gitlab.com', '42', 'ann', 'ref', 0);",
+        )
+        .unwrap();
+        let store = Store::init(conn).unwrap();
+        let listed = store.list_repositories(1).unwrap();
+        assert_eq!(listed.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(), ["/b", "/a"]);
+        assert!(listed[1].favorite);
+        assert_eq!((listed[1].group_id, listed[1].last_opened_at), (Some(7), Some(5)));
+        assert_eq!(store.list_groups(1).unwrap()[0].name, "Work");
+        let tabs = store.load_open_tabs(1).unwrap();
+        assert_eq!(tabs.iter().map(|t| (t.repository.id, t.active)).collect::<Vec<_>>(), [(2, false), (1, true)]);
+        assert_eq!(store.list_accounts(1).unwrap()[0].id, 3);
+        let kept: i64 = store.conn.query_row("SELECT count(*) FROM repo_settings", [], |r| r.get(0)).unwrap();
+        assert_eq!(kept, 1);
+        // The changed tables still take new data and cascade.
+        let c = store.remember_repository(1, "/c", 9).unwrap();
+        store.forget_repository(1, 1).unwrap();
+        let left: i64 = store.conn.query_row("SELECT count(*) FROM repo_settings", [], |r| r.get(0)).unwrap();
+        assert_eq!((left, c.group_id), (0, None));
     }
 }

@@ -19,7 +19,8 @@ import { useGraph } from "../stores/graph";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
-import { activeTab, useTabs } from "../stores/tabs";
+import { type TabUi, activeTab, useTabs } from "../stores/tabs";
+import { useProfiles } from "../stores/profiles";
 import { useUi } from "../stores/ui";
 import { handleSyncTask } from "./syncActions";
 import { useAskpass } from "../stores/askpass";
@@ -58,8 +59,12 @@ function adopt({ record, snapshot }: OpenedRepository, activate = true) {
 
 /** Opens the repository containing `path` in a tab. Reports failures. */
 export async function openRepository(path: string): Promise<boolean> {
+  const from = profileTurn;
   try {
-    adopt(await ipc.repoOpen(path));
+    const opened = await ipc.repoOpen(path);
+    // The user has switched profiles meanwhile; it is listed in the former one.
+    if (from !== profileTurn) return false;
+    adopt(opened);
     return true;
   } catch (error) {
     reportError(toAppError(error), i18n.t("repositories.openFailed", { path }));
@@ -84,7 +89,9 @@ export async function initRepository(
   directory: string,
   initialBranch: string | null,
 ) {
-  adopt(await ipc.repoInit(directory, initialBranch));
+  const from = profileTurn;
+  const opened = await ipc.repoInit(directory, initialBranch);
+  if (from === profileTurn) adopt(opened);
 }
 
 /** Closes a tab and stops watching its repository. */
@@ -160,35 +167,98 @@ export function refreshActiveRepository() {
 }
 
 let restored = false;
+/** Counts profile switches: work begun before one must not touch the new tabs. */
+let profileTurn = 0;
+/** The tabs on screen are not the profile's yet; they must not be saved. */
+let incomplete = false;
+
+/** Opens at once while tabs are restored. */
+const RESTORE_CONCURRENCY = 4;
 
 /**
- * Reopens the tabs of the previous session, once per run. Repositories that
- * are gone are reported. Needs a usable Git; call again once Git is configured.
+ * Reopens the tabs saved for the profile in use, once per run and after each
+ * switch. Repositories that are gone are reported. Needs a usable Git; call
+ * again once Git is configured. `ui` is how the tabs looked when the profile
+ * was left in this run; its tabs then come back whatever the setting says.
  */
-export async function restoreTabs() {
+export async function restoreTabs(ui: Record<string, TabUi> | null = null) {
   if (restored) return;
   restored = true;
-  if (!useSettings.getState().rememberTabs) return;
-  const saved = await ipc.tabsLoad();
+  if (!ui && !useSettings.getState().rememberTabs) {
+    incomplete = false;
+    return;
+  }
+  incomplete = true;
+  const turn = profileTurn;
+  const saved = await ipc.tabsLoad().catch((error: unknown) => {
+    if (turn === profileTurn) incomplete = false;
+    throw error;
+  });
+  const opened = new Array<Promise<OpenedRepository | null>>(saved.length);
+  let next = 0;
+  let shown = 0;
   const failed: string[] = [];
   let active: string | null = null;
-  for (const tab of saved) {
-    try {
-      const opened = await ipc.repoOpen(tab.repository.path);
-      adopt(opened, false);
-      if (tab.active) active = opened.record.path;
-    } catch {
+  // Started a few at a time, shown in their order.
+  const open = (index: number) =>
+    (opened[index] ??= ipc
+      .repoOpen(saved[index]?.repository.path ?? "")
+      .catch(() => null));
+  for (; shown < saved.length; shown++) {
+    if (turn !== profileTurn) return;
+    while (next < Math.min(saved.length, shown + RESTORE_CONCURRENCY))
+      void open(next++);
+    const tab = saved[shown];
+    const result = await open(shown);
+    if (turn !== profileTurn) return;
+    if (!tab) continue;
+    if (!result) {
       failed.push(tab.repository.name);
+      continue;
     }
+    const { path } = result.record;
+    adopt(result, false);
+    const before = ui?.[path];
+    if (before) useTabs.getState().setUi(path, before);
+    if (tab.active) active = path;
   }
-  const activeTabId = useTabs
-    .getState()
-    .tabs.find((t) => t.path === active)?.id;
-  if (activeTabId) useTabs.getState().activate(activeTabId);
+  if (turn !== profileTurn) return;
+  incomplete = false;
+  const state = useTabs.getState();
+  const target = state.tabs.find((t) => t.path === active);
+  // Unless the user has already gone somewhere else.
+  if (target && state.view.kind === "home") state.activate(target.id);
+  else if (target && state.view.kind === "settings")
+    useTabs.setState({ beforeSettings: { kind: "repo", tabId: target.id } });
   if (failed.length > 0)
     notifyWarning(
       i18n.t("repositories.restoreFailed", { names: failed.join(", ") }),
     );
+  // Tabs the user opened or closed while the others were coming back.
+  else if (state.tabs.length !== saved.length) await saveTabs();
+}
+
+/** Saves the open tabs for the profile in use. */
+export async function saveTabs() {
+  if (incomplete) return;
+  const { tabs, view, beforeSettings } = useTabs.getState();
+  // In the settings, the tab they were opened from is the current one.
+  const current = activeTab({
+    tabs,
+    view: view.kind === "settings" ? beforeSettings : view,
+  });
+  await ipc.tabsSave(
+    useProfiles.getState().active,
+    tabs.map((tab) => tab.repoId),
+    current?.repoId ?? null,
+  );
+}
+
+/** The profile is being left: nothing begun for it may touch the next tabs. */
+export function leaveTabs() {
+  profileTurn += 1;
+  incomplete = true;
+  restored = false;
 }
 
 /** Saves the open tabs whenever they change, so the next start restores them. */
@@ -203,18 +273,24 @@ export function persistTabs() {
     if (!changed) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      const { tabs } = useTabs.getState();
-      const current = activeTab(useTabs.getState());
-      ipc
-        .tabsSave(
-          tabs.map((tab) => tab.repoId),
-          current?.repoId ?? null,
-        )
-        .catch((error: unknown) => {
-          reportError(toAppError(error), i18n.t("notifications.saveFailed"));
-        });
+      saveTabs().catch((error: unknown) => {
+        reportError(toAppError(error), i18n.t("notifications.saveFailed"));
+      });
     }, 300);
   });
+}
+
+/** Clones in progress, by task, and the profile that asked for each. */
+const cloneProfiles = new Map<number, number>();
+
+/** Starts a clone; the repository opens when done, in the profile it was asked in. */
+export async function cloneRepository(
+  url: string,
+  directory: string,
+  branch: string | null,
+) {
+  const profile = useProfiles.getState().active;
+  cloneProfiles.set(await ipc.repoClone(url, directory, branch), profile);
 }
 
 /**
@@ -246,10 +322,14 @@ export function handleTaskUpdate(task: TaskSnapshot) {
   if (handleSyncTask(task)) return;
   if (task.state === "succeeded") {
     notifySuccess(i18n.t("tasks.cloneDone", { path: task.target }));
-    void openRepository(task.target);
+    const { active } = useProfiles.getState();
+    // Cloned for another profile: it waits on that one's dashboard.
+    if ((cloneProfiles.get(task.id) ?? active) === active)
+      void openRepository(task.target);
   } else if (task.state === "cancelled") {
     notifyInfo(i18n.t("tasks.cloneCancelled", { path: task.target }));
   } else if (task.state === "failed" && task.error) {
     reportError(task.error, i18n.t("tasks.cloneFailed", { path: task.target }));
   }
+  if (task.state !== "running") cloneProfiles.delete(task.id);
 }

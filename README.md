@@ -16,6 +16,8 @@ gives.
 - **GitLab, GitHub and Bitbucket** (GitLab.com and self-managed, github.com and GitHub
   Enterprise Server, Bitbucket Cloud): merge and pull requests, issues, CI runs and job
   logs, releases; tokens kept in the system keyring. See [docs/hosting.md](docs/hosting.md).
+- **Profiles:** [separate tabs, accounts, commit author and SSH key](docs/profiles.md) for
+  work and personal projects.
 - **Your agents:** coding agents you installed (Claude Code and others) run in
   worktrees, and can write commit messages, merge requests, explanations and conflict
   resolutions. GitMamoru itself has no AI and no telemetry.
@@ -37,6 +39,7 @@ uninstalling. macOS support is planned.
 | [docs/install.md](docs/install.md) | Installing, updating and uninstalling |
 | [docs/git.md](docs/git.md) | How GitMamoru runs Git; authentication and safety |
 | [docs/hosting.md](docs/hosting.md) | GitLab, GitHub and Bitbucket accounts, tokens, what each provider has |
+| [docs/profiles.md](docs/profiles.md) | Profiles for work and personal projects |
 | [docs/translations.md](docs/translations.md) | Adding interface languages |
 
 ## Licence

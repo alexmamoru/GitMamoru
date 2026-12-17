@@ -139,6 +139,7 @@ pub async fn terminal_open(
     agent: Option<AgentLaunch>,
 ) -> Result<u32, AppError> {
     let terminals = Arc::clone(&state.terminals);
+    let profile = state.profile_env()?;
     blocking(move || {
         let root = absolute_path(&path)?;
         if let Some(agent) = &agent
@@ -161,6 +162,15 @@ pub async fn terminal_open(
             ["GIT_ASKPASS", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "GITMAMORU_ASKPASS_SOCKET", "GITMAMORU_ASKPASS_TOKEN"]
         {
             command.env_remove(key);
+        }
+        // Commits and SSH in the terminal, and the agent's, follow the profile (PROF-3, 4).
+        if let Some(profile) = &profile {
+            for var in profile.cleared() {
+                command.env_remove(var);
+            }
+            for (key, value) in profile.vars() {
+                command.env(key, value);
+            }
         }
         // The agent's command line, typed into the shell once it runs, so the
         // shell stays when the agent ends.

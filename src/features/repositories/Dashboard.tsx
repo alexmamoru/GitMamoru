@@ -30,6 +30,8 @@ import { toAppError } from "../../services/ipc";
 import { gitReady, useGit } from "../../stores/git";
 import { reportError } from "../../stores/notifications";
 import { type Summary, useRepositories } from "../../stores/repositories";
+import { moveToProfile } from "../../app/profileActions";
+import { profileName, useProfiles } from "../../stores/profiles";
 import { useUi } from "../../stores/ui";
 import type { RepositoryRecord } from "../../types/generated/RepositoryRecord";
 import { headLabel, operationLabel } from "../../utils/git";
@@ -195,6 +197,8 @@ function RepositoryRow({
   const summary = useRepositories((state) => state.summaries[record.path]);
   const forget = useRepositories((state) => state.forget);
   const groups = useRepositories((state) => state.groups);
+  const profiles = useProfiles((state) => state.profiles);
+  const profile = useProfiles((state) => state.active);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const { setFavorite, setGroup } = useRepositories.getState();
   const menuItems: MenuItem[] = [
@@ -245,6 +249,19 @@ function RepositoryRow({
         },
       ],
     },
+    ...(profiles.length > 1
+      ? [
+          {
+            label: t("profiles.moveTo"),
+            children: profiles
+              .filter((p) => p.id !== profile)
+              .map((p) => ({
+                label: profileName(p),
+                onSelect: () => void moveToProfile(record, p.id),
+              })),
+          },
+        ]
+      : []),
     {
       label: t("dashboard.removeShort"),
       danger: true,

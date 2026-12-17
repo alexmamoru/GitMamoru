@@ -35,10 +35,11 @@ fn configured_git(store: &Result<Store, AppError>) -> Option<PathBuf> {
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// The answer a connected account gives to a Git credential prompt: the
-/// user name Git needs for its token, or the token as the password.
-fn account_answer(state: &AppState, prompt: &str) -> Option<String> {
+/// user name Git needs for its token, or the token as the password. Only accounts
+/// of the profile the command started in count (PROF-5).
+fn account_answer(state: &AppState, prompt: &str, profile: i64) -> Option<String> {
     use gitmamoru_core::providers::accounts::{GitPrompt, account_for_prompt, git_username};
-    let accounts = state.store().ok()?.list_accounts().ok()?;
+    let accounts = state.store().ok()?.list_accounts(profile).ok()?;
     let (account, kind) = account_for_prompt(prompt, &accounts)?;
     match kind {
         GitPrompt::Username => Some(git_username(account).to_owned()),
@@ -62,7 +63,9 @@ fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
         // Git over HTTPS to a server with a connected account uses
         // that account, as in the reference: no question is shown. The token
         // goes to the Git process only, never to the window.
-        if let Some(answer) = account_answer(&accounts, &request.prompt) {
+        if let Some(answer) =
+            account_answer(&accounts, &request.prompt, request.profile.unwrap_or_else(|| accounts.profile_id()))
+        {
             return Some(answer);
         }
         let (sender, receiver) = std::sync::mpsc::channel();
@@ -86,14 +89,15 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let store = open_store(&app.path().app_data_dir()?);
+            let data_dir = app.path().app_data_dir()?;
+            let store = open_store(&data_dir);
             let git = detect_git(configured_git(&store).as_deref());
             let handle = app.handle().clone();
             let tasks = TaskManager::new(move |snapshot| {
                 // Only fails while the window is closing.
                 let _ = handle.emit(EVENT_TASK_UPDATED, snapshot);
             });
-            let state = AppState::new(store, git, tasks);
+            let state = AppState::new(store, git, tasks, data_dir.join("profiles"));
             start_askpass(app.handle(), &state);
             app.manage(state);
             Ok(())
@@ -107,6 +111,13 @@ pub fn run() {
             commands::git::git_configure,
             commands::git::identity_get,
             commands::git::identity_set,
+            commands::profiles::profiles_list,
+            commands::profiles::profile_create,
+            commands::profiles::profile_update,
+            commands::profiles::profile_activate,
+            commands::profiles::profile_delete,
+            commands::profiles::profile_move_repository,
+            commands::profiles::pick_ssh_key,
             commands::repositories::repos_list,
             commands::repositories::repos_forget,
             commands::repositories::repos_set_favorite,

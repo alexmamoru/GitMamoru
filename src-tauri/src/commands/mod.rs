@@ -7,6 +7,7 @@ pub mod history;
 pub mod hosting;
 pub mod locales;
 pub mod operations;
+pub mod profiles;
 pub mod repositories;
 pub mod settings;
 pub mod staging;

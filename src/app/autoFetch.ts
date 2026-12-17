@@ -8,7 +8,12 @@ import { syncActions } from "./syncActions";
 /** How often the interval is checked; fetches never run more often than the setting. */
 const TICK_MS = 15_000;
 
+/** A repository opened again this soon (a profile switched back) is not fetched at once. */
+const REOPENED_MS = 60_000;
+
 const lastRun = new Map<string, number>();
+/** Open repositories whose fetch on opening was started or not needed. */
+const greeted = new Set<string>();
 
 /** Repositories due for a fetch at `now`. Exported for tests. */
 export function dueRepositories(
@@ -53,8 +58,10 @@ function fetchOpened() {
   const repos = useRepoState.getState().repos;
   const now = Date.now();
   for (const path of new Set(useTabs.getState().tabs.map((tab) => tab.path))) {
-    if (lastRun.has(path) || (repos[path]?.remotes?.length ?? 0) === 0)
+    if (greeted.has(path) || (repos[path]?.remotes?.length ?? 0) === 0)
       continue;
+    greeted.add(path);
+    if (now - (lastRun.get(path) ?? 0) < REOPENED_MS) continue;
     lastRun.set(path, now);
     void syncActions.backgroundFetch(path);
   }
@@ -63,10 +70,9 @@ function fetchOpened() {
 /** Starts the background fetch timer. Returns a function that stops it. */
 export function startAutoFetch(): () => void {
   const unsubscribeTabs = useTabs.subscribe((state) => {
-    // A closed repository fetches again as soon as it is opened again.
+    // A closed repository fetches again when it is opened again.
     const open = new Set(state.tabs.map((tab) => tab.path));
-    for (const path of [...lastRun.keys()])
-      if (!open.has(path)) lastRun.delete(path);
+    for (const path of greeted) if (!open.has(path)) greeted.delete(path);
     fetchOpened();
   });
   const unsubscribeRepos = useRepoState.subscribe(fetchOpened);

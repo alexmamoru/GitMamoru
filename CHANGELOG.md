@@ -3,6 +3,23 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — unreleased (Phase 12)
+
+### Added
+
+- Profiles: each has its own tabs, list of repositories, favourites, groups and provider
+  accounts, and may have its own commit author and SSH key. Switch at the end of the tab
+  strip, manage them in Settings > Profiles. Terminals and agents of the profile you leave
+  keep running. See `docs/profiles.md`.
+- "Move to profile" in the menu of a repository on the start page.
+
+### Changed
+
+- Everything from earlier versions is in the first profile, "Main". The database cannot be
+  opened by 1.1.2 and earlier afterwards.
+- A repository closed and opened again within a minute of its last background fetch is not
+  fetched again at once.
+
 ## [1.1.2] — 2026-12-16 (Phase 11)
 
 ### Added

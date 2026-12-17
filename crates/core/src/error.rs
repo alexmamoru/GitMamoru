@@ -66,6 +66,8 @@ pub enum ErrorCode {
     ProviderUnreachable,
     /// The provider has no such feature (PRV-2).
     Unsupported,
+    /// The file chosen as a profile's SSH key is missing or is not a key (PROF-4).
+    NotAnSshKey,
     /// The release has no package for this computer (SET-11).
     NoPackage,
     /// A downloaded package is not the released one; it was deleted.
@@ -115,6 +117,7 @@ impl From<StoreError> for AppError {
                 (ErrorCode::Database, "The application database was created by a newer version of GitMamoru.")
             }
             StoreError::InvalidSetting(_) => (ErrorCode::InvalidInput, "The setting is not valid."),
+            StoreError::NameTaken => (ErrorCode::AlreadyExists, "The name is already used."),
             StoreError::Sqlite(_) => (ErrorCode::Database, "The application database could not be read or written."),
         };
         AppError::new(code, message).with_detail(err.to_string())
@@ -146,6 +149,7 @@ impl From<GitError> for AppError {
             GitError::AlreadyRepository(_) => (C::AlreadyExists, "The folder is already a Git repository."),
             GitError::DestinationNotEmpty(_) => (C::AlreadyExists, "The destination folder is not empty."),
             GitError::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
+            GitError::NotAnSshKey => (C::NotAnSshKey, "The file is not an SSH key."),
             GitError::Stale(_) => (C::Stale, "The repository changed since the operation."),
             GitError::Unexpected(_) => (C::Internal, "Git returned output that could not be read."),
             GitError::Io(_) => (C::Io, "A file operation failed."),

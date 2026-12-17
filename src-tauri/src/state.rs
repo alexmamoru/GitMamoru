@@ -1,14 +1,16 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, mpsc};
 
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::Git;
 use gitmamoru_core::git::askpass::AskpassEnv;
 use gitmamoru_core::git::detect::{self, GitInfo};
+use gitmamoru_core::git::profile::{self, ProfileEnv};
 use gitmamoru_core::git::session::GraphSession;
 use gitmamoru_core::git::watch::RepoWatch;
 use gitmamoru_core::store::Store;
+use gitmamoru_core::store::profiles::Profile;
 use gitmamoru_core::tasks::{RepoLocks, TaskManager};
 use parking_lot::{Mutex, MutexGuard, RwLock};
 
@@ -18,6 +20,13 @@ struct GitSlot {
     status: Result<GitInfo, AppError>,
 }
 
+/// The profile in use and what it gives to Git, or why that failed: commits
+/// must not go out under another identity than the one chosen.
+struct ProfileSlot {
+    id: i64,
+    env: Result<Option<ProfileEnv>, AppError>,
+}
+
 /// State shared by all command handlers. Cloning is cheap: every field is shared.
 #[derive(Clone)]
 pub struct AppState {
@@ -25,6 +34,9 @@ pub struct AppState {
     /// window still starts in that case so the failure is shown to the user.
     store: Arc<Result<Mutex<Store>, AppError>>,
     git: Arc<RwLock<GitSlot>>,
+    profile: Arc<RwLock<ProfileSlot>>,
+    /// Where the Git configuration of profiles is written.
+    pub profiles_dir: Arc<PathBuf>,
     pub tasks: Arc<TaskManager>,
     pub locks: Arc<RepoLocks>,
     pub watches: Arc<Mutex<HashMap<String, RepoWatch>>>,
@@ -72,14 +84,22 @@ pub fn detect_git(configured: Option<&Path>) -> Result<(Git, GitInfo), AppError>
 }
 
 impl AppState {
-    pub fn new(store: Result<Store, AppError>, git: Result<(Git, GitInfo), AppError>, tasks: Arc<TaskManager>) -> Self {
+    pub fn new(
+        store: Result<Store, AppError>,
+        git: Result<(Git, GitInfo), AppError>,
+        tasks: Arc<TaskManager>,
+        profiles_dir: PathBuf,
+    ) -> Self {
         let slot = match git {
             Ok((git, info)) => GitSlot { git: Some(Arc::new(git)), status: Ok(info) },
             Err(error) => GitSlot { git: None, status: Err(error) },
         };
-        Self {
+        let active = store.as_ref().ok().and_then(|store| store.active_profile().ok());
+        let state = Self {
             store: Arc::new(store.map(Mutex::new)),
             git: Arc::new(RwLock::new(slot)),
+            profile: Arc::new(RwLock::new(ProfileSlot { id: 0, env: Ok(None) })),
+            profiles_dir: Arc::new(profiles_dir),
             tasks,
             locks: Arc::default(),
             watches: Arc::default(),
@@ -88,7 +108,34 @@ impl AppState {
             prompts: Arc::default(),
             terminals: Arc::default(),
             secrets: Arc::default(),
+        };
+        if let Some(active) = active {
+            let env = state.profile_env_of(&active);
+            *state.profile.write() = ProfileSlot { id: active.id, env: env.map(Some) };
         }
+        state
+    }
+
+    fn profile_env_of(&self, profile: &Profile) -> Result<ProfileEnv, AppError> {
+        profile::prepare(profile, &self.profiles_dir, &profile::user_config_files()).map_err(|err| {
+            AppError::internal("The Git settings of the profile could not be written.").with_detail(err.to_string())
+        })
+    }
+
+    /// Runs Git for `profile` from now on.
+    pub fn use_profile(&self, profile: &Profile) -> Result<(), AppError> {
+        let env = self.profile_env_of(profile)?;
+        *self.profile.write() = ProfileSlot { id: profile.id, env: Ok(Some(env)) };
+        Ok(())
+    }
+
+    pub fn profile_id(&self) -> i64 {
+        self.profile.read().id
+    }
+
+    /// What the profile in use gives to Git commands, terminals and agents.
+    pub fn profile_env(&self) -> Result<Option<ProfileEnv>, AppError> {
+        self.profile.read().env.clone()
     }
 
     pub fn store(&self) -> Result<MutexGuard<'_, Store>, AppError> {
@@ -98,11 +145,11 @@ impl AppState {
         }
     }
 
-    /// The Git executable, or the error explaining why none is usable.
+    /// Git for the profile in use, or the error explaining why it is not usable.
     pub fn git(&self) -> Result<Arc<Git>, AppError> {
         let slot = self.git.read();
         match (&slot.git, &slot.status) {
-            (Some(git), _) => Ok(Arc::clone(git)),
+            (Some(git), _) => Ok(Arc::new(Git::clone(git).with_profile(self.profile_env()?))),
             (None, Err(err)) => Err(err.clone()),
             (None, Ok(_)) => Err(AppError::internal("Git is not configured.")),
         }

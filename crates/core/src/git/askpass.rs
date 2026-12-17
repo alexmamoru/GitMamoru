@@ -31,12 +31,18 @@ pub struct AskpassRequest {
     pub prompt: String,
     /// The answer is secret (password, passphrase, token): hide it while typing.
     pub secret: bool,
+    /// The profile the Git command runs for; its accounts may answer.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub profile: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize)]
 struct Wire {
     token: String,
     prompt: String,
+    #[serde(default)]
+    profile: Option<i64>,
 }
 
 /// Whether an answer to `prompt` should be hidden while typed.
@@ -124,7 +130,8 @@ fn handle(
     if wire.token != expected {
         return Ok(());
     }
-    let answer = ask(AskpassRequest { id, secret: is_secret(&wire.prompt), prompt: wire.prompt });
+    let answer =
+        ask(AskpassRequest { id, secret: is_secret(&wire.prompt), prompt: wire.prompt, profile: wire.profile });
     let reply = serde_json::to_string(&answer).unwrap_or_else(|_| "null".into());
     stream.write_all(reply.as_bytes())?;
     stream.write_all(b"\n")
@@ -136,13 +143,14 @@ pub fn client(prompt: &str) -> i32 {
     let (Some(socket), Some(token)) = (std::env::var_os(SOCKET_VAR), std::env::var(TOKEN_VAR).ok()) else {
         return 1;
     };
-    client_with(Path::new(&socket), token, prompt)
+    let profile = std::env::var(super::profile::PROFILE_VAR).ok().and_then(|id| id.parse().ok());
+    client_with(Path::new(&socket), token, prompt, profile)
 }
 
-fn client_with(socket: &Path, token: String, prompt: &str) -> i32 {
+fn client_with(socket: &Path, token: String, prompt: &str, profile: Option<i64>) -> i32 {
     let run = || -> std::io::Result<Option<String>> {
         let mut stream = UnixStream::connect(socket)?;
-        let request = serde_json::to_string(&Wire { token, prompt: prompt.to_owned() })?;
+        let request = serde_json::to_string(&Wire { token, prompt: prompt.to_owned(), profile })?;
         stream.write_all(request.as_bytes())?;
         stream.write_all(b"\n")?;
         let mut line = String::new();
@@ -175,12 +183,12 @@ mod tests {
     fn round_trip_through_the_socket() {
         let dir = tempfile::tempdir().unwrap();
         let env = serve(dir.path(), PathBuf::from("/bin/true"), |request| {
-            (request.prompt.contains("Password")).then(|| "s3cret".to_owned())
+            (request.prompt.contains("Password") && request.profile == Some(2)).then(|| "s3cret".to_owned())
         })
         .unwrap();
-        let ask = |prompt: &str| client_with(&env.socket, env.token.clone(), prompt);
+        let ask = |prompt: &str| client_with(&env.socket, env.token.clone(), prompt, Some(2));
         assert_eq!(ask("Password for 'https://h': "), 0);
         assert_eq!(ask("Username for 'https://h': "), 1, "a cancelled prompt fails");
-        assert_eq!(client_with(&env.socket, "wrong".into(), "Password: "), 1, "the token is checked");
+        assert_eq!(client_with(&env.socket, "wrong".into(), "Password: ", Some(2)), 1, "the token is checked");
     }
 }

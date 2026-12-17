@@ -79,7 +79,7 @@ fn data_url((kind, bytes): (String, Vec<u8>)) -> String {
 #[tauri::command]
 pub async fn hosting_accounts(state: State<'_, AppState>) -> Result<Vec<Account>, AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.list_accounts()?)).await
+    blocking(move || Ok(state.store()?.list_accounts(state.profile_id())?)).await
 }
 
 /// Whether tokens can be kept in the Secret Service (GL-SEC-9).
@@ -107,13 +107,15 @@ pub async fn hosting_account_add(
         if login.as_deref().is_some_and(|l| l.chars().any(|c| c.is_whitespace() || c.is_control())) {
             return Err(AppError::new(ErrorCode::InvalidInput, "The sign-in name is not valid."));
         }
+        // The profile in use when the form was sent, whatever happens while the server answers.
+        let profile = state.profile_id();
         let credentials =
             Credentials { provider, instance_url: &instance_url, login: login.as_deref(), token: token(token_value)? };
         let (instance, user) =
             accounts::verify(&credentials).map_err(|error| AppError::from(error).from_provider(provider))?;
         let storage = if session_only { TokenStorage::Session } else { TokenStorage::Keyring };
         let store = state.store()?;
-        Ok(accounts::save(&store, &state.secrets, &credentials, &instance, &user, storage, now())?)
+        Ok(accounts::save(&store, profile, &state.secrets, &credentials, &instance, &user, storage, now())?)
     })
     .await
 }
@@ -143,7 +145,7 @@ pub async fn hosting_account_remove(state: State<'_, AppState>, id: i64) -> Resu
     let state = state.inner().clone();
     blocking(move || {
         let store = state.store()?;
-        Ok(accounts::remove(&store, &state.secrets, id)?)
+        Ok(accounts::remove(&store, &state.secrets, state.profile_id(), id)?)
     })
     .await
 }
@@ -214,7 +216,7 @@ pub async fn hosting_repo(state: State<'_, AppState>, path: String) -> Result<Re
         let root = super::absolute_path(&path)?;
         let git = state.git()?;
         let remotes = gitmamoru_core::git::remotes::list(&git, &root)?;
-        let accounts = state.store()?.list_accounts()?;
+        let accounts = state.store()?.list_accounts(state.profile_id())?;
         let found = links::hosted_remotes(&remotes, &accounts);
         let hosted = found
             .iter()

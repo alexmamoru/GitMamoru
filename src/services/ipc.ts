@@ -84,6 +84,9 @@ import type { ImageData } from "../types/generated/ImageData";
 import type { AskpassRequest } from "../types/generated/AskpassRequest";
 import type { PullMode } from "../types/generated/PullMode";
 import type { PushRequest } from "../types/generated/PushRequest";
+import type { Profile } from "../types/generated/Profile";
+import type { ProfileFields } from "../types/generated/ProfileFields";
+import type { ProfileList } from "../types/generated/ProfileList";
 import type { OpenTab } from "../types/generated/OpenTab";
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
 import type { Remote } from "../types/generated/Remote";
@@ -130,6 +133,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   provider_not_found: true,
   provider_unreachable: true,
   unsupported: true,
+  not_an_ssh_key: true,
   no_package: true,
   wrong_checksum: true,
 };
@@ -160,13 +164,32 @@ export function toAppError(thrown: unknown): AppError {
   };
 }
 
+/** Reads made with an account, which belongs to the profile in use. */
+const PROVIDER_READS =
+  /^hosting_(accounts|account_status|repo|merge_requests?|mr_(commits|files|head_files)|issues?|issue_notes|pipelines?|job_log|releases?|project_(labels|users))$/;
+
+let providerTurn = 0;
+
+/**
+ * Called when the profile changes: answers to provider reads made before never
+ * arrive, so nothing of one profile's accounts shows up in another.
+ */
+export function dropProviderAnswers() {
+  providerTurn += 1;
+}
+
 async function call<T>(
   command: string,
   args?: Record<string, unknown>,
 ): Promise<T> {
+  const turn = providerTurn;
+  const stale = () => turn !== providerTurn && PROVIDER_READS.test(command);
+  const never = () => new Promise<T>(() => undefined);
   try {
-    return await invoke<T>(command, args);
+    const answer = await invoke<T>(command, args);
+    return stale() ? await never() : answer;
   } catch (thrown) {
+    if (stale()) return never();
     // Rejections are plain `AppError` data, the same shape the backend sends.
     // eslint-disable-next-line @typescript-eslint/only-throw-error
     throw toAppError(thrown);
@@ -199,6 +222,19 @@ export const ipc = {
   identitySet: (path: string | null, name: string, email: string) =>
     run("identity_set", { path, name, email }),
 
+  profilesList: () => call<ProfileList>("profiles_list"),
+  profileCreate: (fields: ProfileFields) =>
+    call<Profile>("profile_create", { fields }),
+  profileUpdate: (id: number, fields: ProfileFields) =>
+    call<Profile>("profile_update", { id, fields }),
+  /** Git commands, accounts and the dashboard follow from here on. */
+  profileActivate: (id: number) => call<Profile>("profile_activate", { id }),
+  profileDelete: (id: number) => run("profile_delete", { id }),
+  profileMoveRepository: (repository: number, to: number) =>
+    run("profile_move_repository", { repository, to }),
+  pickSshKey: (title: string) =>
+    call<string | null>("pick_ssh_key", { title }),
+
   reposList: () => call<RepositoryRecord[]>("repos_list"),
   reposSetFavorite: (id: number, favorite: boolean) =>
     run("repos_set_favorite", { id, favorite }),
@@ -225,8 +261,8 @@ export const ipc = {
   taskCancel: (id: number) => call<boolean>("task_cancel", { id }),
   tasksRunning: () => call<TaskSnapshot[]>("tasks_running"),
 
-  tabsSave: (ids: number[], active: number | null) =>
-    run("tabs_save", { ids, active }),
+  tabsSave: (profile: number, ids: number[], active: number | null) =>
+    run("tabs_save", { profile, ids, active }),
   tabsLoad: () => call<OpenTab[]>("tabs_load"),
   watchStart: (path: string) => call<WatchStatus>("watch_start", { path }),
   watchStop: (path: string) => run("watch_stop", { path }),

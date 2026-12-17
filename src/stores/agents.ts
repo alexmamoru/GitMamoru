@@ -151,6 +151,11 @@ function ensurePolling() {
   }, 1000);
 }
 
+/** Follows the sessions again after they were put back in the store. */
+export function resumeAgents() {
+  if (Object.keys(useAgents.getState().sessions).length > 0) ensurePolling();
+}
+
 /** Sessions still running in the given worktrees (AGENT-6). */
 export function runningSessions(worktrees: string[]): AgentSession[] {
   const { sessions } = useAgents.getState();

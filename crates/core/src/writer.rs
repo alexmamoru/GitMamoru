@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, ErrorCode};
+use crate::git::profile::ProfileEnv;
 use crate::git::{Git, GitError, RunOptions, is_object_id};
 use crate::security::redact::redact;
 
@@ -449,12 +450,19 @@ fn login_shell() -> String {
 
 /// Runs the agent's command line in `root` through the login shell (so its
 /// PATH is the user's), with `input` on its standard input.
-pub fn run_agent(command: &str, root: &Path, input: &str) -> Result<String, AppError> {
+pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&ProfileEnv>) -> Result<String, AppError> {
     let command = command.trim();
     if command.is_empty() || command.contains(['\n', '\r', '\0']) {
         return Err(AppError::new(ErrorCode::InvalidInput, "Set the agent command in Settings > Agent writing."));
     }
-    let mut child = Command::new(login_shell())
+    let mut shell = Command::new(login_shell());
+    if let Some(profile) = profile {
+        for var in profile.cleared() {
+            shell.env_remove(var);
+        }
+        shell.envs(profile.vars());
+    }
+    let mut child = shell
         .args(["-l", "-c", command])
         .current_dir(root)
         .env_remove("GIT_ASKPASS")
@@ -616,10 +624,10 @@ mod tests {
     #[test]
     fn the_agent_gets_the_request_on_stdin() {
         let dir = std::env::temp_dir();
-        assert_eq!(run_agent("tr a-z A-Z", &dir, "hello").unwrap(), "HELLO");
-        let failed = run_agent("echo oops >&2; exit 3", &dir, "x").unwrap_err();
+        assert_eq!(run_agent("tr a-z A-Z", &dir, "hello", None).unwrap(), "HELLO");
+        let failed = run_agent("echo oops >&2; exit 3", &dir, "x", None).unwrap_err();
         assert!(failed.detail.as_deref().unwrap_or("").contains("oops"));
-        assert!(run_agent("  ", &dir, "x").is_err());
-        assert!(run_agent("cat >/dev/null", &dir, "x").is_err(), "no answer");
+        assert!(run_agent("  ", &dir, "x", None).is_err());
+        assert!(run_agent("cat >/dev/null", &dir, "x", None).is_err(), "no answer");
     }
 }

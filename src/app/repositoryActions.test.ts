@@ -9,6 +9,7 @@ vi.mock(import("../services/ipc"), async (original) => ({
 }));
 
 import { useTabs } from "../stores/tabs";
+import { useProfiles } from "../stores/profiles";
 import { persistTabs } from "./repositoryActions";
 
 let stop: () => void = () => undefined;
@@ -17,6 +18,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   tabsSave.mockClear();
   useTabs.setState({ tabs: [], view: { kind: "home" } });
+  useProfiles.setState({ active: 1 });
   stop = persistTabs();
 });
 afterEach(() => {
@@ -37,7 +39,7 @@ describe("persistTabs", () => {
     useTabs.getState().open({ repoId: 9, path: "/b", name: "b" });
     vi.advanceTimersByTime(1000);
     expect(tabsSave).toHaveBeenCalledTimes(1);
-    expect(tabsSave).toHaveBeenCalledWith([7, 9], 9);
+    expect(tabsSave).toHaveBeenCalledWith(1, [7, 9], 9);
   });
 
   it("saves an empty list when the last tab is closed", () => {
@@ -45,6 +47,6 @@ describe("persistTabs", () => {
     vi.advanceTimersByTime(1000);
     useTabs.getState().close(useTabs.getState().tabs[0]!.id);
     vi.advanceTimersByTime(1000);
-    expect(tabsSave).toHaveBeenLastCalledWith([], null);
+    expect(tabsSave).toHaveBeenLastCalledWith(1, [], null);
   });
 });

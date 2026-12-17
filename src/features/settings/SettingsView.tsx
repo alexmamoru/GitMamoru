@@ -39,10 +39,13 @@ import type { Browser } from "../../types/generated/Browser";
 import { useTabs } from "../../stores/tabs";
 import { LogOut } from "lucide-react";
 import { taskLinks, trackerPattern, validTemplate } from "../../utils/trackers";
+import { useProfiles } from "../../stores/profiles";
+import { ProfileSettings } from "./ProfileSettings";
 import { WritingSettingsView } from "./WritingSettings";
 
 const SECTIONS = [
   "appearance",
+  "profiles",
   "git",
   "sync",
   "graph",
@@ -763,6 +766,7 @@ const RELEASES_URL = "https://github.com/alexmamoru/GitMamoru/releases";
 
 const CONTENT: Record<SettingsSection, () => ReactNode> = {
   appearance: Appearance,
+  profiles: ProfileSettings,
   git: GitSettings,
   sync: SyncSettings,
   graph: GraphSettings,
@@ -779,7 +783,17 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
 
 export function SettingsView() {
   const { t } = useTranslation();
-  const [section, setSection] = useState<SettingsSection>("appearance");
+  const chosen = useUi((state) => state.settingsSection);
+  const setSection = useUi((state) => state.setSettingsSection);
+  const section = SECTIONS.find((id) => id === chosen) ?? "appearance";
+  const profile = useProfiles((state) => state.active);
+  // Opened again, the settings start from the first section.
+  useEffect(
+    () => () => {
+      setSection("appearance");
+    },
+    [setSection],
+  );
   const Content = CONTENT[section];
 
   return (
@@ -816,7 +830,7 @@ export function SettingsView() {
       {section === "integrations" ? (
         // A second list next to the sections, as in the reference.
         <div className="min-w-0 flex-1">
-          <Content />
+          <Content key={profile} />
         </div>
       ) : (
         <div className="min-w-0 flex-1 overflow-y-auto">

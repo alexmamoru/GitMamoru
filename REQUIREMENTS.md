@@ -295,7 +295,8 @@ styling: GitMamoru gets its own visual design (OV-13).
   SHA; copy link to the commit on the remote; compare commit against working directory;
   create tag here; create annotated tag here.
 - REF-9. Excluded on purpose, although present in the reference: every built-in AI
-  action (OV-1), Cloud Patches, Teams, profiles. Agents were excluded until the owner
+  action (OV-1), Cloud Patches, Teams. Profiles were excluded until the owner added
+  them on 2026-12-17 (PROF-1..7). Agents were excluded until the owner
   added them on 2026-12-15 (AGENT-1..6); writing commit messages, merge requests and
   explanations was added on 2026-12-16, with the user's own agent (AIW-1..6).
 - REF-10. Present in the reference but absent from the brief. Added to the scope by the
@@ -1153,6 +1154,32 @@ Deliverable: GitHub and Bitbucket Cloud integrations equal to the GitLab one.
 
 Covers: PRV-1..7.
 
+### Phase 12: Profiles
+
+Product decision (owner, 2026-12-17): work and personal projects kept apart in profiles.
+
+- PROF-1. Profiles with a name and a colour are made, edited and deleted in the settings.
+  Data from before goes to the first profile. The profile in use cannot be deleted.
+- PROF-2. The profile in use is shown at the end of the tab strip and switched there. Each
+  profile has its own tabs (restored after a switch and after a restart), dashboard
+  repositories, favourites and groups. A repository may be in several profiles and can be
+  moved between them.
+- PROF-3. A profile may set the commit author. It wins over the user's global
+  configuration and loses to the repository's own; no file of the user is changed.
+- PROF-4. A profile may name an SSH key file, offered first and without the agent's other
+  keys. Only the path is stored. The same order of precedence applies.
+- PROF-5. Provider accounts belong to profiles. A Git prompt is answered only with
+  accounts of the profile its command was started in. A token is deleted with the last
+  profile that uses its account.
+- PROF-6. Terminals and agents of a profile that is left keep running and are found again
+  on return. Commands under way finish with the profile they were started in. Unsaved
+  edits ask first. Background fetches run for the profile in use.
+- PROF-7. Everything else (theme, language, shortcuts, views) is shared.
+
+Deliverable: separate profiles for tabs, repositories, accounts, author and SSH key.
+
+Covers: PROF-1..7.
+
 ---
 
 ## 25. Mandatory Development Rules
@@ -1330,3 +1357,4 @@ Open:
   Cloud, same features as GitLab, token sign-in (PRV-1..7); Phase 10 waits for a Mac.
 - 2026-12-16: Owner decision: hourly check for new versions with messages under a bell,
   DEB download and a link to the release (SET-11, DEC-8, OV-15 changed).
+- 2026-12-17: Owner decision: Phase 12 is profiles (PROF-1..7); REF-9 changed accordingly.

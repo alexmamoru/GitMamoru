@@ -26,40 +26,42 @@ fn open(state: &AppState, git: &Git, path: &Path) -> Result<OpenedRepository, Ap
         let _guard = state.locks.read(Path::new(&info.root));
         repository::snapshot_with_info(git, info, STATUS_ENTRY_LIMIT)?
     };
-    let record = state.store()?.remember_repository(&snapshot.info.root, now())?;
+    // The profile this command started in, also when the user has switched since.
+    let profile = git.profile().map_or_else(|| state.profile_id(), |p| p.id);
+    let record = state.store()?.remember_repository(profile, &snapshot.info.root, now())?;
     Ok(OpenedRepository { record, snapshot })
 }
 
 #[tauri::command]
 pub async fn repos_list(state: State<'_, AppState>) -> Result<Vec<RepositoryRecord>, AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.list_repositories()?)).await
+    blocking(move || Ok(state.store()?.list_repositories(state.profile_id())?)).await
 }
 
 /// Marks a repository as a favourite, or not (DASH-2).
 #[tauri::command]
 pub async fn repos_set_favorite(state: State<'_, AppState>, id: i64, favorite: bool) -> Result<(), AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.set_favorite(id, favorite)?)).await
+    blocking(move || Ok(state.store()?.set_favorite(state.profile_id(), id, favorite)?)).await
 }
 
 /// Puts a repository in a dashboard group, or in none (DASH-3).
 #[tauri::command]
 pub async fn repos_set_group(state: State<'_, AppState>, id: i64, group: Option<i64>) -> Result<(), AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.set_group(id, group)?)).await
+    blocking(move || Ok(state.store()?.set_group(state.profile_id(), id, group)?)).await
 }
 
 #[tauri::command]
 pub async fn repo_groups_list(state: State<'_, AppState>) -> Result<Vec<RepoGroup>, AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.list_groups()?)).await
+    blocking(move || Ok(state.store()?.list_groups(state.profile_id())?)).await
 }
 
 #[tauri::command]
 pub async fn repo_group_create(state: State<'_, AppState>, name: String) -> Result<RepoGroup, AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.create_group(&name)?)).await
+    blocking(move || Ok(state.store()?.create_group(state.profile_id(), &name)?)).await
 }
 
 #[tauri::command]
@@ -80,7 +82,7 @@ pub async fn repo_group_delete(state: State<'_, AppState>, id: i64) -> Result<()
 pub async fn repos_forget(state: State<'_, AppState>, id: i64) -> Result<(), AppError> {
     let state = state.inner().clone();
     blocking(move || {
-        state.store()?.forget_repository(id)?;
+        state.store()?.forget_repository(state.profile_id(), id)?;
         Ok(())
     })
     .await
@@ -175,11 +177,21 @@ pub async fn repo_clone(
         clone::validate(&git, &request)?;
         let locks = state.locks.clone();
         let askpass = state.askpass.clone();
+        let finished = state.clone();
+        let profile = state.profile_id();
         let target = request.directory.to_string_lossy().into_owned();
         Ok(state.tasks.start(TaskKind::Clone, target, move |ctx| {
             let _guard = locks.write(&request.directory);
             let mut report = |progress| ctx.progress(progress);
-            Ok(clone::clone(&git, &request, &ctx.cancel, &mut report, askpass.get())?)
+            clone::clone(&git, &request, &ctx.cancel, &mut report, askpass.get())?;
+            // Listed in the profile that asked for it, also when another one is
+            // in use by now. Only the dashboard entry is lost if this fails.
+            if let Ok(info) = repository::inspect(&git, &request.directory)
+                && let Ok(store) = finished.store()
+            {
+                let _ = store.remember_repository(profile, &info.root, now());
+            }
+            Ok(())
         }))
     })
     .await
@@ -196,15 +208,20 @@ pub async fn tasks_running(state: State<'_, AppState>) -> Result<Vec<TaskSnapsho
 }
 
 #[tauri::command]
-pub async fn tabs_save(state: State<'_, AppState>, ids: Vec<i64>, active: Option<i64>) -> Result<(), AppError> {
+pub async fn tabs_save(
+    state: State<'_, AppState>,
+    profile: i64,
+    ids: Vec<i64>,
+    active: Option<i64>,
+) -> Result<(), AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.save_open_tabs(&ids, active)?)).await
+    blocking(move || Ok(state.store()?.save_open_tabs(profile, &ids, active)?)).await
 }
 
 #[tauri::command]
 pub async fn tabs_load(state: State<'_, AppState>) -> Result<Vec<OpenTab>, AppError> {
     let state = state.inner().clone();
-    blocking(move || Ok(state.store()?.load_open_tabs()?)).await
+    blocking(move || Ok(state.store()?.load_open_tabs(state.profile_id())?)).await
 }
 
 /// Starts watching a repository; `repo-changed` events follow its changes.

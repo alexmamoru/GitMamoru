@@ -17,6 +17,29 @@ tracks status and the acceptance criteria of the current phase.
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started (waits for a Mac to test on) |
 | 11 | GitHub and Bitbucket | Done, released as 1.1.2 on 2026-12-16 |
+| 12 | Profiles | Implemented, waiting for the owner's check |
+
+## Phase 12
+
+Deliverable: profiles that keep tabs, repositories, accounts, the commit author and the SSH
+key of work and personal projects apart. Branch: `phase-12-profiles`. Builds are 1.2.x.
+
+Owner decisions (2026-12-17): terminals and agents keep running in a profile that is left;
+a repository may be in several profiles; background fetches only for the profile in use.
+
+### Acceptance criteria
+
+- [x] Data of earlier versions moves to the first profile (PROF-1): migration test, and a
+      1.1.2 database opened in the sandbox with its tabs, favourites and groups.
+- [x] Own tabs, dashboard and groups per profile, also after a restart; 12 quick switches
+      in a row with a repository open in both profiles keep every tab (PROF-2).
+- [x] Commits from the form and from the terminal carry the profile's author; the
+      repository's own author wins (PROF-3).
+- [x] SSH is given the profile's key, checked with `ssh -G` and a recording `ssh` (PROF-4).
+- [x] A token connected in one profile answers Git there and is neither shown nor used in
+      the other, checked with a stand-in server (PROF-5).
+- [x] A shell started before a switch is the same shell after coming back (PROF-6).
+- [ ] The owner's check with real repositories, keys and accounts.
 
 ## Phase 11
 

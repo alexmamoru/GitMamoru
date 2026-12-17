@@ -6,6 +6,7 @@ import { IconButton } from "../components/ui/IconButton";
 import { type RepoTab, useTabs } from "../stores/tabs";
 import { beginDrag } from "../utils/drag";
 import { NotificationCenter } from "./NotificationCenter";
+import { ProfileMenu } from "./ProfileMenu";
 import { requestCloseTab } from "./repositoryActions";
 
 /** Pixels the pointer moves before a press on a tab becomes a drag. */
@@ -139,7 +140,7 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
   );
 }
 
-/** Top strip: dashboard button, one tab per open repository, settings. */
+/** Top strip: dashboard button, one tab per open repository, settings, profile. */
 export function TabStrip() {
   const { t } = useTranslation();
   const { tabs, view, showHome, showSettings } = useTabs();
@@ -182,6 +183,7 @@ export function TabStrip() {
         >
           <Settings size={15} />
         </IconButton>
+        <ProfileMenu />
       </div>
     </header>
   );

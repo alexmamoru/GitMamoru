@@ -18,6 +18,7 @@ use nix::sys::signal::{Signal, kill, killpg};
 use nix::unistd::Pid;
 
 use super::GitError;
+use super::profile::ProfileEnv;
 use super::progress::{Progress, collect_stderr};
 
 /// Variables that would point Git at another repository than the one asked
@@ -150,11 +151,13 @@ pub struct Git {
     /// makes it the leader of a process group that can be signalled as a whole.
     setsid: Option<PathBuf>,
     env: Vec<(OsString, OsString)>,
+    /// Identity and SSH key of the profile the commands run for (PROF-3, 4).
+    profile: Option<ProfileEnv>,
 }
 
 impl Git {
     pub fn new(executable: impl Into<PathBuf>) -> Self {
-        Self { executable: executable.into(), setsid: find_in_path("setsid"), env: Vec::new() }
+        Self { executable: executable.into(), setsid: find_in_path("setsid"), env: Vec::new(), profile: None }
     }
 
     /// Adds an environment variable to every command. Used by tests to
@@ -162,6 +165,16 @@ impl Git {
     pub fn with_env(mut self, key: impl Into<OsString>, value: impl Into<OsString>) -> Self {
         self.env.push((key.into(), value.into()));
         self
+    }
+
+    /// Runs commands for a profile, or with the user's own configuration only.
+    pub fn with_profile(mut self, profile: Option<ProfileEnv>) -> Self {
+        self.profile = profile;
+        self
+    }
+
+    pub fn profile(&self) -> Option<&ProfileEnv> {
+        self.profile.as_ref()
     }
 
     pub fn executable(&self) -> &Path {
@@ -297,6 +310,12 @@ impl Git {
         }
         for (key, value) in &self.env {
             command.env(key, value);
+        }
+        if let Some(profile) = &self.profile {
+            for var in profile.cleared() {
+                command.env_remove(var);
+            }
+            command.envs(profile.vars());
         }
     }
 

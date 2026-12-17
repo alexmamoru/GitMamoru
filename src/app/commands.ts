@@ -229,6 +229,14 @@ const COMMANDS: Command[] = [
     },
   },
   {
+    id: "profile.manage",
+    titleKey: "commands.items.manageProfiles",
+    run: () => {
+      useUi.getState().setSettingsSection("profiles");
+      tabs().showSettings();
+    },
+  },
+  {
     id: "tab.close",
     titleKey: "commands.items.closeTab",
     shortcut: "Ctrl+W",

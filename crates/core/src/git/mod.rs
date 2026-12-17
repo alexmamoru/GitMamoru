@@ -21,6 +21,7 @@ pub mod init;
 pub mod interactive;
 pub mod log;
 pub mod operations;
+pub mod profile;
 pub mod progress;
 pub mod refs;
 pub mod remotes;
@@ -54,6 +55,8 @@ pub enum GitError {
     Unsupported { version: String, required: String },
     #[error("git could not be started: {0}")]
     Spawn(#[source] io::Error),
+    #[error("the file is not an SSH key")]
+    NotAnSshKey,
     /// Git ran and reported failure. `command` is the subcommand only; the
     /// arguments are left out because they can contain credentials.
     #[error("git {command} failed with exit code {code:?}")]

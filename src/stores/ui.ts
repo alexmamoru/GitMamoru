@@ -11,6 +11,12 @@ interface UiState {
   localesDirectory: string | null;
   /** Tab waiting for the user to confirm that it should close. */
   closingTab: string | null;
+  /** Profile to switch to once the user agrees to lose unsaved edits. */
+  pendingProfile: number | null;
+  setPendingProfile: (id: number | null) => void;
+  /** The section of the settings that is shown. */
+  settingsSection: string;
+  setSettingsSection: (section: string) => void;
   setClosingTab: (tabId: string | null) => void;
   setPaletteOpen: (open: boolean) => void;
   focusSearch: () => void;
@@ -25,6 +31,14 @@ export const useUi = create<UiState>((set) => ({
   searchFocus: 0,
   localesDirectory: null,
   closingTab: null,
+  pendingProfile: null,
+  setPendingProfile: (pendingProfile) => {
+    set({ pendingProfile });
+  },
+  settingsSection: "appearance",
+  setSettingsSection: (settingsSection) => {
+    set({ settingsSection });
+  },
   setClosingTab: (closingTab) => {
     set({ closingTab });
   },

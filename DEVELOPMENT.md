@@ -33,7 +33,8 @@ pnpm tauri icon assets/icon.svg -o /tmp/gitmamoru-icons
 Versions followed `0.<phase>.<build>` until the 1.0.0 release (Phase 9); since then
 they are `<major>.<minor>.<build>`:
 
-- A phase after 1.0 is a minor version: Phase 11 (GitHub and Bitbucket) is 1.1.x.
+- A phase after 1.0 is a minor version: Phase 11 (GitHub and Bitbucket) is 1.1.x,
+  Phase 12 (profiles) 1.2.x.
   `node scripts/version.mjs minor` starts it at `1.<next>.0`.
 - The patch number counts the builds handed out during the phase (1.1.0, 1.1.1, …). It
   only grows, so Debian treats every new package as an upgrade. A pre-release suffix such

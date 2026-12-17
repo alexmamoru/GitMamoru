@@ -48,6 +48,16 @@ describe("startAutoFetch", () => {
       repos: { "/r": { remotes: [{ name: "origin" }] } as never },
     });
     expect(fetch).toHaveBeenCalledTimes(1);
+    // Closed and opened again at once, as when a profile is switched back.
+    const { tabs } = useTabs.getState();
+    useTabs.setState({ tabs: [] });
+    useTabs.setState({ tabs });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 90_000);
+    useTabs.setState({ tabs: [] });
+    useTabs.setState({ tabs });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    later.mockRestore();
     stop();
     fetch.mockRestore();
   });

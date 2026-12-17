@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
-import { ipc, toAppError } from "../../services/ipc";
+import { cloneRepository } from "../../app/repositoryActions";
+import { toAppError } from "../../services/ipc";
 import { useSettings } from "../../stores/settings";
 import { useUi } from "../../stores/ui";
 import type { AppError } from "../../types/generated/AppError";
@@ -58,12 +59,11 @@ function CloneForm({ onClose }: { onClose: () => void }) {
     if (!valid || busy) return;
     setBusy(true);
     setError(null);
-    ipc
-      .repoClone(
-        url.trim(),
-        joinPath(parent.trim(), folder),
-        branch.trim() || null,
-      )
+    cloneRepository(
+      url.trim(),
+      joinPath(parent.trim(), folder),
+      branch.trim() || null,
+    )
       .then(
         () => {
           // Progress continues in the status bar.

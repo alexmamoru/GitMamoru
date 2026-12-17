@@ -2,6 +2,8 @@ import i18n, { registerUserLocales } from "../i18n";
 import { events, ipc, toAppError } from "../services/ipc";
 import { useGit } from "../stores/git";
 import { notifyWarning, reportError } from "../stores/notifications";
+import { useProfiles } from "../stores/profiles";
+import { setTerminalScope } from "../features/terminal/terminals";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
@@ -49,6 +51,8 @@ async function start(): Promise<void> {
       }),
     );
 
+  await useProfiles.getState().load();
+  setTerminalScope(String(useProfiles.getState().active));
   await Promise.all([
     useGit.getState().load(),
     useRepositories.getState().load(),

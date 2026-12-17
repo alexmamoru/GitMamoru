@@ -326,7 +326,35 @@ CREATE TABLE repo_provider_links (
   project_id     TEXT NOT NULL,
   project_path   TEXT NOT NULL
 );
+
+-- migration 4 (Phase 12): profiles. Replaces repo_groups and open_tabs, and takes
+-- is_favorite, group_id and last_opened_at out of repositories.
+CREATE TABLE profiles (
+  id, name UNIQUE, color, user_name, user_email,
+  ssh_key,                                   -- path of the key file, never the key
+  is_active
+);
+CREATE TABLE profile_groups (id, profile_id, name, position, UNIQUE (profile_id, name));
+CREATE TABLE profile_repositories (profile_id, repository_id, is_favorite, group_id, last_opened_at);
+CREATE TABLE profile_tabs (profile_id, position, repository_id, is_active);
+CREATE TABLE profile_accounts (profile_id, account_id);
 ```
+
+Repositories and accounts are stored once and linked to profiles; the last link removed
+takes the row (and the account's token) with it.
+
+### Profiles at run time (PROF-1..7)
+
+- `git::profile` writes `profiles/profile-<id>.gitconfig` in the data directory: it includes
+  the user's global files, then sets `user.*` and `core.sshCommand`. `Git` runs with
+  `GIT_CONFIG_GLOBAL` pointing there, so Git itself applies the order repository > profile
+  > user. Terminals and agents get the same variables (`ProfileEnv`). A permanent `.lock`
+  file beside it makes `git config --global` fail rather than write there.
+- `AppState::git()` gives a `Git` bound to the profile in use. A task keeps the one it
+  started with, and `GITMAMORU_PROFILE` tells the askpass helper whose accounts may answer.
+- `app/profileActions.ts` switches: saves and closes the tabs, parks agent sessions and
+  terminal panels (terminals are keyed by profile and go on), drops pending provider
+  answers, then restores the other profile's tabs.
 
 Nothing derived from Git (branches, commits, status) is stored (STACK-5). Key bindings
 and panel sizes are JSON values in `settings` / `repo_settings`.
