@@ -8,6 +8,7 @@ use gitmamoru_core::git::graph::EdgeKind;
 use gitmamoru_core::git::log::CommitFilter;
 use gitmamoru_core::git::refs::{self, RefKind};
 use gitmamoru_core::git::repository::snapshot;
+use gitmamoru_core::git::session::trace::TraceLink;
 use gitmamoru_core::git::session::{GraphQuery, GraphRow, GraphSession, RowKind};
 use gitmamoru_core::git::status::ChangeKind;
 
@@ -427,4 +428,98 @@ fn path_and_commit_type_filters() {
     };
     let (_, info) = GraphSession::start(&git, &root, &query).unwrap();
     assert_eq!(info.match_count, Some(1));
+}
+
+/// What a highlighted branch consists of, by subjects.
+fn traced(sandbox: &Sandbox, root: &std::path::Path, commit: &str) -> (Option<String>, Vec<String>, String, String) {
+    let mut session = GraphSession::start(&sandbox.git(), root, &GraphQuery::default()).unwrap().0;
+    let rows = all_rows(&mut session);
+    let oid = &rows.iter().find(|r| r.subject == commit).unwrap().oid;
+    let trace = session.trace_branch(oid, None).unwrap().unwrap();
+    let subject = |i: u32| rows[i as usize].subject.clone();
+    let link = |l: &TraceLink| format!("{} @ {}", l.name.as_deref().unwrap_or("?"), subject(l.index));
+    // Every part of a line exists in the rows it runs through.
+    for line in &trace.lines {
+        assert!(line.from < line.to);
+        for i in line.from..=line.to {
+            assert!(rows[i as usize].edges.iter().any(|e| e.color == line.color), "{line:?} at row {i}");
+        }
+    }
+    (
+        trace.name.clone(),
+        trace.commits.iter().map(|&i| subject(i)).collect(),
+        trace.base.as_ref().map(&link).unwrap_or_default(),
+        trace.merges.iter().map(&link).collect::<Vec<_>>().join(", "),
+    )
+}
+
+#[test]
+fn a_branch_is_traced_to_its_start_and_its_merges() {
+    let sandbox = Sandbox::new();
+    let mut h = History::new(&sandbox);
+    h.commit("p1", "Ann");
+    h.git(&["branch", "-m", "prod"]);
+    h.git(&["branch", "preprod"]);
+    h.commit("p2", "Ann");
+    h.git(&["checkout", "-q", "-b", "topic"]);
+    h.commit("t1", "Bob");
+    h.git(&["checkout", "-q", "-b", "topic_2"]);
+    h.commit("s1", "Bob");
+    h.git(&["checkout", "-q", "topic"]);
+    h.commit("t2", "Bob");
+    h.git(&["checkout", "-q", "topic_2"]);
+    h.git(&["merge", "-q", "--no-ff", "topic", "-m", "Merge branch 'topic' into 'topic_2'"]);
+    h.git(&["checkout", "-q", "preprod"]);
+    h.git(&["merge", "-q", "--no-ff", "topic", "-m", "by hand"]);
+    h.git(&["checkout", "-q", "topic"]);
+    h.commit("t3", "Bob");
+    h.git(&["checkout", "-q", "prod"]);
+    h.commit("p3", "Ann");
+
+    let own = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+    // From any of its commits, also one that other branches share.
+    for commit in ["t3", "t2"] {
+        let (name, commits, base, merges) = traced(&sandbox, &h.root, commit);
+        assert_eq!(name.as_deref(), Some("topic"));
+        assert_eq!(commits, own(&["t3", "t2", "t1"]));
+        assert_eq!(base, "prod @ p2");
+        assert_eq!(merges, "preprod @ by hand, topic_2 @ Merge branch 'topic' into 'topic_2'");
+    }
+    // A branch made from a topic is followed to the main branch too.
+    let (name, commits, base, merges) = traced(&sandbox, &h.root, "s1");
+    assert_eq!(name.as_deref(), Some("topic_2"));
+    assert_eq!(commits, own(&["Merge branch 'topic' into 'topic_2'", "s1", "t1"]));
+    assert_eq!((base.as_str(), merges.as_str()), ("prod @ p2", ""));
+    // A main branch goes down to the first commit.
+    let (name, commits, base, _) = traced(&sandbox, &h.root, "p3");
+    assert_eq!(name.as_deref(), Some("prod"));
+    assert_eq!(commits, own(&["p3", "p2", "p1"]));
+    assert_eq!(base, "");
+    // A branch with no commits of its own starts at its tip.
+    h.git(&["checkout", "-q", "-b", "fresh"]);
+    let mut session = GraphSession::start(&sandbox.git(), &h.root, &GraphQuery::default()).unwrap().0;
+    let trace = session.trace_branch(&h.rev("fresh"), Some("refs/heads/fresh")).unwrap().unwrap();
+    assert_eq!(trace.name.as_deref(), Some("fresh"));
+    assert_eq!((trace.commits.len(), trace.lines.len()), (1, 0));
+    assert_eq!(trace.base.unwrap().name.as_deref(), Some("prod"));
+}
+
+#[test]
+fn a_deleted_branch_is_named_by_its_merge_and_other_names_start_at_the_fork() {
+    let sandbox = Sandbox::new();
+    let mut h = History::new(&sandbox);
+    h.commit("a1", "Ann");
+    h.git(&["branch", "-m", "work"]);
+    h.git(&["checkout", "-q", "-b", "gone"]);
+    h.commit("g1", "Bob");
+    h.commit("g2", "Bob");
+    h.git(&["checkout", "-q", "work"]);
+    h.commit("a2", "Ann");
+    h.git(&["merge", "-q", "--no-ff", "gone", "-m", "Merge branch 'gone' into work"]);
+    h.git(&["branch", "-D", "gone"]);
+    let (name, commits, base, merges) = traced(&sandbox, &h.root, "g1");
+    assert_eq!(name.as_deref(), Some("gone"));
+    assert_eq!(commits, ["g2", "g1"]);
+    assert_eq!(base, "work @ a1");
+    assert_eq!(merges, "work @ Merge branch 'gone' into work");
 }

@@ -15,6 +15,8 @@ use super::stash::{self, GraphStash};
 use super::status::Head;
 use super::{Git, GitError, GitStream};
 
+pub mod trace;
+
 /// Largest page served at once.
 pub const MAX_PAGE: usize = 2000;
 /// How far `locate` reads ahead looking for a commit.
@@ -179,6 +181,7 @@ pub struct GraphSession {
     flat: bool,
     width: u16,
     ref_names: Vec<String>,
+    branches: Vec<trace::Branch>,
     /// For each labelled commit, the index of its most prominent reference.
     ref_at: HashMap<String, u32>,
     /// Reference of the latest labelled commit seen on each line (by colour).
@@ -276,6 +279,7 @@ impl GraphSession {
             flat: query.flat,
             width: 0,
             ref_names,
+            branches: trace::branches(&refs),
             ref_at,
             line_refs: HashMap::new(),
             stashes: Vec::new(),

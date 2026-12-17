@@ -88,6 +88,8 @@ import {
   laneWidthFor,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
+import { TraceBadges, TraceBar } from "./TraceBar";
+import { type TraceMark, litRow, traceView } from "./trace";
 import { taskMenuItems } from "../trackers/taskMenu";
 import { combineItems } from "../branches/combineMenu";
 import { useCherryPickPrompt } from "../../stores/cherryPickPrompt";
@@ -450,6 +452,10 @@ interface RowProps {
   row: GraphRow | undefined;
   /** Not on the chosen branch's line: its text columns fade. */
   faded: boolean;
+  /** Not part of the highlighted branch: its labels fade too. */
+  unlit: boolean;
+  /** Where the highlighted branch starts or was merged. */
+  mark: TraceMark | undefined;
   /** Branch of the commit's line when the commit has no label of its own. */
   hint: Label | undefined;
   index: number;
@@ -517,6 +523,18 @@ function headLink(
     }
   }
   return { headIndex: null, wipColor, wipEnd: null };
+}
+
+/** Index of the loaded row of commit `oid`, if any. */
+function findRowIndex(
+  pages: GraphViewState["pages"],
+  oid: string,
+): number | null {
+  for (const [page, rows] of pages) {
+    const at = rows.findIndex((r) => r.kind === "commit" && r.oid === oid);
+    if (at >= 0) return page * PAGE_SIZE + at;
+  }
+  return null;
 }
 
 /** A loaded row showing commit `oid`, if any. */
@@ -658,7 +676,7 @@ const Row = memo(function Row(props: RowProps) {
       }}
     >
       <div
-        className="flex shrink-0 items-center overflow-hidden px-2"
+        className={`flex shrink-0 items-center overflow-hidden px-2 ${props.unlit ? "opacity-40" : ""}`}
         style={{ width: columns.refs }}
       >
         {labels ? (
@@ -700,6 +718,7 @@ const Row = memo(function Row(props: RowProps) {
       <div
         className={`min-w-0 flex-1 truncate pr-3 ${columns.band ? "pl-2" : ""} ${props.faded ? "opacity-35" : ""}`}
       >
+        {props.mark ? <TraceBadges mark={props.mark} /> : null}
         {wip && props.notice ? null : wip ? (
           <span
             className="italic text-muted"
@@ -1152,13 +1171,19 @@ export function GraphView({
         : null,
     [focus, loadedPages],
   );
+  const highlighted = view?.highlight?.trace ?? null;
+  const trace = useMemo(
+    () => (highlighted ? traceView(highlighted) : null),
+    [highlighted],
+  );
   // Only the text of other rows fades; the graph and the labels stay.
   const faded = useCallback(
     (row: GraphRow | undefined): boolean =>
+      trace === null &&
       focusLine !== null &&
       row !== undefined &&
       !(row.kind === "commit" && focusLine.has(row.oid)),
-    [focusLine],
+    [focusLine, trace],
   );
   const avatarAccount = useAvatarAccount(tab.path);
   const avatarsVersion = useAuthorAvatarsVersion();
@@ -1299,6 +1324,7 @@ export function GraphView({
       headColor,
       conflict: conflictNotice !== null,
       labelled: labelledOids,
+      trace,
     });
   }, [
     view,
@@ -1322,6 +1348,7 @@ export function GraphView({
     headColor,
     conflictNotice,
     labelledOids,
+    trace,
   ]);
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
@@ -1574,6 +1601,35 @@ export function GraphView({
     ];
   };
 
+  /** Highlights the commit's branch (GRAPH-15), or takes the highlight off it. */
+  const highlightItem = (row: GraphRow, preferred?: string): MenuItem => {
+    const graph = useGraph.getState();
+    const index = trace ? findRowIndex(view.pages, row.oid) : null;
+    const chosen = info?.refs.find((r) => r.fullName === preferred);
+    const on = index !== null && trace?.commits.has(index);
+    // A label of another branch on a highlighted commit highlights that one.
+    const same =
+      !chosen || chosen.kind === "tag" || shownName(chosen) === highlighted?.name;
+    return on && same
+      ? {
+          label: t("graph.menu.unhighlightBranch"),
+          separatorBefore: true,
+          onSelect: () => void graph.highlightBranch(tab.path, null),
+        }
+      : {
+          label: t("graph.menu.highlightBranch"),
+          separatorBefore: true,
+          // A flat list of matches has no lines to follow.
+          onSelect: view.query.flat
+            ? undefined
+            : () =>
+                void graph.highlightBranch(tab.path, {
+                  oid: row.oid,
+                  branch: preferred ?? null,
+                }),
+        };
+  };
+
   /** The commit menu, as in the reference (REF-8). */
   const menuItems = (row: GraphRow, preferred?: string): MenuItem[] => {
     const label = `${shortOid(row.oid)} ${row.subject}`;
@@ -1713,6 +1769,7 @@ export function GraphView({
         separatorBefore: true,
         children: checkout,
       },
+      highlightItem(row, preferred),
       {
         label: t("graph.menu.createBranch"),
         separatorBefore: true,
@@ -1919,6 +1976,7 @@ export function GraphView({
     return items;
   };
 
+  const unlit = (index: number) => trace !== null && !litRow(trace, index);
   const rows = [];
   for (let index = first; index < last; index++) {
     const row = graphRow(view, index);
@@ -1926,7 +1984,9 @@ export function GraphView({
       <Row
         key={index}
         row={row}
-        faded={faded(row)}
+        faded={unlit(index) || faded(row)}
+        unlit={unlit(index)}
+        mark={trace?.marks.get(index)}
         index={index}
         top={index * rowHeight}
         height={rowHeight}
@@ -1961,6 +2021,13 @@ export function GraphView({
     <BranchRequestsContext.Provider value={branchRequests}>
       <div className="flex h-full flex-col">
         <GraphFilters key={tab.path} path={tab.path} view={view} />
+        {highlighted ? (
+          <TraceBar
+            path={tab.path}
+            trace={highlighted}
+            selected={selectedIndex}
+          />
+        ) : null}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <Header columns={columns} />
           <div

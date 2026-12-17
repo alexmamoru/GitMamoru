@@ -2,7 +2,9 @@ import { create } from "zustand";
 
 import { ensureCommitGraph } from "../app/commitGraph";
 import { ipc, toAppError } from "../services/ipc";
+import { reportError } from "./notifications";
 import type { AppError } from "../types/generated/AppError";
+import type { BranchTrace } from "../types/generated/BranchTrace";
 import type { CommitFilter } from "../types/generated/CommitFilter";
 import type { GraphInfo } from "../types/generated/GraphInfo";
 import type { GraphQuery } from "../types/generated/GraphQuery";
@@ -53,6 +55,17 @@ export interface GraphView {
    * its line stay bright, the others are faded, as in the reference.
    */
   focus: string | null;
+  /**
+   * The highlighted branch (GRAPH-15): what was asked for, to ask again when
+   * the history changes, and the answer, whose rows are those of `session`.
+   */
+  highlight: { of: BranchOf; trace: BranchTrace } | null;
+}
+
+/** A commit of a branch, and the branch's full name when it was chosen. */
+export interface BranchOf {
+  oid: string;
+  branch: string | null;
 }
 
 /**
@@ -219,6 +232,7 @@ function emptyView(query: GraphQuery): GraphView {
     selected: null,
     multi: [],
     focus: null,
+    highlight: null,
   };
 }
 
@@ -231,6 +245,8 @@ interface GraphStore {
   select: (path: string, key: string, index: number | null) => void;
   /** Keeps the commits of the branch whose tip is `tip` bright, the rest faded. */
   focusBranch: (path: string, tip: string | null) => void;
+  /** Highlights the branch of a commit, or nothing with `null`. */
+  highlightBranch: (path: string, of: BranchOf | null) => Promise<void>;
   /** Ctrl+click: adds a row to the selection or takes it out. */
   toggleSelect: (path: string, key: string, index: number) => void;
   /** Shift+click: the rows from the selected one to this one. */
@@ -375,6 +391,17 @@ export const useGraph = create<GraphStore>((set, get) => {
           done = result.done;
           width = Math.max(width, result.width);
         }
+        // The rows moved: the highlighted branch is read again before the swap.
+        const highlighted = get().graphs[path]?.highlight?.of;
+        const trace = highlighted
+          ? await ipc
+              .graphTraceBranch(
+                opened.session,
+                highlighted.oid,
+                highlighted.branch,
+              )
+              .catch(() => null)
+          : null;
         if (stale()) {
           void ipc.graphClose(opened.session).catch(() => undefined);
           return;
@@ -400,6 +427,10 @@ export const useGraph = create<GraphStore>((set, get) => {
                 loaded,
                 done,
                 width,
+                highlight:
+                  highlighted && trace && view.highlight?.of === highlighted
+                    ? { of: highlighted, trace }
+                    : null,
               },
             },
           };
@@ -455,6 +486,24 @@ export const useGraph = create<GraphStore>((set, get) => {
     },
     focusBranch: (path, tip) => {
       patch(path, null, () => ({ focus: tip }));
+    },
+    highlightBranch: async (path, of) => {
+      const session = get().graphs[path]?.session;
+      if (!of || !session) {
+        patch(path, null, () => ({ highlight: null }));
+        return;
+      }
+      try {
+        const trace = await ipc.graphTraceBranch(session, of.oid, of.branch);
+        patch(path, session, () => ({
+          highlight: trace ? { of, trace } : null,
+          focus: null,
+        }));
+      } catch (error) {
+        // A graph reloaded in the meantime: the command can be given again.
+        if (get().graphs[path]?.session === session)
+          reportError(toAppError(error));
+      }
     },
     toggleSelect: (path, key, index) => {
       patch(path, null, (view) => {

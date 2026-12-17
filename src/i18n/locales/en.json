@@ -635,6 +635,19 @@
     "agent_failed": "The agent gave no answer. Run its command in a terminal to see whether it works and is signed in."
   },
   "graph": {
+    "trace": {
+      "from": "from {{name}}",
+      "start": "branch starts here",
+      "into": "merged into {{name}}",
+      "merged": "merged",
+      "unnamed": "Deleted branch",
+      "commits_one": "{{count}} commit",
+      "commits_other": "{{count}} commits",
+      "createdFrom": "created from",
+      "mergedInto": "merged into",
+      "notMerged": "not merged into other branches",
+      "show": "Show in the graph"
+    },
     "title": "Commit graph",
     "loadFailed": "The history could not be loaded.",
     "empty": "No commits to show.",
@@ -677,6 +690,8 @@
       }
     },
     "menu": {
+      "highlightBranch": "Highlight branch",
+      "unhighlightBranch": "Remove the highlight",
       "copySha": "Copy commit SHA",
       "copyMessage": "Copy commit message",
       "checkout": "Checkout this commit",

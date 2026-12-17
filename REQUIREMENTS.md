@@ -374,6 +374,15 @@ One of the most important features. A real Git graph, not a simplified picture.
 - GRAPH-14. `[A]` "Commit type" means: merge vs non-merge, and the Conventional Commits
   prefix (`feat`, `fix`, ...) when the subject has one.
 
+### 6.3 Highlighting a branch
+
+- GRAPH-15. "Highlight branch" in the menu of a commit or label (owner request,
+  2026-12-17; never by default) draws the branch's commits and lines brighter and fades
+  the rest. Badges mark the commit it was created from and the merges into other branches;
+  a bar over the graph names them and goes to them. Git does not record where a branch was
+  created: it is the first commit, down the first parents, that is also on a main branch
+  (`main`, `prod`, `develop`, ...), else the commit where the branch's line leaves another.
+
 ---
 
 ## 7. Branch Management

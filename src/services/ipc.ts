@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type UnlistenFn, listen } from "@tauri-apps/api/event";
 
+import type { BranchTrace } from "../types/generated/BranchTrace";
 import type { IgnoreRule } from "../types/generated/IgnoreRule";
 import type { StashEntry } from "../types/generated/StashEntry";
 import type { TagDetails } from "../types/generated/TagDetails";
@@ -287,6 +288,8 @@ export const ipc = {
     call<number | null>("graph_find", { session, from, forward }),
   graphLocate: (session: number, oid: string) =>
     call<number | null>("graph_locate", { session, oid }),
+  graphTraceBranch: (session: number, oid: string, branch: string | null) =>
+    call<BranchTrace | null>("graph_trace_branch", { session, oid, branch }),
   graphClose: (session: number) => run("graph_close", { session }),
   commitDetails: (path: string, oid: string) =>
     call<CommitDetails>("commit_details", { path, oid }),

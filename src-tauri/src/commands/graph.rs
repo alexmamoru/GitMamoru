@@ -4,6 +4,7 @@ use std::sync::Arc;
 use gitmamoru_core::app::GraphOpened;
 use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::commit::{self, CommitDetails};
+use gitmamoru_core::git::session::trace::BranchTrace;
 use gitmamoru_core::git::session::{GraphPage, GraphQuery, GraphSession};
 use parking_lot::Mutex;
 use tauri::State;
@@ -67,6 +68,23 @@ pub async fn graph_locate(state: State<'_, AppState>, session: u32, oid: String)
         let graph = self::session(&state, session)?;
         let mut graph = graph.lock();
         Ok(graph.locate(&oid)?)
+    })
+    .await
+}
+
+/// The branch a commit belongs to, where it was created and merged (GRAPH-15).
+#[tauri::command]
+pub async fn graph_trace_branch(
+    state: State<'_, AppState>,
+    session: u32,
+    oid: String,
+    branch: Option<String>,
+) -> Result<Option<BranchTrace>, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let graph = self::session(&state, session)?;
+        let mut graph = graph.lock();
+        Ok(graph.trace_branch(&oid, branch.as_deref())?)
     })
     .await
 }

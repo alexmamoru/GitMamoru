@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.5] — unreleased
+
+### Added
+
+- "Highlight branch" in the menu of a commit: the branch's commits and lines stand out, the
+  rest fades. Badges show where it was created from and where it was merged; a bar over the
+  graph lists those branches and goes to the merges. Escape takes the highlight off.
+
 ## [1.3.4] — 2026-12-17
 
 ### Added

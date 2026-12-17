@@ -158,6 +158,7 @@ pub fn run() {
             commands::graph::graph_rows,
             commands::graph::graph_find,
             commands::graph::graph_locate,
+            commands::graph::graph_trace_branch,
             commands::graph::graph_close,
             commands::graph::commit_details,
             commands::branches::branch_create,

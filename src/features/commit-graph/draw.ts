@@ -17,6 +17,7 @@ import type { Edge } from "../../types/generated/Edge";
 import type { GraphRow } from "../../types/generated/GraphRow";
 import type { AvatarStyle, GraphStyle } from "../../stores/settingsModel";
 import { identiconImage, initials } from "./avatar";
+import { type TraceView, litEdge, litRow } from "./trace";
 
 /** Lane colours, chosen to stay apart from each other in both themes. */
 export const LANE_COLORS = {
@@ -130,6 +131,45 @@ export interface DrawOptions {
   conflict: boolean;
   /** Commits with a branch or tag label: a thin line joins the label to the node. */
   labelled: ReadonlySet<string>;
+  /** The highlighted branch: it is drawn brighter, everything else faded. */
+  trace?: TraceView | null;
+}
+
+/** Opacity of lines that are not the highlighted branch's. */
+const UNLIT_LINE_ALPHA = 0.22;
+
+/** A commit left out by the filter or by the highlighted branch. */
+function dimmed(index: number, row: GraphRow, options: DrawOptions): boolean {
+  return (
+    row.matched === false ||
+    (options.trace ? !litRow(options.trace, index) : false)
+  );
+}
+
+/**
+ * Calls `draw` for each edge with its line width and opacity set; the
+ * highlighted branch's edges come last, over the others.
+ */
+function eachEdge(
+  ctx: CanvasRenderingContext2D,
+  rows: readonly (GraphRow | undefined)[],
+  firstIndex: number,
+  options: DrawOptions,
+  draw: (row: GraphRow, k: number, edge: Edge) => void,
+) {
+  const { trace } = options;
+  for (const lit of trace ? [false, true] : [false]) {
+    rows.forEach((row, k) => {
+      if (!row) return;
+      for (const edge of row.edges) {
+        if (trace && litEdge(trace, firstIndex + k, row, edge) !== lit) continue;
+        ctx.lineWidth = lit ? 3.5 : lineWidthFor(edge.color, options);
+        ctx.globalAlpha = trace && !lit ? UNLIT_LINE_ALPHA : 1;
+        draw(row, k, edge);
+      }
+    });
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** Width of lines; the checked-out branch's line is thicker. */
@@ -291,7 +331,14 @@ function drawHeadConnector(
     const y = k * options.rowHeight + options.rowHeight / 2;
     ctx.save();
     ctx.strokeStyle = laneColor(options.colors, row.color);
-    ctx.globalAlpha = head ? 1 : row.matched === false ? 0.1 : 0.25;
+    const dim = dimmed(firstIndex + k, row, options);
+    ctx.globalAlpha = head
+      ? options.trace && dim
+        ? UNLIT_LINE_ALPHA
+        : 1
+      : dim
+        ? 0.1
+        : 0.25;
     ctx.lineWidth = head ? 2 : 1;
     ctx.beginPath();
     // Half-pixel offset keeps a 1 px line sharp.
@@ -496,27 +543,23 @@ function drawCompact(
   );
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
-  rows.forEach((row, k) => {
-    if (!row) return;
+  eachEdge(ctx, rows, firstIndex, options, (row, k, edge) => {
     const top = k * h;
     const mid = top + h / 2;
     const bottom = top + h;
-    for (const edge of row.edges) {
-      ctx.lineWidth = lineWidthFor(edge.color, options);
-      ctx.strokeStyle = laneColor(colors, edge.color);
-      ctx.beginPath();
-      if (edge.kind === "through")
-        curve(ctx, x(edge.from), top, x(edge.to), bottom);
-      else if (edge.kind === "in")
-        curve(ctx, x(edge.from), top, x(edge.to), mid);
-      else curve(ctx, x(edge.from), mid, x(edge.to), bottom);
-      if (dashedEdge(firstIndex + k, row, edge, options))
-        strokeDotted(
-          ctx,
-          (firstIndex + k) * h + (edge.kind === "out" ? h / 2 : 0),
-        );
-      else ctx.stroke();
-    }
+    ctx.strokeStyle = laneColor(colors, edge.color);
+    ctx.beginPath();
+    if (edge.kind === "through")
+      curve(ctx, x(edge.from), top, x(edge.to), bottom);
+    else if (edge.kind === "in")
+      curve(ctx, x(edge.from), top, x(edge.to), mid);
+    else curve(ctx, x(edge.from), mid, x(edge.to), bottom);
+    if (dashedEdge(firstIndex + k, row, edge, options))
+      strokeDotted(
+        ctx,
+        (firstIndex + k) * h + (edge.kind === "out" ? h / 2 : 0),
+      );
+    else ctx.stroke();
   });
   ctx.setLineDash([]);
 
@@ -535,7 +578,7 @@ function drawCompact(
       const cx = nodeX(row.lane, w, options.width, radius);
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
-      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      ctx.globalAlpha = dimmed(firstIndex + k, row, options) ? 0.3 : 1;
       if (firstIndex + k === options.headIndex && row.kind === "commit") {
         headRing(
           ctx,
@@ -606,11 +649,13 @@ function drawFull(
     const head = firstIndex + k === options.headIndex;
     ctx.globalAlpha = selected
       ? SELECTED_ALPHA
-      : row.matched === false
+      : dimmed(firstIndex + k, row, options)
         ? 0.03
-        : head
-          ? 0.22
-          : 0.09;
+        : options.trace?.commits.has(firstIndex + k)
+          ? 0.3
+          : head
+            ? 0.22
+            : 0.09;
     ctx.fillStyle = laneColor(colors, row.color);
     ctx.fillRect(
       node(row.lane),
@@ -631,27 +676,20 @@ function drawFull(
   );
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
-  rows.forEach((row, k) => {
-    if (!row) return;
+  eachEdge(ctx, rows, firstIndex, options, (row, k, e) => {
     const top = k * h;
     const mid = top + h / 2;
     const bottom = top + h;
-    for (const e of row.edges) {
-      ctx.lineWidth = lineWidthFor(e.color, options);
-      ctx.strokeStyle = laneColor(colors, e.color);
-      ctx.beginPath();
-      if (e.kind === "through")
-        lineOut(ctx, x(e.from), top, x(e.to), bottom, corner);
-      else if (e.kind === "in")
-        lineIn(ctx, x(e.from), top, x(e.to), mid, corner);
-      else lineOut(ctx, x(e.from), mid, x(e.to), bottom, corner);
-      if (dashedEdge(firstIndex + k, row, e, options))
-        strokeDotted(
-          ctx,
-          (firstIndex + k) * h + (e.kind === "out" ? h / 2 : 0),
-        );
-      else ctx.stroke();
-    }
+    ctx.strokeStyle = laneColor(colors, e.color);
+    ctx.beginPath();
+    if (e.kind === "through")
+      lineOut(ctx, x(e.from), top, x(e.to), bottom, corner);
+    else if (e.kind === "in")
+      lineIn(ctx, x(e.from), top, x(e.to), mid, corner);
+    else lineOut(ctx, x(e.from), mid, x(e.to), bottom, corner);
+    if (dashedEdge(firstIndex + k, row, e, options))
+      strokeDotted(ctx, (firstIndex + k) * h + (e.kind === "out" ? h / 2 : 0));
+    else ctx.stroke();
   });
   ctx.setLineDash([]);
   drawHeadConnector(
@@ -684,7 +722,7 @@ function drawFull(
       const cx = node(row.lane);
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
-      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      ctx.globalAlpha = dimmed(firstIndex + k, row, options) ? 0.3 : 1;
       if (firstIndex + k === options.headIndex && row.kind === "commit") {
         const nodeRadius =
           row.parents.length > 1
@@ -723,7 +761,7 @@ function drawFull(
   if (options.gutter > 0) {
     rows.forEach((row, k) => {
       if (!row) return;
-      ctx.globalAlpha = row.matched === false ? 0.3 : 1;
+      ctx.globalAlpha = dimmed(firstIndex + k, row, options) ? 0.3 : 1;
       ctx.fillStyle = laneColor(colors, row.color);
       ctx.fillRect(edge, k * h + 1, MARKER_WIDTH, h - 2);
     });
