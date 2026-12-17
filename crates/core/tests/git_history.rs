@@ -41,6 +41,7 @@ fn history_follows_renames_and_compares_versions() {
     // The oldest against the newest version, across the rename (HIST-4).
     let request = DiffRequest {
         path: "new.txt".into(),
+        old_path: None,
         source: DiffSource::Versions {
             from: Some(first.clone()),
             to: Some(third.clone()),

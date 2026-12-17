@@ -23,7 +23,7 @@ import { staging } from "../../app/stagingActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
-import { type DiffTarget, useDiff } from "../../stores/diff";
+import { type DiffTarget, useDiff, movedFrom } from "../../stores/diff";
 import { openFileView } from "../../stores/fileView";
 import { useEditor } from "../../stores/editor";
 import { reportError } from "../../stores/notifications";
@@ -428,15 +428,26 @@ export function DiffView({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(600);
 
+  const staged = target.source.kind === "staged";
+  const workingEntry =
+    staged || target.source.kind === "unstaged"
+      ? snapshot?.changes?.entries.find((e) => e.path === target.file)
+      : undefined;
+  /** The former name of a file moved by this uncommitted change. */
+  const oldPath = workingEntry
+    ? movedFrom(workingEntry, staged ? "staged" : "unstaged")
+    : null;
+  const filePaths = oldPath === null ? [target.file] : [target.file, oldPath];
   const request: DiffRequest = useMemo(
     () => ({
       path: target.file,
+      ...(oldPath === null ? {} : { oldPath }),
       source: target.source,
       context: fullContext ? FULL_CONTEXT : CONTEXT,
       ignoreWhitespace: diffIgnoreWhitespace,
       force,
     }),
-    [target, fullContext, diffIgnoreWhitespace, force],
+    [target, oldPath, fullContext, diffIgnoreWhitespace, force],
   );
 
   // Reload when the request changes and after every refresh of the repository.
@@ -448,7 +459,12 @@ export function DiffView({
         setError(null);
         // A refresh that finds the same diff keeps the view and the selection.
         setDiff((current) => {
-          if (current?.fingerprint === loaded.fingerprint) return current;
+          if (
+            current?.fingerprint === loaded.fingerprint &&
+            current.path === loaded.path &&
+            current.oldPath === loaded.oldPath
+          )
+            return current;
           setSelected((selection) =>
             selection.size > 0 ? new Set() : selection,
           );
@@ -584,7 +600,6 @@ export function DiffView({
     apply([...byHunk].map(([hunk, lines]) => ({ hunk, lines })));
   };
 
-  const staged = target.source.kind === "staged";
   const verb = staged ? "unstage" : "stage";
   const hunkAction =
     selectable && !busy
@@ -840,8 +855,8 @@ export function DiffView({
               disabled={busy}
               onClick={() =>
                 void (staged
-                  ? staging.unstage(path, [target.file])
-                  : staging.stage(path, [target.file]))
+                  ? staging.unstage(path, filePaths)
+                  : staging.stage(path, filePaths))
               }
             >
               {t(`diff.${verb}File`)}

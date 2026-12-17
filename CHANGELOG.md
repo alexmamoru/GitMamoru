@@ -3,6 +3,18 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] — unreleased
+
+### Fixed
+
+- Files moved outside Git (in an editor, a file manager or by an agent) are shown as moved
+  at once, instead of as deleted in one folder and new in the other until they are staged.
+- Stage, unstage, discard, stash and "create patch" take a moved file whole. Before, only
+  the new file was taken, and the deletion of the old one stayed behind.
+- The diff of a moved file shows what changed in it, not the whole file as new.
+- Discarding a new file that another program announced with `git add -N` deletes it,
+  instead of leaving it empty.
+
 ## [1.2.1] — 2026-12-17
 
 ### Added

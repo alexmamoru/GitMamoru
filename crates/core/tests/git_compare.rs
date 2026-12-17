@@ -52,6 +52,7 @@ fn compares_branches_tags_commits_and_the_working_tree() {
     assert_eq!(work.files.len(), 1);
     let request = DiffRequest {
         path: "m.txt".into(),
+        old_path: None,
         source: DiffSource::Versions { from: Some(start.clone()), to: None, from_path: None },
         context: 3,
         ignore_whitespace: false,

@@ -1,11 +1,12 @@
 //! Working tree status from `git status --porcelain=v2 -z` (REPO-6, STAGE-1).
 
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Git, GitError};
+use super::{Git, GitError, RunOptions};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -82,6 +83,33 @@ pub struct Changes {
     pub deleted: u32,
 }
 
+impl Changes {
+    /// Counts all `entries` and keeps the first `limit` of them.
+    fn of(mut entries: Vec<StatusEntry>, limit: usize) -> Self {
+        let mut changes = Self::default();
+        for entry in &entries {
+            changes.total += 1;
+            changes.staged += u32::from(entry.index.is_some());
+            changes.unstaged += u32::from(entry.worktree.is_some());
+            changes.untracked += u32::from(entry.untracked);
+            changes.conflicted += u32::from(entry.conflict.is_some());
+            if entry.conflict.is_none() {
+                let is = |kind| entry.index == Some(kind) || entry.worktree == Some(kind);
+                if is(ChangeKind::Deleted) {
+                    changes.deleted += 1;
+                } else if entry.untracked || is(ChangeKind::Added) {
+                    changes.added += 1;
+                } else {
+                    changes.modified += 1;
+                }
+            }
+        }
+        entries.truncate(limit);
+        changes.entries = entries;
+        changes
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatusReport {
     pub head: Head,
@@ -89,11 +117,89 @@ pub struct StatusReport {
     pub changes: Changes,
 }
 
+const STATUS: [&str; 5] = ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"];
+
+/// With more new files than this, moved ones are not looked for.
+const MAX_MOVED: usize = 5000;
+
 /// Reads the status of the working tree at `root`, keeping at most
-/// `entry_limit` entries (counts always cover all of them).
+/// `entry_limit` entries (counts always cover all of them). A file moved
+/// without telling Git is one renamed file, not a deleted and a new one.
 pub fn read(git: &Git, root: &Path, entry_limit: usize) -> Result<StatusReport, GitError> {
-    let output = git.run(root, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"])?;
-    parse(&output.stdout, entry_limit)
+    let mut report = read_plain(git, root)?;
+    let gone = report.changes.entries.iter().any(is_gone);
+    let new = report.changes.entries.iter().filter(|e| e.untracked).count();
+    // Without the answer the files are shown as Git lists them, which is right too.
+    if gone
+        && (1..=MAX_MOVED).contains(&new)
+        && let Ok(moves) = moved_files(git, root, &report.changes.entries)
+    {
+        pair_moved(&mut report.changes.entries, &moves);
+    }
+    report.changes = Changes::of(report.changes.entries, entry_limit);
+    Ok(report)
+}
+
+/// The status exactly as Git gives it, with every entry.
+pub fn read_plain(git: &Git, root: &Path) -> Result<StatusReport, GitError> {
+    parse(&git.run(root, STATUS)?.stdout, usize::MAX)
+}
+
+/// Deleted from the working tree only.
+fn is_gone(entry: &StatusEntry) -> bool {
+    entry.worktree == Some(ChangeKind::Deleted) && entry.index.is_none()
+}
+
+/// Files moved in the working tree, as (from, to). Git pairs a deleted file
+/// only with one its index knows, never with an untracked one. So the
+/// untracked files are announced in a copy of the index, and Git is asked
+/// about that; the repository's own index is not touched. Git's settings for
+/// renames (`status.renames`, limits, similarity) apply.
+fn moved_files(git: &Git, root: &Path, entries: &[StatusEntry]) -> Result<Vec<(String, String)>, GitError> {
+    let index = git.run(root, ["rev-parse", "--path-format=absolute", "--git-path", "index"])?;
+    let index = Path::new(index.stdout_str()?.trim_end_matches('\n')).to_path_buf();
+    let folder = tempfile::Builder::new().prefix("gitmamoru-index-").tempdir()?;
+    let copy = folder.path().join("index");
+    std::fs::copy(&index, &copy)?;
+    // Git compares the index's own time with those of the files to notice a
+    // change made in the same moment.
+    let modified = std::fs::metadata(&index)?.modified()?;
+    std::fs::File::options().write(true).open(&copy)?.set_modified(modified)?;
+
+    let env = [("GIT_INDEX_FILE", copy.to_string_lossy().into_owned())];
+    let mut paths = Vec::new();
+    for entry in entries.iter().filter(|e| e.untracked) {
+        paths.extend_from_slice(entry.path.as_bytes());
+        paths.push(0);
+    }
+    let add = ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"];
+    git.run_with(root, add, RunOptions::read().env(&env).input(&paths))?;
+    let output = git.run_with(root, STATUS, RunOptions::read().env(&env))?;
+    Ok(parse(&output.stdout, usize::MAX)?
+        .changes
+        .entries
+        .into_iter()
+        .filter(|e| e.index.is_none() && e.worktree == Some(ChangeKind::Renamed))
+        .filter_map(|e| Some((e.orig_path?, e.path)))
+        .collect())
+}
+
+/// Puts one renamed entry in the place of each pair of a deleted and an
+/// untracked file.
+fn pair_moved(entries: &mut Vec<StatusEntry>, moves: &[(String, String)]) {
+    let gone: HashSet<String> = entries.iter().filter(|e| is_gone(e)).map(|e| e.path.clone()).collect();
+    let mut from: HashMap<&str, &str> =
+        moves.iter().filter(|(old, _)| gone.contains(old)).map(|(old, new)| (new.as_str(), old.as_str())).collect();
+    let mut paired = HashSet::new();
+    for entry in entries.iter_mut().filter(|e| e.untracked) {
+        if let Some(old) = from.remove(entry.path.as_str()) {
+            entry.untracked = false;
+            entry.worktree = Some(ChangeKind::Renamed);
+            entry.orig_path = Some(old.to_owned());
+            paired.insert(old);
+        }
+    }
+    entries.retain(|e| !(is_gone(e) && paired.contains(e.path.as_str())));
 }
 
 fn change(code: u8) -> Result<Option<ChangeKind>, GitError> {
@@ -132,7 +238,7 @@ pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError
     let mut branch = None;
     let mut upstream_name = None;
     let mut ahead_behind = None;
-    let mut changes = Changes::default();
+    let mut entries = Vec::new();
 
     let mut records = output.split(|b| *b == 0).filter(|r| !r.is_empty());
     while let Some(record) = records.next() {
@@ -207,24 +313,7 @@ pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError
             _ => return Err(GitError::Unexpected("unknown status record")),
         };
 
-        changes.total += 1;
-        changes.staged += u32::from(entry.index.is_some());
-        changes.unstaged += u32::from(entry.worktree.is_some());
-        changes.untracked += u32::from(entry.untracked);
-        changes.conflicted += u32::from(entry.conflict.is_some());
-        if entry.conflict.is_none() {
-            let is = |kind| entry.index == Some(kind) || entry.worktree == Some(kind);
-            if is(ChangeKind::Deleted) {
-                changes.deleted += 1;
-            } else if entry.untracked || is(ChangeKind::Added) {
-                changes.added += 1;
-            } else {
-                changes.modified += 1;
-            }
-        }
-        if changes.entries.len() < entry_limit {
-            changes.entries.push(entry);
-        }
+        entries.push(entry);
     }
 
     let oid = oid.ok_or(GitError::Unexpected("missing branch.oid"))?;
@@ -238,7 +327,7 @@ pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError
         let (ahead, behind) = ahead_behind.unwrap_or((0, 0));
         Upstream { name, ahead, behind, gone: ahead_behind.is_none() }
     });
-    Ok(StatusReport { head, upstream, changes })
+    Ok(StatusReport { head, upstream, changes: Changes::of(entries, entry_limit) })
 }
 
 #[cfg(test)]

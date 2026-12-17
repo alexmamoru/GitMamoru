@@ -45,6 +45,10 @@ pub enum DiffSource {
 #[ts(export)]
 pub struct DiffRequest {
     pub path: String,
+    /// The former name of a file moved or renamed by the uncommitted change.
+    #[serde(default)]
+    #[ts(optional)]
+    pub old_path: Option<String>,
     pub source: DiffSource,
     /// Lines of context around changes; `FULL_CONTEXT` shows the whole file.
     pub context: u32,
@@ -185,7 +189,10 @@ fn text(bytes: &[u8]) -> String {
 fn to_file_diff(request: &DiffRequest, raw: &RawDiff, size: usize, fingerprint: String) -> FileDiff {
     let header = &raw.header;
     let binary = header.iter().any(|l| l.starts_with(b"Binary files ") || l.starts_with(b"GIT binary patch"));
-    let old_path = header_value(header, "rename from ").map(text);
+    let old_path = header_value(header, "rename from ").map(text).or_else(|| match request.source {
+        DiffSource::Unstaged => request.old_path.clone(),
+        _ => None,
+    });
     let hunks = raw
         .hunks
         .iter()
@@ -249,18 +256,31 @@ fn is_untracked(git: &Git, root: &Path, path: &str) -> Result<bool, GitError> {
 /// Raw `git diff` output for one file.
 fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, GitError> {
     validate_path(&request.path)?;
+    if let Some(old) = &request.old_path {
+        validate_path(old)?;
+    }
     let context = format!("-U{}", request.context.min(FULL_CONTEXT));
     let mut args: Vec<String> = Vec::new();
     let mut ok: &[i32] = &[0];
     let mut blobs = false;
     let mut extra: Option<String> = None;
     match &request.source {
+        // A file moved in the working tree, against its content under the old
+        // name; the new one may be unknown to the index.
+        DiffSource::Unstaged if request.old_path.is_some() => {
+            let old = request.old_path.as_deref().unwrap_or_default();
+            args.extend(["diff".into(), format!(":{old}")]);
+        }
         DiffSource::Unstaged if is_untracked(git, root, &request.path)? => {
             args.extend(["diff".into(), "--no-index".into()]);
             ok = &[0, 1];
         }
         DiffSource::Unstaged => args.push("diff".into()),
-        DiffSource::Staged => args.extend(["diff".into(), "--cached".into(), "-M".into()]),
+        DiffSource::Staged => {
+            args.extend(["diff".into(), "--cached".into(), "-M".into()]);
+            // Git pairs the two names only when it is asked about both.
+            extra = request.old_path.clone();
+        }
         DiffSource::Commit { oid } => {
             if !is_object_id(oid) {
                 return Err(GitError::InvalidInput("invalid commit id"));
@@ -460,7 +480,9 @@ pub fn apply_selection(
         return Err(GitError::InvalidInput("the file changed; look at the diff again before staging"));
     }
     let raw = parse_raw(&raw_bytes)?;
-    if raw.header.iter().any(|l| l.starts_with(b"Binary files ") || l.starts_with(b"rename from ")) {
+    if request.old_path.is_some()
+        || raw.header.iter().any(|l| l.starts_with(b"Binary files ") || l.starts_with(b"rename from "))
+    {
         return Err(GitError::InvalidInput("binary or renamed files can only be staged as a whole"));
     }
     if untracked {
@@ -495,6 +517,7 @@ mod tests {
     fn request() -> DiffRequest {
         DiffRequest {
             path: "f".into(),
+            old_path: None,
             source: DiffSource::Unstaged,
             context: 3,
             ignore_whitespace: false,

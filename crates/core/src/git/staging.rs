@@ -10,7 +10,7 @@ use std::path::{Component, Path};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::status::{self, Head};
+use super::status::{self, ChangeKind, Head};
 use super::{Git, GitError, RunOptions};
 
 /// Checks that `path` is a plain path inside the working tree.
@@ -85,19 +85,37 @@ pub fn discard(git: &Git, root: &Path, paths: &[String]) -> Result<(), GitError>
     for path in paths {
         validate_path(path)?;
     }
-    let report = status::read(git, root, usize::MAX)?;
+    // As Git lists them: both names of a moved file are given, the old one to
+    // bring back and the new one to delete.
+    let report = status::read_plain(git, root)?;
     let mut tracked = Vec::new();
     let mut untracked = Vec::new();
+    let mut announced = Vec::new();
     for path in paths {
-        match report.changes.entries.iter().find(|e| &e.path == path) {
+        let entry = report.changes.entries.iter().find(|e| {
+            &e.path == path || (e.worktree == Some(ChangeKind::Renamed) && e.orig_path.as_ref() == Some(path))
+        });
+        match entry {
             Some(entry) if entry.untracked => untracked.push(path.clone()),
             Some(entry) if entry.conflict.is_some() => {
                 return Err(GitError::InvalidInput("conflicted files cannot be discarded here"));
+            }
+            // A new file only announced to the index (`git add -N`) has no
+            // content there to return to: it is deleted like an untracked one.
+            Some(entry)
+                if &entry.path == path
+                    && matches!(entry.worktree, Some(ChangeKind::Added | ChangeKind::Renamed | ChangeKind::Copied)) =>
+            {
+                announced.push(path.clone());
+                untracked.push(path.clone());
             }
             Some(entry) if entry.worktree.is_some() => tracked.push(path.clone()),
             // Unchanged in the working tree, or unknown: nothing to discard.
             _ => {}
         }
+    }
+    if !announced.is_empty() {
+        with_paths(git, root, &["rm", "--cached", "-q"], &announced)?;
     }
     if !tracked.is_empty() {
         with_paths(git, root, &["restore", "--worktree"], &tracked)?;

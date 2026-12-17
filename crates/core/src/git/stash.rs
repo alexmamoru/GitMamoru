@@ -119,6 +119,22 @@ fn selector(git: &Git, root: &Path, oid: &str) -> Result<String, GitError> {
         .ok_or(GitError::InvalidInput("the stash no longer exists"))
 }
 
+/// The old name of a file whose move is staged is neither in the index nor on
+/// disk, so `git stash` does not accept it, and without it the stash would
+/// hold half of the move. The files are unstaged first then.
+fn restore_moved_from(git: &Git, root: &Path, paths: &[String]) -> Result<(), GitError> {
+    pathspec_input(paths)?; // validates the paths
+    let known = git.run_with(
+        root,
+        ["ls-files", "-z", "--cached", "--others", "--"].into_iter().chain(paths.iter().map(String::as_str)),
+        RunOptions::read(),
+    )?;
+    let known: std::collections::HashSet<&[u8]> = known.stdout.split(|b| *b == 0).collect();
+    // The new names too: staged, they would come back as added files next to
+    // an unstaged deletion. `git stash pop` unstages changes anyway.
+    if paths.iter().all(|p| known.contains(p.as_bytes())) { Ok(()) } else { super::staging::unstage(git, root, paths) }
+}
+
 /// Stashes the local changes (STASH-1, STASH-2); only `paths` when given.
 pub fn push(git: &Git, root: &Path, request: &StashRequest) -> Result<(), GitError> {
     let mut args: Vec<String> = vec!["stash".into(), "push".into()];
@@ -140,7 +156,7 @@ pub fn push(git: &Git, root: &Path, request: &StashRequest) -> Result<(), GitErr
     if request.paths.is_empty() {
         git.run_with(root, args, RunOptions::write().env(&env))?;
     } else {
-        pathspec_input(&request.paths)?; // validates the paths
+        restore_moved_from(git, root, &request.paths)?;
         let mut input = Vec::new();
         for path in &request.paths {
             input.extend_from_slice(b":(literal)");

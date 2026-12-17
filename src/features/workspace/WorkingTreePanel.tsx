@@ -47,7 +47,7 @@ import {
   clickSelection,
 } from "../../utils/selection";
 import { onRowListKeyDown } from "../../utils/listKeys";
-import { sameSource, useDiff } from "../../stores/diff";
+import { pathsFor, sameSource, useDiff } from "../../stores/diff";
 import type { DiffSource } from "../../types/generated/DiffSource";
 
 type Group = "conflicted" | "unstaged" | "staged";
@@ -359,7 +359,7 @@ export function WorkingTreePanel({
     void staging
       .discard(
         path,
-        discarding.files.map((f) => f.path),
+        pathsFor(discarding.files, "unstaged"),
       )
       .finally(() => {
         setBusy(false);
@@ -407,18 +407,18 @@ export function WorkingTreePanel({
       return stageButton(
         t("staging.unstageFileButton"),
         true,
-        () => void staging.unstage(path, [entry.path]),
+        () => void staging.unstage(path, pathsFor([entry], "staged")),
       );
     return stageButton(
       t("staging.stageFileButton"),
       false,
-      () => void staging.stage(path, [entry.path]),
+      () => void staging.stage(path, pathsFor([entry], "unstaged")),
     );
   };
 
   const folderActionsFor = (group: Group) => {
     if (group === "conflicted") return undefined;
-    const paths = (files: StatusEntry[]) => files.map((f) => f.path);
+    const paths = (files: StatusEntry[]) => pathsFor(files, group);
     if (group === "staged") {
       return (files: StatusEntry[]) =>
         stageButton(
@@ -444,7 +444,7 @@ export function WorkingTreePanel({
   /** The menu of several selected files. */
   const multiMenuItems = (group: Group, files: StatusEntry[]): MenuItem[] => {
     const count = files.length;
-    const paths = files.map((f) => f.path);
+    const paths = pathsFor(files, group === "staged" ? "staged" : "unstaged");
     const done = () => {
       setSelection(null);
     };
@@ -552,6 +552,7 @@ export function WorkingTreePanel({
     if (chosen.length > 1 && chosen.some((e) => e.path === entry.path)) {
       return multiMenuItems(group, chosen);
     }
+    const own = pathsFor([entry], group);
     const [directory, name] = splitPath(entry.path);
     const dot = name.lastIndexOf(".");
     const extension = dot > 0 ? name.slice(dot + 1) : "";
@@ -585,11 +586,11 @@ export function WorkingTreePanel({
       group === "staged"
         ? {
             label: t("staging.unstage"),
-            onSelect: () => void staging.unstage(path, [entry.path]),
+            onSelect: () => void staging.unstage(path, pathsFor([entry], "staged")),
           }
         : {
             label: t("staging.stage"),
-            onSelect: () => void staging.stage(path, [entry.path]),
+            onSelect: () => void staging.stage(path, pathsFor([entry], "unstaged")),
           },
     ];
     if (group === "unstaged") {
@@ -607,7 +608,7 @@ export function WorkingTreePanel({
       {
         label: t("files.menu.stashFile"),
         onSelect: () => {
-          openStash(path, { kind: "create", paths: [entry.path] });
+          openStash(path, { kind: "create", paths: own });
         },
       },
       {
@@ -637,7 +638,7 @@ export function WorkingTreePanel({
       {
         label: t("files.menu.createPatch"),
         onSelect: () =>
-          void staging.savePatch(path, [entry.path], group === "staged"),
+          void staging.savePatch(path, own, group === "staged"),
       },
       {
         label: t("fileView.menu.history"),
@@ -758,7 +759,8 @@ export function WorkingTreePanel({
   };
 
   const untrackedToDelete =
-    discarding?.files.filter((f) => f.untracked).length ?? 0;
+    discarding?.files.filter((f) => f.untracked || f.worktree === "added")
+      .length ?? 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -1021,8 +1023,8 @@ export function WorkingTreePanel({
           <ul className="mt-2 max-h-40 overflow-y-auto font-mono text-xs text-muted">
             {discarding.files.slice(0, 50).map((file) => (
               <li key={file.path} className="truncate">
-                {file.untracked ? "+ " : "~ "}
-                {file.path}
+                {file.untracked || file.worktree === "added" ? "+ " : "~ "}
+                {pathsFor([file], "unstaged").reverse().join(" → ")}
               </li>
             ))}
             {discarding.files.length > 50 ? (

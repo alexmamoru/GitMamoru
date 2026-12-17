@@ -8,7 +8,7 @@ use gitmamoru_core::git::Git;
 use gitmamoru_core::git::diff::{DiffRequest, DiffSource, HunkSelection, LineKind, apply_selection, file_diff};
 
 fn request(path: &str, source: DiffSource) -> DiffRequest {
-    DiffRequest { path: path.into(), source, context: 3, ignore_whitespace: false, force: false }
+    DiffRequest { path: path.into(), old_path: None, source, context: 3, ignore_whitespace: false, force: false }
 }
 
 /// Content of `path` in the index.
