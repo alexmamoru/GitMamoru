@@ -188,11 +188,14 @@ function eachEdge(
         if (trace && litEdge(trace, firstIndex + k, row, edge) !== lit) continue;
         ctx.lineWidth = lit ? 3.5 : lineWidthFor(edge.color, options);
         ctx.globalAlpha = trace && !lit ? UNLIT_LINE_ALPHA : 1;
+        // Round ends of faded lines would overlap into dots between the rows.
+        ctx.lineCap = trace && !lit ? "butt" : "round";
         draw(row, k, edge);
       }
     });
   }
   ctx.globalAlpha = 1;
+  ctx.lineCap = "round";
 }
 
 /** Width of lines; the checked-out branch's line is thicker. */
