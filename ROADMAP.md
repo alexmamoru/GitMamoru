@@ -17,7 +17,7 @@ tracks status and the acceptance criteria of the current phase.
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
 | 10 | macOS support | Not started (waits for a Mac to test on) |
 | 11 | GitHub and Bitbucket | Done, released as 1.1.2 on 2026-12-16 |
-| 12 | Profiles | Done, released as 1.2.0 on 2026-12-17 |
+| 12 | Profiles | Done, released as 1.2.0 on 2026-12-17; 1.2.1 on 2026-12-17 |
 
 ## Phase 12
 
