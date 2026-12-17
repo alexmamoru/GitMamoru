@@ -39,6 +39,7 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       2026-12-17).
 - [ ] Stage 5: reports from the beta or a check by hand; then the release (MAC-6 is decided
       after the beta).
+- [x] Linux release 1.3.4 with the fixes made since 1.2.7 (owner decision, 2026-12-17).
 
 ## Phase 12
 

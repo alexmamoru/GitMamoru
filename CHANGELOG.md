@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.4] — unreleased (Linux)
+## [1.3.4] — 2026-12-17
 
 ### Added
 
