@@ -1,64 +1,69 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { dueRepositories } from "./autoFetch";
+import { useGit } from "../stores/git";
+import { useRepoState } from "../stores/repoState";
+import { useSettings } from "../stores/settings";
+import { useTabs } from "../stores/tabs";
+import { startAutoFetch } from "./autoFetch";
+import { syncActions } from "./syncActions";
 
-describe("dueRepositories", () => {
-  const last = new Map([
-    ["/a", 0],
-    ["/b", 50_000],
-  ]);
-  it("returns repositories whose interval has passed", () => {
-    expect(dueRepositories(["/a", "/b"], 1, 60_000, last)).toEqual(["/a"]);
-    expect(dueRepositories(["/a", "/b"], 1, 110_000, last)).toEqual([
-      "/a",
-      "/b",
-    ]);
-  });
-  it("does nothing when turned off", () => {
-    expect(dueRepositories(["/a"], 0, 1e12, last)).toEqual([]);
-  });
+const fetch = vi.spyOn(syncActions, "backgroundFetch");
+let stop = () => {};
+
+const tabs = (...paths: string[]) =>
+  paths.map((path) => ({ id: path, path }) as never);
+const show = (path: string) => {
+  useTabs.setState({ view: { kind: "repo", tabId: path } });
+};
+const fetched = () => fetch.mock.calls.map(([path]) => path);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  fetch.mockReset().mockResolvedValue(undefined);
+  useSettings.setState({ autoFetchMinutes: 5 });
+  useGit.setState({ state: { status: "ready", info: {} as never } });
+  const remote = { remotes: [{ name: "origin" }] } as never;
+  useRepoState.setState({ repos: { "/b": remote } });
+  useTabs.setState({ tabs: tabs("/a", "/b"), view: { kind: "home" } });
+  stop = startAutoFetch();
+});
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
 });
 
 describe("startAutoFetch", () => {
-  it("fetches a repository as soon as it is opened, then waits", async () => {
-    const { vi } = await import("vitest");
-    const { syncActions } = await import("./syncActions");
-    const { useGit } = await import("../stores/git");
-    const { useRepoState } = await import("../stores/repoState");
-    const { useSettings } = await import("../stores/settings");
-    const { useTabs } = await import("../stores/tabs");
-    const { startAutoFetch } = await import("./autoFetch");
-    const fetch = vi
-      .spyOn(syncActions, "backgroundFetch")
-      .mockResolvedValue(undefined);
-    useSettings.setState({ autoFetchMinutes: 5 });
-    useGit.setState({
-      state: { status: "ready", info: {} as never },
-    });
-    const stop = startAutoFetch();
-    // Opened, but its remotes are not known yet: nothing.
-    useTabs.setState({ tabs: [{ path: "/r" } as never] });
-    expect(fetch).not.toHaveBeenCalled();
+  it("fetches only the repository in front, once it is read, then regularly", () => {
+    expect(fetched()).toEqual([]);
+    show("/a");
+    expect(fetched()).toEqual([]);
     useRepoState.setState({
-      repos: { "/r": { remotes: [{ name: "origin" }] } as never },
+      repos: {
+        ...useRepoState.getState().repos,
+        "/a": { remotes: [{ name: "origin" }] } as never,
+      },
     });
-    expect(fetch).toHaveBeenCalledWith("/r");
-    // Once only, until the interval.
-    useRepoState.setState({
-      repos: { "/r": { remotes: [{ name: "origin" }] } as never },
-    });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    // Closed and opened again at once, as when a profile is switched back.
-    const { tabs } = useTabs.getState();
-    useTabs.setState({ tabs: [] });
-    useTabs.setState({ tabs });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 90_000);
-    useTabs.setState({ tabs: [] });
-    useTabs.setState({ tabs });
-    expect(fetch).toHaveBeenCalledTimes(2);
-    later.mockRestore();
-    stop();
-    fetch.mockRestore();
+    expect(fetched()).toEqual(["/a"]);
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(fetched()).toEqual(["/a"]);
+    vi.advanceTimersByTime(90_000);
+    expect(fetched()).toEqual(["/a", "/a"]);
+
+    // Another tab when it comes to the front; going back does not repeat it.
+    show("/b");
+    show("/a");
+    show("/b");
+    expect(fetched()).toEqual(["/a", "/a", "/b"]);
+    vi.advanceTimersByTime(6 * 60_000);
+    expect(fetched()).toEqual(["/a", "/a", "/b", "/b"]);
+    show("/a");
+    expect(fetched()).toEqual(["/a", "/a", "/b", "/b", "/a"]);
+  });
+
+  it("does nothing when turned off", () => {
+    useSettings.setState({ autoFetchMinutes: 0 });
+    vi.advanceTimersByTime(3_600_000);
+    show("/b");
+    expect(fetched()).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.4] — unreleased
+## [1.2.5] — unreleased
 
 ### Added
 
@@ -13,11 +13,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- A repository is read when its tab is first shown, not at the start: many open tabs no
+  longer slow the start down. Background fetches run for the tab in front; changes in
+  another tab are read when you switch to it.
 - New versions are looked for every ten minutes instead of every hour, and soon after the
   computer wakes up.
 
 ### Fixed
 
+- With many tabs, a scroll bar lay over them and took most clicks. It is gone: the mouse
+  wheel scrolls the tabs, and the active one is brought into sight.
+- The message about a "long history" no longer appears for a short one that loaded slowly.
+- Background fetches over HTTPS use the connected GitLab, GitHub or Bitbucket account. They
+  failed with "Authentication failed" although a fetch by hand worked.
 - The search panel of the editor is readable in both themes and translated; its buttons
   and text were light on white.
 - Ctrl+F and F3 search the edited file wherever the focus is, not only inside the text.

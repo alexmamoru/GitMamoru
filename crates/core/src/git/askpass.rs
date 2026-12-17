@@ -21,6 +21,9 @@ use ts_rs::TS;
 /// Environment variables of the client.
 pub const SOCKET_VAR: &str = "GITMAMORU_ASKPASS_SOCKET";
 pub const TOKEN_VAR: &str = "GITMAMORU_ASKPASS_TOKEN";
+/// Set for commands the user did not start: a connected account may answer,
+/// the user is not asked.
+pub const QUIET_VAR: &str = "GITMAMORU_ASKPASS_QUIET";
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -35,6 +38,10 @@ pub struct AskpassRequest {
     #[serde(skip)]
     #[ts(skip)]
     pub profile: Option<i64>,
+    /// The command runs in the background: do not ask the user.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub quiet: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -43,6 +50,8 @@ struct Wire {
     prompt: String,
     #[serde(default)]
     profile: Option<i64>,
+    #[serde(default)]
+    quiet: bool,
 }
 
 /// Whether an answer to `prompt` should be hidden while typed.
@@ -57,19 +66,29 @@ pub struct AskpassEnv {
     pub executable: PathBuf,
     pub socket: PathBuf,
     pub token: String,
+    pub quiet: bool,
 }
 
 impl AskpassEnv {
+    /// The same for a command in the background.
+    pub fn quiet(&self) -> Self {
+        Self { quiet: true, ..self.clone() }
+    }
+
     pub fn vars(&self) -> Vec<(&'static str, String)> {
         let exe = self.executable.to_string_lossy().into_owned();
-        vec![
+        let mut vars = vec![
             ("GIT_ASKPASS", exe.clone()),
             ("SSH_ASKPASS", exe),
             // Use the askpass program even without a display, and never the terminal.
             ("SSH_ASKPASS_REQUIRE", "force".to_owned()),
             (SOCKET_VAR, self.socket.to_string_lossy().into_owned()),
             (TOKEN_VAR, self.token.clone()),
-        ]
+        ];
+        if self.quiet {
+            vars.push((QUIET_VAR, "1".to_owned()));
+        }
+        vars
     }
 }
 
@@ -100,7 +119,7 @@ pub fn serve(
             });
         }
     })?;
-    Ok(AskpassEnv { executable, socket, token })
+    Ok(AskpassEnv { executable, socket, token, quiet: false })
 }
 
 /// Removes sockets left behind by instances that are no longer running.
@@ -130,8 +149,13 @@ fn handle(
     if wire.token != expected {
         return Ok(());
     }
-    let answer =
-        ask(AskpassRequest { id, secret: is_secret(&wire.prompt), prompt: wire.prompt, profile: wire.profile });
+    let answer = ask(AskpassRequest {
+        id,
+        secret: is_secret(&wire.prompt),
+        prompt: wire.prompt,
+        profile: wire.profile,
+        quiet: wire.quiet,
+    });
     let reply = serde_json::to_string(&answer).unwrap_or_else(|_| "null".into());
     stream.write_all(reply.as_bytes())?;
     stream.write_all(b"\n")
@@ -144,13 +168,14 @@ pub fn client(prompt: &str) -> i32 {
         return 1;
     };
     let profile = std::env::var(super::profile::PROFILE_VAR).ok().and_then(|id| id.parse().ok());
-    client_with(Path::new(&socket), token, prompt, profile)
+    let quiet = std::env::var_os(QUIET_VAR).is_some();
+    client_with(Path::new(&socket), Wire { token, prompt: prompt.to_owned(), profile, quiet })
 }
 
-fn client_with(socket: &Path, token: String, prompt: &str, profile: Option<i64>) -> i32 {
+fn client_with(socket: &Path, request: Wire) -> i32 {
     let run = || -> std::io::Result<Option<String>> {
         let mut stream = UnixStream::connect(socket)?;
-        let request = serde_json::to_string(&Wire { token, prompt: prompt.to_owned(), profile })?;
+        let request = serde_json::to_string(&request)?;
         stream.write_all(request.as_bytes())?;
         stream.write_all(b"\n")?;
         let mut line = String::new();
@@ -183,12 +208,18 @@ mod tests {
     fn round_trip_through_the_socket() {
         let dir = tempfile::tempdir().unwrap();
         let env = serve(dir.path(), PathBuf::from("/bin/true"), |request| {
-            (request.prompt.contains("Password") && request.profile == Some(2)).then(|| "s3cret".to_owned())
+            (request.prompt.contains("Password") && request.profile == Some(2) && !request.quiet)
+                .then(|| "s3cret".to_owned())
         })
         .unwrap();
-        let ask = |prompt: &str| client_with(&env.socket, env.token.clone(), prompt, Some(2));
-        assert_eq!(ask("Password for 'https://h': "), 0);
-        assert_eq!(ask("Username for 'https://h': "), 1, "a cancelled prompt fails");
-        assert_eq!(client_with(&env.socket, "wrong".into(), "Password: ", Some(2)), 1, "the token is checked");
+        let ask = |token: &str, prompt: &str, quiet: bool| {
+            client_with(&env.socket, Wire { token: token.into(), prompt: prompt.into(), profile: Some(2), quiet })
+        };
+        assert_eq!(ask(&env.token, "Password for 'https://h': ", false), 0);
+        assert_eq!(ask(&env.token, "Username for 'https://h': ", false), 1, "a cancelled prompt fails");
+        assert_eq!(ask("wrong", "Password: ", false), 1, "the token is checked");
+        assert_eq!(ask(&env.token, "Password for 'https://h': ", true), 1, "the server knows a quiet command");
+        assert!(env.quiet().vars().iter().any(|(key, _)| *key == QUIET_VAR));
+        assert!(env.vars().iter().all(|(key, _)| *key != QUIET_VAR));
     }
 }

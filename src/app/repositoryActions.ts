@@ -12,14 +12,13 @@ import { ipc, toAppError } from "../services/ipc";
 import {
   notifyInfo,
   notifySuccess,
-  notifyWarning,
   reportError,
 } from "../stores/notifications";
 import { useGraph } from "../stores/graph";
 import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
-import { type TabUi, activeTab, useTabs } from "../stores/tabs";
+import { type RepoTab, type TabUi, activeTab, useTabs } from "../stores/tabs";
 import { useProfiles } from "../stores/profiles";
 import { useUi } from "../stores/ui";
 import { handleSyncTask } from "./syncActions";
@@ -43,31 +42,85 @@ function startWatching(path: string) {
 }
 
 /** Shows an opened repository: dashboard entry, state, tab and file watch. */
-function adopt({ record, snapshot }: OpenedRepository, activate = true) {
+function adopt({ record, snapshot }: OpenedRepository) {
   useRepositories.getState().remember(record);
-  const known = useRepoState.getState().repos[record.path] !== undefined;
+  const known = useRepoState.getState().repos[record.path]?.snapshot;
   useRepoState.getState().put(record.path, snapshot);
-  useTabs
-    .getState()
-    .open(
-      { repoId: record.id, path: record.path, name: record.name },
-      activate,
-    );
+  useTabs.getState().open({
+    repoId: record.id,
+    path: record.path,
+    name: record.name,
+  });
   if (!known) startWatching(record.path);
-  void useRepoState.getState().refresh(record.path);
+  void useRepoState.getState().refresh(record.path, snapshot);
+}
+
+/** Tabs whose repository is being read for the first time. */
+const loading = new Set<string>();
+/** Repositories changed while their tab was not in front; read when it is. */
+const stale = new Set<string>();
+
+/**
+ * Reads the repository of a tab. Tabs cost nothing until they are shown for
+ * the first time: no Git command, no file watch, no fetch (TABS-7).
+ */
+export async function loadTab(tab: Pick<RepoTab, "id" | "path">) {
+  const { path } = tab;
+  if (loading.has(path) || useRepoState.getState().repos[path]?.snapshot)
+    return;
+  const turn = profileTurn;
+  const present = () =>
+    turn === profileTurn &&
+    useTabs.getState().tabs.some((each) => each.id === tab.id);
+  loading.add(path);
+  useRepoState.getState().begin(path);
+  try {
+    const { record, snapshot } = await ipc.repoOpen(path);
+    if (!present()) return;
+    useRepositories.getState().remember(record);
+    useRepoState.getState().put(path, snapshot);
+    startWatching(path);
+    void useRepoState.getState().refresh(path, snapshot);
+  } catch (error) {
+    // Shown in the tab, with "Retry".
+    if (present()) useRepoState.getState().fail(path, toAppError(error));
+  } finally {
+    loading.delete(path);
+  }
+}
+
+/** Reads the tab in front when it is first shown, or changed meanwhile. */
+export function followActiveTab(): () => void {
+  let shown: string | undefined;
+  const follow = () => {
+    const tab = activeTab(useTabs.getState());
+    if (tab?.id === shown) return;
+    shown = tab?.id;
+    if (!tab) return;
+    if (!useRepoState.getState().repos[tab.path]?.snapshot) void loadTab(tab);
+    else if (stale.delete(tab.path))
+      void useRepoState.getState().refresh(tab.path);
+  };
+  follow();
+  return useTabs.subscribe(follow);
+}
+
+/** The files or branches of an open repository changed on disk. */
+export function repositoryChanged(path: string) {
+  if (!useRepoState.getState().repos[path]) return;
+  if (activeTab(useTabs.getState())?.path === path)
+    void useRepoState.getState().refresh(path);
+  else stale.add(path);
 }
 
 /** Opens the repository containing `path` in a tab. Reports failures. */
-export async function openRepository(
-  path: string,
-  activate = true,
-): Promise<boolean> {
+export async function openRepository(path: string): Promise<boolean> {
   const from = profileTurn;
   try {
     const opened = await ipc.repoOpen(path);
     // The user has switched profiles meanwhile; it is listed in the former one.
     if (from !== profileTurn) return false;
-    adopt(opened, activate);
+    adopt(opened);
     return true;
   } catch (error) {
     reportError(toAppError(error), i18n.t("repositories.openFailed", { path }));
@@ -152,6 +205,7 @@ export function closeTab(tabId: string) {
     : [];
   useTabs.getState().close(tabId);
   if (!tab) return;
+  stale.delete(tab.path);
   useRepoState.getState().drop(tab.path);
   useGraph.getState().close(tab.path);
   // Agent sessions of the repository's worktrees end with it (AGENT-6).
@@ -166,7 +220,11 @@ export function closeTab(tabId: string) {
 
 export function refreshActiveRepository() {
   const tab = activeTab(useTabs.getState());
-  if (tab) void useRepoState.getState().refresh(tab.path);
+  if (!tab) return;
+  if (useRepoState.getState().repos[tab.path]?.snapshot)
+    void useRepoState.getState().refresh(tab.path);
+  // It could not be read before; perhaps it can now.
+  else void loadTab(tab);
 }
 
 let restored = false;
@@ -175,14 +233,12 @@ let profileTurn = 0;
 /** The tabs on screen are not the profile's yet; they must not be saved. */
 let incomplete = false;
 
-/** Opens at once while tabs are restored. */
-const RESTORE_CONCURRENCY = 4;
-
 /**
- * Reopens the tabs saved for the profile in use, once per run and after each
- * switch. Repositories that are gone are reported. Needs a usable Git; call
- * again once Git is configured. `ui` is how the tabs looked when the profile
- * was left in this run; its tabs then come back whatever the setting says.
+ * Brings back the tabs saved for the profile in use, once per run and after
+ * each switch. Each repository is read when its tab is first shown. Needs a
+ * usable Git; call again once Git is configured. `ui` is how the tabs looked
+ * when the profile was left in this run; its tabs then come back whatever the
+ * setting says.
  */
 export async function restoreTabs(ui: Record<string, TabUi> | null = null) {
   if (restored) return;
@@ -197,35 +253,15 @@ export async function restoreTabs(ui: Record<string, TabUi> | null = null) {
     if (turn === profileTurn) incomplete = false;
     throw error;
   });
-  const opened = new Array<Promise<OpenedRepository | null>>(saved.length);
-  let next = 0;
-  let shown = 0;
-  const failed: string[] = [];
+  if (turn !== profileTurn) return;
   let active: string | null = null;
-  // Started a few at a time, shown in their order.
-  const open = (index: number) =>
-    (opened[index] ??= ipc
-      .repoOpen(saved[index]?.repository.path ?? "")
-      .catch(() => null));
-  for (; shown < saved.length; shown++) {
-    if (turn !== profileTurn) return;
-    while (next < Math.min(saved.length, shown + RESTORE_CONCURRENCY))
-      void open(next++);
-    const tab = saved[shown];
-    const result = await open(shown);
-    if (turn !== profileTurn) return;
-    if (!tab) continue;
-    if (!result) {
-      failed.push(tab.repository.name);
-      continue;
-    }
-    const { path } = result.record;
-    adopt(result, false);
+  for (const { repository, active: front } of saved) {
+    const { id, path, name } = repository;
+    useTabs.getState().open({ repoId: id, path, name }, false);
     const before = ui?.[path];
     if (before) useTabs.getState().setUi(path, before);
-    if (tab.active) active = path;
+    if (front) active = path;
   }
-  if (turn !== profileTurn) return;
   incomplete = false;
   const state = useTabs.getState();
   const target = state.tabs.find((t) => t.path === active);
@@ -233,12 +269,8 @@ export async function restoreTabs(ui: Record<string, TabUi> | null = null) {
   if (target && state.view.kind === "home") state.activate(target.id);
   else if (target && state.view.kind === "settings")
     useTabs.setState({ beforeSettings: { kind: "repo", tabId: target.id } });
-  if (failed.length > 0)
-    notifyWarning(
-      i18n.t("repositories.restoreFailed", { names: failed.join(", ") }),
-    );
-  // Tabs the user opened or closed while the others were coming back.
-  else if (state.tabs.length !== saved.length) await saveTabs();
+  // Tabs the user opened meanwhile.
+  if (state.tabs.length !== saved.length) await saveTabs();
 }
 
 /** Saves the open tabs for the profile in use. */
@@ -259,6 +291,8 @@ export async function saveTabs() {
 
 /** The profile is being left: nothing begun for it may touch the next tabs. */
 export function leaveTabs() {
+  stale.clear();
+  loading.clear();
   profileTurn += 1;
   incomplete = true;
   restored = false;

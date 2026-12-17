@@ -54,6 +54,7 @@ vi.mock(import("../services/ipc"), async (original) => {
         })),
       ),
     repoOpen: async (path: string) => {
+      backend.log.push(`read ${path}`);
       await backend.gate;
       const id = Number(Object.keys(PATHS).find((k) => PATHS[Number(k)] === path));
       return { record: record(id), snapshot: { info: {}, changes: null } };
@@ -86,10 +87,15 @@ import { useEditor } from "../stores/editor";
 import { useGit } from "../stores/git";
 import { useMergeRequests } from "../stores/mergeRequests";
 import { useProfiles } from "../stores/profiles";
+import { useRepoState } from "../stores/repoState";
 import { useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
 import { parkedAgents, requestProfile, switchProfile } from "./profileActions";
-import { restoreTabs } from "./repositoryActions";
+import {
+  followActiveTab,
+  repositoryChanged,
+  restoreTabs,
+} from "./repositoryActions";
 
 const paths = () => useTabs.getState().tabs.map((tab) => tab.path);
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -99,11 +105,46 @@ beforeEach(async () => {
   useGit.setState({ state: { status: "ready" } as never });
   if (useProfiles.getState().active === 0) {
     useProfiles.setState({ active: 1 });
+    followActiveTab();
     await restoreTabs();
   } else if (useProfiles.getState().active !== 1) await switchProfile(1);
   await settled();
   backend.saved = [];
   backend.log = [];
+});
+
+describe("tabs", () => {
+  it("read a repository when its tab is first shown, and again when it changed", async () => {
+    await switchProfile(2);
+    await settled();
+    backend.log = [];
+    await switchProfile(1);
+    await settled();
+    const read = () => backend.log.filter((line) => line.startsWith("read"));
+    const [shared, work] = useTabs.getState().tabs;
+    expect(read()).toEqual(["read /shared"]);
+    expect(backend.log).not.toContain("watch /work");
+
+    useTabs.getState().activate(work?.id ?? "");
+    await settled();
+    expect(read()).toEqual(["read /shared", "read /work"]);
+    useTabs.getState().activate(shared?.id ?? "");
+    await settled();
+    expect(read()).toHaveLength(2);
+
+    // A change of the one behind waits until it is in front.
+    const refresh = vi.spyOn(useRepoState.getState(), "refresh");
+    const refreshed = () => refresh.mock.calls.map(([path]) => path);
+    repositoryChanged("/work");
+    expect(refreshed()).toEqual([]);
+    repositoryChanged("/shared");
+    useTabs.getState().activate(work?.id ?? "");
+    useTabs.getState().activate(shared?.id ?? "");
+    useTabs.getState().activate(work?.id ?? "");
+    expect(refreshed()).toEqual(["/shared", "/work"]);
+    refresh.mockRestore();
+    useTabs.getState().activate(shared?.id ?? "");
+  });
 });
 
 describe("switchProfile", () => {
@@ -160,7 +201,9 @@ describe("switchProfile", () => {
     await switchProfile(2);
     await switchProfile(1);
     await switchProfile(2);
-    expect(paths()).toEqual([]);
+    // The tabs are there at once, also while their repository is read.
+    await settled();
+    expect(paths()).toEqual(["/shared"]);
     release();
     await settled();
     expect(paths()).toEqual(["/shared"]);

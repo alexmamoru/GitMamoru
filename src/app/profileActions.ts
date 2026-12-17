@@ -30,6 +30,7 @@ import {
   attentionReasons,
   closeTab,
   leaveTabs,
+  loadTab,
   restoreTabs,
   saveTabs,
 } from "./repositoryActions";
@@ -40,6 +41,8 @@ interface Parked {
   agents: Record<string, AgentSession | undefined>;
   shownAgents: Record<string, string | undefined>;
   terminals: Record<string, boolean | undefined>;
+  /** Repositories with an agent: closing their tab must know its worktrees. */
+  withAgents: string[];
 }
 const parked = new Map<number, Parked>();
 
@@ -75,6 +78,13 @@ function park(profile: number) {
     agents: sessions,
     shownAgents: shown,
     terminals: useTerminalUi.getState().open,
+    withAgents: tabs
+      .map((tab) => tab.path)
+      .filter((path) =>
+        (useRepoState.getState().repos[path]?.worktrees ?? []).some(
+          (w) => sessions[w.path],
+        ),
+      ),
   });
 }
 
@@ -135,9 +145,15 @@ export async function switchProfile(id: number): Promise<boolean> {
     });
     if (gitReady(useGit.getState()))
       // Not waited for: another switch may come while the tabs open.
-      void restoreTabs(back?.ui ?? null).catch((error: unknown) => {
-        reportError(toAppError(error), i18n.t("repositories.restoreError"));
-      });
+      void restoreTabs(back?.ui ?? null).then(
+        () => {
+          for (const tab of useTabs.getState().tabs)
+            if (back?.withAgents.includes(tab.path)) void loadTab(tab);
+        },
+        (error: unknown) => {
+          reportError(toAppError(error), i18n.t("repositories.restoreError"));
+        },
+      );
     return true;
   } catch (error) {
     reportError(toAppError(error), i18n.t("profiles.switchFailed"));

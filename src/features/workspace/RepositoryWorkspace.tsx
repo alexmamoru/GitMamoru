@@ -2,7 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { closeTab } from "../../app/repositoryActions";
+import { closeTab, loadTab } from "../../app/repositoryActions";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SplitHandle } from "../../components/ui/SplitHandle";
@@ -66,7 +66,6 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const { leftWidth, rightWidth, leftVisible, rightVisible, preview, update } =
     useSettings();
   const view = useRepoState((state) => state.repos[tab.path]);
-  const refresh = useRepoState((state) => state.refresh);
   const snapshot = view?.snapshot ?? null;
   const graph = useGraph((state) => state.graphs[tab.path]);
   const diffTarget = useDiff((state) => state.targets[tab.path]);
@@ -145,7 +144,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         >
           <Button
             className="border border-subtle"
-            onClick={() => void refresh(tab.path)}
+            onClick={() => void loadTab(tab)}
           >
             {t("common.retry")}
           </Button>

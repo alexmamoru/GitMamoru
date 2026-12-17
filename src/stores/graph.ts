@@ -380,7 +380,8 @@ export const useGraph = create<GraphStore>((set, get) => {
           return;
         }
         // A slow first page of a long history: Git's commit-graph cache may be missing.
-        void ensureCommitGraph(path, performance.now() - openedAt);
+        if (loaded >= PAGE_SIZE)
+          void ensureCommitGraph(path, performance.now() - openedAt);
         const replaced = get().graphs[path]?.session;
         reloading.delete(path);
         set((state) => {

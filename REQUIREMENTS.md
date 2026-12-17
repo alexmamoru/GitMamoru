@@ -248,6 +248,9 @@ Professional, modern, clean, information-dense, developer-oriented.
 - TABS-5. Open and close tabs.
 - TABS-6. Warn before closing a tab with an operation that needs attention (running
   task, merge or rebase in progress, unresolved conflicts).
+- TABS-7. A tab costs nothing until it is first shown: then its repository is read and
+  watched. Background fetches run for the tab in front only; a tab behind that changed is
+  read again when it comes to the front.
 
 ### 4.4 Repository dashboard
 
@@ -1374,3 +1377,5 @@ Open:
 - 2026-12-17: Owner decision: the dashboard in sections with actions on several
   repositories (DASH-8); a new version is also told by a notice that stays (SET-11).
 - 2026-12-17: New versions are looked for every ten minutes instead of every hour (SET-11).
+- 2026-12-17: Owner decision: repositories are read when their tab is first shown, not all
+  at the start (TABS-7).

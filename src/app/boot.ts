@@ -4,7 +4,6 @@ import { useGit } from "../stores/git";
 import { notifyWarning, reportError } from "../stores/notifications";
 import { useProfiles } from "../stores/profiles";
 import { setTerminalScope } from "../features/terminal/terminals";
-import { useRepoState } from "../stores/repoState";
 import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
 import { useTasks } from "../stores/tasks";
@@ -14,9 +13,11 @@ import { setDateLocale } from "../utils/time";
 import { startAutoFetch } from "./autoFetch";
 import { startUpdateChecks } from "./updateActions";
 import {
+  followActiveTab,
   handleTaskUpdate,
   persistTabs,
   refreshActiveRepository,
+  repositoryChanged,
   restoreTabs,
 } from "./repositoryActions";
 
@@ -66,9 +67,9 @@ async function start(): Promise<void> {
     useAskpass.getState().remove(id);
   });
   await events.onRepoChanged(({ path }) => {
-    if (useRepoState.getState().repos[path])
-      void useRepoState.getState().refresh(path);
+    repositoryChanged(path);
   });
+  followActiveTab();
   // Catches changes the watcher cannot see, e.g. in unwatched directories.
   window.addEventListener("focus", refreshActiveRepository);
   for (const task of await ipc.tasksRunning()) useTasks.getState().apply(task);

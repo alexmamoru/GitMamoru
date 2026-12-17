@@ -16,7 +16,7 @@ import type { PullMode } from "../stores/settingsModel";
 import { useTabs } from "../stores/tabs";
 import type { AppError } from "../types/generated/AppError";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
-import { attentionReasons, closeTab, openRepository } from "./repositoryActions";
+import { attentionReasons, closeTab } from "./repositoryActions";
 import { quietTask } from "./syncActions";
 
 /** Repositories worked on at the same time. */
@@ -114,12 +114,10 @@ export async function pullMany(
 }
 
 /** Opens tabs for the repositories without leaving the dashboard. */
-export async function openMany(records: readonly RepositoryRecord[]) {
-  const profile = useProfiles.getState().active;
-  for (const { path } of records) {
-    if (useProfiles.getState().active !== profile) return;
-    await openRepository(path, false);
-  }
+export function openMany(records: readonly RepositoryRecord[]) {
+  // Each is read when its tab is first shown.
+  for (const { id, path, name } of records)
+    useTabs.getState().open({ repoId: id, path, name }, false);
 }
 
 /** Closes their tabs, except those with unfinished work, which are named. */

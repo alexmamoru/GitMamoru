@@ -217,7 +217,9 @@ export function RepositoryRow({
       <IconButton
         label={t("dashboard.openInTab")}
         disabled={!ready || open}
-        onClick={() => void openMany([record])}
+        onClick={() => {
+          openMany([record]);
+        }}
       >
         <SquareArrowOutUpRight size={14} />
       </IconButton>

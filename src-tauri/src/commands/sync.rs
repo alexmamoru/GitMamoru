@@ -31,20 +31,16 @@ pub(super) fn start(
     let root = absolute_path(&path)?;
     let target = root.to_string_lossy().into_owned();
     let locks = state.locks.clone();
-    let askpass = state.askpass.clone();
+    // A background fetch may use a connected account but never asks the user:
+    // what only they know makes Git and SSH fail instead.
+    let askpass = state.askpass.get().map(|env| if interactive { env.clone() } else { env.quiet() });
     Ok(state.tasks.start(kind, target, move |ctx: &TaskContext| {
         let (_shared, _exclusive) = match lock {
             Lock::Shared => (Some(locks.read(&root)), None),
             Lock::Exclusive => (None, Some(locks.write(&root))),
         };
         let mut report = |progress| ctx.progress(progress);
-        // A background fetch never asks: without askpass, Git and SSH fail
-        // instead of prompting.
-        let run = RemoteRun {
-            askpass: if interactive { askpass.get() } else { None },
-            cancel: &ctx.cancel,
-            on_progress: &mut report,
-        };
+        let run = RemoteRun { askpass: askpass.as_ref(), cancel: &ctx.cancel, on_progress: &mut report };
         Ok(work(&git, &root, run)?)
     }))
 }

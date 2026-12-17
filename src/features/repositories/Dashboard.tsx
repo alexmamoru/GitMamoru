@@ -327,13 +327,15 @@ function Section({
   const title = group?.name ?? t(`dashboard.sections.${kind}`);
 
   const openAll = () => {
-    if (closed.length <= MANY_TABS) void openMany(closed);
+    if (closed.length <= MANY_TABS) openMany(closed);
     else
       ask({
         title: t("dashboard.openMany", { count: closed.length }),
         text: t("dashboard.openManyText"),
         confirm: t("dashboard.openManyConfirm"),
-        run: () => void openMany(closed),
+        run: () => {
+          openMany(closed);
+        },
       });
   };
   const below = (element: HTMLElement): Place => {

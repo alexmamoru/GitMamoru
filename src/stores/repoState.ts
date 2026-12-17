@@ -36,9 +36,14 @@ interface RepoStateStore {
   repos: Record<string, RepoView | undefined>;
   /** Stores a snapshot obtained elsewhere, e.g. when the repository was opened. */
   put: (path: string, snapshot: RepositorySnapshot) => void;
+  /** The repository is being read for the first time. */
+  begin: (path: string) => void;
+  /** It could not be read. */
+  fail: (path: string, error: AppError) => void;
   setWatch: (path: string, watch: RepoView["watch"]) => void;
   /** Re-reads status and remotes. Calls made while one runs are merged into one more run. */
-  refresh: (path: string) => Promise<void>;
+  /** `fresh` is a snapshot read just now, so the first run need not read it again. */
+  refresh: (path: string, fresh?: RepositorySnapshot) => Promise<void>;
   drop: (path: string) => void;
 }
 
@@ -59,10 +64,16 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
     put: (path, snapshot) => {
       patch(path, { snapshot, error: null });
     },
+    begin: (path) => {
+      patch(path, { error: null, refreshing: true });
+    },
+    fail: (path, error) => {
+      patch(path, { error, refreshing: false });
+    },
     setWatch: (path, watch) => {
       if (get().repos[path]) patch(path, { watch });
     },
-    refresh: async (path) => {
+    refresh: async (path, fresh) => {
       const running = inFlight.get(path);
       if (running) {
         running.again = true;
@@ -75,9 +86,11 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
         let again = true;
         while (again) {
           marker.again = false;
+          const known = fresh;
+          fresh = undefined;
           try {
             const [snapshot, remotes, stashes, worktrees] = await Promise.all([
-              ipc.repoSnapshot(path),
+              known ?? ipc.repoSnapshot(path),
               ipc.repoRemotes(path),
               // A bare repository has no stashes; do not fail the refresh for them.
               ipc.stashList(path).catch(() => []),

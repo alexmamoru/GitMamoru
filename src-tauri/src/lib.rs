@@ -68,6 +68,9 @@ fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
         {
             return Some(answer);
         }
+        if request.quiet {
+            return None;
+        }
         let (sender, receiver) = std::sync::mpsc::channel();
         let id = request.id;
         prompts.lock().insert(id, sender);

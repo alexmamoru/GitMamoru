@@ -1,5 +1,5 @@
 import { GitBranch, House, Plus, Settings, X } from "lucide-react";
-import { type PointerEvent, useRef } from "react";
+import { type PointerEvent, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../components/ui/IconButton";
@@ -102,8 +102,15 @@ function Tab({ tab, active }: { tab: RepoTab; active: boolean }) {
   const { t } = useTranslation();
   const activate = useTabs((state) => state.activate);
   const drag = useTabDrag(tab.id);
+  const element = useRef<HTMLDivElement>(null);
+  // Opened from elsewhere or with the keyboard, it may be out of sight.
+  useEffect(() => {
+    if (active)
+      element.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
   return (
     <div
+      ref={element}
       role="tab"
       aria-selected={active}
       tabIndex={active ? 0 : -1}
@@ -159,7 +166,12 @@ export function TabStrip() {
       <div
         role="tablist"
         aria-label={t("tabs.list")}
-        className="flex min-w-0 items-stretch overflow-x-auto"
+        // No scroll bar: it lies over the tabs and takes the clicks meant for
+        // them. The wheel scrolls, and the active tab comes into sight.
+        className="no-scrollbar flex min-w-0 items-stretch overflow-x-auto"
+        onWheel={(event) => {
+          if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
+        }}
       >
         {tabs.map((tab) => (
           <Tab

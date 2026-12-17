@@ -213,3 +213,11 @@ mark[data-current] {
 mark[data-current] * {
   color: inherit;
 }
+
+/* Scrolls without a bar over its content. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

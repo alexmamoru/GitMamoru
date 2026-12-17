@@ -90,7 +90,7 @@
     "clearRecent": "Clear",
     "clearSelected": "Remove the selected",
     "recentRemove": "Remove {{name}} from the recent ones",
-    "openManyText": "Every tab is watched for changes and fetched in the background.",
+    "openManyText": "Each repository is read when you first switch to its tab.",
     "openManyConfirm": "Open tabs",
     "removeManyText": "Their files stay on disk.",
     "sections": {
@@ -296,7 +296,6 @@
   },
   "repositories": {
     "openFailed": "{{path}} could not be opened.",
-    "restoreFailed": "These repositories from the last session could not be reopened: {{names}}",
     "restoreError": "The tabs of the last session could not be restored."
   },
   "tasks": {
@@ -408,8 +407,8 @@
       "defaultBranchTitle": "Default branch",
       "defaultBranch": "Branch name for new repositories",
       "defaultBranchHint": "Proposed when creating a repository. Empty uses Git's setting.",
-      "autoFetch": "Fetch open repositories every (minutes)",
-      "autoFetchHint": "0 turns it off. Runs in the background without asking for passwords; use an SSH agent or a credential helper for remotes that need one.",
+      "autoFetch": "Fetch the repository in front every (minutes)",
+      "autoFetchHint": "0 turns it off. Runs in the background when you open a tab and then at this interval. It uses connected accounts, the SSH agent and credential helpers, and never asks for a password.",
       "tabs": "Tabs",
       "rememberTabs": "Reopen the repository tabs of the last session at start",
       "confirmCloseTab": "Ask before closing a repository tab",
