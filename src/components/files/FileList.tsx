@@ -26,6 +26,8 @@ interface FileListProps<T extends { path: string }> {
   folderActions?: (files: T[]) => ReactNode;
   /** Shown after a folder's name, e.g. counts of its changes. */
   folderSummary?: (files: T[]) => ReactNode;
+  /** A right click on a folder row, at the given place of the window. */
+  onFolderMenu?: (x: number, y: number, folder: string, files: T[]) => void;
 }
 
 /** A list of changed files, flat (full paths) or as a folder tree. */
@@ -35,6 +37,7 @@ export function FileList<T extends { path: string }>({
   renderFile,
   folderActions,
   folderSummary,
+  onFolderMenu,
 }: FileListProps<T>) {
   const tree = useMemo(
     () => (view === "tree" ? buildFileTree(items) : null),
@@ -73,6 +76,19 @@ export function FileList<T extends { path: string }>({
           onClick={() => {
             toggle(node.path);
           }}
+          onContextMenu={
+            onFolderMenu
+              ? (event) => {
+                  event.preventDefault();
+                  onFolderMenu(
+                    event.clientX,
+                    event.clientY,
+                    node.path,
+                    node.files,
+                  );
+                }
+              : undefined
+          }
         >
           {open ? (
             <ChevronDown size={12} className="shrink-0" />

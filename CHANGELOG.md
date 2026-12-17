@@ -3,10 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.3] — unreleased (Linux)
+## [1.3.4] — unreleased (Linux)
 
 ### Added
 
+- A menu for folders in the tree of changed files: stage or unstage, discard, ignore,
+  stash, save as a patch, open in the file manager.
 - The repository's information page has a close button, and Escape goes back to the graph.
 
 ### Fixed

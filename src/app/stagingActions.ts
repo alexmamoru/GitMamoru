@@ -72,6 +72,14 @@ export const staging = {
       reportError(toAppError(error), i18n.t("files.menu.failed.open"));
     }
   },
+  /** Opens a folder of the repository in the file manager. */
+  openFolder: async (path: string, folder: string) => {
+    try {
+      await ipc.fileOpen(path, folder, false);
+    } catch (error) {
+      reportError(toAppError(error), i18n.t("files.menu.failed.openFolder"));
+    }
+  },
   copyPath: (path: string, file: string) => {
     staging.copyText(
       `${path.replace(/\/+$/, "")}/${file}`,
@@ -79,11 +87,14 @@ export const staging = {
     );
   },
   /** Saves a patch of the changes in some files where the user chooses. */
-  savePatch: async (path: string, files: string[], staged: boolean) => {
-    const name =
-      files.length === 1
-        ? (files[0]?.split("/").pop() ?? "changes")
-        : "changes";
+  savePatch: async (
+    path: string,
+    files: string[],
+    staged: boolean,
+    /** What the changes belong to, e.g. a folder; else the only file. */
+    subject = files.length === 1 ? files[0] : undefined,
+  ) => {
+    const name = subject?.split("/").pop() ?? "changes";
     try {
       const saved = await ipc.patchFilesSave(
         path,

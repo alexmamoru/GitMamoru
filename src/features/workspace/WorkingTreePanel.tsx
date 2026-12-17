@@ -298,8 +298,7 @@ export function WorkingTreePanel({
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
-    group: Group;
-    entry: StatusEntry;
+    items: () => MenuItem[];
   } | null>(null);
   const [deleting, setDeleting] = useState<StatusEntry | null>(null);
   const [markAll, setMarkAll] = useState(false);
@@ -680,6 +679,64 @@ export function WorkingTreePanel({
     return items;
   };
 
+  /** The menu of a folder in the tree; it acts on the folder's files in this list. */
+  const folderMenuItems = (
+    group: Group,
+    folder: string,
+    files: StatusEntry[],
+  ): MenuItem[] => {
+    const open: MenuItem = {
+      label: t("files.menu.openFolder"),
+      onSelect: () => void staging.openFolder(path, folder),
+    };
+    if (group === "conflicted") return [open];
+    const paths = pathsFor(files, group);
+    const items: MenuItem[] =
+      group === "staged"
+        ? [
+            {
+              label: t("staging.unstageFolder"),
+              onSelect: () => void staging.unstage(path, paths),
+            },
+          ]
+        : [
+            {
+              label: t("staging.stageFolder"),
+              onSelect: () => void staging.stage(path, paths),
+            },
+            {
+              label: t("staging.discardFolder"),
+              danger: true,
+              onSelect: () => {
+                setDiscarding({ files });
+              },
+            },
+            {
+              label: t("files.menu.ignoreFolder", { folder: `${folder}/` }),
+              // Git goes on showing changes of tracked files in an ignored folder.
+              onSelect: files.some((f) => f.untracked)
+                ? () =>
+                    void staging.ignore(path, { kind: "folder", path: folder })
+                : undefined,
+            },
+          ];
+    return [
+      ...items,
+      {
+        label: t("files.menu.stashFolder"),
+        onSelect: () => {
+          openStash(path, { kind: "create", paths });
+        },
+      },
+      {
+        label: t("files.menu.createPatchFolder"),
+        onSelect: () =>
+          void staging.savePatch(path, paths, group === "staged", folder),
+      },
+      { ...open, separatorBefore: true },
+    ];
+  };
+
   const list = (group: Group, entries: StatusEntry[]) => {
     const source: DiffSource =
       group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
@@ -692,6 +749,13 @@ export function WorkingTreePanel({
         folderSummary={(files) => (
           <ChangeSummary marks={files.map((f) => markFor(group, f))} />
         )}
+        onFolderMenu={(x, y, folder, files) => {
+          setMenu({
+            x,
+            y,
+            items: () => folderMenuItems(group, folder, files),
+          });
+        }}
         renderFile={(entry, indent) => (
           <EntryRow
             key={`${group}:${entry.path}`}
@@ -721,7 +785,7 @@ export function WorkingTreePanel({
                   ),
                 });
               }
-              setMenu({ x, y, group, entry });
+              setMenu({ x, y, items: () => menuItems(group, entry) });
             }}
             onClick={
               group === "conflicted"
@@ -950,7 +1014,7 @@ export function WorkingTreePanel({
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={menuItems(menu.group, menu.entry)}
+          items={menu.items()}
           onClose={closeMenu}
         />
       ) : null}

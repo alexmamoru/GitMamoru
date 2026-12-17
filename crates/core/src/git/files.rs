@@ -167,6 +167,9 @@ mod tests {
         delete_file(dir.path(), "a.txt").unwrap();
         assert!(!dir.path().join("a.txt").exists());
         assert!(delete_file(dir.path(), "sub").is_err());
+        // A folder itself can be opened, one that is gone cannot.
+        assert_eq!(open_target(dir.path(), "sub", false).unwrap(), dir.path().join("sub"));
+        assert!(open_target(dir.path(), "gone", false).is_err());
         assert!(delete_file(dir.path(), "../a.txt").is_err());
 
         let outside = tempfile::tempdir().unwrap();

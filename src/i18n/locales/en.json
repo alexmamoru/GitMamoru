@@ -999,6 +999,9 @@
       "copyPath": "Copy file path",
       "copied": "File path copied.",
       "createPatch": "Create patch from file changes",
+      "stashFolder": "Stash folder",
+      "openFolder": "Open folder",
+      "createPatchFolder": "Create patch from changes in folder",
       "edit": "Edit file",
       "delete": "Delete file…",
       "deleteTitle": "Delete {{name}}?",
@@ -1008,7 +1011,8 @@
       "failed": {
         "ignore": "Could not update .gitignore.",
         "delete": "Could not delete the file.",
-        "open": "Could not open the file."
+        "open": "Could not open the file.",
+        "openFolder": "The folder could not be opened."
       },
       "copyName": "Copy file name",
       "copiedName": "File name copied."

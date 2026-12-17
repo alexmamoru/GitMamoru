@@ -448,6 +448,9 @@ Decision 2026-12-14 (REF-10).
   or newlines, conflicted files, intent-to-add files.
 - STAGE-11. A file moved in the working tree is one renamed entry before it is staged, found
   with Git's own rename detection on a copy of the index. Actions on it take both names.
+- STAGE-12. A folder in the tree of changes has a menu: stage or unstage, discard (with
+  confirmation), ignore, stash, save as a patch, open in the file manager. It acts on the
+  files of that folder shown in its list.
 
 ---
 
@@ -1041,7 +1044,7 @@ branch creation, checkout, rename, delete, push, pull, fetch, remote management.
 
 Deliverable: a functional daily Git client.
 
-Covers: STAGE-1..11, DIFF-1..12, COMMIT-1, COMMIT-2, COMMIT-4, COMMIT-10, COMMIT-12,
+Covers: STAGE-1..12, DIFF-1..12, COMMIT-1, COMMIT-2, COMMIT-4, COMMIT-10, COMMIT-12,
 BR-1..4, BR-6..8, REMOTE-1..8, PERF-3, PERF-4, SET-5, SET-6.
 
 ### Phase 5: Advanced Git Operations
