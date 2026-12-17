@@ -13,7 +13,7 @@ import {
   requestRestart,
 } from "./updateActions";
 
-export function UpdateActions({
+export function UpdateButtons({
   message,
   offered,
 }: {

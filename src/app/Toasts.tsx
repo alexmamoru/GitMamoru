@@ -8,7 +8,7 @@ import {
   useNotifications,
 } from "../stores/notifications";
 import { useSettings } from "../stores/settings";
-import { UpdateActions } from "./UpdateActions";
+import { UpdateButtons } from "./UpdateButtons";
 import { changeMessage } from "./updateActions";
 
 /** Colour and icon of each kind: red error, green success, orange warning. */
@@ -50,7 +50,7 @@ function NewVersion({ version }: { version: string }) {
   if (!message) return null;
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <UpdateActions message={message} offered />
+      <UpdateButtons message={message} offered />
     </div>
   );
 }

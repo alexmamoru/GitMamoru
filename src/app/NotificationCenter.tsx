@@ -18,7 +18,7 @@ import { useSettings } from "../stores/settings";
 import type { UpdateMessage } from "../stores/settingsModel";
 import { isNewer, useUpdates } from "../stores/updates";
 import { formatDateTime } from "../utils/time";
-import { UpdateActions } from "./UpdateActions";
+import { UpdateButtons } from "./UpdateButtons";
 import {
   changeAllMessages,
   changeMessage,
@@ -73,7 +73,7 @@ function Message({
         {installed ? (
           <p className="text-xs text-muted">{t("updates.installed")}</p>
         ) : null}
-        <UpdateActions message={message} offered={newest && !installed} />
+        <UpdateButtons message={message} offered={newest && !installed} />
       </div>
     </li>
   );
