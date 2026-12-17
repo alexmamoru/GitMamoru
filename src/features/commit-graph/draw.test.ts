@@ -111,7 +111,8 @@ describe("graph geometry", () => {
     expect(calls).toContain("globalAlpha=0.3");
     // Avatar clip and avatar ring on the second row (y = 30); the selection has no ring.
     const arcs = calls.filter((c) => c.startsWith("arc("));
-    expect(arcs).toHaveLength(2);
+    // The faded one: the solid disc under it, its clip and its ring.
+    expect(arcs).toHaveLength(3);
     for (const arc of arcs) expect(arc).toMatch(/^arc\(\d+,30,/);
   });
 
@@ -196,6 +197,21 @@ describe("graph geometry", () => {
       ),
     ).toEqual([]);
     expect(calls.filter((c) => c.startsWith("arc("))).toHaveLength(1);
+  });
+});
+
+describe("faded commits", () => {
+  it("stand on a solid disc, so lines do not show through", () => {
+    const { ctx, calls } = recorder();
+    drawGraph(ctx, [row({ matched: false })], 0, options);
+    const faded = calls.indexOf("globalAlpha=0.35");
+    expect(faded).toBeGreaterThan(0);
+    expect(calls.slice(faded - 4, faded)).toEqual([
+      expect.stringMatching(/^beginPath/),
+      expect.stringMatching(/^arc/),
+      `fillStyle=${options.background}`,
+      expect.stringMatching(/^fill\(/),
+    ]);
   });
 });
 

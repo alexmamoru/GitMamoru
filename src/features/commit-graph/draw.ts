@@ -137,6 +137,8 @@ export interface DrawOptions {
 
 /** Opacity of lines that are not the highlighted branch's. */
 const UNLIT_LINE_ALPHA = 0.22;
+/** Opacity of commits left out, over the background colour. */
+const DIM_NODE_ALPHA = 0.35;
 
 /** A commit left out by the filter or by the highlighted branch. */
 function dimmed(index: number, row: GraphRow, options: DrawOptions): boolean {
@@ -144,6 +146,27 @@ function dimmed(index: number, row: GraphRow, options: DrawOptions): boolean {
     row.matched === false ||
     (options.trace ? !litRow(options.trace, index) : false)
   );
+}
+
+/**
+ * Sets the opacity of a node. A faded one first gets a solid disc in the
+ * background colour: it becomes dull, and the lines do not show through it.
+ */
+function fadeNode(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  dim: boolean,
+  background: string,
+) {
+  ctx.globalAlpha = 1;
+  if (!dim) return;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = background;
+  ctx.fill();
+  ctx.globalAlpha = DIM_NODE_ALPHA;
 }
 
 /**
@@ -177,6 +200,9 @@ function lineWidthFor(color: number, options: DrawOptions): number {
   return color === options.headColor ? 3.5 : 2;
 }
 
+/** Distance of the checked-out commit's ring from its node. */
+const HEAD_RING = 3.5;
+
 /**
  * Marks the checked-out commit: a disc in the background colour hides the
  * lines under the node, and a thin ring in the lane colour follows the
@@ -190,7 +216,7 @@ function headRing(
   color: string,
   background: string,
 ) {
-  const ring = nodeRadius + 3.5;
+  const ring = nodeRadius + HEAD_RING;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, ring + 1, 0, Math.PI * 2);
@@ -578,8 +604,16 @@ function drawCompact(
       const cx = nodeX(row.lane, w, options.width, radius);
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
-      ctx.globalAlpha = dimmed(firstIndex + k, row, options) ? 0.3 : 1;
-      if (firstIndex + k === options.headIndex && row.kind === "commit") {
+      const head = firstIndex + k === options.headIndex && row.kind === "commit";
+      fadeNode(
+        ctx,
+        cx,
+        cy,
+        radius + 1 + (head ? HEAD_RING + 1 : 1),
+        dimmed(firstIndex + k, row, options),
+        options.background,
+      );
+      if (head) {
         headRing(
           ctx,
           cx,
@@ -722,12 +756,19 @@ function drawFull(
       const cx = node(row.lane);
       const cy = k * h + h / 2;
       const color = laneColor(colors, row.color);
-      ctx.globalAlpha = dimmed(firstIndex + k, row, options) ? 0.3 : 1;
-      if (firstIndex + k === options.headIndex && row.kind === "commit") {
-        const nodeRadius =
-          row.parents.length > 1
-            ? Math.max(3, Math.round(h * 0.16))
-            : avatarRadius;
+      // Merge commits are small dots.
+      const nodeRadius =
+        row.parents.length > 1 ? Math.max(3, Math.round(h * 0.16)) : avatarRadius;
+      const head = firstIndex + k === options.headIndex && row.kind === "commit";
+      fadeNode(
+        ctx,
+        cx,
+        cy,
+        nodeRadius + (head ? HEAD_RING + 1 : 1),
+        dimmed(firstIndex + k, row, options),
+        options.background,
+      );
+      if (head) {
         headRing(ctx, cx, cy, nodeRadius, color, options.background);
       }
       let radius: number;
@@ -743,8 +784,7 @@ function drawFull(
         radius = avatarRadius - 2;
         stashNode(ctx, cx, cy, radius, color, options.background);
       } else if (row.parents.length > 1) {
-        // Merge commits are small dots.
-        radius = Math.max(3, Math.round(h * 0.16));
+        radius = nodeRadius;
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fillStyle = color;
