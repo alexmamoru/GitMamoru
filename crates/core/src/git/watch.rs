@@ -173,9 +173,14 @@ fn debounce(rx: &mpsc::Receiver<notify::Result<Event>>, paths: &Paths, tree: &mu
             .iter()
             .any(|path| paths.is_relevant(path) && (!WHOLE_TREES || paths.is_watched(path, &tree.directories)));
         if let (EventKind::Create(CreateKind::Folder | CreateKind::Any), Some(root)) = (event.kind, &paths.root) {
-            // Watch directories created after the start, unless ignored.
-            for path in event.paths.iter().filter(|p| p.starts_with(root) && p.is_dir() && !is_ignored(p)) {
-                tree.add(path);
+            // Watch directories created after the start, unless ignored. What
+            // lies in an ignored one does not match its rule, but its parent
+            // is not among the watched ones.
+            for path in event.paths.iter().filter(|p| p.starts_with(root) && p.is_dir()) {
+                let known = !WHOLE_TREES || path.parent().is_some_and(|parent| tree.directories.contains(parent));
+                if known && !is_ignored(path) {
+                    tree.add(path);
+                }
             }
         }
         relevant
