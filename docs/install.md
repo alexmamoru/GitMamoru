@@ -1,7 +1,8 @@
 # Installing GitMamoru
 
 GitMamoru runs on 64-bit Linux: Ubuntu 22.04 or newer, Debian 12 or newer, Linux Mint
-21 or newer; a version for [macOS](#macos) is in beta. It uses the `git` installed on the system (2.34 or newer).
+21 or newer; a version for [macOS](#macos) is in beta. It uses the `git` installed on the
+system (2.34 or newer).
 
 Each release is published as a DEB package, `GitMamoru_<version>_amd64.deb` (about
 9 MB), on the [releases page](https://github.com/alexmamoru/GitMamoru/releases).

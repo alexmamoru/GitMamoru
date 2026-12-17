@@ -3,15 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.2] — 2026-12-17 (Phase 10, macOS beta)
-
-### Added
-
-- A beta for macOS 13 and later (Apple Silicon and Intel), not signed and not tried by
-  hand: Git from Homebrew or Apple's tools, tokens in the Keychain, installed browsers, Cmd
-  shortcuts and the application menu.
-
-## [1.2.8] — unreleased
+## [1.3.3] — unreleased (Linux)
 
 ### Added
 
@@ -26,6 +18,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   `node_modules/`, is no longer watched; installing packages caused needless refreshes.
 - The repository's information page had a leftover "Phase 4" note about remotes. Remotes
   are added, edited and removed there now, as in the left panel.
+
+## [1.3.2] — 2026-12-17 (Phase 10, macOS beta)
+
+### Added
+
+- A beta for macOS 13 and later (Apple Silicon and Intel), not signed and not tried by
+  hand: Git from Homebrew or Apple's tools, tokens in the Keychain, installed browsers, Cmd
+  shortcuts and the application menu.
 
 ## [1.2.7] — 2026-12-17
 
