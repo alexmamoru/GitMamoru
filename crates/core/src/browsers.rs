@@ -118,7 +118,6 @@ fn browser_from(id: &str, text: &str) -> Option<Browser> {
 }
 
 /// The browser an application bundle is, if it opens web addresses.
-#[cfg(any(target_os = "macos", test))]
 fn browser_from_bundle(app: &Path) -> Option<Browser> {
     let info = plist::Value::from_file(app.join("Contents/Info.plist")).ok()?;
     let info = info.as_dictionary()?;
@@ -137,13 +136,17 @@ fn browser_from_bundle(app: &Path) -> Option<Browser> {
 }
 
 /// The installed browsers, by name.
-#[cfg(target_os = "macos")]
 pub fn list() -> Vec<Browser> {
+    let mut browsers = if cfg!(target_os = "macos") { from_bundles() } else { from_entries() };
+    browsers.sort_by_key(|b| b.name.to_lowercase());
+    browsers
+}
+
+fn from_bundles() -> Vec<Browser> {
     let home = std::env::var_os("HOME").map(|home| Path::new(&home).join("Applications"));
     let dirs = [Some(PathBuf::from("/Applications")), home, Some("/System/Cryptexes/App/System/Applications".into())];
     let mut seen = HashSet::new();
-    let mut browsers: Vec<Browser> = dirs
-        .into_iter()
+    dirs.into_iter()
         .flatten()
         .filter_map(|dir| std::fs::read_dir(dir).ok())
         .flat_map(|read| read.flatten())
@@ -151,15 +154,12 @@ pub fn list() -> Vec<Browser> {
         .filter(|path| path.extension().is_some_and(|e| e == "app"))
         .filter_map(|app| browser_from_bundle(&app))
         .filter(|browser| seen.insert(browser.id.clone()))
-        .collect();
-    browsers.sort_by_key(|b| b.name.to_lowercase());
-    browsers
+        .collect()
 }
 
-/// The installed browsers, by name. An entry in a more important folder
+/// Browsers among the desktop entries. An entry in a more important folder
 /// hides one with the same id further on, as on the desktop.
-#[cfg(not(target_os = "macos"))]
-pub fn list() -> Vec<Browser> {
+fn from_entries() -> Vec<Browser> {
     let mut seen = HashSet::new();
     let mut browsers = Vec::new();
     for dir in application_dirs() {
@@ -171,7 +171,6 @@ pub fn list() -> Vec<Browser> {
             browsers.extend(browser_from(&id, &text));
         }
     }
-    browsers.sort_by_key(|b| b.name.to_lowercase());
     browsers
 }
 
