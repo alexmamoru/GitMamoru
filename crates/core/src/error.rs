@@ -72,6 +72,8 @@ pub enum ErrorCode {
     NoPackage,
     /// A downloaded package is not the released one; it was deleted.
     WrongChecksum,
+    /// The user's agent program failed or gave no answer (AIW-1).
+    AgentFailed,
 }
 
 #[derive(Debug, Clone, Serialize, TS, thiserror::Error)]

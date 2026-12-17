@@ -137,6 +137,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   not_an_ssh_key: true,
   no_package: true,
   wrong_checksum: true,
+  agent_failed: true,
 };
 
 function isAppError(value: unknown): value is AppError {

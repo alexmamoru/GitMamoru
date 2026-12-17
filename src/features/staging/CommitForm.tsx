@@ -179,8 +179,16 @@ export function CommitForm({
   return (
     <form
       className="flex shrink-0 flex-col gap-2 overflow-y-auto border-t border-subtle p-3"
-      // In a low window the lists of files keep some room too.
-      style={{ height, maxHeight: "max(55%, 11rem)" }}
+      // In a low window the lists of files keep some room too. An error makes
+      // the form higher instead of being squeezed into it.
+      style={
+        error
+          ? {
+              minHeight: `min(${String(height)}px, max(55%, 11rem))`,
+              maxHeight: "max(55%, 11rem)",
+            }
+          : { height, maxHeight: "max(55%, 11rem)" }
+      }
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -330,7 +338,7 @@ export function CommitForm({
       {error ? (
         <div
           role="alert"
-          className="max-h-40 select-text overflow-auto rounded border border-danger p-2 text-xs"
+          className="max-h-40 shrink-0 select-text overflow-auto rounded border border-danger p-2 text-xs"
         >
           <p className="text-danger">{t(`errors.${error.code}`)}</p>
           {error.code === "identity_missing" ? (

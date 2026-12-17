@@ -631,7 +631,8 @@
     "unsupported": "{{provider}} does not have this feature.",
     "no_package": "This release has no package for this computer; open its page.",
     "wrong_checksum": "The downloaded package is not the released one and was deleted. Try again.",
-    "not_an_ssh_key": "This file is missing or is not an SSH key."
+    "not_an_ssh_key": "This file is missing or is not an SSH key.",
+    "agent_failed": "The agent gave no answer. Run its command in a terminal to see whether it works and is signed in."
   },
   "graph": {
     "title": "Commit graph",

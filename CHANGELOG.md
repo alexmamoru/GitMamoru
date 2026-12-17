@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- The reason why a commit failed, such as the output of a Git hook, was squeezed into one
+  cut line under the commit message. It is shown in full.
+- When the agent that writes messages fails, the application says so instead of "An
+  internal error".
 - In the light theme the commit graph had a black band at its right edge.
 - In a narrow window the columns of the graph lay over the panel beside it. Now the hash,
   date and author give way to the messages, and the commit form leaves room for the files.

@@ -444,6 +444,10 @@ fn shorten(text: &str, limit: usize) -> String {
     }
 }
 
+fn failed(message: impl Into<String>) -> AppError {
+    AppError::new(ErrorCode::AgentFailed, message)
+}
+
 /// Runs the agent's command line in `root` through the login shell (so its
 /// PATH is the user's), with `input` on its standard input.
 pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&ProfileEnv>) -> Result<String, AppError> {
@@ -469,7 +473,7 @@ pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&Profi
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| AppError::internal("The agent could not be started.").with_detail(e.to_string()))?;
+        .map_err(|e| failed("The agent could not be started.").with_detail(e.to_string()))?;
     let mut stdin = child.stdin.take().expect("piped");
     let input = input.to_owned();
     let writer = std::thread::spawn(move || {
@@ -494,10 +498,11 @@ pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&Profi
             Ok(None) if started.elapsed() > TIMEOUT => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(AppError::internal("The agent took too long and was stopped."));
+                return Err(failed("The agent took too long and was stopped.")
+                    .with_detail("The agent took too long and was stopped."));
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(100)),
-            Err(e) => return Err(AppError::internal("The agent could not be followed.").with_detail(e.to_string())),
+            Err(e) => return Err(failed("The agent could not be followed.").with_detail(e.to_string())),
         }
     };
     let _ = writer.join();
@@ -506,11 +511,12 @@ pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&Profi
     let answer = String::from_utf8_lossy(&out).trim().to_owned();
     if !status.success() {
         let detail = if err.is_empty() { answer } else { err };
-        return Err(AppError::internal(format!("The agent ended with an error ({status})."))
-            .with_detail(redact(&detail).into_owned()));
+        return Err(
+            failed(format!("The agent ended with an error ({status}).")).with_detail(redact(&detail).into_owned())
+        );
     }
     if answer.is_empty() {
-        return Err(AppError::internal("The agent gave no answer.").with_detail(redact(&err).into_owned()));
+        return Err(failed("The agent gave no answer.").with_detail(redact(&err).into_owned()));
     }
     Ok(answer)
 }
