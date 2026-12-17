@@ -10,6 +10,7 @@ pub mod error;
 pub mod git;
 pub mod identity;
 pub mod locales;
+pub mod platform;
 pub mod providers;
 pub mod security;
 pub mod store;

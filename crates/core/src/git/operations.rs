@@ -412,8 +412,10 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     } else {
         args.extend(["--end-of-options", &base]);
     }
-    // The first picked commit is the one to reword: stop there.
-    let env = [("GIT_SEQUENCE_EDITOR", "sed -i -e '1s/^pick /edit /'".to_owned()), ("GIT_EDITOR", "true".to_owned())];
+    // The first picked commit is the one to reword: stop there. Git runs this
+    // with the shell and the file's name; `sed -i` differs between systems.
+    let edit_first = r#"f() { sed -e '1s/^pick /edit /' "$1" > "$1.new" && mv -f "$1.new" "$1"; }; f"#;
+    let env = [("GIT_SEQUENCE_EDITOR", edit_first.to_owned()), ("GIT_EDITOR", "true".to_owned())];
     git.run_with(root, args, RunOptions::write().env(&env))?;
     amend(git)?;
     git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env))?;

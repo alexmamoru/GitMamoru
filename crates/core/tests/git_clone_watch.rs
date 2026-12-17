@@ -82,7 +82,7 @@ fn watcher_reports_changes_but_not_ignored_directories() {
     let sandbox = Sandbox::new();
     let git = sandbox.git();
     let root = sandbox.repo("r");
-    write(&root.join(".gitignore"), "ignored/\n");
+    write(&root.join(".gitignore"), "ignored/\nvendor/\n");
     fs::create_dir_all(root.join("ignored/deep")).unwrap();
     fs::create_dir_all(root.join("src")).unwrap();
     let info = inspect(&git, &root).unwrap();
@@ -111,6 +111,15 @@ fn watcher_reports_changes_but_not_ignored_directories() {
     while rx.try_recv().is_ok() {}
     write(&root.join("later/new.txt"), "n");
     rx.recv_timeout(wait).expect("change in a directory created after the start");
+
+    // An ignored directory created later (an install of packages) stays out.
+    fs::create_dir(root.join("vendor")).unwrap();
+    rx.recv_timeout(wait).expect("creation of an ignored directory");
+    std::thread::sleep(Duration::from_millis(400));
+    while rx.try_recv().is_ok() {}
+    fs::create_dir(root.join("vendor/package")).unwrap();
+    write(&root.join("vendor/package/a.js"), "a");
+    assert!(rx.recv_timeout(quiet).is_err(), "change in an ignored directory created later was reported");
 
     sandbox.sh(&root, &["branch", "topic"]);
     rx.recv_timeout(wait).expect("new branch");

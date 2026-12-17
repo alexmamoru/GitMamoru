@@ -7,6 +7,7 @@
 use std::ffi::{OsStr, OsString};
 use std::io::{self, BufReader, Read};
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,7 +15,7 @@ use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use nix::sys::signal::{Signal, kill, killpg};
+use nix::sys::signal::{Signal, killpg};
 use nix::unistd::Pid;
 
 use super::GitError;
@@ -149,6 +150,8 @@ pub struct Git {
     /// `setsid` from util-linux. Starting Git through it detaches Git from any
     /// controlling terminal (so SSH can never block on a terminal prompt) and
     /// makes it the leader of a process group that can be signalled as a whole.
+    /// macOS has no such program: there Git only gets a group of its own, which
+    /// is enough for an application started without a terminal.
     setsid: Option<PathBuf>,
     env: Vec<(OsString, OsString)>,
     /// Identity and SSH key of the profile the commands run for (PROF-3, 4).
@@ -247,7 +250,11 @@ impl Git {
                 command.arg(&self.executable);
                 command
             }
-            None => Command::new(&self.executable),
+            None => {
+                let mut command = Command::new(&self.executable);
+                command.process_group(0);
+                command
+            }
         };
         for (key, value) in config {
             command.arg("-c").arg(format!("{key}={value}"));
@@ -285,7 +292,6 @@ impl Git {
             stdout: BufReader::with_capacity(64 * 1024, stdout),
             stderr: Some(stderr),
             subcommand,
-            group: self.setsid.is_some(),
             finished: false,
         })
     }
@@ -369,15 +375,16 @@ impl Git {
     }
 
     fn signal(&self, child: &Child, signal: Signal) {
-        send_signal(child, self.setsid.is_some(), signal);
+        send_signal(child, signal);
     }
 }
 
-fn send_signal(child: &Child, group: bool, signal: Signal) {
+/// Signals the command and the processes it started: it leads their group.
+fn send_signal(child: &Child, signal: Signal) {
     let Ok(raw) = i32::try_from(child.id()) else { return };
     let pid = Pid::from_raw(raw);
     // The process may have exited in the meantime; nothing to do then.
-    let _ = if group { killpg(pid, signal) } else { kill(pid, signal) };
+    let _ = killpg(pid, signal);
 }
 
 /// Output of a running Git command, read while it runs.
@@ -386,7 +393,6 @@ pub struct GitStream {
     stdout: BufReader<ChildStdout>,
     stderr: Option<JoinHandle<io::Result<String>>>,
     subcommand: String,
-    group: bool,
     finished: bool,
 }
 
@@ -418,7 +424,7 @@ impl Drop for GitStream {
             return;
         }
         if matches!(self.child.try_wait(), Ok(None)) {
-            send_signal(&self.child, self.group, Signal::SIGKILL);
+            send_signal(&self.child, Signal::SIGKILL);
         }
         // Reap the process so it does not linger as a zombie.
         let _ = self.child.wait();

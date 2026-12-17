@@ -4,6 +4,7 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::Git;
 use gitmamoru_core::git::files::{self, IgnoreRule};
 use gitmamoru_core::git::staging::{self, CommitResult};
+use gitmamoru_core::platform::OPEN;
 use tauri::State;
 
 use super::{absolute_path, blocking};
@@ -93,13 +94,13 @@ pub async fn file_open(path: String, file: String, folder: bool) -> Result<(), A
     blocking(move || {
         let root = absolute_path(&path)?;
         let target = files::open_target(&root, &file, folder)?;
-        let mut child = std::process::Command::new("xdg-open")
+        let mut child = std::process::Command::new(OPEN)
             .arg(&target)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .map_err(|err| AppError::internal("Could not start xdg-open.").with_detail(err.to_string()))?;
+            .map_err(|err| AppError::internal(format!("Could not start {OPEN}.")).with_detail(err.to_string()))?;
         // Reap the helper in the background; it exits once the application is started.
         std::thread::spawn(move || child.wait());
         Ok(())

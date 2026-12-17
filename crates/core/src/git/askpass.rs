@@ -15,6 +15,9 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use nix::errno::Errno;
+use nix::sys::signal::kill;
+use nix::unistd::Pid;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -101,7 +104,10 @@ pub fn serve(
 ) -> std::io::Result<AskpassEnv> {
     remove_stale_sockets(runtime_dir);
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let socket = runtime_dir.join(format!("gitmamoru-askpass-{}-{nonce}.sock", std::process::id()));
+    // Short: macOS allows 104 bytes for the whole path, and its temporary
+    // folders take half of them.
+    let name = format!("gitmamoru-askpass-{}-{:08x}.sock", std::process::id(), nonce & 0xffff_ffff);
+    let socket = runtime_dir.join(name);
     let _ = std::fs::remove_file(&socket);
     let listener = UnixListener::bind(&socket)?;
     std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))?;
@@ -128,8 +134,8 @@ fn remove_stale_sockets(runtime_dir: &Path) {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(rest) = name.to_str().and_then(|n| n.strip_prefix("gitmamoru-askpass-")) else { continue };
-        let Some(pid) = rest.split('-').next() else { continue };
-        if !Path::new("/proc").join(pid).exists() {
+        let Some(pid) = rest.split('-').next().and_then(|pid| pid.parse().ok()) else { continue };
+        if kill(Pid::from_raw(pid), None) == Err(Errno::ESRCH) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
@@ -202,6 +208,20 @@ mod tests {
         assert!(is_secret("Enter passphrase for key '/home/u/.ssh/id_ed25519': "));
         assert!(!is_secret("Username for 'https://h': "));
         assert!(!is_secret("Are you sure you want to continue connecting (yes/no/[fingerprint])? "));
+    }
+
+    #[test]
+    fn sockets_of_ended_instances_are_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let name = |pid: u32| dir.path().join(format!("gitmamoru-askpass-{pid}-0.sock"));
+        let mut ended = std::process::Command::new("true").spawn().unwrap();
+        ended.wait().unwrap();
+        for pid in [ended.id(), std::process::id()] {
+            std::fs::write(name(pid), "").unwrap();
+        }
+        remove_stale_sockets(dir.path());
+        assert!(!name(ended.id()).exists());
+        assert!(name(std::process::id()).exists());
     }
 
     #[test]

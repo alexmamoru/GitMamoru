@@ -1122,7 +1122,9 @@ Covers: PKG-1..4, SET-11, DEC-8.
 
 ### Phase 10: macOS Support
 
-The same application on macOS 12 or later, on Apple Silicon and Intel. Started after the
+The same application on macOS 13 or later, on Apple Silicon and Intel (owner decision,
+2026-12-17; built and tested on the Macs of GitHub Actions, then checked by hand on a
+rented or borrowed one). Started after the
 Linux production release, so Linux behaviour is settled first.
 
 - MAC-1. Platform-neutral code where Linux tools are called today: opening files and
@@ -1381,3 +1383,5 @@ Open:
 - 2026-12-17: New versions are looked for every ten minutes instead of every hour (SET-11).
 - 2026-12-17: Owner decision: repositories are read when their tab is first shown, not all
   at the start (TABS-7).
+- 2026-12-17: Owner decision: Phase 10 starts without a Mac at hand: macOS 13 or later,
+  built and tested on GitHub Actions, an unsigned beta first; signing is decided after it.

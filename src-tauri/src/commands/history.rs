@@ -2,6 +2,7 @@
 
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::history::{self, Blame, FileCommit};
+use gitmamoru_core::platform::OPEN;
 use tauri::State;
 
 use super::{absolute_path, blocking};
@@ -72,13 +73,13 @@ pub async fn file_version_open(
         let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
         permissions.set_readonly(true);
         std::fs::set_permissions(&target, permissions).map_err(io)?;
-        let mut child = std::process::Command::new("xdg-open")
+        let mut child = std::process::Command::new(OPEN)
             .arg(&target)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .map_err(|err| AppError::internal("Could not start xdg-open.").with_detail(err.to_string()))?;
+            .map_err(|err| AppError::internal(format!("Could not start {OPEN}.")).with_detail(err.to_string()))?;
         std::thread::spawn(move || child.wait());
         Ok(())
     })

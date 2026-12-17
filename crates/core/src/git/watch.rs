@@ -4,7 +4,12 @@
 //! ignored are watched with inotify. Ignored directories such as `vendor/` or
 //! `node_modules/` are skipped, which keeps large repositories within the
 //! kernel's watch limit. Events are debounced into one callback.
+//!
+//! macOS watches whole trees at no cost per directory, while each directory
+//! added one by one restarts its event stream. There the trees are watched as
+//! a whole and events from the directories Linux would skip are left out.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Weak};
@@ -23,6 +28,9 @@ const QUIET_PERIOD: Duration = Duration::from_millis(300);
 /// ...or at the latest this long after the first event of a burst.
 const MAX_DELAY: Duration = Duration::from_secs(2);
 
+/// Trees are watched as a whole, and events are filtered.
+const WHOLE_TREES: bool = cfg!(target_os = "macos");
+
 /// Watches until dropped.
 pub struct RepoWatch {
     _watcher: Arc<Mutex<RecommendedWatcher>>,
@@ -38,6 +46,16 @@ struct Paths {
 }
 
 impl Paths {
+    /// Whether `path` lies in a directory that is watched on its own where
+    /// trees are not watched as a whole.
+    fn is_watched(&self, path: &Path, tree: &HashSet<PathBuf>) -> bool {
+        let Some(parent) = path.parent() else { return false };
+        parent == self.git_dir
+            || parent == self.common_dir
+            || path.starts_with(self.common_dir.join("refs"))
+            || tree.contains(parent)
+    }
+
     /// Whether a changed path can affect what the application shows.
     fn is_relevant(&self, path: &Path) -> bool {
         if path.extension().is_some_and(|ext| ext == "lock") {
@@ -65,7 +83,17 @@ pub fn watch(
         common_dir: common_dir.to_path_buf(),
     };
 
-    {
+    let mut tree = Tree { watcher: Arc::downgrade(&watcher), budget: MAX_WATCHED_DIRS, directories: HashSet::new() };
+    if WHOLE_TREES {
+        let mut w = watcher.lock();
+        let mut watched: Vec<&Path> = Vec::new();
+        for dir in root.into_iter().chain([git_dir, common_dir]) {
+            if !watched.iter().any(|outer| dir.starts_with(outer)) {
+                w.watch(dir, RecursiveMode::Recursive)?;
+                watched.push(dir);
+            }
+        }
+    } else {
         let mut w = watcher.lock();
         // HEAD, index, MERGE_HEAD and other state files of this worktree.
         w.watch(git_dir, RecursiveMode::NonRecursive)?;
@@ -78,55 +106,71 @@ pub fn watch(
             w.watch(&refs, RecursiveMode::Recursive)?;
         }
     }
-    let mut partial = false;
-    if let Some(root) = root {
-        let mut budget = MAX_WATCHED_DIRS;
-        partial = !add_tree(&watcher, root, &mut budget);
-    }
+    let partial = root.is_some_and(|root| !tree.add(root));
 
-    let weak = Arc::downgrade(&watcher);
     thread::Builder::new()
         .name("repo-watch".into())
-        .spawn(move || debounce(&rx, &paths, &weak, &on_change))
+        .spawn(move || debounce(&rx, &paths, &mut tree, &on_change))
         .map_err(|err| notify::Error::generic(&err.to_string()))?;
     Ok(RepoWatch { _watcher: watcher, partial })
 }
 
-/// Watches `dir` and its non-ignored subdirectories. Returns `false` when
-/// some directories could not be watched.
-fn add_tree(watcher: &Mutex<RecommendedWatcher>, dir: &Path, budget: &mut usize) -> bool {
-    let walker = WalkBuilder::new(dir).hidden(false).filter_entry(|entry| entry.file_name() != ".git").build();
-    let mut watcher = watcher.lock();
-    for entry in walker.flatten() {
-        if !entry.file_type().is_some_and(|t| t.is_dir()) {
-            continue;
-        }
-        if *budget == 0 || watcher.watch(entry.path(), RecursiveMode::NonRecursive).is_err() {
-            return false;
-        }
-        *budget -= 1;
-    }
-    true
+/// The directories of the working tree that are not ignored.
+struct Tree {
+    watcher: Weak<Mutex<RecommendedWatcher>>,
+    budget: usize,
+    /// Filled only where events must be filtered (`WHOLE_TREES`).
+    directories: HashSet<PathBuf>,
 }
 
-fn debounce(
-    rx: &mpsc::Receiver<notify::Result<Event>>,
-    paths: &Paths,
-    watcher: &Weak<Mutex<RecommendedWatcher>>,
-    on_change: &dyn Fn(),
-) {
-    let mut budget = MAX_WATCHED_DIRS;
+impl Tree {
+    /// Adds `dir` and its non-ignored subdirectories. Returns `false` when
+    /// some directories could not be watched.
+    fn add(&mut self, dir: &Path) -> bool {
+        let Some(watcher) = self.watcher.upgrade() else { return true };
+        let walker = WalkBuilder::new(dir).hidden(false).filter_entry(|entry| entry.file_name() != ".git").build();
+        let mut watcher = watcher.lock();
+        for entry in walker.flatten() {
+            if !entry.file_type().is_some_and(|t| t.is_dir()) {
+                continue;
+            }
+            if WHOLE_TREES {
+                self.directories.insert(entry.into_path());
+                continue;
+            }
+            if self.budget == 0 || watcher.watch(entry.path(), RecursiveMode::NonRecursive).is_err() {
+                return false;
+            }
+            self.budget -= 1;
+        }
+        true
+    }
+}
+
+/// Whether the rules of its repository ignore `dir`. Walking from `dir` itself
+/// would not tell: the start of a walk is never ignored.
+fn is_ignored(dir: &Path) -> bool {
+    let Some(parent) = dir.parent() else { return false };
+    let mut siblings = WalkBuilder::new(parent).hidden(false).max_depth(Some(1)).build().flatten();
+    !siblings.any(|entry| entry.path() == dir)
+}
+
+fn debounce(rx: &mpsc::Receiver<notify::Result<Event>>, paths: &Paths, tree: &mut Tree, on_change: &dyn Fn()) {
     let mut handle = |event: notify::Result<Event>| -> bool {
         let Ok(event) = event else { return false };
+        // Before new directories are added: one that is ignored stays out, and
+        // its own creation was reported in its parent.
+        let relevant = event
+            .paths
+            .iter()
+            .any(|path| paths.is_relevant(path) && (!WHOLE_TREES || paths.is_watched(path, &tree.directories)));
         if let (EventKind::Create(CreateKind::Folder | CreateKind::Any), Some(root)) = (event.kind, &paths.root) {
             // Watch directories created after the start, unless ignored.
-            if let Some(watcher) = watcher.upgrade() {
-                for path in event.paths.iter().filter(|p| p.starts_with(root) && p.is_dir()) {
-                    add_tree(&watcher, path, &mut budget);
-                }
+            for path in event.paths.iter().filter(|p| p.starts_with(root) && p.is_dir() && !is_ignored(p)) {
+                tree.add(path);
             }
         }
-        event.paths.iter().any(|path| paths.is_relevant(path))
+        relevant
     };
 
     // Ends when the watcher is dropped, which closes the channel.

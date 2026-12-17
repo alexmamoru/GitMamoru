@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- A folder that Git ignores and that appears while its repository is open, such as
+  `node_modules/`, is no longer watched; installing packages caused needless refreshes.
 - The repository's information page had a leftover "Phase 4" note about remotes. Remotes
   are added, edited and removed there now, as in the left panel.
 

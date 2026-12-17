@@ -54,7 +54,7 @@ fn account_answer(state: &AppState, prompt: &str, profile: i64) -> Option<String
 /// waits for `askpass_answer`. Without the socket, remote commands still run
 /// with SSH keys and credential helpers; prompts then simply fail.
 fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let runtime = gitmamoru_core::platform::runtime_dir();
     let Ok(executable) = std::env::current_exe() else { return };
     let handle = handle.clone();
     let prompts = state.prompts.clone();

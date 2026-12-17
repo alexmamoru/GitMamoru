@@ -77,7 +77,8 @@ version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
 
 `.github/workflows/ci.yml` runs on GitHub Actions for every push and pull request, on
 Ubuntu 22.04 (the oldest supported platform): `cargo fmt --check`, clippy, `cargo test`,
-a check that the generated TypeScript types are committed, then `pnpm typecheck`,
+a check that the generated TypeScript types are committed; clippy and the Rust tests also
+on macOS; then `pnpm typecheck`,
 `pnpm lint`, `pnpm test` and `pnpm build`. It uses no secrets and publishes nothing.
 
 ## Commands

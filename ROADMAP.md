@@ -15,9 +15,26 @@ tracks status and the acceptance criteria of the current phase.
 | 7 | GitLab integration | Done, approved 2026-12-16 |
 | 8 | Testing and stabilisation | Done, approved 2026-12-16 |
 | 9 | Linux production release | Done, released as 1.0.0 on 2026-12-16 |
-| 10 | macOS support | Not started (waits for a Mac to test on) |
+| 10 | macOS support | In progress (builds 1.3.x) |
 | 11 | GitHub and Bitbucket | Done, released as 1.1.2 on 2026-12-16 |
 | 12 | Profiles | Done, released as 1.2.0 on 2026-12-17; 1.2.1 on 2026-12-17; 1.2.2 on 2026-12-17; 1.2.7 on 2026-12-17 |
+
+## Phase 10
+
+Deliverable: the application on macOS 13 or later, Apple Silicon and Intel, first as an
+unsigned beta. Branch: `phase-10-macos`. Builds are 1.3.x.
+
+Owner decisions (2026-12-17): no Mac at hand, so GitHub Actions builds and tests; a check by
+hand on a rented or borrowed Mac before the beta; signing is decided after the beta.
+
+### Acceptance criteria
+
+- [ ] Stage 1: builds on macOS and passes every automated test there; Linux stays green.
+- [ ] Stage 2: no Linux tools needed: opening files and links, browsers, finding Git,
+      terminal and agents, askpass, Keychain (MAC-1, MAC-4).
+- [ ] Stage 3: Cmd shortcuts, application menu, icon, both themes on screenshots (MAC-2, MAC-3).
+- [ ] Stage 4: a universal `.dmg`, updates with it, installation notes (MAC-5).
+- [ ] Stage 5: check by hand, beta (MAC-6 is decided after it).
 
 ## Phase 12
 

@@ -65,7 +65,7 @@ fn hooks_settings() -> serde_json::Value {
 
 /// A private folder for session state files.
 fn agents_dir() -> Result<std::path::PathBuf, AppError> {
-    let base = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = gitmamoru_core::platform::runtime_dir();
     let dir = base.join(format!("gitmamoru-agents-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| failed("The agent folder could not be created.", e))?;
     use std::os::unix::fs::PermissionsExt;

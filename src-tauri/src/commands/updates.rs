@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use gitmamoru_core::error::{AppError, ErrorCode};
+use gitmamoru_core::platform::OPEN;
 use gitmamoru_core::updates::{self, Feed, Package, UpdateError, UpdateInfo};
 use parking_lot::Mutex;
 use serde::Serialize;
@@ -83,13 +84,13 @@ pub async fn update_install() -> Result<(), AppError> {
         if updates::checksum(&package.path)? != package.checksum {
             return Err(UpdateError::Checksum.into());
         }
-        let mut child = std::process::Command::new("xdg-open")
+        let mut child = std::process::Command::new(OPEN)
             .arg(&package.path)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .map_err(|e| AppError::internal("Could not start xdg-open.").with_detail(e.to_string()))?;
+            .map_err(|e| AppError::internal(format!("Could not start {OPEN}.")).with_detail(e.to_string()))?;
         std::thread::spawn(move || child.wait());
         Ok(())
     })

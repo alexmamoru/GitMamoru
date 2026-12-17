@@ -38,6 +38,23 @@ jobs:
       - name: Generated TypeScript types are up to date
         run: git diff --exit-code -- src/types/generated
 
+  macos:
+    name: macOS (clippy, tests)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Git identity for test repositories
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.invalid"
+          sw_vers; uname -m; git --version
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --no-fail-fast
+
   frontend:
     name: Frontend (typecheck, lint, tests, build)
     runs-on: ubuntu-22.04

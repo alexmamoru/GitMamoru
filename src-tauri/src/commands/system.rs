@@ -1,5 +1,6 @@
 use gitmamoru_core::browsers::{self, Browser, BrowserChoice};
 use gitmamoru_core::error::AppError;
+use gitmamoru_core::platform::OPEN;
 use tauri::{State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
@@ -46,7 +47,7 @@ pub async fn open_url(state: State<'_, AppState>, url: String) -> Result<(), App
         .and_then(|raw| serde_json::from_str::<BrowserChoice>(&raw).ok())
         .unwrap_or(BrowserChoice::Default);
     blocking(move || {
-        let command = browsers::command_for(&choice, &url).unwrap_or_else(|| vec!["xdg-open".to_owned(), url.clone()]);
+        let command = browsers::command_for(&choice, &url).unwrap_or_else(|| vec![OPEN.to_owned(), url.clone()]);
         let (program, args) = command.split_first().expect("a command is never empty");
         let mut child = std::process::Command::new(program)
             .args(args)
