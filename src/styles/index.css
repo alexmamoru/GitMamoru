@@ -199,3 +199,17 @@ body {
 .hljs-doctag {
   color: var(--hl-meta);
 }
+
+/* What a search found in a diff or a file (DIFF-12). */
+mark {
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--gm-warning) 40%, transparent);
+  color: inherit;
+}
+mark[data-current] {
+  background-color: #ffc83d;
+  color: #16181d;
+}
+mark[data-current] * {
+  color: inherit;
+}

@@ -3,6 +3,21 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] — unreleased
+
+### Added
+
+- Search (Ctrl+F) in diffs, also of commits, comparisons, file history and merge requests,
+  and in blame: matches are marked and counted; Enter, F3 and Shift+F3 step through them.
+  A search that finds nothing among the shown changes offers the whole file.
+
+### Fixed
+
+- The search panel of the editor is readable in both themes and translated; its buttons
+  and text were light on white.
+- Ctrl+F and F3 search the edited file wherever the focus is, not only inside the text.
+- Side by side, unchanged lines on the right had the line numbers of the old file.
+
 ## [1.2.2] — 2026-12-17
 
 ### Fixed

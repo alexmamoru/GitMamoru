@@ -17,6 +17,7 @@ import {
   refreshActiveRepository,
 } from "./repositoryActions";
 import { undoActions } from "./undoActions";
+import { currentFinder } from "../features/find/finders";
 import { useTerminalUi } from "../stores/terminalUi";
 
 export interface Command {
@@ -146,27 +147,33 @@ const COMMANDS: Command[] = [
     id: "graph.search",
     titleKey: "commands.items.searchCommits",
     shortcut: "Ctrl+F",
-    enabled: () => activeTab(tabs())?.ui.centre === "graph",
+    enabled: () => currentFinder() !== undefined || graphVisible(),
     run: () => {
-      useUi.getState().focusSearch();
+      const finder = currentFinder();
+      if (finder) finder.open();
+      else useUi.getState().focusSearch();
     },
   },
   {
     id: "graph.nextMatch",
     titleKey: "commands.items.nextMatch",
     shortcut: "F3",
-    enabled: hasFilter,
+    enabled: () => currentFinder() !== undefined || hasFilter(),
     run: () => {
-      revealMatch(true);
+      const finder = currentFinder();
+      if (finder) finder.step(1);
+      else revealMatch(true);
     },
   },
   {
     id: "graph.previousMatch",
     titleKey: "commands.items.previousMatch",
     shortcut: "Shift+F3",
-    enabled: hasFilter,
+    enabled: () => currentFinder() !== undefined || hasFilter(),
     run: () => {
-      revealMatch(false);
+      const finder = currentFinder();
+      if (finder) finder.step(-1);
+      else revealMatch(false);
     },
   },
   {

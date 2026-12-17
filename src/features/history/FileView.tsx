@@ -5,10 +5,11 @@
  * compares the two versions. Blame: every line with the commit that last
  * changed it; a click on a line selects its commit.
  */
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import {
   type KeyboardEvent,
   type MouseEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -34,6 +35,10 @@ import { shortOid } from "../../utils/git";
 import { formatDateTime } from "../../utils/time";
 import { DiffView } from "../diff/DiffView";
 import { highlightLine, languageFor } from "../diff/highlight";
+import { FindBar } from "../find/FindBar";
+import { currentFinder } from "../find/finders";
+import { revealInline } from "../find/reveal";
+import { useFind } from "../find/useFind";
 import { versionsTarget } from "./fileHistory";
 
 const ROW = 20;
@@ -346,6 +351,34 @@ function BlameView({
     };
   }, [blame]);
 
+  const root = useRef<HTMLDivElement>(null);
+  const { find, mark, input } = useFind({
+    lines: useCallback(
+      () =>
+        (blame?.lines ?? []).map(({ text }, row) => ({
+          row,
+          column: "one",
+          text,
+        })),
+      [blame],
+    ),
+    topRow: () => Math.floor(scrollTop / ROW),
+    reveal: (row) => {
+      const element = scrollRef.current;
+      if (!element) return;
+      const top = row * ROW;
+      if (
+        top < element.scrollTop ||
+        top + ROW > element.scrollTop + element.clientHeight
+      )
+        element.scrollTop = Math.max(0, top - element.clientHeight / 3);
+    },
+    revealSideways: (found) => {
+      revealInline(found, scrollRef.current);
+    },
+    container: root,
+  });
+
   const language = languageFor(target.file);
   const range = useMemo(() => {
     const times = (blame?.commits ?? [])
@@ -428,9 +461,11 @@ function BlameView({
         </span>
         <span
           className="whitespace-pre pr-4 font-mono text-xs leading-5"
-          // highlightLine escapes all text.
+          // highlightLine escapes all text; mark adds only <mark> tags.
           dangerouslySetInnerHTML={{
-            __html: highlightLine(line.text, language),
+            __html: mark
+              ? mark(index, "one", highlightLine(line.text, language))
+              : highlightLine(line.text, language),
           }}
         />
       </div>,
@@ -438,7 +473,12 @@ function BlameView({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      ref={root}
+      tabIndex={-1}
+      className="relative flex min-h-0 flex-1 flex-col outline-none"
+    >
+      <FindBar find={find} input={input} />
       {selectedCommit ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle bg-surface px-3 py-1 text-xs">
           {UNCOMMITTED.test(selectedCommit.oid) ? (
@@ -543,7 +583,11 @@ export function FileView({
       className="flex h-full flex-col"
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.defaultPrevented) close(path);
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        if (currentFinder()?.close()) {
+          event.preventDefault();
+          event.stopPropagation();
+        } else close(path);
       }}
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2 py-1.5">
@@ -566,8 +610,20 @@ export function FileView({
               : t("fileView.workingFile")}
           </span>
         ) : null}
+        <span className="ml-auto" />
+        {/* In the history the shown change has its own. */}
+        {target.mode === "blame" ? (
+          <IconButton
+            label={`${t("find.title")} (Ctrl+F)`}
+            onClick={() => {
+              currentFinder()?.open();
+            }}
+          >
+            <Search size={14} />
+          </IconButton>
+        ) : null}
         <Button
-          className="ml-auto h-6"
+          className="h-6"
           title={t("editor.editWorkingFile")}
           onClick={() => {
             useEditor.getState().open(path, target.file);

@@ -559,7 +559,7 @@
       "toggleLeftPanel": "Toggle left panel",
       "toggleRightPanel": "Toggle right panel",
       "toggleTheme": "Switch between dark and light theme",
-      "searchCommits": "Search commits",
+      "searchCommits": "Find (commits, diff or file)",
       "nextMatch": "Next matching commit",
       "previousMatch": "Previous matching commit",
       "toggleOverview": "Switch between graph and repository information",
@@ -2094,5 +2094,23 @@
     "moveTo": "Move to profile",
     "moveBusy": "{{name}} was not moved: it has unfinished work.",
     "moveFailed": "{{name}} could not be moved."
+  },
+  "find": {
+    "title": "Find",
+    "matchCase": "Match case",
+    "previous": "Previous match",
+    "next": "Next match",
+    "close": "Close the search",
+    "none": "Nothing found",
+    "position": "{{index}} of {{total}}",
+    "wholeFile": "Search the whole file",
+    "replaceWith": "Replace with",
+    "nextShort": "Next",
+    "previousShort": "Previous",
+    "selectAll": "Select all",
+    "regexp": "Regular expression",
+    "byWord": "Whole word",
+    "replace": "Replace",
+    "replaceAll": "Replace all"
   }
 }

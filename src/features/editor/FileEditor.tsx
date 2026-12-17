@@ -14,7 +14,16 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import {
+  closeSearchPanel,
+  findNext,
+  findPrevious,
+  highlightSelectionMatches,
+  openSearchPanel,
+  search,
+  searchKeymap,
+  searchPanelOpen,
+} from "@codemirror/search";
 import { Compartment, EditorState } from "@codemirror/state";
 import {
   EditorView,
@@ -26,6 +35,7 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { Save, X } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -33,6 +43,7 @@ import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
+import { registerFinder } from "../find/finders";
 import { useEditor } from "../../stores/editor";
 import { notifySuccess, reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -63,8 +74,50 @@ const theme = EditorView.theme({
     backgroundColor: "var(--gm-selection) !important",
   },
   ".cm-panels": { backgroundColor: "var(--gm-surface)", color: "var(--gm-text)" },
-  ".cm-panels input, .cm-panels button": { color: "var(--gm-text)" },
+  ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--gm-border)" },
+  ".cm-panel.cm-search": { padding: "6px 28px 6px 8px", fontSize: "12px" },
+  ".cm-panel.cm-search label": { fontSize: "12px", marginLeft: "4px" },
+  ".cm-panel.cm-search input[type=checkbox]": {
+    accentColor: "var(--gm-accent)",
+    verticalAlign: "middle",
+  },
+  ".cm-panel.cm-search [name=close]": {
+    top: "6px",
+    right: "8px",
+    color: "var(--gm-muted)",
+    fontSize: "16px",
+    cursor: "pointer",
+  },
+  ".cm-textfield": {
+    backgroundColor: "var(--gm-raised)",
+    color: "var(--gm-text)",
+    border: "1px solid var(--gm-border)",
+    borderRadius: "4px",
+    fontSize: "12px",
+    padding: "3px 6px",
+    outline: "none",
+  },
+  ".cm-textfield:focus": { borderColor: "var(--gm-accent)" },
+  ".cm-textfield::placeholder": { color: "var(--gm-muted)" },
+  ".cm-button": {
+    backgroundImage: "none",
+    backgroundColor: "var(--gm-surface)",
+    color: "var(--gm-text)",
+    border: "1px solid var(--gm-border)",
+    borderRadius: "4px",
+    fontSize: "12px",
+    padding: "3px 8px",
+  },
+  ".cm-button:hover, .cm-button:active": {
+    backgroundImage: "none",
+    backgroundColor: "var(--gm-raised)",
+  },
   ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--gm-warning) 35%, transparent)" },
+  ".cm-searchMatch-selected": {
+    backgroundColor: "#ffc83d",
+    color: "#16181d",
+  },
+  ".cm-searchMatch-selected *": { color: "#16181d !important" },
 });
 
 const highlight = HighlightStyle.define([
@@ -79,6 +132,23 @@ const highlight = HighlightStyle.define([
   { tag: tags.link, color: "var(--gm-accent)", textDecoration: "underline" },
   { tag: tags.invalid, color: "var(--gm-danger)" },
 ]);
+
+/** The words of CodeMirror's search panel and their translations. */
+function searchPhrases(t: TFunction): Record<string, string> {
+  return {
+    Find: t("find.title"),
+    Replace: t("find.replaceWith"),
+    next: t("find.nextShort"),
+    previous: t("find.previousShort"),
+    all: t("find.selectAll"),
+    "match case": t("find.matchCase"),
+    regexp: t("find.regexp"),
+    "by word": t("find.byWord"),
+    replace: t("find.replace"),
+    "replace all": t("find.replaceAll"),
+    close: t("find.close"),
+  };
+}
 
 export function FileEditor({ path, file }: { path: string; file: string }) {
   const { t } = useTranslation();
@@ -176,6 +246,7 @@ export function FileEditor({ path, file }: { path: string; file: string }) {
             highlightActiveLine(),
             highlightSelectionMatches(),
             search({ top: true }),
+            EditorState.phrases.of(searchPhrases(t)),
             syntaxHighlighting(highlight),
             language.current.of([]),
             keymap.of([
@@ -248,6 +319,28 @@ export function FileEditor({ path, file }: { path: string; file: string }) {
       live = false;
     };
   }, [changes, file, markDirty, path]);
+
+  // Ctrl+F and F3 search the file also when the focus is elsewhere.
+  useEffect(
+    () =>
+      registerFinder({
+        open: () => {
+          if (view.current) openSearchPanel(view.current);
+        },
+        step: (direction) => {
+          const editor = view.current;
+          if (editor) (direction === 1 ? findNext : findPrevious)(editor);
+        },
+        close: () => {
+          const editor = view.current;
+          if (!editor || !searchPanelOpen(editor.state)) return false;
+          closeSearchPanel(editor);
+          editor.focus();
+          return true;
+        },
+      }),
+    [],
+  );
 
   const reload = async () => {
     const text = await load();

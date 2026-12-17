@@ -6,6 +6,7 @@ import { useFileView } from "../stores/fileView";
 import { useCompare } from "../stores/compare";
 import { activeTab, useTabs } from "../stores/tabs";
 import { allCommands, commandKeys, isEnabled } from "./commands";
+import { currentFinder } from "../features/find/finders";
 import { matchesShortcut } from "./shortcuts";
 
 /** Runs the command bound to a pressed shortcut, anywhere in the window. */
@@ -16,6 +17,13 @@ export function useGlobalShortcuts() {
         closeDiff(event);
         return;
       }
+      // A key the text editor has used, e.g. F3 in its own search.
+      if (
+        event.defaultPrevented &&
+        event.target instanceof Element &&
+        event.target.closest(".cm-editor")
+      )
+        return;
       // Plain keys belong to text fields, except function keys such as F5.
       if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code))
         return;
@@ -52,6 +60,11 @@ function closeDiff(event: KeyboardEvent) {
   if (useTabs.getState().view.kind === "settings") {
     event.preventDefault();
     useTabs.getState().closeSettings();
+    return;
+  }
+  // The search of a diff or a file goes first.
+  if (currentFinder()?.close()) {
+    event.preventDefault();
     return;
   }
   const tab = activeTab(useTabs.getState());

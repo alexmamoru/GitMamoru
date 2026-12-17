@@ -38,6 +38,10 @@ import type { HunkSelection } from "../../types/generated/HunkSelection";
 import type { ImageData } from "../../types/generated/ImageData";
 import { shortOid } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
+import { FindBar, FindButton } from "../find/FindBar";
+import type { FindLine } from "../find/matches";
+import { inlineOffset, revealInline } from "../find/reveal";
+import { type Marker, useFind } from "../find/useFind";
 import { escapeHtml, highlightLine, languageFor } from "./highlight";
 import {
   type Row,
@@ -103,6 +107,8 @@ interface Rendering {
   selected: ReadonlySet<string>;
   selectable: boolean;
   onToggle: (key: string, range: boolean) => void;
+  /** Marks what is searched for in the line. */
+  mark: Marker | null;
   /** Side by side: how far both halves' code is scrolled sideways, in pixels. */
   shift: number;
 }
@@ -172,22 +178,47 @@ function Gutter({
 /** Which column a line's code is in, for copying a selection (see onCopy). */
 type CodeColumn = "one" | "left" | "right";
 
+/** An unchanged line is in both columns but found once. */
+const findColumn = (line: DiffLine, column: CodeColumn): CodeColumn =>
+  line.kind === "context" && column === "right" ? "left" : column;
+
+/** The lines of the diff as they are shown, for the search. */
+function findLines(rows: readonly Row[]): FindLine[] {
+  return rows.flatMap((row, index) => {
+    if (row.type === "line")
+      return [{ row: index, column: "one", text: row.side.line.text }];
+    if (row.type !== "pair") return [];
+    const { left, right } = row;
+    const lines: FindLine[] = [];
+    if (left) lines.push({ row: index, column: "left", text: left.line.text });
+    if (right && right.line.kind !== "context")
+      lines.push({ row: index, column: "right", text: right.line.text });
+    return lines;
+  });
+}
+
 function Code({
   side,
+  index,
   rendering,
   column = "one",
 }: {
   side: Side;
+  /** Its row, for the search. */
+  index: number;
   rendering: Rendering;
   column?: CodeColumn;
 }) {
   const { line } = side;
-  const html = lineHtml(
+  const plain = lineHtml(
     line,
     rendering.partnerOf.get(lineKey(side.ref)),
     rendering.language,
     rendering.words,
   );
+  const html = rendering.mark
+    ? rendering.mark(index, findColumn(line, column), plain)
+    : plain;
   const sign =
     line.kind === "added" ? "+" : line.kind === "removed" ? "−" : " ";
   return (
@@ -223,7 +254,7 @@ const LineNumber = ({ value }: { value: number | null }) => (
 
 interface RowViewProps {
   row: Row;
-  top: number;
+  index: number;
   split: boolean;
   rendering: Rendering;
   hunkAction: ((hunk: number) => void) | null;
@@ -233,7 +264,7 @@ interface RowViewProps {
 
 const RowView = memo(function RowView({
   row,
-  top,
+  index,
   split,
   rendering,
   hunkAction,
@@ -241,7 +272,7 @@ const RowView = memo(function RowView({
   onShowAll,
 }: RowViewProps) {
   const { t } = useTranslation();
-  const style = { top, height: ROW_HEIGHT };
+  const style = { top: index * ROW_HEIGHT, height: ROW_HEIGHT };
   if (row.type === "hunk") {
     return (
       <div
@@ -283,7 +314,7 @@ const RowView = memo(function RowView({
         <Gutter side={row.side} rendering={rendering} />
         <LineNumber value={line.old} />
         <LineNumber value={line.new} />
-        <Code side={row.side} rendering={rendering} />
+        <Code side={row.side} index={index} rendering={rendering} />
       </div>
     );
   }
@@ -293,10 +324,13 @@ const RowView = memo(function RowView({
         className={`flex min-w-0 flex-1 items-center ${LINE_BG[side.line.kind]}`}
       >
         <Gutter side={side} rendering={rendering} />
-        <LineNumber
-          value={side.line.kind === "added" ? side.line.new : side.line.old}
+        <LineNumber value={column === "right" ? side.line.new : side.line.old} />
+        <Code
+          side={side}
+          index={index}
+          rendering={rendering}
+          column={column}
         />
-        <Code side={side} rendering={rendering} column={column} />
       </div>
     ) : (
       <div className="min-w-0 flex-1 bg-surface/50" />
@@ -553,6 +587,34 @@ export function DiffView({
     [changeKeys],
   );
 
+  const root = useRef<HTMLDivElement>(null);
+  const { find, mark, input } = useFind({
+    lines: useCallback(() => findLines(rows), [rows]),
+    topRow: () => Math.floor(scrollTop / ROW_HEIGHT),
+    reveal: (row) => {
+      const element = scrollRef.current;
+      if (!element) return;
+      const top = row * ROW_HEIGHT;
+      if (
+        top < element.scrollTop ||
+        top + ROW_HEIGHT > element.scrollTop + element.clientHeight
+      )
+        element.scrollTop = Math.max(0, top - element.clientHeight / 3);
+    },
+    revealSideways: (found) => {
+      if (!split) {
+        revealInline(found, scrollRef.current);
+        return;
+      }
+      // Both halves move with the bar under them.
+      const half = found.closest("[data-code]")?.parentElement;
+      const bar = sideBar.current;
+      if (!half || !bar) return;
+      bar.scrollLeft += inlineOffset(found, half);
+    },
+    container: root,
+  });
+
   const rendering: Rendering = useMemo(
     () => ({
       language: diffSyntax ? languageFor(target.file) : null,
@@ -561,9 +623,11 @@ export function DiffView({
       selected,
       selectable,
       onToggle,
+      mark,
       shift: split ? shift : 0,
     }),
     [
+      mark,
       split,
       shift,
       diffSyntax,
@@ -631,7 +695,13 @@ export function DiffView({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && !embedded) close(path);
+    if (event.key === "Escape") {
+      if (find.shown) {
+        event.preventDefault();
+        event.stopPropagation();
+        find.close();
+      } else if (!embedded) close(path);
+    }
     else if (event.key === "F7") {
       event.preventDefault();
       jumpHunk(!event.shiftKey);
@@ -705,7 +775,7 @@ export function DiffView({
         <RowView
           key={index}
           row={row}
-          top={index * ROW_HEIGHT}
+          index={index}
           split={split}
           rendering={rendering}
           hunkAction={hunkAction}
@@ -772,7 +842,12 @@ export function DiffView({
   };
 
   return (
-    <div className="flex h-full flex-col" tabIndex={-1} onKeyDown={onKeyDown}>
+    <div
+      ref={root}
+      className="flex h-full min-h-0 flex-col outline-none"
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+    >
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle bg-surface px-2 py-1.5">
         {embedded ? null : (
           <IconButton
@@ -862,6 +937,7 @@ export function DiffView({
               {t(`diff.${verb}File`)}
             </Button>
           ) : null}
+          {rows.length > 0 ? <FindButton find={find} /> : null}
           <IconButton
             label={`${t("diff.previousChange")} (Shift+F7)`}
             onClick={() => {
@@ -931,6 +1007,18 @@ export function DiffView({
           </Button>
         </span>
       </div>
+      <FindBar find={find} input={input}>
+        {fullContext ? null : (
+          <Button
+            className="h-6 border border-subtle"
+            onClick={() => {
+              setFullContext(true);
+            }}
+          >
+            {t("find.wholeFile")}
+          </Button>
+        )}
+      </FindBar>
       {body()}
     </div>
   );
