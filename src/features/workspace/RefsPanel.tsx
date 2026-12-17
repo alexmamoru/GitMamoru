@@ -38,7 +38,6 @@ import { PipelineList } from "../pipelines/PipelineList";
 import { ReleaseList } from "../releases/ReleaseList";
 import { useIssues } from "../../stores/issues";
 import { useMergeRequests } from "../../stores/mergeRequests";
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
 import { useGraph } from "../../stores/graph";
 import { notifyInfo } from "../../stores/notifications";
 import { branchesInOtherWorktrees, useRepoState } from "../../stores/repoState";
@@ -97,9 +96,6 @@ function RemoteIcon({ path, remote }: { path: string; remote: string }) {
   if (hosted) return <ProviderIcon provider={hosted.provider} size={12} />;
   return <Cloud size={12} />;
 }
-
-/** Sections whose content arrives in a later phase. */
-const LATER: Partial<Record<SectionId, number>> = {};
 
 interface RefItemProps {
   path: string;
@@ -617,13 +613,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   ];
 
   const content = (section: SectionId): ReactNode => {
-    const phase = LATER[section];
-    if (phase !== undefined)
-      return (
-        <p className="px-7 pb-3 text-xs text-muted">
-          {t("common.unavailable", { phase })}
-        </p>
-      );
     if (section === "remote") return remoteContent();
     if (section === "stashes") return stashList();
     if (section === "worktrees") return worktreeList();
@@ -706,7 +695,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                 capabilities(linkedProvider ?? "gitlab").releases,
             ).map((section) => {
               const collapsed = refsCollapsed[section] ?? false;
-              const phase = LATER[section];
               const n = count(section);
               const long = !collapsed && (n ?? 0) > 4;
               const height = long ? refsHeights[section] : undefined;
@@ -757,7 +745,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
                       )}
                     </span>
                     {n !== null ? <span className="text-fg">{n}</span> : null}
-                    {phase !== undefined ? <PhaseBadge phase={phase} /> : null}
                   </button>
                   {collapsed ? null : (
                     <div className="min-h-0 flex-1 overflow-y-auto">

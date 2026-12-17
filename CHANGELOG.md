@@ -3,6 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.8] — unreleased
+
+### Added
+
+- The repository's information page has a close button, and Escape goes back to the graph.
+
+### Fixed
+
+- The repository's information page had a leftover "Phase 4" note about remotes. Remotes
+  are added, edited and removed there now, as in the left panel.
+
 ## [1.2.7] — 2026-12-17
 
 ### Added

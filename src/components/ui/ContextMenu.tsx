@@ -8,13 +8,9 @@ import {
   useState,
 } from "react";
 
-import { PhaseBadge } from "./PhaseBadge";
-
 export interface MenuItem {
   label: string;
   onSelect?: () => void;
-  /** Phase that implements the action; the item is shown disabled until then. */
-  phase?: number;
   separatorBefore?: boolean;
   /** Items of a submenu, opened by hovering, clicking or Right. */
   children?: MenuItem[];
@@ -159,9 +155,6 @@ function MenuList({
               <span className="flex-1 truncate whitespace-nowrap">
                 {item.label}
               </span>
-              {item.phase !== undefined ? (
-                <PhaseBadge phase={item.phase} />
-              ) : null}
               {item.children ? (
                 <ChevronRight size={13} className="text-muted" />
               ) : null}

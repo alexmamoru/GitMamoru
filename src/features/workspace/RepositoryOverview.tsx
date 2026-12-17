@@ -1,10 +1,20 @@
-import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { PhaseBadge } from "../../components/ui/PhaseBadge";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { useRepoState } from "../../stores/repoState";
+import { useSyncDialogs } from "../../stores/syncDialogs";
 import type { AppError } from "../../types/generated/AppError";
 import type { ConfigEntry } from "../../types/generated/ConfigEntry";
 import type { RepositorySnapshot } from "../../types/generated/RepositorySnapshot";
@@ -112,17 +122,21 @@ function ConfigTable({ path }: { path: string }) {
   );
 }
 
-/** Centre view until the commit graph arrives: what the repository is and how it is set up. */
+/** What the repository is and how it is set up: remotes, author, configuration. */
 export function RepositoryOverview({
   snapshot,
+  onClose,
 }: {
   snapshot: RepositorySnapshot;
+  /** Back to the commit graph. */
+  onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const now = useNowSeconds();
   const remotes = useRepoState(
     (state) => state.repos[snapshot.info.root]?.remotes,
   );
+  const openDialog = useSyncDialogs((state) => state.open);
   const { info, head, upstream, lastCommit } = snapshot;
   const yes = t("common.yes");
 
@@ -176,62 +190,115 @@ export function RepositoryOverview({
     rows.push([t("repository.lfs"), t("repository.detectedOnly")]);
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-        {info.operation ? (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded border border-danger p-3"
-          >
-            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-danger" />
-            <p>
-              <span className="font-medium text-danger">
-                {operationLabel(info.operation, t)}.
-              </span>{" "}
-              {t("operation.hint")}
-            </p>
-          </div>
-        ) : null}
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center gap-2 border-b border-subtle bg-surface px-2 py-1.5">
+        <IconButton label={t("repository.close")} onClick={onClose}>
+          <X size={15} />
+        </IconButton>
+        <span className="min-w-0 truncate">
+          <span className="font-semibold">{info.name}</span>
+          <span className="text-muted"> · {t("repository.about")}</span>
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+          {info.operation ? (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded border border-danger p-3"
+            >
+              <AlertTriangle
+                size={16}
+                className="mt-0.5 shrink-0 text-danger"
+              />
+              <p>
+                <span className="font-medium text-danger">
+                  {operationLabel(info.operation, t)}.
+                </span>{" "}
+                {t("operation.hint")}
+              </p>
+            </div>
+          ) : null}
 
-        <Section title={t("repository.title")}>
-          <Facts rows={rows} />
-        </Section>
-
-        <Section title={t("repository.remotes")}>
-          {remotes === null || remotes === undefined ? (
-            <p className="text-muted">{t("common.loading")}</p>
-          ) : remotes.length === 0 ? (
-            <p className="text-muted">{t("workspace.noRemotes")}</p>
-          ) : (
-            <Facts
-              rows={remotes.map((remote) => [
-                remote.name,
-                <span className="font-mono text-xs">
-                  {remote.fetchUrl ?? "—"}
-                  {remote.pushUrl ? (
-                    <span className="block text-muted">
-                      {t("repository.pushUrl", { url: remote.pushUrl })}
-                    </span>
-                  ) : null}
-                </span>,
-              ])}
-            />
-          )}
-          <p className="flex items-center gap-2 text-xs text-muted">
-            {t("repository.remotesEdit")}
-            <PhaseBadge phase={4} />
-          </p>
-        </Section>
-
-        {info.isBare ? null : (
-          <Section title={t("repository.identity")}>
-            <IdentityForm path={info.root} />
+          <Section title={t("repository.title")}>
+            <Facts rows={rows} />
           </Section>
-        )}
 
-        <Section title={t("repository.config.title")}>
-          <ConfigTable path={info.root} />
-        </Section>
+          <Section title={t("repository.remotes")}>
+            {remotes === null || remotes === undefined ? (
+              <p className="text-muted">{t("common.loading")}</p>
+            ) : remotes.length === 0 ? (
+              <p className="text-muted">{t("workspace.noRemotes")}</p>
+            ) : (
+              <ul className="flex flex-col">
+                {remotes.map((remote) => (
+                  <li
+                    key={remote.name}
+                    className="-mx-2 flex items-center gap-3 rounded px-2 py-0.5 hover:bg-raised"
+                  >
+                    <span className="w-24 shrink-0 truncate text-muted">
+                      {remote.name}
+                    </span>
+                    <span className="min-w-0 flex-1 select-text break-all font-mono text-xs">
+                      {remote.fetchUrl ?? "—"}
+                      {remote.pushUrl ? (
+                        <span className="block text-muted">
+                          {t("repository.pushUrl", { url: remote.pushUrl })}
+                        </span>
+                      ) : null}
+                    </span>
+                    <IconButton
+                      label={t("sync.remote.editTitle", { name: remote.name })}
+                      onClick={() => {
+                        openDialog(info.root, {
+                          kind: "remote",
+                          name: remote.name,
+                        });
+                      }}
+                    >
+                      <Pencil size={13} />
+                    </IconButton>
+                    <IconButton
+                      label={t("repository.removeRemote", {
+                        name: remote.name,
+                      })}
+                      className="hover:text-danger"
+                      onClick={() => {
+                        openDialog(info.root, {
+                          kind: "removeRemote",
+                          name: remote.name,
+                        });
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </IconButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div>
+              <Button
+                className="border border-subtle"
+                onClick={() => {
+                  openDialog(info.root, { kind: "remote", name: null });
+                }}
+              >
+                <Plus size={13} />
+                {t("sync.menu.add")}
+              </Button>
+            </div>
+          </Section>
+
+          {info.isBare ? null : (
+            <Section title={t("repository.identity")}>
+              <IdentityForm path={info.root} />
+            </Section>
+          )}
+
+          <Section title={t("repository.config.title")}>
+            <ConfigTable path={info.root} />
+          </Section>
+        </div>
       </div>
     </div>
   );

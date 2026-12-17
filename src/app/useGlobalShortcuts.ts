@@ -84,6 +84,13 @@ function closeDiff(event: KeyboardEvent) {
     useFileView.getState().close(tab.path);
     return;
   }
+  if (tab.ui.centre === "overview") {
+    // Not while an author's name or e-mail is being typed there.
+    if (isTextField(event.target)) return;
+    event.preventDefault();
+    useTabs.getState().setCentre(tab.id, "graph");
+    return;
+  }
   const diff = useDiff.getState();
   if (!diff.targets[tab.path]) return;
   event.preventDefault();

@@ -43,7 +43,7 @@ import { useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
-import type { RepoTab } from "../../stores/tabs";
+import { type RepoTab, useTabs } from "../../stores/tabs";
 import { RefsPanel } from "./RefsPanel";
 import { RepositoryOverview } from "./RepositoryOverview";
 import { Toolbar } from "./Toolbar";
@@ -205,7 +205,12 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         ) : null}
         <main className="min-w-0 flex-1 bg-canvas">
           {tab.ui.centre === "overview" ? (
-            <RepositoryOverview snapshot={snapshot} />
+            <RepositoryOverview
+              snapshot={snapshot}
+              onClose={() => {
+                useTabs.getState().setCentre(tab.id, "graph");
+              }}
+            />
           ) : tab.ui.centre === "conflict" && conflictFile ? (
             <ConflictView
               key={conflictFile}

@@ -1,8 +1,6 @@
 {
   "common": {
     "dismiss": "Dismiss",
-    "phase": "Phase {{phase}}",
-    "unavailable": "Not available yet. Planned for development phase {{phase}}.",
     "loading": "Loading…",
     "cancel": "Cancel",
     "save": "Save",
@@ -215,7 +213,6 @@
     "detectedOnly": "Used by this repository. GitMamoru shows them but does not manage them.",
     "remotes": "Remotes",
     "pushUrl": "push: {{url}}",
-    "remotesEdit": "Adding and editing remotes",
     "identity": "Author identity for this repository",
     "config": {
       "title": "Git configuration",
@@ -224,7 +221,10 @@
       "scope": "Scope",
       "key": "Key",
       "value": "Value"
-    }
+    },
+    "removeRemote": "Remove {{name}}",
+    "close": "Close and go back to the graph (Esc)",
+    "about": "About the repository"
   },
   "identity": {
     "name": "Name",
