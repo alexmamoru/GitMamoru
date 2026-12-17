@@ -19,7 +19,7 @@ same. GitMamoru then appears in the menu under Development (or Programming).
 
 ## Updating
 
-GitMamoru looks for a newer version at the start and every hour, and tells about it under
+GitMamoru looks for a newer version at the start and every ten minutes, and tells about it under
 the bell at the top right. **Download DEB** saves the package in your downloads folder and
 verifies its checksum; **Install** opens it in the system's package installer. Restart
 GitMamoru afterwards. Settings > About shows the version you have, and turns the check

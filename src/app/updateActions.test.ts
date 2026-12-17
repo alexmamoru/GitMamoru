@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const backend = vi.hoisted(() => ({ installed: false, restarts: 0, shells: 0 }));
+const backend = vi.hoisted(() => ({
+  installed: false,
+  restarts: 0,
+  shells: 0,
+  checks: 0,
+}));
 vi.mock("../features/terminal/terminals", () => ({
   runningShells: () => backend.shells,
   existingTerminal: vi.fn(),
@@ -14,8 +19,17 @@ vi.mock(import("../services/ipc"), async (original) => {
   const real = await original();
   return {
     ...real,
+    events: {
+      ...real.events,
+      onUpdateProgress: () => Promise.resolve(() => undefined),
+    },
     ipc: {
       ...real.ipc,
+      updateCheck: () => {
+        backend.checks += 1;
+        return Promise.resolve(null);
+      },
+      appInfo: () => Promise.reject(new Error()),
       updateInstall: () => Promise.resolve(),
       updateInstalled: () => Promise.resolve(backend.installed),
       appRestart: () => {
@@ -29,7 +43,7 @@ vi.mock(import("../services/ipc"), async (original) => {
 import { useNotifications } from "../stores/notifications";
 import { useUi } from "../stores/ui";
 import { useUpdates } from "../stores/updates";
-import { installUpdate, requestRestart } from "./updateActions";
+import { installUpdate, requestRestart, startUpdateChecks } from "./updateActions";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -68,5 +82,23 @@ describe("installing a new version", () => {
     requestRestart();
     await vi.advanceTimersByTimeAsync(0);
     expect(backend.restarts).toBe(1);
+  });
+});
+
+describe("looking for new versions", () => {
+  it("checks at the start, every ten minutes and after a sleep", async () => {
+    backend.checks = 0;
+    startUpdateChecks();
+    expect(backend.checks).toBe(1);
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    expect(backend.checks).toBe(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(backend.checks).toBe(2);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(backend.checks).toBe(8);
+    // The computer slept: the clock moved on, the timers did not.
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(backend.checks).toBe(9);
   });
 });

@@ -536,7 +536,7 @@
       "updatesHint": "GitMamoru asks GitHub for new releases and tells you under the bell. Installing a package replaces the old version; your settings and repositories are kept.",
       "releases": "Open the releases page",
       "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It talks only to the servers of your own accounts and repositories, and to GitHub to look for new versions (can be turned off); no telemetry.",
-      "checkUpdates": "Look for new versions every hour"
+      "checkUpdates": "Look for new versions every 10 minutes"
     }
   },
   "commands": {

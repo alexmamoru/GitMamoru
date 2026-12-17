@@ -96,7 +96,7 @@ export interface Settings {
   notifySuccess: boolean;
   /** Seconds a notice other than an error stays (SET-10). */
   notifySeconds: number;
-  /** Look for new versions of the application every hour (SET-11). */
+  /** Look for new versions of the application every ten minutes (SET-11). */
   checkUpdates: boolean;
   /** Messages about new versions, newest first. */
   updateMessages: UpdateMessage[];

@@ -3,13 +3,18 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.3] — unreleased
+## [1.2.4] — unreleased
 
 ### Added
 
 - Search (Ctrl+F) in diffs, also of commits, comparisons, file history and merge requests,
   and in blame: matches are marked and counted; Enter, F3 and Shift+F3 step through them.
   A search that finds nothing among the shown changes offers the whole file.
+
+### Changed
+
+- New versions are looked for every ten minutes instead of every hour, and soon after the
+  computer wakes up.
 
 ### Fixed
 

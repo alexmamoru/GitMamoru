@@ -19,8 +19,13 @@ import { gitReady, useGit } from "../stores/git";
 import { parkedAgents } from "./profileActions";
 import { attentionReasons, saveTabs } from "./repositoryActions";
 
-/** Time between two checks. */
-const CHECK_MS = 60 * 60_000;
+/**
+ * Time between two checks. GitHub answers 60 requests an hour without an
+ * account, for everyone behind the same address, so not much more often.
+ */
+const CHECK_MS = 10 * 60_000;
+/** How often the clock is looked at: a timer stands still while the computer sleeps. */
+const TICK_MS = 60_000;
 
 /**
  * Asks for a new version; a new one gets a message under the bell and a
@@ -169,10 +174,16 @@ export async function restart(): Promise<void> {
   }
 }
 
-/** Checks now and every hour while the setting is on. */
+/** Checks now and every ten minutes while the setting is on. */
 export function startUpdateChecks() {
+  let last = Number.NEGATIVE_INFINITY;
   const check = () => {
-    if (useSettings.getState().checkUpdates) void checkForUpdate();
+    const now = Date.now();
+    if (!useSettings.getState().checkUpdates) return;
+    // A clock set back must not stop the checks.
+    if (now >= last && now - last < CHECK_MS) return;
+    last = now;
+    void checkForUpdate();
   };
   ipc.appInfo().then(
     (info) => {
@@ -187,5 +198,5 @@ export function startUpdateChecks() {
     useUpdates.setState({ download: { ...download, percent } });
   });
   check();
-  setInterval(check, CHECK_MS);
+  setInterval(check, TICK_MS);
 }

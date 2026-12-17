@@ -69,7 +69,7 @@ interacting with GitLab. It is a real product for daily professional work.
   Every dependency must have a GPL-compatible licence.
 - OV-15. No telemetry, no crash reporting, no analytics. The only network traffic is to
   Git remotes, the servers of connected accounts (avatars included) and the update check
-  (GitHub, hourly, can be turned off).
+  (GitHub, every ten minutes, can be turned off).
 
 ---
 
@@ -769,7 +769,7 @@ Mandatory.
 - SET-8. Keyboard shortcuts; configurable where practical.
 - SET-9. GitLab accounts and instances.
 - SET-10. Notifications.
-- SET-11. Application updates: at the start and every hour the application looks for a
+- SET-11. Application updates: at the start and every ten minutes the application looks for a
   newer release on GitHub (can be turned off) and tells about it under a bell in the tab
   strip; each message has the DEB download and a link to the release page. The package is
   checked against the SHA-256 published by GitHub and opened in the system's installer.
@@ -1373,3 +1373,4 @@ Open:
 - 2026-12-17: Owner decision: Phase 12 is profiles (PROF-1..7); REF-9 changed accordingly.
 - 2026-12-17: Owner decision: the dashboard in sections with actions on several
   repositories (DASH-8); a new version is also told by a notice that stays (SET-11).
+- 2026-12-17: New versions are looked for every ten minutes instead of every hour (SET-11).
