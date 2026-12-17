@@ -1,14 +1,15 @@
 import { create } from "zustand";
 
 import { ipc, toAppError } from "../services/ipc";
+import { useSettings } from "./settings";
 import type { AppError } from "../types/generated/AppError";
 import type { RepoGroup } from "../types/generated/RepoGroup";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
-import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
+import type { RepositorySummary } from "../types/generated/RepositorySummary";
 
 export type Summary =
   | { status: "loading" }
-  | { status: "ready"; snapshot: RepositorySnapshot }
+  | { status: "ready"; data: RepositorySummary }
   | { status: "error"; error: AppError };
 
 interface RepositoriesState {
@@ -26,15 +27,20 @@ interface RepositoriesState {
   renameGroup: (id: number, name: string) => Promise<void>;
   deleteGroup: (id: number) => Promise<void>;
   /** Records a repository that was just opened, moving it to the top. */
-  remember: (record: RepositoryRecord, snapshot: RepositorySnapshot) => void;
+  remember: (record: RepositoryRecord) => void;
   /** Removes it from the dashboard; files on disk are not touched. */
   forget: (id: number) => Promise<void>;
-  /** Reads the status of every listed repository, a few at a time. */
-  refreshSummaries: () => Promise<void>;
+  /** Empties the recent repositories; they stay on the dashboard. */
+  clearRecent: (ids: number[]) => Promise<void>;
+  /** Reads the status of the given repositories, a few at a time. */
+  refreshSummaries: (paths: readonly string[]) => void;
 }
 
 /** Status reads running at the same time when the dashboard refreshes. */
 const SUMMARY_CONCURRENCY = 4;
+/** Repositories whose status is to be read, and how many reads run. */
+const waiting: string[] = [];
+let workers = 0;
 
 export const useRepositories = create<RepositoriesState>((set, get) => ({
   records: [],
@@ -87,39 +93,56 @@ export const useRepositories = create<RepositoriesState>((set, get) => ({
       ),
     }));
   },
-  remember: (record, snapshot) => {
+  remember: (record) => {
     set((state) => ({
       records: [record, ...state.records.filter((r) => r.id !== record.id)],
-      summaries: {
-        ...state.summaries,
-        [record.path]: { status: "ready", snapshot },
-      },
     }));
   },
   forget: async (id) => {
     await ipc.reposForget(id);
     set((state) => ({ records: state.records.filter((r) => r.id !== id) }));
   },
-  refreshSummaries: async () => {
-    const queue = get().records.map((record) => record.path);
+  clearRecent: async (ids) => {
+    await ipc.reposClearRecent(ids);
+    const cleared = new Set(ids);
+    set((state) => ({
+      records: state.records.map((r) =>
+        cleared.has(r.id) ? { ...r, lastOpenedAt: null } : r,
+      ),
+    }));
+  },
+  refreshSummaries: (paths) => {
     const setSummary = (path: string, summary: Summary) => {
       set((state) => ({ summaries: { ...state.summaries, [path]: summary } }));
     };
-    for (const path of queue) {
-      if (!get().summaries[path]) setSummary(path, { status: "loading" });
+    const loading: Record<string, Summary> = {};
+    for (const path of new Set(paths)) {
+      if (!get().summaries[path]) loading[path] = { status: "loading" };
+      if (!waiting.includes(path)) waiting.push(path);
     }
+    if (Object.keys(loading).length > 0)
+      set((state) => ({ summaries: { ...state.summaries, ...loading } }));
     const worker = async () => {
-      for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      for (
+        let path = waiting.shift();
+        path !== undefined;
+        path = waiting.shift()
+      ) {
         try {
+          const wip = useSettings.getState().dashboardWip;
           setSummary(path, {
             status: "ready",
-            snapshot: await ipc.repoSnapshot(path, 0),
+            data: await ipc.repoSummary(path, wip),
           });
         } catch (error) {
           setSummary(path, { status: "error", error: toAppError(error) });
         }
       }
+      workers -= 1;
     };
-    await Promise.all(Array.from({ length: SUMMARY_CONCURRENCY }, worker));
+    while (workers < Math.min(SUMMARY_CONCURRENCY, waiting.length)) {
+      workers += 1;
+      void worker();
+    }
   },
 }));

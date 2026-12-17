@@ -93,6 +93,7 @@ import type { Remote } from "../types/generated/Remote";
 import type { ProviderKind } from "../types/generated/ProviderKind";
 import type { RepoChanged } from "../types/generated/RepoChanged";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
+import type { RepositorySummary } from "../types/generated/RepositorySummary";
 import type { RepositorySnapshot } from "../types/generated/RepositorySnapshot";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
 import type { UpdateInfo } from "../types/generated/UpdateInfo";
@@ -251,6 +252,11 @@ export const ipc = {
   /** `entryLimit` 0 returns status counts only. */
   repoSnapshot: (path: string, entryLimit: number | null = null) =>
     call<RepositorySnapshot>("repo_snapshot", { path, entryLimit }),
+  /** A repository's line on the dashboard; `wip` reads its changes too. */
+  repoSummary: (path: string, wip: boolean) =>
+    call<RepositorySummary>("repo_summary", { path, wip }),
+  /** Takes them out of the recent ones; they stay on the dashboard. */
+  reposClearRecent: (ids: number[]) => run("repos_clear_recent", { ids }),
   repoRemotes: (path: string) => call<Remote[]>("repo_remotes", { path }),
   repoConfig: (path: string) => call<ConfigEntry[]>("repo_config", { path }),
   repoInit: (directory: string, initialBranch: string | null) =>
@@ -522,6 +528,11 @@ export const ipc = {
     call<string>("update_download", { version }),
   /** Opens the downloaded package in the system's installer. */
   updateInstall: () => run("update_install"),
+  /** Whether the system's installer has finished installing the version. */
+  updateInstalled: (version: string) =>
+    call<boolean>("update_installed", { version }),
+  /** Starts the installed program and ends this one. */
+  appRestart: () => run("app_restart"),
   hostingAccounts: () => call<Account[]>("hosting_accounts"),
   hostingKeyringAvailable: () => call<boolean>("hosting_keyring_available"),
   /** The token goes to the backend once and is never sent back (GL-SEC-8). */

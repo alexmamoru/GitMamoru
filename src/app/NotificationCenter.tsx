@@ -5,31 +5,24 @@
 import {
   Bell,
   CheckCheck,
-  Download,
-  ExternalLink,
   Eye,
   EyeOff,
-  Loader2,
-  PackageCheck,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "../components/ui/Button";
 import { IconButton } from "../components/ui/IconButton";
-import { ipc } from "../services/ipc";
 import { useSettings } from "../stores/settings";
 import type { UpdateMessage } from "../stores/settingsModel";
 import { isNewer, useUpdates } from "../stores/updates";
 import { formatDateTime } from "../utils/time";
+import { UpdateActions } from "./UpdateActions";
 import {
   changeAllMessages,
   changeMessage,
   checkForUpdate,
-  downloadUpdate,
-  installUpdate,
 } from "./updateActions";
 
 function Message({
@@ -42,8 +35,6 @@ function Message({
 }) {
   const { t, i18n } = useTranslation();
   const current = useUpdates((state) => state.current);
-  const download = useUpdates((state) => state.download);
-  const mine = download?.version === message.version ? download : null;
   const installed = current !== null && !isNewer(message.version, current);
   return (
     <li className="border-b border-subtle px-3 py-3 last:border-b-0">
@@ -82,47 +73,7 @@ function Message({
         {installed ? (
           <p className="text-xs text-muted">{t("updates.installed")}</p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          {newest && !installed && message.hasPackage ? (
-            mine?.state === "ready" ? (
-              <Button variant="primary" onClick={() => void installUpdate()}>
-                <PackageCheck size={14} />
-                {t("updates.install")}
-              </Button>
-            ) : (
-              <Button
-                className="border border-success/60 text-success"
-                disabled={download?.state === "running"}
-                onClick={() => void downloadUpdate(message.version)}
-              >
-                {mine ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Download size={14} />
-                )}
-                {mine
-                  ? t("updates.downloading", { percent: mine.percent })
-                  : t("updates.download")}
-              </Button>
-            )
-          ) : null}
-          <button
-            type="button"
-            className="flex items-center gap-1 text-xs text-accent hover:underline"
-            onClick={() => {
-              changeMessage(message.version, { read: true });
-              void ipc.openUrl(message.pageUrl);
-            }}
-          >
-            <ExternalLink size={12} />
-            {t("updates.release")}
-          </button>
-        </div>
-        {mine?.state === "ready" ? (
-          <p className="select-text break-words text-xs text-muted">
-            {t("updates.saved", { path: mine.path })}
-          </p>
-        ) : null}
+        <UpdateActions message={message} offered={newest && !installed} />
       </div>
     </li>
   );

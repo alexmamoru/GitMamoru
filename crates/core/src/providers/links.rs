@@ -34,6 +34,16 @@ pub fn remote_location(url: &str) -> Option<(String, String)> {
     (!host.is_empty() && !path.is_empty() && !path.contains("..")).then(|| (host.to_ascii_lowercase(), path))
 }
 
+/// Group, organisation or user of the project a repository comes from, by its
+/// `origin` or else its first remote with a server address.
+pub fn owner(remotes: &[crate::git::remotes::Remote]) -> Option<String> {
+    let of = |remote: &crate::git::remotes::Remote| {
+        let (_, path) = remote_location(remote.fetch_url.as_deref()?)?;
+        path.rsplit_once('/').map(|(owner, _)| owner.to_owned())
+    };
+    remotes.iter().find(|r| r.name == "origin").and_then(of).or_else(|| remotes.iter().find_map(of))
+}
+
 /// Host of an instance address and the path it is under, for comparison
 /// with remote hosts.
 fn instance_host(instance: &str) -> Option<(String, String)> {
@@ -131,6 +141,19 @@ mod tests {
         expect("git@github.com:octo/hello.git", "github.com", "octo/hello");
         assert_eq!(remote_location("/srv/repo.git"), None);
         assert_eq!(remote_location("file:///srv/repo.git"), None);
+    }
+
+    #[test]
+    fn owner_of_the_origin_first() {
+        let remote = |name: &str, url: &str| crate::git::remotes::Remote {
+            name: name.into(),
+            fetch_url: Some(url.into()),
+            push_url: None,
+        };
+        let mirror = remote("backup", "https://example.org/mirror/p.git");
+        assert_eq!(owner(&[mirror.clone(), remote("origin", "git@h:web/shop/p.git")]).as_deref(), Some("web/shop"));
+        assert_eq!(owner(&[remote("origin", "/srv/p.git"), mirror]).as_deref(), Some("mirror"));
+        assert_eq!(owner(&[]), None);
     }
 
     #[test]

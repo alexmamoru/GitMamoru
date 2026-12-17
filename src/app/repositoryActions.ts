@@ -44,7 +44,7 @@ function startWatching(path: string) {
 
 /** Shows an opened repository: dashboard entry, state, tab and file watch. */
 function adopt({ record, snapshot }: OpenedRepository, activate = true) {
-  useRepositories.getState().remember(record, snapshot);
+  useRepositories.getState().remember(record);
   const known = useRepoState.getState().repos[record.path] !== undefined;
   useRepoState.getState().put(record.path, snapshot);
   useTabs
@@ -58,13 +58,16 @@ function adopt({ record, snapshot }: OpenedRepository, activate = true) {
 }
 
 /** Opens the repository containing `path` in a tab. Reports failures. */
-export async function openRepository(path: string): Promise<boolean> {
+export async function openRepository(
+  path: string,
+  activate = true,
+): Promise<boolean> {
   const from = profileTurn;
   try {
     const opened = await ipc.repoOpen(path);
     // The user has switched profiles meanwhile; it is listed in the former one.
     if (from !== profileTurn) return false;
-    adopt(opened);
+    adopt(opened, activate);
     return true;
   } catch (error) {
     reportError(toAppError(error), i18n.t("repositories.openFailed", { path }));

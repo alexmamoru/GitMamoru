@@ -258,6 +258,11 @@ Professional, modern, clean, information-dense, developer-oriented.
 - DASH-5. Repository search and quick opening.
 - DASH-6. Clone repository action.
 - DASH-7. Remove a repository from the dashboard without deleting local files.
+- DASH-8. Foldable sections: open, favourites, groups, recent (the last 20), all. Each line
+  has the owner from the remote, branch, ahead/behind and the numbers of modified, new and
+  deleted files (these can be turned off). Lines are chosen with checkboxes; a section's
+  fetch, pull, open and close act on the chosen ones, else on all of it, and end with one
+  message that names what was not done. Only unfolded sections are read.
 
 ### 4.5 Layout reference
 
@@ -763,6 +768,9 @@ Mandatory.
   newer release on GitHub (can be turned off) and tells about it under a bell in the tab
   strip; each message has the DEB download and a link to the release page. The package is
   checked against the SHA-256 published by GitHub and opened in the system's installer.
+  The first time a version is found, a notice with the same actions is also shown and
+  stays until it is closed. When the installer has finished, both offer a restart, which
+  asks first if it would end unfinished work.
 - SET-12. Command palette for frequently used actions.
 - SET-13. Interface language (see I18N).
 
@@ -1358,3 +1366,5 @@ Open:
 - 2026-12-16: Owner decision: hourly check for new versions with messages under a bell,
   DEB download and a link to the release (SET-11, DEC-8, OV-15 changed).
 - 2026-12-17: Owner decision: Phase 12 is profiles (PROF-1..7); REF-9 changed accordingly.
+- 2026-12-17: Owner decision: the dashboard in sections with actions on several
+  repositories (DASH-8); a new version is also told by a notice that stays (SET-11).

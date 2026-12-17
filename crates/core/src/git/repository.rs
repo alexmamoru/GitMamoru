@@ -82,6 +82,22 @@ pub struct RepositorySnapshot {
     pub refs_fingerprint: String,
 }
 
+/// A repository's line on the dashboard; see [`summary`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct RepositorySummary {
+    pub is_bare: bool,
+    pub operation: Option<Operation>,
+    pub head: Head,
+    pub upstream: Option<Upstream>,
+    /// Counts only.
+    pub changes: Option<Changes>,
+    pub last_commit: Option<CommitSummary>,
+    /// Group, organisation or user of the project the repository comes from.
+    pub owner: Option<String>,
+}
+
 fn canonical_dir(path: &Path) -> Result<PathBuf, GitError> {
     if !path.is_absolute() {
         return Err(GitError::InvalidInput("the path must be absolute"));
@@ -242,6 +258,33 @@ fn last_commit(git: &Git, root: &Path) -> Result<CommitSummary, GitError> {
         author: next()?.to_owned(),
         time: next()?.parse().map_err(|_| GitError::Unexpected("commit time"))?,
         subject: next()?.to_owned(),
+    })
+}
+
+/// What the dashboard shows of a repository (DASH-4). `wip` reads the working
+/// tree, which is the slow part; without it there are no changes and no
+/// ahead/behind counts. `owner` is left to the caller.
+pub fn summary(git: &Git, path: &Path, wip: bool) -> Result<RepositorySummary, GitError> {
+    let info = inspect(git, path)?;
+    let root = PathBuf::from(&info.root);
+    let (head, upstream, changes) = if info.is_bare || !wip {
+        (read_head(git, &root)?, None, None)
+    } else {
+        let report = status::read(git, &root, 0)?;
+        (report.head, report.upstream, Some(report.changes))
+    };
+    let last_commit = match head {
+        Head::Unborn { .. } => None,
+        _ => Some(last_commit(git, &root)?),
+    };
+    Ok(RepositorySummary {
+        is_bare: info.is_bare,
+        operation: info.operation,
+        head,
+        upstream,
+        changes,
+        last_commit,
+        owner: None,
     })
 }
 

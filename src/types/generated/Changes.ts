@@ -9,4 +9,13 @@ entries: Array<StatusEntry>,
 /**
  * Number of entries before truncation.
  */
-total: number, staged: number, unstaged: number, untracked: number, conflicted: number, };
+total: number, staged: number, unstaged: number, untracked: number, conflicted: number, 
+/**
+ * Each entry counted once by what happens to the file, staged or not.
+ * Conflicted files are in none of these.
+ */
+modified: number, 
+/**
+ * New files, untracked ones included.
+ */
+added: number, deleted: number, };

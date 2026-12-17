@@ -12,6 +12,7 @@ import type { AppError } from "../types/generated/AppError";
 import { boot } from "./boot";
 import { CommandPalette } from "./CommandPalette";
 import { FatalError } from "./FatalError";
+import { RestartDialog } from "./RestartDialog";
 import { SwitchProfileDialog } from "./ProfileMenu";
 import { useProfiles } from "../stores/profiles";
 import { StatusBar } from "./StatusBar";
@@ -46,6 +47,7 @@ function Shell() {
       <AskpassDialog />
       <CloseTabDialog />
       <SwitchProfileDialog />
+      <RestartDialog />
       <Toasts />
     </div>
   );

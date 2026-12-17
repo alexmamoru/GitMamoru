@@ -177,6 +177,13 @@ export function disposeTerminal(key: string) {
   dispose(scoped(key));
 }
 
+/** Shells running in repository terminals of any profile, agents left out. */
+export function runningShells(): number {
+  return [...sessions].filter(
+    ([key, session]) => session.id !== null && !key.includes("\nagent:"),
+  ).length;
+}
+
 /** Ends every terminal of a profile, when it is deleted. */
 export function disposeTerminals(profile: string) {
   for (const key of [...sessions.keys()])

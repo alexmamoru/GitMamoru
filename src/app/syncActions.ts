@@ -10,6 +10,8 @@ import {
   reportError,
 } from "../stores/notifications";
 import { useRepoState } from "../stores/repoState";
+import { useRepositories } from "../stores/repositories";
+import { useTabs } from "../stores/tabs";
 import { useSettings } from "../stores/settings";
 import type { PullMode } from "../stores/settingsModel";
 import { useSyncDialogs } from "../stores/syncDialogs";
@@ -38,6 +40,30 @@ const backgroundFailed = new Set<string>();
 
 /** The remote of the last fetch per repository; `null` means all remotes. */
 const lastFetch = new Map<string, string | null>();
+
+/** Tasks whose result goes to the caller instead of a message, by repository. */
+const quiet = new Map<string, (task: TaskSnapshot) => void>();
+
+/**
+ * Starts a fetch or pull without messages of its own and waits for its end.
+ * `"busy"` when one of the repository is running already.
+ */
+export function quietTask(
+  path: string,
+  begin: () => Promise<number>,
+): Promise<TaskSnapshot | "busy"> {
+  if (quiet.has(path) || syncRunning(useTasks.getState().running, path))
+    return Promise.resolve("busy");
+  return new Promise((resolve, reject) => {
+    // Before it starts: a quick task may end before its id arrives.
+    quiet.set(path, resolve);
+    begin().catch((error: unknown) => {
+      quiet.delete(path);
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      reject(error);
+    });
+  });
+}
 
 /** The message shown after a successful pull, comparing HEAD before and after. */
 export function pullMessage(
@@ -217,6 +243,16 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   // Whatever changed on a remote or came from it cannot be undone here.
   if (task.state === "succeeded" && task.kind !== "fetch")
     recordBarrier(path, task.kind === "pull" ? "pull" : "push");
+  // Its line on the dashboard, if it has been shown.
+  const { summaries, refreshSummaries } = useRepositories.getState();
+  if (summaries[path] && useTabs.getState().view.kind === "home")
+    refreshSummaries([path]);
+  const waiter = quiet.get(path);
+  if (waiter) {
+    quiet.delete(path);
+    waiter(task);
+    return true;
+  }
   const custom = customTasks.get(task.id);
   if (custom) {
     customTasks.delete(task.id);

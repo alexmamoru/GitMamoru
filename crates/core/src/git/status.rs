@@ -74,6 +74,12 @@ pub struct Changes {
     pub unstaged: u32,
     pub untracked: u32,
     pub conflicted: u32,
+    /// Each entry counted once by what happens to the file, staged or not.
+    /// Conflicted files are in none of these.
+    pub modified: u32,
+    /// New files, untracked ones included.
+    pub added: u32,
+    pub deleted: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,6 +212,16 @@ pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError
         changes.unstaged += u32::from(entry.worktree.is_some());
         changes.untracked += u32::from(entry.untracked);
         changes.conflicted += u32::from(entry.conflict.is_some());
+        if entry.conflict.is_none() {
+            let is = |kind| entry.index == Some(kind) || entry.worktree == Some(kind);
+            if is(ChangeKind::Deleted) {
+                changes.deleted += 1;
+            } else if entry.untracked || is(ChangeKind::Added) {
+                changes.added += 1;
+            } else {
+                changes.modified += 1;
+            }
+        }
         if changes.entries.len() < entry_limit {
             changes.entries.push(entry);
         }

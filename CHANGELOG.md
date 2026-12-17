@@ -3,6 +3,27 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — unreleased
+
+### Added
+
+- The list of repositories has foldable sections: open, favourites, groups, recent and all.
+  Each line shows the owner, branch, commits ahead and behind, and the numbers of
+  modified, new and deleted files.
+- Choose repositories with checkboxes, or take a whole section, to fetch, pull, open or
+  close them, mark them, or move them to a group or profile. One message at the end names
+  what was not done and why.
+- "Uncommitted changes" above the list turns the counting of files off for slow disks.
+
+### Changed
+
+- A new version of GitMamoru is told by a notice with the download and the release page,
+  which stays until you close it. It is shown once per version; the message remains under
+  the bell.
+- After the installation GitMamoru offers to restart into the new version, and asks first
+  if a terminal, an agent or a task is running.
+- Only the unfolded sections of the list are read, so long lists open faster.
+
 ## [1.2.0] — 2026-12-17 (Phase 12)
 
 ### Added

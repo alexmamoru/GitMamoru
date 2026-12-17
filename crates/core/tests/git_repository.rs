@@ -4,7 +4,7 @@ use std::fs;
 
 use common::{Sandbox, write};
 use gitmamoru_core::error::{AppError, ErrorCode};
-use gitmamoru_core::git::repository::{Operation, inspect, snapshot};
+use gitmamoru_core::git::repository::{self, Operation, inspect, snapshot};
 use gitmamoru_core::git::status::{ChangeKind, Head};
 use gitmamoru_core::git::{GitError, config, init, remotes};
 
@@ -224,4 +224,30 @@ fn identity_in_local_and_global_scope() {
     config::set_identity(&git, config::Scope::Local, &root, "", "").unwrap();
     assert_eq!(identity(&git).name.unwrap().scope, "global");
     assert!(config::set_identity(&git, config::Scope::Local, &root, "A\nB", "").is_err());
+}
+
+#[test]
+fn summary_counts_each_file_once_and_can_skip_the_working_tree() {
+    let sandbox = Sandbox::new();
+    let repo = sandbox.path("repo");
+    std::fs::create_dir(&repo).unwrap();
+    sandbox.sh(&repo, &["init", "-q", "-b", "main"]);
+    for name in ["a", "b", "c"] {
+        std::fs::write(repo.join(name), name).unwrap();
+    }
+    sandbox.sh(&repo, &["add", "."]);
+    sandbox.sh(&repo, &["commit", "-qm", "one"]);
+    std::fs::write(repo.join("a"), "staged").unwrap();
+    sandbox.sh(&repo, &["add", "a"]);
+    std::fs::write(repo.join("a"), "and changed again").unwrap();
+    std::fs::remove_file(repo.join("b")).unwrap();
+    std::fs::write(repo.join("new"), "n").unwrap();
+    let git = sandbox.git();
+    let summary = repository::summary(&git, &repo, true).unwrap();
+    let changes = summary.changes.unwrap();
+    assert_eq!((changes.modified, changes.added, changes.deleted, changes.total), (1, 1, 1, 3));
+    assert!(changes.entries.is_empty());
+    let quick = repository::summary(&git, &repo, false).unwrap();
+    assert_eq!(quick.changes, None);
+    assert_eq!(quick.head, summary.head);
 }

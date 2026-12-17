@@ -1,44 +1,67 @@
 import {
-  AlertTriangle,
+  ArrowDownToLine,
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Download,
   FolderGit2,
   FolderOpen,
   FolderPlus,
-  MoreHorizontal,
+  MoreVertical,
+  RefreshCw,
   Search,
-  Star,
+  SquareArrowOutUpRight,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  changeMany,
+  closeMany,
+  fetchMany,
+  openMany,
+  pullMany,
+} from "../../app/bulkActions";
+import { moveToProfile } from "../../app/profileActions";
+import {
   openRepository,
   pickAndOpenRepository,
+  requestCloseTab,
 } from "../../app/repositoryActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { Dialog } from "../../components/ui/Dialog";
-import { TextField } from "../../components/ui/TextField";
-import type { RepoGroup } from "../../types/generated/RepoGroup";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { IconButton } from "../../components/ui/IconButton";
+import { TextField } from "../../components/ui/TextField";
+import i18n from "../../i18n";
 import { toAppError } from "../../services/ipc";
 import { gitReady, useGit } from "../../stores/git";
 import { reportError } from "../../stores/notifications";
-import { type Summary, useRepositories } from "../../stores/repositories";
-import { moveToProfile } from "../../app/profileActions";
 import { profileName, useProfiles } from "../../stores/profiles";
+import { useRepositories } from "../../stores/repositories";
+import { useSettings } from "../../stores/settings";
+import type { PullMode } from "../../stores/settingsModel";
+import { useTabs } from "../../stores/tabs";
 import { useUi } from "../../stores/ui";
+import type { RepoGroup } from "../../types/generated/RepoGroup";
 import type { RepositoryRecord } from "../../types/generated/RepositoryRecord";
-import { headLabel, operationLabel } from "../../utils/git";
-import { formatDateTime, formatRelative } from "../../utils/time";
-import { useNowSeconds } from "../../utils/useNow";
+import {
+  type DashboardSection,
+  dashboardSections,
+  isCollapsed,
+  matches,
+} from "./dashboardSections";
 import { GitBanner } from "./GitBanner";
-import i18n from "../../i18n";
+import { RepositoryRow } from "./RepositoryRow";
+
+/** Opening more tabs than this at once asks first. */
+const MANY_TABS = 10;
+
+const PULL_MODES: PullMode[] = ["merge", "fastForwardOnly", "rebase"];
 
 function RepositoryActions() {
   const { t } = useTranslation();
@@ -82,58 +105,9 @@ function RepositoryActions() {
   );
 }
 
-function SummaryLine({ summary }: { summary: Summary | undefined }) {
-  const { t, i18n } = useTranslation();
-  const now = useNowSeconds();
-  // No summary is requested while Git is unavailable.
-  if (!summary) return null;
-  if (summary.status === "loading")
-    return <span className="text-muted">{t("common.loading")}</span>;
-  if (summary.status === "error") {
-    return (
-      <span
-        className="flex items-center gap-1 text-danger"
-        title={summary.error.detail ?? undefined}
-      >
-        <AlertTriangle size={12} />
-        {t(`errors.${summary.error.code}`)}
-      </span>
-    );
-  }
-  const { snapshot } = summary;
-  const changes = snapshot.changes;
-  const commit = snapshot.lastCommit;
-  return (
-    <span className="flex min-w-0 items-center gap-2 text-muted">
-      {snapshot.info.operation ? (
-        <span className="shrink-0 text-danger">
-          {operationLabel(snapshot.info.operation, t)}
-        </span>
-      ) : null}
-      {changes ? (
-        <span className={`shrink-0 ${changes.total > 0 ? "text-fg" : ""}`}>
-          {changes.total > 0
-            ? t("dashboard.changes", { count: changes.total })
-            : t("dashboard.clean")}
-        </span>
-      ) : (
-        <span className="shrink-0">{t("repository.bare")}</span>
-      )}
-      {commit ? (
-        <span
-          className="truncate"
-          title={formatDateTime(commit.time, i18n.language)}
-        >
-          · {commit.subject} · {formatRelative(commit.time, now, i18n.language)}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 /** Group dialogs: a name for a new or renamed group, or a delete confirmation. */
 type GroupDialog =
-  | { kind: "name"; group: RepoGroup | null; moveRepository: number | null }
+  | { kind: "name"; group: RepoGroup | null; move: RepositoryRecord[] }
   | { kind: "delete"; group: RepoGroup };
 
 const report = (key: string) => (error: unknown) => {
@@ -155,9 +129,7 @@ function GroupName({
     const done = dialog.group
       ? renameGroup(dialog.group.id, name)
       : createGroup(name).then((group) =>
-          dialog.moveRepository !== null
-            ? setGroup(dialog.moveRepository, group.id)
-            : undefined,
+          changeMany(dialog.move, (r) => setGroup(r.id, group.id)),
         );
     void done.then(onClose, report("dashboard.groups.failed"));
   };
@@ -186,247 +158,474 @@ function GroupName({
   );
 }
 
-function RepositoryRow({
-  record,
-  onGroupDialog,
-}: {
-  record: RepositoryRecord;
-  onGroupDialog: (dialog: GroupDialog) => void;
-}) {
+type Place = { x: number; y: number };
+
+/** An action on several repositories that is confirmed first. */
+interface Question {
+  title: string;
+  text: string;
+  confirm: string;
+  danger?: boolean;
+  run: () => void;
+}
+
+/** What can be done with one or several repositories, as menu entries. */
+function useRepositoryMenu(
+  onDialog: (dialog: GroupDialog) => void,
+  ask: (question: Question) => void,
+) {
   const { t } = useTranslation();
-  const summary = useRepositories((state) => state.summaries[record.path]);
-  const forget = useRepositories((state) => state.forget);
-  const groups = useRepositories((state) => state.groups);
-  const profiles = useProfiles((state) => state.profiles);
-  const profile = useProfiles((state) => state.active);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const { setFavorite, setGroup } = useRepositories.getState();
-  const menuItems: MenuItem[] = [
-    {
-      label: t(
-        record.favorite
-          ? "dashboard.favorites.remove"
-          : "dashboard.favorites.add",
-      ),
-      onSelect: () =>
-        void setFavorite(record.id, !record.favorite).catch(
-          report("dashboard.groups.failed"),
-        ),
-    },
-    {
-      label: t("dashboard.groups.moveTo"),
-      children: [
-        ...groups.map((group) => ({
-          label: group.name,
-          onSelect:
-            group.id === record.groupId
-              ? undefined
-              : () =>
-                  void setGroup(record.id, group.id).catch(
-                    report("dashboard.groups.failed"),
-                  ),
-        })),
-        {
-          label: t("dashboard.groups.none"),
-          separatorBefore: groups.length > 0,
-          onSelect:
-            record.groupId === null
-              ? undefined
-              : () =>
-                  void setGroup(record.id, null).catch(
-                    report("dashboard.groups.failed"),
-                  ),
-        },
-        {
-          label: t("dashboard.groups.newEllipsis"),
-          onSelect: () => {
-            onGroupDialog({
-              kind: "name",
-              group: null,
-              moveRepository: record.id,
-            });
-          },
-        },
-      ],
-    },
-    ...(profiles.length > 1
-      ? [
-          {
-            label: t("profiles.moveTo"),
-            children: profiles
-              .filter((p) => p.id !== profile)
-              .map((p) => ({
-                label: profileName(p),
-                onSelect: () => void moveToProfile(record, p.id),
-              })),
-          },
-        ]
-      : []),
-    {
-      label: t("dashboard.removeShort"),
-      danger: true,
-      separatorBefore: true,
-      onSelect: () => {
-        remove();
-      },
-    },
-  ];
   const ready = useGit(gitReady);
-  const head =
-    summary?.status === "ready" ? headLabel(summary.snapshot.head, t) : null;
+  const groups = useRepositories((state) => state.groups);
+  const { profiles, active } = useProfiles();
+  const { setFavorite, setGroup, forget } = useRepositories.getState();
 
-  const remove = () => {
-    forget(record.id).catch((error: unknown) => {
-      reportError(toAppError(error), t("dashboard.removeFailed"));
-    });
-  };
-
-  return (
-    <li
-      className="group flex items-center gap-1 rounded hover:bg-raised"
-      onContextMenu={(event) => {
-        event.preventDefault();
-        setMenu({ x: event.clientX, y: event.clientY });
-      }}
-    >
-      <IconButton
-        label={t(
-          record.favorite
+  return (records: RepositoryRecord[]): MenuItem[] => {
+    const [only] = records.length === 1 ? records : [];
+    const some = records.length > 0;
+    const allFavorite = some && records.every((r) => r.favorite);
+    const removeAll = () => void changeMany(records, (r) => forget(r.id));
+    return [
+      ...(only
+        ? [
+            {
+              label: t("dashboard.openOne"),
+              onSelect: ready
+                ? () => void openRepository(only.path)
+                : undefined,
+            },
+            {
+              label: t("dashboard.copyPath"),
+              onSelect: () => void navigator.clipboard.writeText(only.path),
+            },
+          ]
+        : []),
+      {
+        label: t("dashboard.fetch"),
+        separatorBefore: Boolean(only),
+        onSelect: ready && some ? () => void fetchMany(records) : undefined,
+      },
+      {
+        label: t("toolbar.pull"),
+        children:
+          ready && some
+            ? PULL_MODES.map((mode) => ({
+                label: t(`sync.pullModes.${mode}`),
+                onSelect: () => void pullMany(records, mode),
+              }))
+            : undefined,
+      },
+      {
+        label: t(
+          allFavorite
             ? "dashboard.favorites.remove"
             : "dashboard.favorites.add",
-        )}
-        className={`ml-1 ${record.favorite ? "text-warning" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
-        onClick={() =>
-          void setFavorite(record.id, !record.favorite).catch(
-            report("dashboard.groups.failed"),
-          )
-        }
+        ),
+        separatorBefore: true,
+        onSelect: some
+          ? () =>
+              void changeMany(records, (r) => setFavorite(r.id, !allFavorite))
+          : undefined,
+      },
+      {
+        label: t("dashboard.groups.moveTo"),
+        children: some
+          ? [
+              ...groups.map((group) => ({
+                label: group.name,
+                onSelect: records.every((r) => r.groupId === group.id)
+                  ? undefined
+                  : () =>
+                      void changeMany(records, (r) => setGroup(r.id, group.id)),
+              })),
+              {
+                label: t("dashboard.groups.none"),
+                separatorBefore: groups.length > 0,
+                onSelect: records.every((r) => r.groupId === null)
+                  ? undefined
+                  : () => void changeMany(records, (r) => setGroup(r.id, null)),
+              },
+              {
+                label: t("dashboard.groups.newEllipsis"),
+                onSelect: () => {
+                  onDialog({ kind: "name", group: null, move: records });
+                },
+              },
+            ]
+          : undefined,
+      },
+      ...(profiles.length > 1
+        ? [
+            {
+              label: t("profiles.moveTo"),
+              children: some
+                ? profiles
+                    .filter((p) => p.id !== active)
+                    .map((p) => ({
+                      label: profileName(p),
+                      onSelect: () =>
+                        void changeMany(records, (r) => moveToProfile(r, p.id)),
+                    }))
+                : undefined,
+            },
+          ]
+        : []),
+      {
+        label: t("dashboard.removeShort"),
+        danger: true,
+        separatorBefore: true,
+        onSelect: only
+          ? removeAll
+          : some
+            ? () => {
+                ask({
+                  title: t("dashboard.removeMany", { count: records.length }),
+                  text: t("dashboard.removeManyText"),
+                  confirm: t("dashboard.removeShort"),
+                  danger: true,
+                  run: removeAll,
+                });
+              }
+            : undefined,
+      },
+    ];
+  };
+}
+
+function Section({
+  section,
+  collapsed,
+  onToggle,
+  selected,
+  onSelect,
+  openPaths,
+  menuFor,
+  onDialog,
+  ask,
+}: {
+  section: DashboardSection;
+  collapsed: boolean;
+  onToggle: () => void;
+  selected: ReadonlySet<number>;
+  onSelect: (ids: number[], selected: boolean) => void;
+  openPaths: ReadonlySet<string>;
+  menuFor: (records: RepositoryRecord[]) => MenuItem[];
+  onDialog: (dialog: GroupDialog) => void;
+  ask: (question: Question) => void;
+}) {
+  const { t } = useTranslation();
+  const ready = useGit(gitReady);
+  const { kind, group, records } = section;
+  const [menu, setMenu] = useState<(Place & { items: MenuItem[] }) | null>(
+    null,
+  );
+  const { forget, clearRecent } = useRepositories.getState();
+  // Nothing of a folded section counts as chosen: it cannot be seen.
+  const chosen = collapsed ? [] : records.filter((r) => selected.has(r.id));
+  const targets = chosen.length > 0 ? chosen : records;
+  const closed = targets.filter((r) => !openPaths.has(r.path));
+  const title = group?.name ?? t(`dashboard.sections.${kind}`);
+
+  const openAll = () => {
+    if (closed.length <= MANY_TABS) void openMany(closed);
+    else
+      ask({
+        title: t("dashboard.openMany", { count: closed.length }),
+        text: t("dashboard.openManyText"),
+        confirm: t("dashboard.openManyConfirm"),
+        run: () => void openMany(closed),
+      });
+  };
+  const below = (element: HTMLElement): Place => {
+    const box = element.getBoundingClientRect();
+    return { x: box.left, y: box.bottom };
+  };
+  const removal = (record: RepositoryRecord) => {
+    if (kind === "open")
+      return {
+        label: t("tabs.close", { name: record.name }),
+        run: () => {
+          const tab = useTabs
+            .getState()
+            .tabs.find((each) => each.path === record.path);
+          if (tab) requestCloseTab(tab.id);
+        },
+      };
+    if (kind === "recent")
+      return {
+        label: t("dashboard.recentRemove", { name: record.name }),
+        run: () =>
+          void clearRecent([record.id]).catch(report("dashboard.groups.failed")),
+      };
+    return {
+      label: t("dashboard.remove", { name: record.name }),
+      run: () =>
+        void forget(record.id).catch(report("dashboard.removeFailed")),
+    };
+  };
+  const action = "size-7 text-fg";
+  return (
+    <section className="mb-1.5">
+      <div
+        className={`flex h-10 items-center gap-1 rounded-sm bg-surface pr-2 ${collapsed ? "" : "mb-1.5 bg-raised"}`}
       >
-        <Star size={14} fill={record.favorite ? "currentColor" : "none"} />
-      </IconButton>
-      <button
-        type="button"
-        disabled={!ready}
-        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed"
-        onClick={() => void openRepository(record.path)}
-      >
-        <FolderGit2 size={18} className="shrink-0 text-muted" />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate font-medium text-fg">{record.name}</span>
-            <span className="truncate font-mono text-xs text-muted">
-              {record.path}
-            </span>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left font-semibold"
+          onClick={onToggle}
+        >
+          {collapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+          <span className="truncate">{title}</span>
+          <span className="rounded-full bg-canvas px-2 py-0.5 text-xs font-normal text-muted">
+            {records.length}
           </span>
-          <span className="mt-0.5 flex text-xs">
-            <SummaryLine summary={summary} />
-          </span>
-        </span>
-        {head ? (
-          <span className="max-w-48 shrink-0 truncate text-xs text-fg">
-            {head}
-          </span>
+        </button>
+        {chosen.length > 0 ? (
+          <Button
+            onClick={() => {
+              onSelect(
+                chosen.map((r) => r.id),
+                false,
+              );
+            }}
+          >
+            {t("dashboard.selected", { count: chosen.length })}
+            <X size={12} />
+          </Button>
         ) : null}
-      </button>
-      <IconButton
-        label={t("dashboard.more")}
-        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          setMenu({ x: box.left, y: box.bottom });
-        }}
-      >
-        <MoreHorizontal size={14} />
-      </IconButton>
-      <IconButton
-        label={t("dashboard.remove", { name: record.name })}
-        className="mr-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-        onClick={remove}
-      >
-        <X size={14} />
-      </IconButton>
+        {kind === "open" && records.length > 0 ? (
+          <Button
+            onClick={() => {
+              if (targets.length === 1) closeMany(targets);
+              else
+                ask({
+                  title: t("dashboard.closeTabs", { count: targets.length }),
+                  text: t("tabs.confirmClose.text"),
+                  confirm: t("dashboard.closeTabsConfirm"),
+                  run: () => {
+                    closeMany(targets);
+                  },
+                });
+            }}
+          >
+            <X size={13} />
+            {t(
+              chosen.length > 0
+                ? "dashboard.closeSelected"
+                : "dashboard.closeAll",
+            )}
+          </Button>
+        ) : null}
+        {kind === "recent" && records.length > 0 ? (
+          <Button
+            onClick={() =>
+              void clearRecent(targets.map((r) => r.id)).catch(
+                report("dashboard.groups.failed"),
+              )
+            }
+          >
+            <X size={13} />
+            {t(
+              chosen.length > 0
+                ? "dashboard.clearSelected"
+                : "dashboard.clearRecent",
+            )}
+          </Button>
+        ) : null}
+        <IconButton
+          label={t("dashboard.fetchMany", { count: targets.length })}
+          className={action}
+          disabled={!ready || records.length === 0}
+          onClick={() => void fetchMany(targets)}
+        >
+          <RefreshCw size={14} />
+        </IconButton>
+        <IconButton
+          label={t("dashboard.pullMany", { count: targets.length })}
+          className={`${action} w-auto gap-0.5 px-1`}
+          disabled={!ready || records.length === 0}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            setMenu({
+              ...below(event.currentTarget),
+              items: PULL_MODES.map((mode) => ({
+                label: t(`sync.pullModes.${mode}`),
+                onSelect: () => void pullMany(targets, mode),
+              })),
+            });
+          }}
+        >
+          <ArrowDownToLine size={15} />
+          <ChevronDown size={11} />
+        </IconButton>
+        {kind === "open" ? null : (
+          <IconButton
+            label={t("dashboard.openAllInTabs", { count: closed.length })}
+            className={action}
+            disabled={!ready || closed.length === 0}
+            onClick={openAll}
+          >
+            <SquareArrowOutUpRight size={14} />
+          </IconButton>
+        )}
+        <IconButton
+          label={t("dashboard.more")}
+          className={action}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            const all = records.length > 0 && chosen.length === records.length;
+            setMenu({
+              ...below(event.currentTarget),
+              items: [
+                {
+                  label: t(
+                    all ? "dashboard.selectNone" : "dashboard.selectAll",
+                  ),
+                  onSelect:
+                    records.length > 0
+                      ? () => {
+                          if (collapsed) onToggle();
+                          onSelect(
+                            records.map((r) => r.id),
+                            !all,
+                          );
+                        }
+                      : undefined,
+                },
+                ...(group
+                  ? [
+                      {
+                        label: t("dashboard.groups.rename"),
+                        onSelect: () => {
+                          onDialog({ kind: "name", group, move: [] });
+                        },
+                      },
+                      {
+                        label: t("dashboard.groups.delete"),
+                        danger: true,
+                        onSelect: () => {
+                          onDialog({ kind: "delete", group });
+                        },
+                      },
+                    ]
+                  : []),
+                // The rest acts on what was chosen with the checkboxes only.
+                ...menuFor(chosen).map((item, index) =>
+                  index === 0 ? { ...item, separatorBefore: true } : item,
+                ),
+              ],
+            });
+          }}
+        >
+          <MoreVertical size={15} />
+        </IconButton>
+      </div>
+      {collapsed ? null : records.length === 0 ? (
+        <p className="px-9 py-2 text-xs text-muted">
+          {t(`dashboard.emptySection.${kind}`)}
+        </p>
+      ) : (
+        <ul>
+          {records.map((record) => (
+            <RepositoryRow
+              key={record.id}
+              record={record}
+              selected={selected.has(record.id)}
+              open={openPaths.has(record.path)}
+              remove={removal(record)}
+              onSelect={(value) => {
+                onSelect([record.id], value);
+              }}
+              onMenu={(place) => {
+                setMenu({ ...place, items: menuFor([record]) });
+              }}
+            />
+          ))}
+        </ul>
+      )}
       {menu ? (
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={menuItems}
+          items={menu.items}
           onClose={() => {
             setMenu(null);
           }}
         />
       ) : null}
-    </li>
+    </section>
   );
 }
 
+/** The repositories of the profile in use, in sections (DASH-1..8). */
 export function Dashboard() {
   const { t } = useTranslation();
   const records = useRepositories((state) => state.records);
-  const refreshSummaries = useRepositories((state) => state.refreshSummaries);
-  const ready = useGit(gitReady);
-  const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    if (ready) void refreshSummaries();
-  }, [ready, refreshSummaries]);
-
   const groups = useRepositories((state) => state.groups);
+  const summaries = useRepositories((state) => state.summaries);
+  const refreshSummaries = useRepositories((state) => state.refreshSummaries);
+  const tabs = useTabs((state) => state.tabs);
+  const ready = useGit(gitReady);
+  const folded = useSettings((state) => state.dashboardCollapsed);
+  const wip = useSettings((state) => state.dashboardWip);
+  const update = useSettings((state) => state.update);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [dialog, setDialog] = useState<GroupDialog | null>(null);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) => {
-    setCollapsed((current) => {
+  const [question, setQuestion] = useState<Question | null>(null);
+  const menuFor = useRepositoryMenu(setDialog, setQuestion);
+
+  const openPaths = useMemo(() => new Set(tabs.map((tab) => tab.path)), [tabs]);
+  const sections = useMemo(
+    () => dashboardSections(records, groups, openPaths),
+    [records, groups, openPaths],
+  );
+  const searching = query.trim() !== "";
+  const found = searching
+    ? (sections.find((s) => s.kind === "all")?.records ?? []).filter((r) => {
+        const summary = summaries[r.path];
+        return matches(
+          r,
+          summary?.status === "ready" ? summary.data.owner : null,
+          query,
+        );
+      })
+    : [];
+  const shown: DashboardSection[] = searching
+    ? [{ key: "found", kind: "found", group: null, records: found }]
+    : sections;
+
+  // Only what can be seen is read: a long list stays cheap while folded.
+  const visible = [
+    ...new Set(
+      shown
+        .filter((s) => searching || !isCollapsed(s, folded))
+        .flatMap((s) => s.records.map((r) => r.path)),
+    ),
+  ]
+    .sort()
+    .join("\n");
+  useEffect(() => {
+    if (ready && visible) refreshSummaries(visible.split("\n"));
+  }, [ready, visible, wip, refreshSummaries]);
+
+  const foldAll = (value: boolean) => {
+    update({
+      dashboardCollapsed: Object.fromEntries(
+        sections.map((s) => [s.key, value]),
+      ),
+    });
+  };
+  const select = (ids: number[], value: boolean) => {
+    setSelected((current) => {
       const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
+      for (const id of ids)
+        if (value) next.add(id);
+        else next.delete(id);
       return next;
     });
   };
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    if (!needle) return records;
-    return records.filter((record) =>
-      `${record.name}\n${record.path}`.toLocaleLowerCase().includes(needle),
-    );
-  }, [records, query]);
-
-  // Favourites first, then each group, then the rest; a search lists matches only.
-  const sections = useMemo(() => {
-    if (query.trim())
-      return [{ key: "all", title: null, group: null, records: visible }];
-    const list: {
-      key: string;
-      title: string | null;
-      group: RepoGroup | null;
-      records: RepositoryRecord[];
-    }[] = [];
-    const favorites = visible.filter((r) => r.favorite);
-    if (favorites.length > 0)
-      list.push({
-        key: "favorites",
-        title: t("dashboard.favorites.title"),
-        group: null,
-        records: favorites,
-      });
-    for (const group of groups) {
-      list.push({
-        key: `group-${String(group.id)}`,
-        title: group.name,
-        group,
-        records: visible.filter((r) => !r.favorite && r.groupId === group.id),
-      });
-    }
-    const rest = visible.filter(
-      (r) => !r.favorite && !groups.some((g) => g.id === r.groupId),
-    );
-    if (rest.length > 0 || list.length === 0)
-      list.push({
-        key: "rest",
-        title: list.length > 0 ? t("dashboard.groups.other") : null,
-        group: null,
-        records: rest,
-      });
-    return list;
-  }, [visible, groups, query, t]);
 
   if (records.length === 0) {
     return (
@@ -446,108 +645,118 @@ export function Dashboard() {
   return (
     <div className="flex h-full flex-col">
       <GitBanner />
-      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 p-6">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-4 px-6 pt-5">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-lg font-semibold">
             {t("dashboard.title")}
           </h1>
           <RepositoryActions />
-        </div>
-        <div className="flex items-center gap-2">
-        <label className="flex h-8 flex-1 items-center gap-2 rounded border border-subtle bg-surface px-2 focus-within:border-accent">
-          <Search size={14} className="text-muted" />
-          <input
-            type="search"
-            className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
-            placeholder={t("dashboard.search")}
-            aria-label={t("dashboard.search")}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-            }}
-          />
-        </label>
           <Button
-            className="h-8 border border-subtle"
+            className="border border-subtle"
             onClick={() => {
-              setDialog({ kind: "name", group: null, moveRepository: null });
+              setDialog({ kind: "name", group: null, move: [] });
             }}
           >
             <FolderPlus size={14} />
             {t("dashboard.groups.newEllipsis")}
           </Button>
         </div>
-        {visible.length > 0 ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {sections.map((section) => (
-              <section key={section.key} className="mb-2">
-                {section.title !== null ? (
-                  <div className="group flex h-7 items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                    <button
-                      type="button"
-                      aria-expanded={!collapsed.has(section.key)}
-                      className="flex min-w-0 flex-1 items-center gap-1 text-left hover:text-fg"
-                      onClick={() => {
-                        toggle(section.key);
-                      }}
-                    >
-                      {collapsed.has(section.key) ? (
-                        <ChevronRight size={14} />
-                      ) : (
-                        <ChevronDown size={14} />
-                      )}
-                      <span className="truncate">{section.title}</span>
-                      <span className="ml-1 text-fg">
-                        {section.records.length}
-                      </span>
-                    </button>
-                    {section.group ? (
-                      <span className="flex opacity-0 focus-within:opacity-100 group-hover:opacity-100">
-                        <Button
-                          className="h-6"
-                          onClick={() => {
-                            setDialog({
-                              kind: "name",
-                              group: section.group ?? null,
-                              moveRepository: null,
-                            });
-                          }}
-                        >
-                          {t("dashboard.groups.renameShort")}
-                        </Button>
-                        <Button
-                          className="h-6"
-                          onClick={() => {
-                            if (section.group)
-                              setDialog({ kind: "delete", group: section.group });
-                          }}
-                        >
-                          {t("dashboard.groups.deleteShort")}
-                        </Button>
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-                {collapsed.has(section.key) ? null : (
-                  <ul>
-                    {section.records.map((record) => (
-                      <RepositoryRow
-                        key={record.id}
-                        record={record}
-                        onGroupDialog={setDialog}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
-          </div>
-        ) : (
-          <p className="py-8 text-center text-muted">
-            {t("dashboard.noMatches")}
-          </p>
-        )}
+        <div className="flex items-center gap-2">
+          <Button
+            disabled={searching}
+            onClick={() => {
+              foldAll(true);
+            }}
+          >
+            <ChevronsDownUp size={14} />
+            {t("dashboard.collapse")}
+          </Button>
+          <Button
+            disabled={searching}
+            onClick={() => {
+              foldAll(false);
+            }}
+          >
+            <ChevronsUpDown size={14} />
+            {t("dashboard.expand")}
+          </Button>
+          <label className="flex h-8 flex-1 items-center gap-2 rounded border border-subtle bg-surface px-2 focus-within:border-accent">
+            <Search size={14} className="text-muted" />
+            <input
+              type="search"
+              className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+              placeholder={t("dashboard.search")}
+              aria-label={t("dashboard.search")}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+          </label>
+          <label
+            className="flex items-center gap-2 px-2 text-xs"
+            title={t("dashboard.wipHint")}
+          >
+            <input
+              type="checkbox"
+              checked={wip}
+              onChange={(event) => {
+                update({ dashboardWip: event.target.checked });
+              }}
+            />
+            {t("dashboard.wip")}
+          </label>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto pb-6">
+          {searching && found.length === 0 ? (
+            <p className="py-8 text-center text-muted">
+              {t("dashboard.noMatches")}
+            </p>
+          ) : (
+            shown.map((section) => {
+              const collapsed = !searching && isCollapsed(section, folded);
+              return (
+                <Section
+                  key={section.key}
+                  section={section}
+                  collapsed={collapsed}
+                  onToggle={() => {
+                    if (!searching)
+                      update({
+                        dashboardCollapsed: {
+                          ...folded,
+                          [section.key]: !collapsed,
+                        },
+                      });
+                  }}
+                  selected={selected}
+                  onSelect={select}
+                  openPaths={openPaths}
+                  menuFor={menuFor}
+                  onDialog={setDialog}
+                  ask={setQuestion}
+                />
+              );
+            })
+          )}
+        </div>
       </div>
+      {question ? (
+        <ConfirmDialog
+          title={question.title}
+          confirmLabel={question.confirm}
+          danger={question.danger}
+          onCancel={() => {
+            setQuestion(null);
+          }}
+          onConfirm={() => {
+            setQuestion(null);
+            question.run();
+          }}
+        >
+          <p>{question.text}</p>
+        </ConfirmDialog>
+      ) : null}
       {dialog?.kind === "name" ? (
         <GroupName
           dialog={dialog}

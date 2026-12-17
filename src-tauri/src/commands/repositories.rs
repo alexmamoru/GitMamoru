@@ -6,8 +6,9 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::clone::{self, CloneRequest};
 use gitmamoru_core::git::config::{self, ConfigEntry};
 use gitmamoru_core::git::remotes::{self, Remote};
-use gitmamoru_core::git::repository::{self, RepositorySnapshot, STATUS_ENTRY_LIMIT};
+use gitmamoru_core::git::repository::{self, RepositorySnapshot, RepositorySummary, STATUS_ENTRY_LIMIT};
 use gitmamoru_core::git::{Git, init, watch};
+use gitmamoru_core::providers::links;
 use gitmamoru_core::store::repositories::{OpenTab, RepoGroup, RepositoryRecord};
 use gitmamoru_core::tasks::{TaskKind, TaskSnapshot};
 use tauri::{AppHandle, Emitter, State};
@@ -115,6 +116,28 @@ pub async fn repo_snapshot(
         Ok(repository::snapshot(&git, &path, limit.min(STATUS_ENTRY_LIMIT))?)
     })
     .await
+}
+
+/// A repository's line on the dashboard. `wip`: read its uncommitted changes too.
+#[tauri::command]
+pub async fn repo_summary(state: State<'_, AppState>, path: String, wip: bool) -> Result<RepositorySummary, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let path = absolute_path(&path)?;
+        let _guard = state.locks.read(&path);
+        let mut summary = repository::summary(&git, &path, wip)?;
+        summary.owner = links::owner(&remotes::list(&git, &path)?);
+        Ok(summary)
+    })
+    .await
+}
+
+/// Takes repositories out of the recent ones; they stay on the dashboard.
+#[tauri::command]
+pub async fn repos_clear_recent(state: State<'_, AppState>, ids: Vec<i64>) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    blocking(move || Ok(state.store()?.clear_recent(state.profile_id(), &ids)?)).await
 }
 
 #[tauri::command]

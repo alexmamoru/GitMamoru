@@ -78,6 +78,10 @@ export interface Settings {
   confirmCloseTab: boolean;
   /** Left panel sections folded by the user, by section id. */
   refsCollapsed: Record<string, boolean>;
+  /** Dashboard sections folded or unfolded by the user, by section key. */
+  dashboardCollapsed: Record<string, boolean>;
+  /** The dashboard shows the uncommitted changes of each repository. */
+  dashboardWip: boolean;
   /** Heights the user gave to left panel sections, in pixels, by section id. */
   refsHeights: Record<string, number>;
   /** Delete untracked *.orig files left by merge tools after a merge (SET-5f). */
@@ -122,6 +126,15 @@ export interface UpdateMessage {
 
 /** Messages kept, deleted ones included. */
 export const MAX_UPDATE_MESSAGES = 50;
+
+function flags(value: unknown): Record<string, boolean> | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter(
+      (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+    ),
+  );
+}
 
 function updateMessages(value: unknown): UpdateMessage[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -308,6 +321,8 @@ export const DEFAULT_SETTINGS: Settings = {
   detailsMessageHeight: 140,
   confirmCloseTab: true,
   refsCollapsed: {},
+  dashboardCollapsed: {},
+  dashboardWip: true,
   shortcuts: {},
   notifySuccess: true,
   notifySeconds: 6,
@@ -566,17 +581,9 @@ const SCHEMA: {
         ? clamp(v, NOTIFY_SECONDS)
         : undefined,
   },
-  refsCollapsed: {
-    key: "layout.refs_collapsed",
-    decode: (v) => {
-      if (typeof v !== "object" || v === null) return undefined;
-      return Object.fromEntries(
-        Object.entries(v as Record<string, unknown>).filter(
-          (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
-        ),
-      );
-    },
-  },
+  refsCollapsed: { key: "layout.refs_collapsed", decode: flags },
+  dashboardCollapsed: { key: "layout.dashboard_collapsed", decode: flags },
+  dashboardWip: { key: "dashboard.wip", decode: bool },
   refsHeights: {
     key: "layout.refs_heights",
     decode: (v) => {

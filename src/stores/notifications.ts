@@ -4,7 +4,7 @@ import { errorReason } from "../i18n/errorText";
 import { useSettings } from "./settings";
 import type { AppError } from "../types/generated/AppError";
 
-/** Errors stay until dismissed; the other kinds disappear on their own. */
+/** Errors and new versions stay until dismissed; the other kinds disappear on their own. */
 export type NotificationKind = "error" | "warning" | "success" | "info";
 
 export interface Notification {
@@ -12,6 +12,11 @@ export interface Notification {
   kind: NotificationKind;
   text: string;
   detail: string | null;
+  /**
+   * The version of the application it tells about (SET-11): it has the
+   * download and the release page, and stays until the user closes it.
+   */
+  update?: string;
 }
 
 interface NotificationsState {
@@ -33,19 +38,22 @@ function lifetime(kind: Exclude<NotificationKind, "error">): number {
 /** Oldest notices other than errors are dropped beyond this count. */
 const MAX_INFO = 3;
 
+const stays = (item: Omit<Notification, "id">) =>
+  item.kind === "error" || item.update !== undefined;
+
 export const useNotifications = create<NotificationsState>((set, get) => ({
   items: [],
   push: (item) => {
     const id = nextId++;
     set((state) => {
       const items = [...state.items, { ...item, id }];
-      const info = items.filter((n) => n.kind !== "error");
+      const info = items.filter((n) => !stays(n));
       const dropped = new Set(
         info.slice(0, Math.max(0, info.length - MAX_INFO)).map((n) => n.id),
       );
       return { items: items.filter((n) => !dropped.has(n.id)) };
     });
-    if (item.kind !== "error") {
+    if (item.kind !== "error" && !stays(item)) {
       setTimeout(() => {
         get().dismiss(id);
       }, lifetime(item.kind));
@@ -59,6 +67,14 @@ export const useNotifications = create<NotificationsState>((set, get) => ({
 /** Neutral information, e.g. "no more matches". */
 export function notifyInfo(text: string, detail: string | null = null) {
   useNotifications.getState().push({ kind: "info", text, detail });
+}
+
+/** A new version, once at a time; closing it counts as having read it. */
+export function notifyUpdate(version: string, text: string) {
+  const { items, push, dismiss } = useNotifications.getState();
+  if (items.some((n) => n.update === version)) return;
+  for (const older of items.filter((n) => n.update)) dismiss(older.id);
+  push({ kind: "info", text, detail: null, update: version });
 }
 
 /** An operation the user started has finished, e.g. "Pushed main". */

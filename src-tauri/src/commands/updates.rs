@@ -2,6 +2,7 @@
 //! package and handing it to the system's package installer.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::updates::{self, Feed, Package, UpdateError, UpdateInfo};
@@ -93,4 +94,42 @@ pub async fn update_install() -> Result<(), AppError> {
         Ok(())
     })
     .await
+}
+
+/// The program this process was started from. Read at the start: once a new
+/// package replaced the file, the system names the deleted one.
+static EXECUTABLE: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn remember_executable() {
+    if let Ok(path) = std::env::current_exe() {
+        let _ = EXECUTABLE.set(path);
+    }
+}
+
+/// Whether the package of `version` is installed by now. The system's
+/// installer is another program, so its end is only seen in the package list.
+#[tauri::command]
+pub async fn update_installed(version: String) -> Result<bool, AppError> {
+    blocking(move || {
+        let output = std::process::Command::new("dpkg-query")
+            .args(["-W", "-f", "${db:Status-Status} ${Version}", "git-mamoru"])
+            .stdin(std::process::Stdio::null())
+            .output();
+        // Without dpkg there is nothing to tell; the user restarts by hand.
+        Ok(output.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == format!("installed {version}")))
+    })
+    .await
+}
+
+/// Starts the installed program and ends this one. When it cannot be started
+/// this one stays.
+#[tauri::command]
+pub async fn app_restart(app: AppHandle) -> Result<(), AppError> {
+    let path = EXECUTABLE.get().ok_or_else(|| AppError::internal("The program file is not known."))?;
+    std::process::Command::new(path)
+        .stdin(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| AppError::internal("GitMamoru could not be started again.").with_detail(e.to_string()))?;
+    app.exit(0);
+    Ok(())
 }

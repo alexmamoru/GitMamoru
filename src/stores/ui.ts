@@ -14,6 +14,9 @@ interface UiState {
   /** Profile to switch to once the user agrees to lose unsaved edits. */
   pendingProfile: number | null;
   setPendingProfile: (id: number | null) => void;
+  /** Unfinished work a restart would end, while the user is asked about it. */
+  restartReasons: string[] | null;
+  setRestartReasons: (reasons: string[] | null) => void;
   /** The section of the settings that is shown. */
   settingsSection: string;
   setSettingsSection: (section: string) => void;
@@ -34,6 +37,10 @@ export const useUi = create<UiState>((set) => ({
   pendingProfile: null,
   setPendingProfile: (pendingProfile) => {
     set({ pendingProfile });
+  },
+  restartReasons: null,
+  setRestartReasons: (restartReasons) => {
+    set({ restartReasons });
   },
   settingsSection: "appearance",
   setSettingsSection: (settingsSection) => {

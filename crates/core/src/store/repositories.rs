@@ -111,6 +111,19 @@ impl Store {
         Ok(removed > 0)
     }
 
+    /// Takes repositories out of the recent ones; they stay on the dashboard.
+    pub fn clear_recent(&self, profile: i64, ids: &[i64]) -> Result<(), StoreError> {
+        let tx = self.conn.unchecked_transaction()?;
+        for id in ids {
+            tx.execute(
+                "UPDATE profile_repositories SET last_opened_at = NULL WHERE profile_id = ?1 AND repository_id = ?2",
+                (profile, id),
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn set_favorite(&self, profile: i64, id: i64, favorite: bool) -> Result<(), StoreError> {
         self.conn.execute(
             "UPDATE profile_repositories SET is_favorite = ?3 WHERE profile_id = ?1 AND repository_id = ?2",
@@ -230,6 +243,8 @@ mod tests {
         assert_eq!(paths, ["/b", "/c", "/a"]);
         assert!(store.forget_repository(1, b.id).unwrap());
         assert!(!store.forget_repository(1, b.id).unwrap());
+        store.clear_recent(1, &[a.id]).unwrap();
+        assert_eq!(store.repository(1, a.id).unwrap().unwrap().last_opened_at, None);
         assert_eq!(store.repository(1, a.id).unwrap().unwrap().path, "/a");
         assert_eq!(store.repository(1, b.id).unwrap(), None);
     }

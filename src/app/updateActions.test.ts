@@ -1,0 +1,72 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const backend = vi.hoisted(() => ({ installed: false, restarts: 0, shells: 0 }));
+vi.mock("../features/terminal/terminals", () => ({
+  runningShells: () => backend.shells,
+  existingTerminal: vi.fn(),
+  disposeTerminal: vi.fn(),
+  disposeTerminals: vi.fn(),
+  setTerminalScope: vi.fn(),
+  terminalFor: vi.fn(),
+  stopShell: vi.fn(),
+}));
+vi.mock(import("../services/ipc"), async (original) => {
+  const real = await original();
+  return {
+    ...real,
+    ipc: {
+      ...real.ipc,
+      updateInstall: () => Promise.resolve(),
+      updateInstalled: () => Promise.resolve(backend.installed),
+      appRestart: () => {
+        backend.restarts += 1;
+        return Promise.resolve();
+      },
+    },
+  };
+});
+
+import { useNotifications } from "../stores/notifications";
+import { useUi } from "../stores/ui";
+import { useUpdates } from "../stores/updates";
+import { installUpdate, requestRestart } from "./updateActions";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  Object.assign(backend, { installed: false, restarts: 0, shells: 0 });
+  useNotifications.setState({ items: [] });
+  useUi.setState({ restartReasons: null });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("installing a new version", () => {
+  it("offers a restart once the system's installer is done", async () => {
+    useUpdates.setState({
+      download: { state: "ready", version: "1.3.0", path: "/d.deb" },
+    });
+    await installUpdate();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(useUpdates.getState().download?.state).toBe("ready");
+    backend.installed = true;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(useUpdates.getState().download?.state).toBe("installed");
+    // The notice is there also when it was closed before.
+    expect(useNotifications.getState().items).toMatchObject([
+      { update: "1.3.0" },
+    ]);
+  });
+
+  it("restarts at once, or asks when something would end", async () => {
+    backend.shells = 2;
+    requestRestart();
+    expect(useUi.getState().restartReasons).toHaveLength(1);
+    expect(backend.restarts).toBe(0);
+    backend.shells = 0;
+    useUi.setState({ restartReasons: null });
+    requestRestart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(backend.restarts).toBe(1);
+  });
+});

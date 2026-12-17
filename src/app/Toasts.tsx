@@ -7,6 +7,9 @@ import {
   type NotificationKind,
   useNotifications,
 } from "../stores/notifications";
+import { useSettings } from "../stores/settings";
+import { UpdateActions } from "./UpdateActions";
+import { changeMessage } from "./updateActions";
 
 /** Colour and icon of each kind: red error, green success, orange warning. */
 const STYLE: Record<
@@ -39,9 +42,22 @@ const STYLE: Record<
   },
 };
 
+/** What to do about a new version, as in its message under the bell. */
+function NewVersion({ version }: { version: string }) {
+  const message = useSettings((state) =>
+    state.updateMessages.find((m) => m.version === version),
+  );
+  if (!message) return null;
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <UpdateActions message={message} offered />
+    </div>
+  );
+}
+
 /**
- * Notices in the bottom-left corner, above the status bar. Errors stay until
- * dismissed so none is missed; the other kinds go away on their own.
+ * Notices in the bottom-left corner, above the status bar. Errors and new
+ * versions stay until dismissed so none is missed; the other kinds go away on their own.
  */
 export function Toasts() {
   const { t } = useTranslation();
@@ -81,15 +97,19 @@ export function Toasts() {
               <div className="min-w-0 flex-1 select-text">
                 <p className="text-fg">{item.text}</p>
                 {item.detail ? (
-                  <p className="mt-1 max-h-32 overflow-y-auto break-words font-mono text-xs text-muted">
+                  <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-line break-words font-mono text-xs text-muted">
                     {item.detail}
                   </p>
                 ) : null}
+                {item.update ? <NewVersion version={item.update} /> : null}
               </div>
               <IconButton
                 label={t("common.dismiss")}
                 className="-mr-1 -mt-0.5 size-6"
-                onClick={() => dismiss(item.id)}
+                onClick={() => {
+                  if (item.update) changeMessage(item.update, { read: true });
+                  dismiss(item.id);
+                }}
               >
                 <X size={14} />
               </IconButton>

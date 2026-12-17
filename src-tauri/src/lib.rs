@@ -86,6 +86,7 @@ fn start_askpass(handle: &tauri::AppHandle, state: &AppState) {
 }
 
 pub fn run() {
+    commands::updates::remember_executable();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -128,6 +129,8 @@ pub fn run() {
             commands::repositories::repo_group_delete,
             commands::repositories::repo_open,
             commands::repositories::repo_snapshot,
+            commands::repositories::repo_summary,
+            commands::repositories::repos_clear_recent,
             commands::repositories::repo_remotes,
             commands::repositories::repo_config,
             commands::repositories::repo_init,
@@ -225,6 +228,8 @@ pub fn run() {
             commands::updates::update_check,
             commands::updates::update_download,
             commands::updates::update_install,
+            commands::updates::update_installed,
+            commands::updates::app_restart,
             commands::hosting::hosting_accounts,
             commands::hosting::hosting_keyring_available,
             commands::hosting::hosting_account_add,

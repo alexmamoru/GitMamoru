@@ -9,7 +9,9 @@ import { MAX_UPDATE_MESSAGES, type UpdateMessage } from "./settingsModel";
 
 export type Download =
   | { state: "running"; version: string; percent: number }
-  | { state: "ready"; version: string; path: string };
+  | { state: "ready"; version: string; path: string }
+  /** Installed; this process is still the former version. */
+  | { state: "installed"; version: string };
 
 interface UpdatesStore {
   checking: boolean;

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { notifySuccess, reportError, useNotifications } from "./notifications";
+import {
+  notifySuccess,
+  notifyUpdate,
+  reportError,
+  useNotifications,
+} from "./notifications";
 import { useSettings } from "./settings";
 
 const push = (kind: "info" | "error" | "success" | "warning", text: string) => {
@@ -22,6 +27,18 @@ describe("notifications", () => {
     push("error", "e");
     vi.advanceTimersByTime(10_000);
     expect(texts()).toEqual(["e"]);
+  });
+
+  it("a new version stays, once, and is not pushed out by others", () => {
+    notifyUpdate("1.3.0", "v1.3.0");
+    notifyUpdate("1.3.0", "v1.3.0");
+    ["1", "2", "3", "4"].forEach((n) => {
+      push("info", n);
+    });
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(texts()).toEqual(["v1.3.0"]);
+    notifyUpdate("1.3.1", "v1.3.1");
+    expect(texts()).toEqual(["v1.3.1"]);
   });
 
   it("success and warnings go away on their own, warnings later", () => {
