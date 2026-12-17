@@ -65,7 +65,8 @@ press 'key code 53'
 press 'key code 53'
 press 'keystroke "h" using {command down, shift down}'
 shot repositories
-press 'click at {60, 72}'
+# Back to the repository's tab.
+press 'keystroke tab using control down'
 press 'keystroke "`" using control down'
 sleep 2
 press 'keystroke "echo $PATH; locale; git --version"'

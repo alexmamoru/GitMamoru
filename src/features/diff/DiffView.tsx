@@ -874,7 +874,7 @@ export function DiffView({
             {t("diff.mode", { from: diff.oldMode ?? "", to: diff.newMode })}
           </span>
         ) : null}
-        <span className="ml-auto flex items-center gap-1">
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-1 whitespace-nowrap">
           {selected.size > 0 ? (
             <Button
               variant="primary"

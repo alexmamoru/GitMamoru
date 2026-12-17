@@ -175,7 +175,7 @@ export function RepositoryRow({
         type="button"
         disabled={!ready}
         title={record.path}
-        className="grid h-full min-w-0 flex-1 grid-cols-[minmax(8rem,16rem)_minmax(4rem,14rem)_minmax(12rem,1fr)] items-center gap-4 pl-2 text-left disabled:cursor-not-allowed lg:grid-cols-[minmax(8rem,16rem)_minmax(4rem,14rem)_minmax(12rem,1fr)_minmax(0,1fr)]"
+        className="grid h-full min-w-0 flex-1 grid-cols-[minmax(8rem,16rem)_minmax(4rem,14rem)_minmax(12rem,1fr)] items-center gap-4 pl-2 text-left disabled:cursor-not-allowed xl:grid-cols-[minmax(8rem,16rem)_minmax(4rem,14rem)_minmax(12rem,1fr)_minmax(0,1fr)]"
         onClick={() => void openRepository(record.path)}
       >
         <span className="truncate text-fg">{record.name}</span>
@@ -187,7 +187,7 @@ export function RepositoryRow({
           ) : null}
         </span>
         <span
-          className="hidden truncate text-xs text-muted lg:block"
+          className="hidden truncate text-xs text-muted xl:block"
           title={
             commit
               ? `${commit.subject}\n${commit.author}, ${formatDateTime(commit.time, i18n.language)}`
