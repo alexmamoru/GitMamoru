@@ -100,7 +100,7 @@ export function terminalFor(
   const term = new Terminal({
     cursorBlink: true,
     fontFamily:
-      '"JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Liberation Mono", monospace',
+      '"JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace',
     fontSize: 13,
     scrollback: 5000,
     theme: theme(),

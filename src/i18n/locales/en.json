@@ -255,7 +255,8 @@
     "openSettings": "Git settings",
     "problem": {
       "missing": "Git was not found. Install it (sudo apt install git) or choose the executable in the settings.",
-      "unsupported": "This Git is too old. GitMamoru needs Git 2.34 or newer."
+      "unsupported": "This Git is too old. GitMamoru needs Git 2.34 or newer.",
+      "missing_macos": "Git was not found. Install Apple's command line tools (xcode-select --install) or Git from Homebrew (brew install git), or choose the executable in the settings."
     }
   },
   "dialogs": {
@@ -2118,5 +2119,23 @@
     "byWord": "Whole word",
     "replace": "Replace",
     "replaceAll": "Replace all"
+  },
+  "menu": {
+    "file": "File",
+    "edit": "Edit",
+    "window": "Window",
+    "services": "Services",
+    "hide": "Hide GitMamoru",
+    "hideOthers": "Hide Others",
+    "showAll": "Show All",
+    "quit": "Quit GitMamoru",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "minimize": "Minimize",
+    "zoom": "Zoom",
+    "fullscreen": "Full Screen",
+    "about": "About GitMamoru"
   }
 }

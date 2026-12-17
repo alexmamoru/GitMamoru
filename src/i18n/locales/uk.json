@@ -279,7 +279,8 @@
     "openSettings": "Налаштування Git",
     "problem": {
       "missing": "Git не знайдено. Встановіть його (sudo apt install git) або вкажіть виконуваний файл у налаштуваннях.",
-      "unsupported": "Ця версія Git застаріла. Потрібен Git 2.34 або новіший."
+      "unsupported": "Ця версія Git застаріла. Потрібен Git 2.34 або новіший.",
+      "missing_macos": "Git не знайдено. Установіть інструменти Apple (xcode-select --install) або Git із Homebrew (brew install git) чи вкажіть виконуваний файл у налаштуваннях."
     }
   },
   "dialogs": {
@@ -2240,5 +2241,23 @@
     "byWord": "Слово повністю",
     "replace": "Замінити",
     "replaceAll": "Замінити всі"
+  },
+  "menu": {
+    "file": "Файл",
+    "edit": "Редагування",
+    "window": "Вікно",
+    "services": "Служби",
+    "hide": "Сховати GitMamoru",
+    "hideOthers": "Сховати інші",
+    "showAll": "Показати всі",
+    "quit": "Завершити GitMamoru",
+    "cut": "Вирізати",
+    "copy": "Копіювати",
+    "paste": "Вставити",
+    "selectAll": "Вибрати все",
+    "minimize": "Згорнути",
+    "zoom": "Збільшити",
+    "fullscreen": "На весь екран",
+    "about": "Про GitMamoru"
   }
 }

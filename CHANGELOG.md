@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — unreleased (Phase 10)
+
+### Added
+
+- First builds for macOS 13 and later (Apple Silicon and Intel), not released yet: Git from
+  Homebrew or Apple's tools, tokens in the Keychain, installed browsers, Cmd shortcuts and
+  the application menu.
+
 ## [1.2.8] — unreleased
 
 ### Added

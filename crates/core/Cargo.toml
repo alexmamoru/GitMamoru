@@ -32,3 +32,8 @@ keyring = { version = "3", default-features = false, features = ["async-secret-s
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", default-features = false, features = ["apple-native"] }
+# Reads what an application bundle says about itself.
+plist = "1"
+
+[dev-dependencies]
+plist = "1"

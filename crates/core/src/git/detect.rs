@@ -24,10 +24,34 @@ pub struct GitInfo {
 /// Returns the executable to use: the configured one, or `git` from `PATH`.
 pub fn locate(configured: Option<&Path>) -> Result<PathBuf, GitError> {
     match configured {
-        Some(path) if is_executable(path) => Ok(path.to_path_buf()),
-        Some(path) => Err(GitError::NotFound(path.to_path_buf())),
-        None => find_in_path("git").ok_or_else(|| GitError::NotFound(PathBuf::from("git"))),
+        Some(path) => is_executable(path).then(|| path.to_path_buf()),
+        None if cfg!(target_os = "macos") => locate_on_macos(),
+        None => find_in_path("git"),
     }
+    .ok_or_else(|| GitError::NotFound(configured.map_or_else(|| PathBuf::from("git"), Path::to_path_buf)))
+}
+
+/// Folders of Homebrew (Apple Silicon, Intel) and MacPorts, for when the
+/// shell's `PATH` could not be read.
+const MACOS_FOLDERS: [&str; 3] = ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"];
+
+/// `/usr/bin/git` of macOS only passes on to Apple's developer tools, and
+/// without them opens a window that offers to install them. It is used only
+/// when they are there.
+fn locate_on_macos() -> Option<PathBuf> {
+    let shim = Path::new("/usr/bin/git");
+    let others = || MACOS_FOLDERS.iter().map(|dir| Path::new(dir).join("git")).find(|git| is_executable(git));
+    match find_in_path("git") {
+        Some(found) if found != shim => Some(found),
+        found => others().or_else(|| found.filter(|_| has_developer_tools())),
+    }
+}
+
+fn has_developer_tools() -> bool {
+    std::process::Command::new("/usr/bin/xcode-select").arg("-p").output().is_ok_and(|output| {
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        output.status.success() && is_executable(&Path::new(&path).join("usr/bin/git"))
+    })
 }
 
 /// Parses `git version 2.43.0` (and suffixed forms such as `2.39.2.rc1`).

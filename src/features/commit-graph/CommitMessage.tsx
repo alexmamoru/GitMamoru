@@ -5,6 +5,7 @@
  */
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { primaryKey } from "../../utils/platform";
 
 import { recorded } from "../../app/undoActions";
 import { ipc, toAppError } from "../../services/ipc";
@@ -132,7 +133,7 @@ export function CommitMessage({
                 event.preventDefault();
                 event.stopPropagation();
                 setEditing(false);
-              } else if (event.key === "Enter" && event.ctrlKey) {
+              } else if (event.key === "Enter" && primaryKey(event)) {
                 event.preventDefault();
                 save();
               }

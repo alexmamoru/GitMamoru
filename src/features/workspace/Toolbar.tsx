@@ -26,6 +26,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { shortcutLabel } from "../../app/shortcuts";
 
 import { IconButton } from "../../components/ui/IconButton";
 import { useRepoState } from "../../stores/repoState";
@@ -511,7 +512,7 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         />
         <Action
           label={t("toolbar.terminal")}
-          title={`${t("terminal.toggle")} (Ctrl+\`)`}
+          title={`${t("terminal.toggle")} (${shortcutLabel("Ctrl+`")})`}
           icon={<SquareTerminal size={15} />}
           onClick={() => {
             useTerminalUi.getState().toggle(tab.path);
@@ -538,7 +539,7 @@ export function Toolbar({ tab }: { tab: RepoTab }) {
         />
       </IconButton>
       <IconButton
-        label={`${t("commands.items.openPalette")} (Ctrl+P)`}
+        label={`${t("commands.items.openPalette")} (${shortcutLabel("Ctrl+P")})`}
         onClick={() => {
           setPaletteOpen(true);
         }}

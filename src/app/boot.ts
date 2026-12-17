@@ -10,6 +10,8 @@ import { useTasks } from "../stores/tasks";
 import { useUi } from "../stores/ui";
 import { useAskpass } from "../stores/askpass";
 import { setDateLocale } from "../utils/time";
+import { isMac } from "../utils/platform";
+import { startAppMenu } from "./appMenu";
 import { startAutoFetch } from "./autoFetch";
 import { startUpdateChecks } from "./updateActions";
 import {
@@ -41,6 +43,7 @@ async function start(): Promise<void> {
     ignored.push(...locales.skipped, ...rejected.map((code) => `${code}.json`));
   }
   useSettings.getState().hydrate(stored);
+  if (isMac) void startAppMenu();
 
   // Reported after settings are applied so the messages use the chosen language.
   if (!("files" in locales))

@@ -92,6 +92,7 @@ pub fn run() {
     commands::updates::remember_executable();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .on_menu_event(|app, event| commands::menu::chosen(app, &event))
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let store = open_store(&data_dir);
@@ -108,6 +109,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::menu::menu_set,
             commands::settings::settings_load,
             commands::settings::settings_set,
             commands::locales::locales_load_user,

@@ -25,7 +25,12 @@ export function useGlobalShortcuts() {
       )
         return;
       // Plain keys belong to text fields, except function keys such as F5.
-      if (!event.ctrlKey && !event.altKey && !/^F\d{1,2}$/.test(event.code))
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !/^F\d{1,2}$/.test(event.code)
+      )
         return;
       // Ctrl+F belongs to the application even inside text fields; other Ctrl keys too.
       // A shortcut being recorded in the settings is not a command.
@@ -98,7 +103,7 @@ function closeDiff(event: KeyboardEvent) {
 }
 
 /** Text inputs keep their own editing shortcuts, such as Ctrl+Z. */
-function isTextField(target: EventTarget | null): boolean {
+export function isTextField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   if (target instanceof HTMLTextAreaElement) return true;

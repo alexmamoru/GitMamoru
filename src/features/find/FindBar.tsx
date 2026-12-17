@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, CaseSensitive, Search, X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { shortcutLabel } from "../../app/shortcuts";
 
 import { IconButton } from "../../components/ui/IconButton";
 import { MAX_MATCHES } from "./matches";
@@ -11,7 +12,7 @@ export function FindButton({ find }: { find: Find }) {
   const { t } = useTranslation();
   return (
     <IconButton
-      label={`${t("find.title")} (Ctrl+F)`}
+      label={`${t("find.title")} (${shortcutLabel("Ctrl+F")})`}
       pressed={find.shown}
       onClick={find.shown ? find.close : find.open}
     >

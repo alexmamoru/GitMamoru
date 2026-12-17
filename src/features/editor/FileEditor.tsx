@@ -60,7 +60,7 @@ const theme = EditorView.theme({
   },
   ".cm-scroller": {
     fontFamily:
-      '"JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Liberation Mono", monospace',
+      '"JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace',
   },
   ".cm-gutters": {
     backgroundColor: "var(--gm-surface)",

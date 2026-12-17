@@ -6,6 +6,7 @@ pub mod graph;
 pub mod history;
 pub mod hosting;
 pub mod locales;
+pub mod menu;
 pub mod operations;
 pub mod profiles;
 pub mod repositories;

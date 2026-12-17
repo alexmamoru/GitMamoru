@@ -1,0 +1,56 @@
+# Builds the macOS package and takes screenshots of it (Phase 10). Nothing is
+# published: the results are artifacts of the run.
+name: macOS package
+
+on:
+  push:
+    branches: ["phase-10-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Universal application and disk image
+        run: pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: What was built
+        run: |
+          cd target/universal-apple-darwin/release/bundle
+          ls -la macos dmg
+          lipo -archs macos/GitMamoru.app/Contents/MacOS/gitmamoru
+          otool -L macos/GitMamoru.app/Contents/MacOS/gitmamoru
+          codesign -dv macos/GitMamoru.app
+          plutil -p macos/GitMamoru.app/Contents/Info.plist
+      - name: Screenshots
+        timeout-minutes: 5
+        run: |
+          git config --global user.name "Demo"
+          git config --global user.email "demo@example.invalid"
+          scripts/macos-screenshots.sh "$PWD/target/universal-apple-darwin/release/bundle/macos/GitMamoru.app" "$PWD/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos
+          path: |
+            shots
+            target/universal-apple-darwin/release/bundle/dmg/*.dmg

@@ -1,6 +1,6 @@
 [package]
 name = "gitmamoru"
-description = "A Git desktop client for Linux"
+description = "A Git desktop client for Linux and macOS"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

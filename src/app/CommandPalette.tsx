@@ -14,6 +14,7 @@ import {
   filterCommands,
   isEnabled,
 } from "./commands";
+import { shortcutLabel } from "./shortcuts";
 
 /** Searchable list of every command that can run right now. */
 export function CommandPalette() {
@@ -111,7 +112,7 @@ export function CommandPalette() {
             <span className="truncate">{title}</span>
             {effectiveShortcut(command) ? (
               <kbd className="ml-auto font-mono text-xs text-muted">
-                {effectiveShortcut(command)}
+                {shortcutLabel(effectiveShortcut(command) ?? "")}
               </kbd>
             ) : null}
           </li>

@@ -206,6 +206,8 @@ async function run(
 
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
+  /** The application menu of macOS, with its labels by item. */
+  menuSet: (labels: Record<string, string>) => run("menu_set", { labels }),
   /** All stored settings as `key -> JSON text`. */
   settingsLoad: () => call<Record<string, string>>("settings_load"),
   /** Stores `value`, which must be JSON text, under `key`. */
@@ -714,6 +716,11 @@ export const ipc = {
 };
 
 export const events = {
+  /** An item of the application menu was chosen (macOS): a command's id. */
+  onMenuCommand: (handler: (id: string) => void): Promise<UnlistenFn> =>
+    listen<string>("menu-command", (event) => {
+      handler(event.payload);
+    }),
   onTaskUpdated: (handler: (task: TaskSnapshot) => void): Promise<UnlistenFn> =>
     listen<TaskSnapshot>("task-updated", (event) => {
       handler(event.payload);

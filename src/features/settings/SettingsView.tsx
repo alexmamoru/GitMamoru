@@ -11,7 +11,7 @@ import {
   commandUsing,
   effectiveShortcut,
 } from "../../app/commands";
-import { shortcutOf } from "../../app/shortcuts";
+import { shortcutLabel, shortcutOf } from "../../app/shortcuts";
 import { Button } from "../../components/ui/Button";
 import { GitSettings } from "./GitSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
@@ -205,7 +205,7 @@ function Shortcuts() {
       setProblem({
         id,
         text: t("settings.shortcuts.taken", {
-          shortcut,
+          shortcut: shortcutLabel(shortcut),
           command: t(other.titleKey),
         }),
       });
@@ -263,7 +263,9 @@ function Shortcuts() {
                   >
                     {active
                       ? t("settings.shortcuts.press")
-                      : (current ?? t("settings.shortcuts.none"))}
+                      : (current
+                          ? shortcutLabel(current)
+                          : t("settings.shortcuts.none"))}
                   </button>
                   {changed ? (
                     <span className="ml-2 text-xs text-muted">

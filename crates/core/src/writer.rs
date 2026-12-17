@@ -16,6 +16,7 @@ use ts_rs::TS;
 use crate::error::{AppError, ErrorCode};
 use crate::git::profile::ProfileEnv;
 use crate::git::{Git, GitError, RunOptions, is_object_id};
+use crate::platform::login_shell;
 use crate::security::redact::redact;
 
 /// What the agent is asked to write.
@@ -441,11 +442,6 @@ fn shorten(text: &str, limit: usize) -> String {
     } else {
         short.trim_end_matches([',', ';', ':']).to_owned()
     }
-}
-
-/// The user's login shell: `$SHELL`, else `/bin/sh`.
-fn login_shell() -> String {
-    std::env::var("SHELL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/sh".to_owned())
 }
 
 /// Runs the agent's command line in `root` through the login shell (so its

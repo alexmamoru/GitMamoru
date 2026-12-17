@@ -5,6 +5,7 @@
  */
 export type Browser = { 
 /**
- * Desktop entry id, e.g. `firefox.desktop`.
+ * Desktop entry id, e.g. `firefox.desktop`; on macOS the bundle
+ * identifier, e.g. `org.mozilla.firefox`.
  */
 id: string, name: string, };

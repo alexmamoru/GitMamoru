@@ -1,6 +1,7 @@
 //! Which browser opens web links: the system default (`xdg-open`), one of the
 //! installed browsers (found through their `.desktop` entries), or a command
-//! of the user's.
+//! of the user's. On macOS the browsers are the applications that declare
+//! themselves for web addresses, and `open` starts them by their identifier.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -16,7 +17,8 @@ pub const SETTING_KEY: &str = "system.browser";
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Browser {
-    /// Desktop entry id, e.g. `firefox.desktop`.
+    /// Desktop entry id, e.g. `firefox.desktop`; on macOS the bundle
+    /// identifier, e.g. `org.mozilla.firefox`.
     pub id: String,
     pub name: String,
 }
@@ -115,8 +117,48 @@ fn browser_from(id: &str, text: &str) -> Option<Browser> {
     (shown && web).then(|| Browser { id: id.to_owned(), name: name.to_owned() })
 }
 
+/// The browser an application bundle is, if it opens web addresses.
+#[cfg(any(target_os = "macos", test))]
+fn browser_from_bundle(app: &Path) -> Option<Browser> {
+    let info = plist::Value::from_file(app.join("Contents/Info.plist")).ok()?;
+    let info = info.as_dictionary()?;
+    let text = |key: &str| info.get(key).and_then(plist::Value::as_string).filter(|v| !v.is_empty());
+    let schemes = info.get("CFBundleURLTypes")?.as_array()?.iter().filter_map(|kind| {
+        let kind = kind.as_dictionary()?;
+        // An alternative handler is for other programs' links, not a browser.
+        (kind.get("LSHandlerRank").and_then(plist::Value::as_string) != Some("None")).then_some(())?;
+        kind.get("CFBundleURLSchemes")?.as_array()
+    });
+    let web = schemes.flatten().filter_map(plist::Value::as_string).any(|s| s.eq_ignore_ascii_case("https"));
+    let name = text("CFBundleDisplayName")
+        .or_else(|| text("CFBundleName"))
+        .map_or_else(|| app.file_stem().map(|n| n.to_string_lossy().into_owned()), |name| Some(name.to_owned()))?;
+    web.then_some(Browser { id: text("CFBundleIdentifier")?.to_owned(), name })
+}
+
+/// The installed browsers, by name.
+#[cfg(target_os = "macos")]
+pub fn list() -> Vec<Browser> {
+    let home = std::env::var_os("HOME").map(|home| Path::new(&home).join("Applications"));
+    let dirs = [Some(PathBuf::from("/Applications")), home, Some("/System/Cryptexes/App/System/Applications".into())];
+    let mut seen = HashSet::new();
+    let mut browsers: Vec<Browser> = dirs
+        .into_iter()
+        .flatten()
+        .filter_map(|dir| std::fs::read_dir(dir).ok())
+        .flat_map(|read| read.flatten())
+        .map(|item| item.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "app"))
+        .filter_map(|app| browser_from_bundle(&app))
+        .filter(|browser| seen.insert(browser.id.clone()))
+        .collect();
+    browsers.sort_by_key(|b| b.name.to_lowercase());
+    browsers
+}
+
 /// The installed browsers, by name. An entry in a more important folder
 /// hides one with the same id further on, as on the desktop.
+#[cfg(not(target_os = "macos"))]
 pub fn list() -> Vec<Browser> {
     let mut seen = HashSet::new();
     let mut browsers = Vec::new();
@@ -243,6 +285,9 @@ fn find_entry(id: &str) -> Option<String> {
 pub fn command_for(choice: &BrowserChoice, url: &str) -> Option<Vec<String>> {
     let command = match choice {
         BrowserChoice::Default => return None,
+        BrowserChoice::App { id } if cfg!(target_os = "macos") => {
+            vec!["open".to_owned(), "-b".to_owned(), id.clone(), url.to_owned()]
+        }
         BrowserChoice::App { id } => {
             let text = find_entry(id)?;
             let fields = entry_fields(&text);
@@ -256,6 +301,29 @@ pub fn command_for(choice: &BrowserChoice, url: &str) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bundles_that_open_web_addresses_are_browsers() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = |name: &str, body: &str| {
+            let app = dir.path().join(name);
+            std::fs::create_dir_all(app.join("Contents")).unwrap();
+            let text = format!("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict>{body}</dict></plist>");
+            std::fs::write(app.join("Contents/Info.plist"), text).unwrap();
+            browser_from_bundle(&app)
+        };
+        let schemes = |list: &str| {
+            format!(
+                "<key>CFBundleIdentifier</key><string>org.example.web</string><key>CFBundleURLTypes</key>\
+                 <array><dict><key>CFBundleURLSchemes</key><array>{list}</array></dict></array>"
+            )
+        };
+        let found = bundle("Web.app", &schemes("<string>http</string><string>https</string>"));
+        assert_eq!(found, Some(Browser { id: "org.example.web".into(), name: "Web".into() }));
+        assert_eq!(bundle("Mail.app", &schemes("<string>mailto</string>")), None);
+        assert_eq!(bundle("Plain.app", "<key>CFBundleIdentifier</key><string>x</string>"), None);
+        assert_eq!(browser_from_bundle(&dir.path().join("No.app")), None);
+    }
 
     const FIREFOX: &str = "[Desktop Entry]\nType=Application\nName=Firefox\nName[ru]=Файрфокс\n\
         Exec=firefox %u\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\n\

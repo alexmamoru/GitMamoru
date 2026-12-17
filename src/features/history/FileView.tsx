@@ -16,6 +16,8 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { primaryKey } from "../../utils/platform";
+import { shortcutLabel } from "../../app/shortcuts";
 
 import { Button } from "../../components/ui/Button";
 import i18n from "../../i18n";
@@ -126,7 +128,7 @@ function History({
   }, [commits, selected, compare]);
 
   const choose = (event: MouseEvent, commit: FileCommit) => {
-    if ((event.ctrlKey || event.shiftKey) && selected && selected !== commit.oid) {
+    if ((primaryKey(event) || event.shiftKey) && selected && selected !== commit.oid) {
       setCompare(commit.oid === compare ? null : commit.oid);
       return;
     }
@@ -614,7 +616,7 @@ export function FileView({
         {/* In the history the shown change has its own. */}
         {target.mode === "blame" ? (
           <IconButton
-            label={`${t("find.title")} (Ctrl+F)`}
+            label={`${t("find.title")} (${shortcutLabel("Ctrl+F")})`}
             onClick={() => {
               currentFinder()?.open();
             }}

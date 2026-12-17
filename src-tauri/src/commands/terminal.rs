@@ -107,26 +107,6 @@ fn size(cols: u16, rows: u16) -> PtySize {
     PtySize { rows: rows.clamp(2, 1000), cols: cols.clamp(2, 1000), pixel_width: 0, pixel_height: 0 }
 }
 
-/// The user's login shell: `$SHELL`, else the password database, else `/bin/sh`.
-fn login_shell() -> String {
-    if let Ok(shell) = std::env::var("SHELL")
-        && !shell.is_empty()
-    {
-        return shell;
-    }
-    let user = std::env::var("USER").unwrap_or_default();
-    std::fs::read_to_string("/etc/passwd")
-        .ok()
-        .and_then(|passwd| {
-            passwd.lines().find_map(|line| {
-                let fields: Vec<&str> = line.split(':').collect();
-                (fields.first() == Some(&user.as_str())).then(|| fields.get(6).map(|s| (*s).to_owned())).flatten()
-            })
-        })
-        .filter(|shell| !shell.is_empty())
-        .unwrap_or_else(|| "/bin/sh".to_owned())
-}
-
 /// Starts a terminal in the repository root; returns its id. Output arrives as
 /// `terminal-output` events, the end as `terminal-exit`.
 #[tauri::command]
@@ -152,7 +132,7 @@ pub async fn terminal_open(
         }
         let pty = native_pty_system();
         let pair = pty.openpty(size(cols, rows)).map_err(|e| failed("The terminal could not be opened.", e))?;
-        let mut command = CommandBuilder::new(login_shell());
+        let mut command = CommandBuilder::new(gitmamoru_core::platform::login_shell());
         command.arg("-l");
         command.cwd(&root);
         command.env("TERM", "xterm-256color");

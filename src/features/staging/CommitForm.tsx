@@ -1,6 +1,8 @@
 import { recorded } from "../../app/undoActions";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { primaryKey } from "../../utils/platform";
+import { shortcutLabel } from "../../app/shortcuts";
 
 import {
   ArrowUp,
@@ -183,7 +185,7 @@ export function CommitForm({
         submit();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && event.ctrlKey) {
+        if (event.key === "Enter" && primaryKey(event)) {
           event.preventDefault();
           submit(event.shiftKey);
         }
@@ -355,7 +357,7 @@ export function CommitForm({
           variant="primary"
           disabled={!ready}
           className="h-8 min-w-0 flex-1 justify-center disabled:border disabled:border-accent disabled:bg-accent/15 disabled:text-fg disabled:hover:bg-accent/15"
-          title="Ctrl+Enter"
+          title={shortcutLabel("Ctrl+Enter")}
         >
           {busy
             ? t("commit.working")
@@ -371,7 +373,7 @@ export function CommitForm({
             variant="primary"
             disabled={!ready}
             className="h-8 shrink-0 justify-center px-2 text-[11px] disabled:border disabled:border-accent disabled:bg-accent/15 disabled:text-fg disabled:hover:bg-accent/15"
-            title={`${t("commit.andPushHint")} (Ctrl+Shift+Enter)`}
+            title={`${t("commit.andPushHint")} (${shortcutLabel("Ctrl+Shift+Enter")})`}
             onClick={() => {
               submit(true);
             }}

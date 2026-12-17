@@ -2,6 +2,8 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import type { UserLocaleFile } from "../types/generated/UserLocaleFile";
+import { shortcutText } from "../app/shortcuts";
+import { isMac } from "../utils/platform";
 import en from "./locales/en.json";
 import ru from "./locales/ru.json";
 import uk from "./locales/uk.json";
@@ -25,7 +27,15 @@ function languageName(code: string): string {
   }
 }
 
-void i18n.use(initReactI18next).init({
+/** On macOS the keys named in the texts are that system's: Cmd for Ctrl. */
+const macKeys = {
+  type: "postProcessor" as const,
+  name: "macKeys",
+  process: (value: string) => shortcutText(value),
+};
+
+void i18n.use(initReactI18next).use(macKeys).init({
+  postProcess: isMac ? ["macKeys"] : false,
   resources: {
     en: { translation: en },
     ru: { translation: ru },

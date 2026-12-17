@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { type KeyEventLike, matchesShortcut, shortcutOf } from "./shortcuts";
+import {
+  type KeyEventLike,
+  matchesShortcut,
+  shortcutLabel,
+  shortcutOf,
+  shortcutText,
+} from "./shortcuts";
 
 const press = (
   code: string,
@@ -106,5 +112,39 @@ describe("recording a shortcut", () => {
     expect(shortcutOf(key("KeyK", { shiftKey: true }))).toBeNull();
     expect(shortcutOf(key("ControlLeft", { ctrlKey: true }))).toBeNull();
     expect(shortcutOf(key("KeyK", { metaKey: true, ctrlKey: true }))).toBeNull();
+  });
+});
+
+describe("on macOS", () => {
+  it("Cmd takes the place of Ctrl", () => {
+    const cmd = press("KeyP", { metaKey: true });
+    expect(matchesShortcut(cmd, "Ctrl+P", true)).toBe(true);
+    expect(matchesShortcut(cmd, "Ctrl+P", false)).toBe(false);
+    const control = press("KeyP", { ctrlKey: true });
+    expect(matchesShortcut(control, "Ctrl+P", true)).toBe(false);
+    expect(shortcutOf(cmd, true)).toBe("Ctrl+P");
+    expect(shortcutOf(control, true)).toBeNull();
+  });
+
+  it("switching tabs and the terminal keep Control", () => {
+    const tab = press("Tab", { ctrlKey: true, shiftKey: true });
+    expect(matchesShortcut(tab, "Ctrl+Shift+Tab", true)).toBe(true);
+    expect(shortcutOf(tab, true)).toBe("Ctrl+Shift+Tab");
+    const other = press("Tab", { metaKey: true });
+    expect(matchesShortcut(other, "Ctrl+Tab", true)).toBe(false);
+  });
+
+  it("shows the signs of its keys", () => {
+    expect(shortcutLabel("Ctrl+Shift+Z", true)).toBe("⇧⌘Z");
+    expect(shortcutLabel("Ctrl+Alt+B", true)).toBe("⌥⌘B");
+    expect(shortcutLabel("Ctrl+Shift+Tab", true)).toBe("⌃⇧Tab");
+    expect(shortcutLabel("F3", true)).toBe("F3");
+    expect(shortcutLabel("Ctrl+F", false)).toBe("Ctrl+F");
+    expect(shortcutText("Ctrl+S save · Ctrl+F search", true)).toBe(
+      "⌘S save · ⌘F search",
+    );
+    expect(shortcutText("(Ctrl or Shift + click), Undo (Ctrl+Z)", true)).toBe(
+      "(⌘ or Shift + click), Undo (⌘Z)",
+    );
   });
 });

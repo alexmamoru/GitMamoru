@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { useGit } from "../../stores/git";
 import { useTabs } from "../../stores/tabs";
+import { isMac } from "../../utils/platform";
 
 /** Explains why Git operations are unavailable when no usable Git was found. */
 export function GitBanner() {
@@ -18,6 +19,7 @@ export function GitBanner() {
       <p className="flex-1 text-danger">
         {t(
           `git.problem.${state.error.code === "git_unsupported" ? "unsupported" : "missing"}`,
+          { context: isMac ? "macos" : undefined },
         )}
         {state.error.detail ? (
           <span className="ml-2 font-mono text-xs text-muted">

@@ -122,7 +122,8 @@ pub fn system_date_locale() -> Option<String> {
     let value = ["LC_ALL", "LC_TIME", "LANG"]
         .into_iter()
         .filter_map(|name| std::env::var(name).ok())
-        .find(|value| !value.is_empty())?;
+        .find(|value| !value.is_empty())
+        .or_else(crate::platform::system_locale)?;
     date_locale_tag(&value)
 }
 

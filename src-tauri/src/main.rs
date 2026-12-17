@@ -18,6 +18,32 @@ fn configure_webkit() {
     }
 }
 
+/// Gives an application started from the macOS desktop the environment it
+/// would have from a terminal: `PATH` with Homebrew, and the language, so file
+/// names in other alphabets are right in the built-in terminal.
+fn complete_environment() {
+    use gitmamoru_core::platform;
+    // Started by `launchd`, not by a shell or a former instance.
+    if !cfg!(target_os = "macos") || std::os::unix::process::parent_id() != 1 {
+        return;
+    }
+    let path = platform::shell_path(&platform::login_shell());
+    let lang = std::env::var_os("LANG").is_none().then(|| {
+        let locale = platform::system_locale().filter(|name| !name.contains('-'));
+        format!("{}.UTF-8", locale.unwrap_or_else(|| "en_US".to_owned()))
+    });
+    for (key, value) in [("PATH", path), ("LANG", lang)] {
+        if let Some(value) = value {
+            // SAFETY: called in `main` before any other thread is started; the
+            // reader thread of `shell_path` has ended or only waits for a pipe.
+            #[allow(unsafe_code)]
+            unsafe {
+                std::env::set_var(key, value);
+            }
+        }
+    }
+}
+
 /// Moves settings and data saved under an earlier application identifier,
 /// before Tauri or WebKit open anything in those directories.
 fn migrate_user_data() {
@@ -38,6 +64,7 @@ fn main() {
         std::process::exit(gitmamoru_core::git::askpass::client(&prompt));
     }
     configure_webkit();
+    complete_environment();
     migrate_user_data();
     gitmamoru_lib::run()
 }
