@@ -114,8 +114,8 @@ fn watcher_reports_changes_but_not_ignored_directories() {
 
     // An ignored directory created later (an install of packages) stays out.
     fs::create_dir(root.join("vendor")).unwrap();
-    rx.recv_timeout(wait).expect("creation of an ignored directory");
-    std::thread::sleep(Duration::from_millis(400));
+    // Its own creation may or may not be reported.
+    std::thread::sleep(quiet);
     while rx.try_recv().is_ok() {}
     fs::create_dir(root.join("vendor/package")).unwrap();
     write(&root.join("vendor/package/a.js"), "a");

@@ -50,6 +50,14 @@ impl Paths {
     /// trees are not watched as a whole.
     fn is_watched(&self, path: &Path, tree: &HashSet<PathBuf>) -> bool {
         let Some(parent) = path.parent() else { return false };
+        // macOS also reports a directory itself when something in it changes.
+        // Of the Git directory and of ignored ones that says nothing.
+        if path == self.git_dir
+            || path == self.common_dir
+            || (tree.contains(parent) && path.is_dir() && is_ignored(path))
+        {
+            return false;
+        }
         parent == self.git_dir
             || parent == self.common_dir
             || path.starts_with(self.common_dir.join("refs"))
