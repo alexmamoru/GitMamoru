@@ -3,10 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.5] — unreleased
+## [1.2.6] — unreleased
 
 ### Added
 
+- Settings > Appearance: tabs that do not fit can go on further lines instead of scrolling.
 - Search (Ctrl+F) in diffs, also of commits, comparisons, file history and merge requests,
   and in blame: matches are marked and counted; Enter, F3 and Shift+F3 step through them.
   A search that finds nothing among the shown changes offers the whole file.

@@ -81,7 +81,7 @@ function Field({
 
 function Appearance() {
   const { t } = useTranslation();
-  const { theme, darkPalette, language, update } = useSettings();
+  const { theme, darkPalette, language, wrapTabs, update } = useSettings();
   const localesDirectory = useUi((state) => state.localesDirectory);
   const themes: Theme[] = ["dark", "light"];
   const palettes: DarkPalette[] = ["contrast", "soft"];
@@ -136,6 +136,18 @@ function Appearance() {
             </label>
           ))}
         </div>
+      </Field>
+      <Field label={t("settings.tabs.label")} hint={t("settings.tabs.hint")}>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={wrapTabs}
+            onChange={(event) => {
+              update({ wrapTabs: event.target.checked });
+            }}
+          />
+          {t("settings.tabs.wrap")}
+        </label>
       </Field>
       <Field
         label={t("settings.language.label")}

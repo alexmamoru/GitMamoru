@@ -536,6 +536,11 @@
       "releases": "Open the releases page",
       "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It talks only to the servers of your own accounts and repositories, and to GitHub to look for new versions (can be turned off); no telemetry.",
       "checkUpdates": "Look for new versions every 10 minutes"
+    },
+    "tabs": {
+      "label": "Repository tabs",
+      "wrap": "Show tabs on several lines when they do not fit",
+      "hint": "Otherwise they stay on one line, and the mouse wheel scrolls them."
     }
   },
   "commands": {

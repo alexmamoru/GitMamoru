@@ -59,6 +59,8 @@ export interface Settings {
   autoFetchMinutes: number;
   /** Reopen the repository tabs of the previous session at start. */
   rememberTabs: boolean;
+  /** Tabs that do not fit go on further lines instead of scrolling (TABS-8). */
+  wrapTabs: boolean;
   /** Height of the commit message area, in pixels. */
   commitHeight: number;
   /**
@@ -313,6 +315,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fileListView: "tree",
   autoFetchMinutes: 1,
   rememberTabs: true,
+  wrapTabs: false,
   commitHeight: 230,
   stagingSplit: 50,
   commitPushAfter: false,
@@ -572,6 +575,7 @@ const SCHEMA: {
     key: "layout.refs_mode",
     decode: (v) => (v === "list" || v === "agents" ? v : undefined),
   },
+  wrapTabs: { key: "tabs.wrap", decode: bool },
   checkUpdates: { key: "updates.check", decode: bool },
   updateMessages: { key: "updates.messages", decode: updateMessages },
   notifySeconds: {
