@@ -35,7 +35,9 @@
       },
       "unsavedEdit": "В файле есть несохранённые правки",
       "agent": "{{name}} всё ещё работает в worktree"
-    }
+    },
+    "scrollLeft": "Вкладки левее",
+    "scrollRight": "Вкладки правее"
   },
   "dashboard": {
     "title": "Репозитории",

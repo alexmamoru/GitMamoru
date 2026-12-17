@@ -35,7 +35,9 @@
       },
       "unsavedEdit": "У файлі є незбережені правки",
       "agent": "{{name}} досі працює у worktree"
-    }
+    },
+    "scrollLeft": "Вкладки ліворуч",
+    "scrollRight": "Вкладки праворуч"
   },
   "dashboard": {
     "title": "Репозиторії",

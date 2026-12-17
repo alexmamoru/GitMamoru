@@ -35,7 +35,9 @@
       },
       "unsavedEdit": "A file has unsaved edits",
       "agent": "{{name}} is still running in a worktree"
-    }
+    },
+    "scrollLeft": "Tabs to the left",
+    "scrollRight": "Tabs to the right"
   },
   "dashboard": {
     "title": "Repositories",

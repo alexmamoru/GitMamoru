@@ -1,5 +1,18 @@
-import { GitBranch, House, Plus, Settings, X } from "lucide-react";
-import { type PointerEvent, useEffect, useRef } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GitBranch,
+  House,
+  Plus,
+  Settings,
+  X,
+} from "lucide-react";
+import {
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { IconButton } from "../components/ui/IconButton";
@@ -173,11 +186,75 @@ function Tab({
   );
 }
 
+interface Overflow {
+  left: boolean;
+  right: boolean;
+}
+
+/** On which sides a row that scrolls sideways has more than is in sight. */
+function overflowOf(element: HTMLElement): Overflow {
+  const { scrollLeft, clientWidth, scrollWidth } = element;
+  // A pixel of rounding is not a hidden tab.
+  return {
+    left: scrollLeft > 1,
+    right: scrollLeft + clientWidth < scrollWidth - 1,
+  };
+}
+
+const sameOverflow = (next: Overflow) => (now: Overflow) =>
+  now.left === next.left && now.right === next.right ? now : next;
+
 /** Top strip: dashboard button, one tab per open repository, settings, profile. */
 export function TabStrip() {
   const { t } = useTranslation();
   const { tabs, view, showHome, showSettings } = useTabs();
   const wrap = useSettings((state) => state.wrapTabs);
+  const list = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ left: false, right: false });
+  const more = wrap ? { left: false, right: false } : overflow;
+  // Told at once and whenever the width changes; again when the tabs do.
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      setOverflow(sameOverflow(overflowOf(element)));
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [tabs, wrap]);
+
+  // The arrows take room: the active tab may have gone under the shade.
+  const scrolls = more.left || more.right;
+  useEffect(() => {
+    if (scrolls)
+      list.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [scrolls]);
+
+  /** Shown on both sides while the tabs do not fit; the idle one is dimmed. */
+  const arrow = (direction: 1 | -1) =>
+    scrolls ? (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t(direction === 1 ? "tabs.scrollRight" : "tabs.scrollLeft")}
+        title={t(direction === 1 ? "tabs.scrollRight" : "tabs.scrollLeft")}
+        disabled={direction === 1 ? !more.right : !more.left}
+        className="flex w-6 shrink-0 items-center justify-center text-fg hover:bg-raised disabled:text-muted/40 disabled:hover:bg-transparent"
+        onClick={() => {
+          const element = list.current;
+          element?.scrollBy({
+            left: direction * element.clientWidth * 0.75,
+            behavior: "smooth",
+          });
+        }}
+      >
+        {direction === 1 ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+      </button>
+    ) : null;
 
   return (
     <header
@@ -192,26 +269,48 @@ export function TabStrip() {
           <House size={15} />
         </IconButton>
       </div>
-      <div
-        role="tablist"
-        aria-label={t("tabs.list")}
-        // No scroll bar: it lies over the tabs and takes the clicks meant for
-        // them. The wheel scrolls, and the active tab comes into sight.
-        // Wrapped, there are at most six lines; more scroll.
-        className={`no-scrollbar flex min-w-0 ${wrap ? "-mb-px max-h-54 flex-wrap overflow-y-auto" : "items-stretch overflow-x-auto"}`}
-        onWheel={(event) => {
-          if (!wrap && event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY;
-        }}
-      >
-        {tabs.map((tab) => (
-          <Tab
-            key={tab.id}
-            tab={tab}
-            wrap={wrap}
-            active={view.kind === "repo" && view.tabId === tab.id}
+      {arrow(-1)}
+      <div className="relative flex min-w-0">
+        <div
+          ref={list}
+          role="tablist"
+          aria-label={t("tabs.list")}
+          // No scroll bar: it lies over the tabs and takes the clicks meant for
+          // them. The arrows and the wheel scroll, and the active tab comes into
+          // sight. Wrapped, there are at most six lines; more scroll.
+          className={`no-scrollbar flex min-w-0 ${wrap ? "-mb-px max-h-54 flex-wrap overflow-y-auto" : "scroll-px-8 items-stretch overflow-x-auto"}`}
+          onScroll={(event) => {
+            setOverflow(sameOverflow(overflowOf(event.currentTarget)));
+          }}
+          onWheel={(event) => {
+            if (!wrap && event.deltaX === 0)
+              event.currentTarget.scrollLeft += event.deltaY;
+          }}
+        >
+          {tabs.map((tab) => (
+            <Tab
+              key={tab.id}
+              tab={tab}
+              wrap={wrap}
+              active={view.kind === "repo" && view.tabId === tab.id}
+            />
+          ))}
+        </div>
+        {/* Tabs go on under the shade; it takes no clicks. */}
+        {more.left ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-linear-to-r from-surface to-transparent"
           />
-        ))}
+        ) : null}
+        {more.right ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l from-surface to-transparent"
+          />
+        ) : null}
       </div>
+      {arrow(1)}
       <div className="flex h-9 items-center px-1">
         <IconButton label={t("tabs.add")} onClick={showHome}>
           <Plus size={15} />

@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.6] — unreleased
+## [1.2.7] — unreleased
 
 ### Added
 
@@ -23,7 +23,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Fixed
 
 - With many tabs, a scroll bar lay over them and took most clicks. It is gone: the mouse
-  wheel scrolls the tabs, and the active one is brought into sight.
+  wheel and arrows at the ends scroll the tabs, a shade shows that there are more, and
+  the active one is brought into sight.
 - The message about a "long history" no longer appears for a short one that loaded slowly.
 - Background fetches over HTTPS use the connected GitLab, GitHub or Bitbucket account. They
   failed with "Authentication failed" although a fetch by hand worked.

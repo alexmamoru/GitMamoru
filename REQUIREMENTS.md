@@ -251,8 +251,8 @@ Professional, modern, clean, information-dense, developer-oriented.
 - TABS-7. A tab costs nothing until it is first shown: then its repository is read and
   watched. Background fetches run for the tab in front only; a tab behind that changed is
   read again when it comes to the front.
-- TABS-8. Tabs stay on one line and scroll; a setting puts those that do not fit on further
-  lines.
+- TABS-8. Tabs stay on one line and scroll, with arrows and a shade where there are more;
+  a setting puts those that do not fit on further lines.
 
 ### 4.4 Repository dashboard
 
