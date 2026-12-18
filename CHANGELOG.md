@@ -3,6 +3,21 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.6] — 2026-12-18
+
+### Added
+
+- Resting the pointer on a commit's node in the graph shows its author and e-mail.
+
+### Changed
+
+- Buttons, menu items, rows and other clickable elements show the hand pointer.
+
+### Fixed
+
+- The line from uncommitted changes to the checked-out commit was solid until that commit
+  was scrolled into view, when it lay far down the history; it is dashed at once now.
+
 ## [1.3.5] — 2026-12-17
 
 ### Added

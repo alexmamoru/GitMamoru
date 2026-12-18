@@ -42,6 +42,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
 - [x] Linux release 1.3.4 with the fixes made since 1.2.7 (owner decision, 2026-12-17).
 - [x] Linux release 1.3.5 with highlighting of a branch, GRAPH-15 (owner decision,
       2026-12-17).
+- [x] Linux release 1.3.6 with the hand pointer, author tips on graph nodes and the dashed
+      line to a far HEAD (owner decision, 2026-12-18).
 
 ## Phase 12
 
