@@ -108,7 +108,7 @@ function EntryRow({
     : entry.path;
   return (
     <li
-      className={`group flex h-6 cursor-default select-none items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current || selected ? "bg-selection" : "hover:bg-raised"}`}
+      className={`group flex h-6 cursor-pointer select-none items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current || selected ? "bg-selection" : "hover:bg-raised"}`}
       style={{ paddingLeft: indent }}
       title={title}
       data-row="file"

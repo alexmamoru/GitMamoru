@@ -108,7 +108,7 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
         aria-pressed={shown}
         onMouseEnter={hover.show}
         onMouseLeave={hover.hide}
-        className={`group mx-2 mb-2 flex cursor-default flex-col gap-1 rounded border p-2 text-xs ${shown ? "border-fg bg-raised" : "border-subtle bg-surface hover:bg-raised"}`}
+        className={`group mx-2 mb-2 flex cursor-pointer flex-col gap-1 rounded border p-2 text-xs ${shown ? "border-fg bg-raised" : "border-subtle bg-surface hover:bg-raised"}`}
         onClick={() => {
           show(path, worktree.path);
         }}

@@ -215,7 +215,7 @@ function History({
               key={commit.oid}
               role="option"
               aria-selected={isSelected || isCompared}
-              className={`flex h-11 cursor-default flex-col justify-center border-b border-subtle px-3 ${
+              className={`flex h-11 cursor-pointer flex-col justify-center border-b border-subtle px-3 ${
                 isSelected
                   ? "bg-selection"
                   : isCompared

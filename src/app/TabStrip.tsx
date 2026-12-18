@@ -154,7 +154,7 @@ function Tab({
       aria-selected={active}
       tabIndex={active ? 0 : -1}
       title={tab.path}
-      className={`group relative flex ${wrap ? "h-9 border-b border-b-subtle" : "h-full"} max-w-72 shrink-0 cursor-default touch-none select-none items-center gap-1.5 border-r border-t-2 border-r-subtle pl-3 pr-1 data-[dragging=true]:z-20 data-[dragging=true]:cursor-grabbing data-[dragging=true]:rounded-t data-[dragging=true]:border-t-accent data-[dragging=true]:bg-raised data-[dragging=true]:text-fg data-[dragging=true]:opacity-95 data-[dragging=true]:shadow-[0_6px_18px_rgba(0,0,0,0.55)] ${active ? "border-t-accent bg-canvas text-fg" : "border-t-transparent text-muted hover:bg-raised hover:text-fg"}`}
+      className={`group relative flex ${wrap ? "h-9 border-b border-b-subtle" : "h-full"} max-w-72 shrink-0 cursor-pointer touch-none select-none items-center gap-1.5 border-r border-t-2 border-r-subtle pl-3 pr-1 data-[dragging=true]:z-20 data-[dragging=true]:cursor-grabbing data-[dragging=true]:rounded-t data-[dragging=true]:border-t-accent data-[dragging=true]:bg-raised data-[dragging=true]:text-fg data-[dragging=true]:opacity-95 data-[dragging=true]:shadow-[0_6px_18px_rgba(0,0,0,0.55)] ${active ? "border-t-accent bg-canvas text-fg" : "border-t-transparent text-muted hover:bg-raised hover:text-fg"}`}
       onPointerDown={(event) => {
         // A tab is active as soon as it is pressed, also when it is dragged.
         if (event.button === 0) activate(tab.id);

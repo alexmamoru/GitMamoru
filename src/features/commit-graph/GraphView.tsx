@@ -86,6 +86,7 @@ import {
   graphWidth,
   laneColor,
   laneWidthFor,
+  nodeShape,
 } from "./draw";
 import { GraphFilters } from "./GraphFilters";
 import { TraceBadges, TraceBar } from "./TraceBar";
@@ -281,7 +282,7 @@ function LabelChip({
             }
           : { borderLeftColor: color }
       }
-      className={`flex min-w-0 cursor-default hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-2 text-[1em] leading-[1.75] text-fg ${label.current ? "font-semibold" : ""}`}
+      className={`flex min-w-0 cursor-pointer hover:brightness-125 items-center gap-1 rounded border-l-[3px] bg-raised px-2 text-[1em] leading-[1.75] text-fg ${label.current ? "font-semibold" : ""}`}
     >
       {label.kind === "remote" ? null : (
         <Icon
@@ -522,7 +523,9 @@ function headLink(
         wipEnd = page * PAGE_SIZE + at;
     }
   }
-  return { headIndex: null, wipColor, wipEnd: null };
+  // HEAD is not loaded yet (far below the visible rows): the merge found
+  // among the loaded rows still ends the dashed part.
+  return { headIndex: null, wipColor, wipEnd };
 }
 
 /** Index of the loaded row of commit `oid`, if any. */
@@ -641,7 +644,7 @@ const Row = memo(function Row(props: RowProps) {
     <div
       role="row"
       aria-selected={selected}
-      className={`group absolute inset-x-0 flex cursor-default items-center ${selected && !columns.band ? "bg-selection" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
+      className={`group absolute inset-x-0 flex cursor-pointer items-center ${selected && !columns.band ? "bg-selection" : ""} ${columns.band ? "hover:brightness-125" : selected ? "" : "hover:bg-raised"} ${dim ? "opacity-45" : ""}`}
       style={
         columns.band || selected || props.head
           ? {
@@ -1248,10 +1251,39 @@ export function GraphView({
   // joining it to the uncommitted-changes row.
   const headOid = info && info.head.kind !== "unborn" ? info.head.oid : null;
   const pages = view?.pages;
-  const { headIndex, wipColor, wipEnd } = useMemo(
-    () => headLink(pages, headOid),
-    [pages, headOid],
-  );
+  const {
+    headIndex: loadedHead,
+    wipColor,
+    wipEnd,
+  } = useMemo(() => headLink(pages, headOid), [pages, headOid]);
+  // When HEAD's page is not loaded, its row is asked of the backend, so the
+  // line from the uncommitted changes is dashed before HEAD is scrolled to.
+  const session = view?.session ?? null;
+  const [locatedHead, setLocatedHead] = useState<{
+    session: number;
+    oid: string;
+    index: number | null;
+  } | null>(null);
+  useEffect(() => {
+    if (session === null || headOid === null || wipColor === null) return;
+    if (locatedHead?.session === session && locatedHead.oid === headOid)
+      return;
+    let live = true;
+    ipc
+      .graphLocate(session, headOid)
+      .then((index) => {
+        if (live) setLocatedHead({ session, oid: headOid, index });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [session, headOid, wipColor, locatedHead]);
+  const headIndex =
+    loadedHead ??
+    (locatedHead?.session === session && locatedHead.oid === headOid
+      ? locatedHead.index
+      : null);
   // The checked-out branch's line is drawn thicker (its colour is unique).
   const headColor =
     headIndex !== null && view
@@ -1350,6 +1382,61 @@ export function GraphView({
     labelledOids,
     trace,
   ]);
+
+  // The author under the pointer when it rests on a commit's node.
+  const [nodeTip, setNodeTip] = useState<{
+    key: string;
+    text: string;
+    left: number;
+    top: number;
+  } | null>(null);
+  const clearNodeTip = useCallback(() => {
+    setNodeTip(null);
+  }, []);
+  const onNodeHover = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const box = event.currentTarget.getBoundingClientRect();
+      const y = event.clientY - box.top;
+      const x = event.clientX - box.left - columns.refs;
+      const index = Math.floor(y / rowHeight);
+      const row = view ? graphRow(view, index) : undefined;
+      const hit =
+        row && (row.kind === "commit" || row.kind === "stash")
+          ? (() => {
+              const node = nodeShape(row, {
+                style: graphStyle,
+                rowHeight,
+                laneWidth,
+                width: columns.graph,
+                gutter,
+              });
+              const dy = y - (index * rowHeight + rowHeight / 2);
+              const dx = x - node.x;
+              return dx * dx + dy * dy <= (node.radius + 2) ** 2
+                ? { row, node }
+                : null;
+            })()
+          : null;
+      if (!hit) {
+        setNodeTip((tip) => (tip ? null : tip));
+        return;
+      }
+      const key = `${String(index)}:${hit.row.oid}`;
+      setNodeTip((tip) =>
+        tip?.key === key
+          ? tip
+          : {
+              key,
+              text: hit.row.authorEmail
+                ? `${hit.row.authorName} <${hit.row.authorEmail}>`
+                : hit.row.authorName,
+              left: box.left + columns.refs + hit.node.x,
+              top: box.top + index * rowHeight + rowHeight / 2 - hit.node.radius,
+            },
+      );
+    },
+    [view, rowHeight, laneWidth, graphStyle, columns.refs, columns.graph, gutter],
+  );
 
   // Keep the selection visible when it changes from elsewhere (keyboard, side panel, search).
   useEffect(() => {
@@ -2040,7 +2127,13 @@ export function GraphView({
             onScroll={onScroll}
             onKeyDown={onKeyDown}
           >
-            <div className="relative" style={{ height: total * rowHeight }}>
+            <div
+              className="relative"
+              style={{ height: total * rowHeight }}
+              onMouseMove={onNodeHover}
+              onMouseLeave={clearNodeTip}
+              onWheel={clearNodeTip}
+            >
               {rows}
               <canvas
                 ref={canvasRef}
@@ -2065,6 +2158,18 @@ export function GraphView({
             onReset={onResetColumn}
           />
         </div>
+        {nodeTip
+          ? createPortal(
+              <div
+                role="tooltip"
+                className="pointer-events-none fixed z-[60] -translate-x-1/2 -translate-y-full whitespace-pre rounded border border-subtle bg-raised px-2 py-1 text-[11px] leading-snug text-fg shadow-xl"
+                style={{ left: nodeTip.left, top: nodeTip.top - 6 }}
+              >
+                {nodeTip.text}
+              </div>,
+              document.body,
+            )
+          : null}
         {refMenu ? (
           <ContextMenu
             x={refMenu.x}

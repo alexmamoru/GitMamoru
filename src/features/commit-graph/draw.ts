@@ -397,6 +397,33 @@ export function nodeX(
   return Math.min(laneX(lane, laneWidth), width - radius - 3);
 }
 
+/**
+ * Centre (from the column's left edge) and radius of a row's node, as drawn:
+ * used to tell when the pointer is on it.
+ */
+export function nodeShape(
+  row: GraphRow,
+  options: Pick<
+    DrawOptions,
+    "style" | "rowHeight" | "laneWidth" | "width" | "gutter"
+  >,
+): { x: number; radius: number } {
+  const { rowHeight: h, laneWidth: w } = options;
+  if (options.style === "compact") {
+    const radius = Math.max(3, Math.round(h * 0.2));
+    return { x: nodeX(row.lane, w, options.width, radius), radius };
+  }
+  const avatar = Math.max(5, Math.round(h * 0.36));
+  const radius =
+    row.kind === "commit" && row.parents.length > 1
+      ? Math.max(3, Math.round(h * 0.16))
+      : avatar;
+  return {
+    x: nodeX(row.lane, w, options.width - options.gutter, avatar),
+    radius,
+  };
+}
+
 /** Whether some lane of these rows lies beyond the visible width. */
 function overflows(
   rows: readonly (GraphRow | undefined)[],

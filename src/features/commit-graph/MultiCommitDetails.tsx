@@ -183,7 +183,7 @@ export function MultiCommitDetails({
                     style={{ paddingLeft: indent }}
                     data-row="file"
                     tabIndex={-1}
-                    className={`flex h-6 cursor-default items-center gap-2 pr-3 text-xs outline-none ${active ? "bg-selection" : "hover:bg-raised"}`}
+                    className={`flex h-6 cursor-pointer items-center gap-2 pr-3 text-xs outline-none ${active ? "bg-selection" : "hover:bg-raised"}`}
                     onClick={() => {
                       openDiff(path, {
                         file: file.path,

@@ -256,7 +256,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
                 style={{ paddingLeft: indent }}
                 data-row="file"
                 tabIndex={-1}
-                className={`flex h-6 cursor-default items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
+                className={`flex h-6 cursor-pointer items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${target?.file === file.path && target.source.kind === "commit" && target.source.oid === details.oid ? "bg-selection" : "hover:bg-raised"}`}
                 title={
                   file.origPath ? `${file.origPath} → ${file.path}` : file.path
                 }

@@ -107,6 +107,28 @@ body {
     background-repeat: no-repeat;
   }
 
+  /* Whatever can be clicked shows the hand pointer. */
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(> input:not(:disabled)),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="tab"],
+  [role="option"],
+  [role="row"],
+  [role="treeitem"] {
+    cursor: pointer;
+  }
+  [aria-disabled="true"] {
+    cursor: default;
+  }
+
   :focus-visible {
     outline: 2px solid var(--gm-accent);
     outline-offset: 1px;

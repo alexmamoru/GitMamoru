@@ -34,7 +34,7 @@ export function DiffSettings() {
           {layouts.map((layout) => (
             <label
               key={layout}
-              className="flex h-7 cursor-default items-center rounded border border-subtle px-2.5 has-checked:border-accent has-checked:text-accent"
+              className="flex h-7 cursor-pointer items-center rounded border border-subtle px-2.5 has-checked:border-accent has-checked:text-accent"
             >
               <input
                 type="radio"

@@ -105,7 +105,7 @@ export function CommandPalette() {
             id={`command-${command.id}`}
             role="option"
             aria-selected={index === selected}
-            className="flex h-8 cursor-default items-center gap-2 rounded px-2 aria-selected:bg-raised"
+            className="flex h-8 cursor-pointer items-center gap-2 rounded px-2 aria-selected:bg-raised"
             onPointerMove={() => setSelected(index)}
             onClick={() => run(index)}
           >
