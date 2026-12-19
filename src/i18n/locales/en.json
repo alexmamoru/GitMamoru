@@ -1030,7 +1030,11 @@
         "openFolder": "The folder could not be opened."
       },
       "copyName": "Copy file name",
-      "copiedName": "File name copied."
+      "copiedName": "File name copied.",
+      "copyFolderPath": "Copy folder path",
+      "copiedFolderPath": "Folder path copied.",
+      "copyFolderName": "Copy folder name",
+      "copiedFolderName": "Folder name copied."
     },
     "multi": {
       "stage_one": "Stage {{count}} file",

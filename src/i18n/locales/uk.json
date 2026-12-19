@@ -1078,7 +1078,11 @@
         "openFolder": "Не вдалося відкрити теку."
       },
       "copyName": "Копіювати ім'я файлу",
-      "copiedName": "Ім'я файлу скопійовано."
+      "copiedName": "Ім'я файлу скопійовано.",
+      "copyFolderPath": "Копіювати шлях до теки",
+      "copiedFolderPath": "Шлях до теки скопійовано.",
+      "copyFolderName": "Копіювати ім'я теки",
+      "copiedFolderName": "Ім'я теки скопійовано."
     },
     "multi": {
       "stage_one": "В індекс: {{count}} файл",

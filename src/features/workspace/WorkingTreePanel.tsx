@@ -689,7 +689,28 @@ export function WorkingTreePanel({
       label: t("files.menu.openFolder"),
       onSelect: () => void staging.openFolder(path, folder),
     };
-    if (group === "conflicted") return [open];
+    const copy: MenuItem[] = [
+      {
+        label: t("files.menu.copyFolderPath"),
+        separatorBefore: true,
+        onSelect: () => {
+          staging.copyText(
+            `${path.replace(/\/+$/, "")}/${folder}`,
+            t("files.menu.copiedFolderPath"),
+          );
+        },
+      },
+      {
+        label: t("files.menu.copyFolderName"),
+        onSelect: () => {
+          staging.copyText(
+            folder.split("/").pop() ?? folder,
+            t("files.menu.copiedFolderName"),
+          );
+        },
+      },
+    ];
+    if (group === "conflicted") return [open, ...copy];
     const paths = pathsFor(files, group);
     const items: MenuItem[] =
       group === "staged"
@@ -734,6 +755,7 @@ export function WorkingTreePanel({
           void staging.savePatch(path, paths, group === "staged", folder),
       },
       { ...open, separatorBefore: true },
+      ...copy,
     ];
   };
 

@@ -1078,7 +1078,11 @@
         "openFolder": "Не удалось открыть папку."
       },
       "copyName": "Копировать имя файла",
-      "copiedName": "Имя файла скопировано."
+      "copiedName": "Имя файла скопировано.",
+      "copyFolderPath": "Копировать путь к папке",
+      "copiedFolderPath": "Путь к папке скопирован.",
+      "copyFolderName": "Копировать имя папки",
+      "copiedFolderName": "Имя папки скопировано."
     },
     "multi": {
       "stage_one": "В индекс: {{count}} файл",
