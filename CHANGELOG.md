@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.7] — 2026-12-19
+
+### Added
+
+- The menu of a folder in the changes copies the folder's path or its name, as the menu of
+  a file does.
+
 ## [1.3.6] — 2026-12-18
 
 ### Added
