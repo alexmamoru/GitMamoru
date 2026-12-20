@@ -60,6 +60,12 @@ const OVERSCAN = 30;
 const CONTEXT = 3;
 const FULL_CONTEXT = 1_000_000;
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|ico|svg)$/i;
+/**
+ * Pictures that are never read as text: shown as images even when the
+ * repository's attributes make Git diff them as text. SVG is text and keeps
+ * its text diff then.
+ */
+const RASTER_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|ico)$/i;
 
 const LINE_BG: Record<DiffLine["kind"], string> = {
   added: "bg-[var(--diff-added)]",
@@ -738,6 +744,9 @@ export function DiffView({
         </p>
       );
     }
+    // Not held back by the size of a diff Git made of it as text.
+    if (RASTER_EXTENSIONS.test(target.file))
+      return <ImageCompare path={path} target={target} />;
     if (!diff) return <p className="p-6 text-muted">{t("common.loading")}</p>;
     if (diff.tooLarge) {
       return (
