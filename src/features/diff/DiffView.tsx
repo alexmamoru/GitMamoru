@@ -66,6 +66,8 @@ const IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|ico|svg)$/i;
  * its text diff then.
  */
 const RASTER_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|ico)$/i;
+/** SVG diffed as text can be switched to a preview of the picture. */
+const SVG_EXTENSION = /\.svg$/i;
 
 const LINE_BG: Record<DiffLine["kind"], string> = {
   added: "bg-[var(--diff-added)]",
@@ -458,6 +460,8 @@ export function DiffView({
   const { diffLayout, diffIgnoreWhitespace, diffWordDiff, diffSyntax, update } =
     useSettings();
   const [fullContext, setFullContext] = useState(false);
+  // SVG shown as a picture instead of its text diff; kept from file to file.
+  const [svgPreview, setSvgPreview] = useState(false);
   const [force, setForce] = useState(false);
   const [diff, setDiff] = useState<FileDiff | null>(null);
   const [error, setError] = useState<AppError | null>(null);
@@ -745,7 +749,10 @@ export function DiffView({
       );
     }
     // Not held back by the size of a diff Git made of it as text.
-    if (RASTER_EXTENSIONS.test(target.file))
+    if (
+      RASTER_EXTENSIONS.test(target.file) ||
+      (svgPreview && SVG_EXTENSION.test(target.file))
+    )
       return <ImageCompare path={path} target={target} />;
     if (!diff) return <p className="p-6 text-muted">{t("common.loading")}</p>;
     if (diff.tooLarge) {
@@ -995,6 +1002,17 @@ export function DiffView({
           >
             {split ? <Rows2 size={14} /> : <Columns2 size={14} />}
           </IconButton>
+          {SVG_EXTENSION.test(target.file) && diff && !diff.binary ? (
+            <Button
+              className="h-6 border border-subtle aria-pressed:border-accent aria-pressed:text-accent"
+              aria-pressed={svgPreview}
+              onClick={() => {
+                setSvgPreview(!svgPreview);
+              }}
+            >
+              {t("diff.svgPreview")}
+            </Button>
+          ) : null}
           <Button
             className="h-6 border border-subtle"
             aria-pressed={fullContext}

@@ -831,6 +831,7 @@
     "split": "Side by side",
     "wholeFile": "Whole file",
     "changesOnly": "Changes only",
+    "svgPreview": "Preview",
     "ignoreWhitespace": "Ignore whitespace",
     "whitespaceHint": "Hide changes that only add or remove spaces. Parts of a file cannot be staged while this is on.",
     "previousChange": "Previous change",
