@@ -46,6 +46,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       line to a far HEAD (owner decision, 2026-12-18).
 - [x] Linux release 1.3.7 with copying a folder's path or name (owner decision,
       2026-12-19).
+- [x] Linux release 1.3.8 with pictures always shown as images and the SVG preview (owner
+      decision, 2026-12-20).
 
 ## Phase 12
 

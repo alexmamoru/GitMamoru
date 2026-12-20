@@ -3,6 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.8] — 2026-12-20
+
+### Added
+
+- An SVG shown as a text diff can be switched to a preview of the picture, before and after.
+
+### Fixed
+
+- Pictures (PNG, JPEG, GIF, WebP, BMP, ICO) showed as garbled text when the repository's
+  attributes made Git diff them as text; they are shown as images now.
+
 ## [1.3.7] — 2026-12-19
 
 ### Added
