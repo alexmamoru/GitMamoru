@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.9] — 2026-12-21
+
+### Fixed
+
+- In a diff, the number and code of a changed line stood a little to the right of the
+  unchanged lines around it; they line up now.
+
 ## [1.3.8] — 2026-12-20
 
 ### Added
