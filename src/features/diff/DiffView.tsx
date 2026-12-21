@@ -167,7 +167,8 @@ function Gutter({
   const key = lineKey(side.ref);
   const selected = rendering.selected.has(key);
   if (!change || !rendering.selectable)
-    return <span className="w-3 shrink-0" />;
+    // As wide as the box with its margins, so code lines up with changed lines.
+    return <span className="mx-0.5 w-3 shrink-0" />;
   return (
     <button
       type="button"
