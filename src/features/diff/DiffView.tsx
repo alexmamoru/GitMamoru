@@ -862,7 +862,9 @@ export function DiffView({
           <div
             ref={sideBar}
             aria-hidden
-            className="shrink-0 overflow-x-auto overflow-y-hidden font-mono text-xs"
+            // Tall enough for the scrollbar: WebKitGTK draws it over the
+            // content, so a strip only as high as its 1px content hides it.
+            className="h-3 shrink-0 overflow-x-auto overflow-y-hidden font-mono text-xs"
             onScroll={(event) => {
               setShift(event.currentTarget.scrollLeft);
             }}
