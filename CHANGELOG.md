@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.12] — 2026-12-23
+
+### Fixed
+
+- The sideways scrollbar of a side-by-side diff was not shown; it is visible now.
+
 ## [1.3.11] — 2026-12-23
 
 ### Fixed

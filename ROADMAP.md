@@ -50,6 +50,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       decision, 2026-12-20).
 - [x] Linux release 1.3.9 with changed lines of a diff lined up (owner decision,
       2026-12-21).
+- [x] Linux release 1.3.12 with the sideways scrollbar of side-by-side diffs (owner decision,
+      2026-12-23).
 
 ## Phase 12
 
