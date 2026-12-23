@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DiffLine } from "../../types/generated/DiffLine";
 import type { FileDiff } from "../../types/generated/FileDiff";
 import {
+  changeRows,
   hunkRows,
   lineKey,
   partners,
@@ -48,6 +49,26 @@ const diff: FileDiff = {
 };
 
 describe("diff rows", () => {
+  it("finds separate change blocks inside a single whole-file hunk", () => {
+    const full = {
+      ...diff,
+      hunks: [{
+        ...diff.hunks[0]!,
+        lines: [
+          line("context", "prefix"),
+          line("removed", "before"),
+          line("added", "after"),
+          line("context", "between"),
+          line("added", "insertion"),
+          line("context", "unchanged"),
+          line("removed", "deletion"),
+        ],
+      }],
+    };
+    expect(changeRows(unifiedRows(full))).toEqual([2, 5, 7]);
+    expect(changeRows(splitRows(full))).toEqual([2, 4, 6]);
+  });
+
   it("unified: a header per hunk with the hidden gap, then every line", () => {
     const rows = unifiedRows(diff);
     expect(rows).toHaveLength(2 + 7 + 2);

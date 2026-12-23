@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.11] — 2026-12-23
+
+### Fixed
+
+- The previous and next change arrows now scroll to individual change blocks
+  when viewing the whole file in a diff.
+
 ## [1.3.10] — 2026-12-23
 
 ### Fixed

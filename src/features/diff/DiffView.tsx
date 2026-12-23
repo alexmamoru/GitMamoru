@@ -46,6 +46,7 @@ import { escapeHtml, highlightLine, languageFor } from "./highlight";
 import {
   type Row,
   type Side,
+  changeRows,
   hunkRows,
   lineKey,
   partners,
@@ -470,6 +471,7 @@ export function DiffView({
   const [busy, setBusy] = useState(false);
   const anchor = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const lastJump = useRef<{ rows: readonly Row[]; row: number; top: number } | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(600);
 
@@ -546,7 +548,10 @@ export function DiffView({
     () => (diff ? partners(diff) : new Map<string, DiffLine>()),
     [diff],
   );
-  const hunks = useMemo(() => hunkRows(rows), [rows]);
+  const jumps = useMemo(
+    () => (fullContext ? changeRows(rows) : hunkRows(rows)),
+    [fullContext, rows],
+  );
   const widest = useMemo(() => (diff ? widestLine(diff) : 0), [diff]);
   // Unified: wide enough for the longest line, so long lines scroll sideways
   // instead of being cut (the extra room is the selection box, line numbers
@@ -690,9 +695,25 @@ export function DiffView({
   };
   const currentRow = Math.floor(scrollTop / ROW_HEIGHT) + 1;
   const jumpHunk = (forward: boolean) => {
+    if (fullContext) {
+      const element = scrollRef.current;
+      if (!element) return;
+      const last = lastJump.current;
+      const row = last?.rows === rows && last.top === element.scrollTop
+        ? last.row
+        : element.scrollTop / ROW_HEIGHT;
+      const next = forward
+        ? jumps.find((i) => i > row)
+        : [...jumps].reverse().find((i) => i < row);
+      if (next !== undefined) {
+        scrollToRow(next);
+        lastJump.current = { rows, row: next, top: element.scrollTop };
+      }
+      return;
+    }
     const next = forward
-      ? hunks.find((i) => i > currentRow)
-      : [...hunks].reverse().find((i) => i < currentRow - 1);
+      ? jumps.find((i) => i > currentRow)
+      : [...jumps].reverse().find((i) => i < currentRow - 1);
     if (next !== undefined) scrollToRow(next);
   };
   const siblingIndex = target.siblings.indexOf(target.file);
