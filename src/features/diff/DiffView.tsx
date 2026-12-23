@@ -47,6 +47,7 @@ import {
   type Row,
   type Side,
   changeRows,
+  changedRow,
   hunkRows,
   lineKey,
   partners,
@@ -471,7 +472,20 @@ export function DiffView({
   const [busy, setBusy] = useState(false);
   const anchor = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const lastJump = useRef<{ rows: readonly Row[]; row: number; top: number } | null>(null);
+  // The row the last jump to a change went to, and where the view was then.
+  const lastJump = useRef<{
+    rows: readonly Row[];
+    row: number;
+    top: number;
+  } | null>(null);
+  // Rows of the change the last jump went to, marked for a moment: near the
+  // end of a file the view cannot scroll to it, and the mark shows where it is.
+  const [jumpMark, setJumpMark] = useState<{
+    rows: readonly Row[];
+    start: number;
+    end: number;
+    count: number;
+  } | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(600);
 
@@ -693,28 +707,33 @@ export function DiffView({
     if (element)
       element.scrollTop = Math.max(0, index * ROW_HEIGHT - ROW_HEIGHT);
   };
-  const currentRow = Math.floor(scrollTop / ROW_HEIGHT) + 1;
+  // Changes-only: the hunks; whole file: each block of changed lines.
   const jumpHunk = (forward: boolean) => {
-    if (fullContext) {
-      const element = scrollRef.current;
-      if (!element) return;
-      const last = lastJump.current;
-      const row = last?.rows === rows && last.top === element.scrollTop
+    const element = scrollRef.current;
+    if (!element) return;
+    // Where the last jump went while the view has not moved since: near the
+    // end the view cannot scroll that far, and the next jump goes on from
+    // there. Otherwise the row a jump puts second from the top.
+    const last = lastJump.current;
+    const row =
+      last?.rows === rows && last.top === element.scrollTop
         ? last.row
-        : element.scrollTop / ROW_HEIGHT;
-      const next = forward
-        ? jumps.find((i) => i > row)
-        : [...jumps].reverse().find((i) => i < row);
-      if (next !== undefined) {
-        scrollToRow(next);
-        lastJump.current = { rows, row: next, top: element.scrollTop };
-      }
-      return;
-    }
+        : Math.floor(element.scrollTop / ROW_HEIGHT) + 1;
     const next = forward
-      ? jumps.find((i) => i > currentRow)
-      : [...jumps].reverse().find((i) => i < currentRow - 1);
-    if (next !== undefined) scrollToRow(next);
+      ? jumps.find((i) => i > row)
+      : [...jumps].reverse().find((i) => i < row);
+    if (next === undefined) return;
+    scrollToRow(next);
+    lastJump.current = { rows, row: next, top: element.scrollTop };
+    let end = next + 1;
+    if (rows[next]?.type !== "hunk")
+      while (changedRow(rows[end])) end += 1;
+    setJumpMark((mark) => ({
+      rows,
+      start: next,
+      end,
+      count: (mark?.count ?? 0) + 1,
+    }));
   };
   const siblingIndex = target.siblings.indexOf(target.file);
   const openSibling = (step: number) => {
@@ -856,6 +875,17 @@ export function DiffView({
             style={{ height: rows.length * ROW_HEIGHT, width: contentWidth }}
           >
             {views}
+            {jumpMark?.rows === rows ? (
+              <div
+                key={jumpMark.count}
+                aria-hidden
+                className="diff-jump-mark pointer-events-none absolute inset-x-0 z-10 rounded-sm ring-2 ring-inset ring-accent"
+                style={{
+                  top: jumpMark.start * ROW_HEIGHT,
+                  height: (jumpMark.end - jumpMark.start) * ROW_HEIGHT,
+                }}
+              />
+            ) : null}
           </div>
         </div>
         {split ? (

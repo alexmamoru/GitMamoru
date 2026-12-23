@@ -256,6 +256,20 @@ mark[data-current] * {
 }
 
 /* Scrolls without a bar over its content. */
+/* The change a jump went to in a diff is outlined for a moment. */
+.diff-jump-mark {
+  animation: diff-jump-mark 1.2s ease-out forwards;
+}
+@keyframes diff-jump-mark {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }

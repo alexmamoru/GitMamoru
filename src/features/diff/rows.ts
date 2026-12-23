@@ -125,15 +125,22 @@ export function hunkRows(rows: readonly Row[]): number[] {
   return rows.flatMap((row, index) => (row.type === "hunk" ? [index] : []));
 }
 
+/** Whether a row shows an added or removed line. */
+export function changedRow(row: Row | undefined): boolean {
+  const changed = (side: Side | null) =>
+    side !== null && side.line.kind !== "context";
+  if (!row) return false;
+  return row.type === "line"
+    ? changed(row.side)
+    : row.type === "pair" && (changed(row.left) || changed(row.right));
+}
+
 /** First displayed row of each contiguous block of additions and deletions. */
 export function changeRows(rows: readonly Row[]): number[] {
   const starts: number[] = [];
   let inside = false;
-  const changed = (side: Side | null) => side !== null && side.line.kind !== "context";
   rows.forEach((row, index) => {
-    const next = row.type === "line"
-      ? changed(row.side)
-      : row.type === "pair" && (changed(row.left) || changed(row.right));
+    const next = changedRow(row);
     if (next && !inside) starts.push(index);
     inside = next;
   });
