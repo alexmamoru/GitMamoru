@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.10] — 2026-12-23
+
+### Fixed
+
+- Merging a branch into the checked-out branch from the context menu creates
+  a merge commit even when Git could fast-forward. The separate Fast-forward
+  action still moves the branch without creating a commit.
+
 ## [1.3.9] — 2026-12-21
 
 ### Fixed

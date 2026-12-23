@@ -80,7 +80,7 @@ export const operationActions = {
     path: string,
     target: string,
     label: string,
-    mode: MergeMode = "fastForward",
+    mode: MergeMode = "noFastForward",
   ) =>
     run(
       path,
