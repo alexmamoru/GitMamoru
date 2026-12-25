@@ -54,6 +54,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
 - [x] Linux release 1.3.11 with jumps between changes of a whole-file diff (2026-12-23).
 - [x] Linux release 1.3.12 with the sideways scrollbar of side-by-side diffs (owner decision,
       2026-12-23).
+- [x] Linux release 1.3.13 with an always visible sideways scrollbar and outlined jumps
+      between changes in diffs (owner decision, 2026-12-25).
 
 ## Phase 12
 

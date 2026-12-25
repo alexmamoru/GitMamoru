@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.13] — 2026-12-25
+
+### Fixed
+
+- The sideways scrollbar of a side-by-side diff is always visible, not only
+  while the pointer is over it.
+- The previous and next change arrows briefly outline the change they go to,
+  behave the same with and without the whole file shown, and no longer need
+  extra presses near the end of a file or after scrolling by hand.
+
 ## [1.3.12] — 2026-12-23
 
 ### Fixed
