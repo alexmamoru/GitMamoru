@@ -448,7 +448,7 @@ fn traced(sandbox: &Sandbox, root: &std::path::Path, commit: &str) -> (Option<St
     (
         trace.name.clone(),
         trace.commits.iter().map(|&i| subject(i)).collect(),
-        trace.base.as_ref().map(&link).unwrap_or_default(),
+        trace.base.as_ref().map(link).unwrap_or_default(),
         trace.merges.iter().map(&link).collect::<Vec<_>>().join(", "),
     )
 }
