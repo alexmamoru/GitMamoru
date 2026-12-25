@@ -276,3 +276,19 @@ mark[data-current] * {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* An always visible scrollbar: WebKitGTK overlay scrollbars only show
+   while the pointer is over them, so a strip that only scrolls looks empty. */
+.visible-scrollbar::-webkit-scrollbar {
+  height: 10px;
+}
+.visible-scrollbar::-webkit-scrollbar-track {
+  background: var(--gm-surface);
+}
+.visible-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--gm-border);
+  border-radius: 5px;
+}
+.visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--gm-muted);
+}
