@@ -110,6 +110,16 @@ pub async fn window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<()
     Ok(())
 }
 
+/// Scales the whole window (text, panels, menus) as the page zoom of a
+/// browser does; `scale` 1 is 100 %.
+#[tauri::command]
+pub async fn window_zoom(window: tauri::WebviewWindow, scale: f64) -> Result<(), AppError> {
+    let scale = if scale.is_finite() { scale.clamp(0.5, 2.0) } else { 1.0 };
+    window
+        .set_zoom(scale)
+        .map_err(|e| AppError::internal("The interface scale could not be set.").with_detail(e.to_string()))
+}
+
 /// Passes the chosen item on to the window.
 pub fn chosen<R: Runtime>(app: &AppHandle<R>, event: &tauri::menu::MenuEvent) {
     let _ = app.emit(EVENT_MENU_COMMAND, event.id().as_ref());

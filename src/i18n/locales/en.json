@@ -441,6 +441,12 @@
       "privacy": "GitMamoru starts the command as your own program and sends nothing to any service itself."
     },
     "exit": "Exit settings",
+    "scale": {
+      "label": "Interface scale",
+      "hint": "Makes the text, panels and menus of the whole window larger or smaller. The commit graph also has its own zoom.",
+      "smaller": "Smaller",
+      "larger": "Larger"
+    },
     "palette": {
       "label": "Dark theme colours",
       "hint": "Contrast keeps the original colours; Soft is greyer and calmer for the eyes.",

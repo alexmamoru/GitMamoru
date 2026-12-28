@@ -22,8 +22,10 @@ interface SettingsState extends Settings {
 
 /** The theme the title bar was given last (macOS). */
 let titleBar: Settings["theme"] | null = null;
+/** The interface scale the window was given last; 1 is how it starts. */
+let windowScale = 1;
 
-function applyAppearance({ theme, darkPalette, language }: Settings) {
+function applyAppearance({ theme, darkPalette, language, uiScale }: Settings) {
   // A stored language whose translation file has been removed falls back to English.
   const effective = isAvailableLanguage(language)
     ? language
@@ -31,6 +33,13 @@ function applyAppearance({ theme, darkPalette, language }: Settings) {
   if (isMac && titleBar !== theme) {
     titleBar = theme;
     ipc.windowTheme(theme === "dark").catch(() => undefined);
+  }
+  if (windowScale !== uiScale) {
+    const previous = windowScale;
+    windowScale = uiScale;
+    ipc.windowZoom(uiScale).catch(() => {
+      windowScale = previous;
+    });
   }
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.palette =

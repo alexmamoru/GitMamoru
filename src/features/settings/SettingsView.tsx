@@ -31,6 +31,7 @@ import {
   type Theme,
   agentHasHooks,
   clamp,
+  nextUiScale,
 } from "../../stores/settingsModel";
 import { useUi } from "../../stores/ui";
 import { ipc } from "../../services/ipc";
@@ -81,7 +82,8 @@ function Field({
 
 function Appearance() {
   const { t } = useTranslation();
-  const { theme, darkPalette, language, wrapTabs, update } = useSettings();
+  const { theme, darkPalette, language, wrapTabs, uiScale, update } =
+    useSettings();
   const localesDirectory = useUi((state) => state.localesDirectory);
   const themes: Theme[] = ["dark", "light"];
   const palettes: DarkPalette[] = ["contrast", "soft"];
@@ -135,6 +137,42 @@ function Appearance() {
               {t(`settings.palette.${option}`)}
             </label>
           ))}
+        </div>
+      </Field>
+      <Field label={t("settings.scale.label")} hint={t("settings.scale.hint")}>
+        <div className="flex items-center gap-2">
+          <Button
+            className="border border-subtle"
+            aria-label={t("settings.scale.smaller")}
+            disabled={uiScale === nextUiScale(uiScale, -1)}
+            onClick={() => {
+              update({ uiScale: nextUiScale(uiScale, -1) });
+            }}
+          >
+            −
+          </Button>
+          <span className="w-12 text-center tabular-nums">
+            {Math.round(uiScale * 100)} %
+          </span>
+          <Button
+            className="border border-subtle"
+            aria-label={t("settings.scale.larger")}
+            disabled={uiScale === nextUiScale(uiScale, 1)}
+            onClick={() => {
+              update({ uiScale: nextUiScale(uiScale, 1) });
+            }}
+          >
+            +
+          </Button>
+          <Button
+            className="border border-subtle"
+            disabled={uiScale === 1}
+            onClick={() => {
+              update({ uiScale: 1 });
+            }}
+          >
+            100 %
+          </Button>
         </div>
       </Field>
       <Field label={t("settings.tabs.label")} hint={t("settings.tabs.hint")}>

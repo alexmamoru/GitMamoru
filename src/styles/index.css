@@ -48,9 +48,9 @@
   --gm-canvas: #eef0f4;
   --gm-surface: #ffffff;
   --gm-raised: #f4f5f8;
-  --gm-border: #d5d9e1;
-  --gm-text: #1b1e26;
-  --gm-muted: #5a6372;
+  --gm-border: #c4c9d3;
+  --gm-text: #14161c;
+  --gm-muted: #4a5261;
   --gm-accent: #3053d4;
   --gm-accent-contrast: #ffffff;
   --gm-danger: #c2303b;
@@ -74,7 +74,7 @@
   --color-warning: var(--gm-warning);
   --color-caution: var(--gm-caution);
   --color-selection: var(--gm-selection);
-  --font-sans: "Inter", "Noto Sans", "Ubuntu", system-ui, sans-serif;
+  --font-sans: "Noto Sans Variable", "Noto Sans", "Ubuntu", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace, monospace;
 }
 

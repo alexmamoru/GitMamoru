@@ -111,6 +111,7 @@ pub fn run() {
             commands::app::app_info,
             commands::menu::menu_set,
             commands::menu::window_theme,
+            commands::menu::window_zoom,
             commands::settings::settings_load,
             commands::settings::settings_set,
             commands::locales::locales_load_user,

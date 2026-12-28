@@ -7,6 +7,7 @@ import {
   clamp,
   decodeSettings,
   nextZoom,
+  nextUiScale,
 } from "./settingsModel";
 
 describe("decodeSettings", () => {
@@ -33,6 +34,7 @@ describe("decodeSettings", () => {
         "graph.show_sha": "false",
         "graph.avatars": '"initials"',
         "graph.zoom": "1.3",
+        "ui.scale": "1.2",
         "diff.layout": '"split"',
         "diff.ignore_whitespace": "true",
         "diff.word_diff": "false",
@@ -89,6 +91,7 @@ describe("decodeSettings", () => {
       graphCommitGraph: true,
       graphAvatars: "initials",
       graphZoom: 1.3,
+      uiScale: 1.2,
       diffLayout: "split",
       diffIgnoreWhitespace: true,
       diffWordDiff: false,
@@ -176,6 +179,17 @@ describe("graph zoom", () => {
     expect(nextZoom(0.6, -1)).toBe(0.6);
     expect(nextZoom(1.7, 0)).toBe(1);
     expect(decodeSettings({ "graph.zoom": "9" }).graphZoom).toBe(2);
+  });
+});
+
+describe("interface scale", () => {
+  it("steps by 10 % between 80 % and 160 % and resets to 100 %", () => {
+    expect(nextUiScale(1, 1)).toBe(1.1);
+    expect(nextUiScale(1.6, 1)).toBe(1.6);
+    expect(nextUiScale(0.8, -1)).toBe(0.8);
+    expect(nextUiScale(1.3, 0)).toBe(1);
+    expect(decodeSettings({ "ui.scale": "5" }).uiScale).toBe(1.6);
+    expect(decodeSettings({ "ui.scale": "x" }).uiScale).toBe(1);
   });
 });
 

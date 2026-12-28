@@ -41,6 +41,8 @@ export interface Settings {
   graphAvatars: AvatarStyle;
   /** Scale of the commit graph area, 1 = 100 %. */
   graphZoom: number;
+  /** Scale of the whole window: text, panels and menus, 1 = 100 %. */
+  uiScale: number;
   diffLayout: DiffLayout;
   diffIgnoreWhitespace: boolean;
   diffWordDiff: boolean;
@@ -249,6 +251,15 @@ export function nextZoom(current: number, direction: 1 | -1 | 0): number {
   return Math.min(GRAPH_ZOOM.max, Math.max(GRAPH_ZOOM.min, value));
 }
 
+export const UI_SCALE = { min: 0.8, max: 1.6, step: 0.1 } as const;
+
+/** The next interface scale in `direction`, or 1 for 0; kept on the 10 % grid. */
+export function nextUiScale(current: number, direction: 1 | -1 | 0): number {
+  if (direction === 0) return 1;
+  const value = Math.round((current + direction * UI_SCALE.step) * 10) / 10;
+  return Math.min(UI_SCALE.max, Math.max(UI_SCALE.min, value));
+}
+
 export type AvatarStyle = "identicon" | "initials";
 
 /** "full": author pictures, row bands, rounded lane changes; "compact": the earlier, denser look. */
@@ -306,6 +317,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graphCommitGraph: true,
   graphAvatars: "identicon",
   graphZoom: 1,
+  uiScale: 1,
   diffLayout: "unified",
   diffIgnoreWhitespace: false,
   diffWordDiff: true,
@@ -425,6 +437,13 @@ const SCHEMA: {
             GRAPH_ZOOM.max,
             Math.max(GRAPH_ZOOM.min, Math.round(v * 10) / 10),
           )
+        : undefined,
+  },
+  uiScale: {
+    key: "ui.scale",
+    decode: (v) =>
+      typeof v === "number" && Number.isFinite(v)
+        ? Math.min(UI_SCALE.max, Math.max(UI_SCALE.min, Math.round(v * 10) / 10))
         : undefined,
   },
   diffLayout: {
