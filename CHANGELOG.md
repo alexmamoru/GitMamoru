@@ -3,6 +3,19 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.15] — 2026-12-28
+
+### Added
+
+- An interface scale in Settings > Appearance (80 % to 160 %) that makes the
+  text, panels and menus of the whole window larger or smaller.
+
+### Changed
+
+- The interface font is bundled, so text looks the same on every system, with
+  real medium and semibold weights instead of a heavier or synthesized bold.
+- More contrast in the light theme: darker text and borders.
+
 ## [1.3.14] — 2026-12-28
 
 ### Fixed

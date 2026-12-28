@@ -58,6 +58,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       between changes in diffs (owner decision, 2026-12-25).
 - [x] Linux release 1.3.14 with the merge status of GitLab merge requests taken from the
       current check (owner decision, 2026-12-28).
+- [x] Linux release 1.3.15 with an interface scale, a bundled font and more contrast in the
+      light theme (owner decision, 2026-12-28).
 
 ## Phase 12
 
