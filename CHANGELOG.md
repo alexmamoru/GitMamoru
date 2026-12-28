@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.14] — 2026-12-28
+
+### Fixed
+
+- A GitLab merge request is no longer shown as conflicted, with merging
+  blocked, from an outdated check. While GitLab is still checking whether it
+  can be merged, the application says so and asks again until it knows.
+
 ## [1.3.13] — 2026-12-25
 
 ### Fixed

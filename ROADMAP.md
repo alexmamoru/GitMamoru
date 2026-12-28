@@ -56,6 +56,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       2026-12-23).
 - [x] Linux release 1.3.13 with an always visible sideways scrollbar and outlined jumps
       between changes in diffs (owner decision, 2026-12-25).
+- [x] Linux release 1.3.14 with the merge status of GitLab merge requests taken from the
+      current check (owner decision, 2026-12-28).
 
 ## Phase 12
 
