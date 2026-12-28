@@ -134,18 +134,34 @@ function Branch({ name }: { name: string }) {
   );
 }
 
+/** Statuses GitLab is still working out; asked again a little later. */
+const PENDING_STATUSES = ["checking", "unchecked", "preparing", "approvals_syncing"];
+
+/**
+ * Whether the merge request has conflicts. `detailed_merge_status` wins when
+ * there is one: GitLab keeps `has_conflicts` from an earlier check until it
+ * checks again (`cannot_be_merged_recheck`), so a resolved conflict would
+ * still be reported.
+ */
+export function hasMergeConflicts(mr: MrView["details"]): boolean {
+  const status = mr.detailedMergeStatus;
+  return status ? status === "conflict" : mr.hasConflicts;
+}
+
 /**
  * Why GitLab does not let the merge request be merged yet, from its
  * `detailed_merge_status` (GitLab 15.6+); `null` when it can be.
  */
-function mergeBlock(view: MrView): string | null {
+export function mergeBlock(view: MrView): string | null {
   const mr = view.details;
   if (mr.state !== "opened") return "notOpen";
   if (mr.user && !mr.user.canMerge) return "notAllowed";
   if (mr.draft) return "draft";
-  if (mr.hasConflicts) return "conflict";
+  if (hasMergeConflicts(mr)) return "conflict";
   const status = mr.detailedMergeStatus;
   if (!status || status === "mergeable") return null;
+  if (status === "preparing" || status === "approvals_syncing")
+    return "checking";
   const known = [
     "ci_must_pass",
     "ci_still_running",
@@ -272,6 +288,25 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
 
   const view = detail?.view;
   const mr = view?.details;
+  // GitLab checks whether it can be merged in the background, and only once
+  // it is asked: ask again until it has an answer (a few times at most).
+  const pendingStatus =
+    mr?.state === "opened" &&
+    PENDING_STATUSES.includes(mr.detailedMergeStatus ?? "");
+  const [rechecks, setRechecks] = useState(0);
+  useEffect(() => {
+    if (!pendingStatus || rechecks >= 10) return;
+    const timer = setTimeout(
+      () => {
+        setRechecks((n) => n + 1);
+        void loadDetail(path, iid);
+      },
+      Math.min(2000 * (rechecks + 1), 10_000),
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [pendingStatus, rechecks, loadDetail, path, iid]);
   // As GitLab: the merge result against the target branch ("HEAD") when
   // GitLab has one, else everything since the merge base ("base").
   const [compare, setCompare] = useState<"head" | "base">("head");
@@ -451,7 +486,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                     {mr.state === "merged" && mr.mergedBy
                       ? ` · ${t("mergeRequests.mergedBy", { name: mr.mergedBy.name, when: when(mr.mergedAt) })}`
                       : ""}
-                    {mr.hasConflicts ? (
+                    {hasMergeConflicts(mr) ? (
                       <span className="ml-2 text-danger">
                         {t("mergeRequests.hasConflicts")}
                       </span>
