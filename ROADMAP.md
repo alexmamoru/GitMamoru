@@ -60,6 +60,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       current check (owner decision, 2026-12-28).
 - [x] Linux release 1.3.15 with an interface scale, a bundled font and more contrast in the
       light theme (owner decision, 2026-12-28).
+- [x] Linux release 1.3.16 with commit messages that start with `#` kept by squash, reword
+      and continue (owner decision, 2026-12-29).
 
 ## Phase 12
 

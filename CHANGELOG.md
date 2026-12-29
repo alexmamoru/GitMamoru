@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.16] — 2026-12-29
+
+### Fixed
+
+- Squashing, fixing up or rewording commits whose messages start with `#`
+  (such as a task number) no longer stops with "empty commit message": the
+  lines are kept as message text, not dropped as comments. Continuing a
+  cherry-pick, revert, merge or rebase after a conflict keeps them too.
+
 ## [1.3.15] — 2026-12-28
 
 ### Added
