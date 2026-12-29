@@ -113,6 +113,20 @@ fn comment_char(text: &str) -> char {
     if text.lines().any(|line| !line.starts_with('#') && !line.trim().is_empty()) { '#' } else { COMMENT_CHAR }
 }
 
+/// A message written with Git's `#` comments that is kept with another comment
+/// character: without the list of conflicted files Git appends to it
+/// ("# Conflicts:" and one "#\t<path>" line per file).
+fn without_conflict_list(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(start) = lines.iter().rposition(|line| *line == "# Conflicts:") else { return text.to_owned() };
+    if !lines[start + 1..].iter().all(|line| line.starts_with('#')) {
+        return text.to_owned();
+    }
+    let mut message = lines[..start].join("\n").trim_end().to_owned();
+    message.push('\n');
+    message
+}
+
 /// The message files of the operation in progress, the rebase one first.
 fn message_files(git: &Git, root: &Path) -> Result<Vec<std::path::PathBuf>, GitError> {
     let mut files = Vec::new();
@@ -331,9 +345,15 @@ pub fn step(git: &Git, root: &Path, step: Step) -> Result<bool, GitError> {
     let env = [("GIT_EDITOR", "true".to_owned())];
     let mut options = RunOptions::write().env(&env);
     if step == Step::Continue {
-        let text = message_files(git, root)?.iter().find_map(|file| std::fs::read_to_string(file).ok());
-        if text.is_some_and(|text| comment_char(&text) == COMMENT_CHAR) {
-            options = options.config(MESSAGE_CONFIG);
+        for file in message_files(git, root)? {
+            let Ok(text) = std::fs::read_to_string(&file) else { continue };
+            if comment_char(&text) == COMMENT_CHAR {
+                options = options.config(MESSAGE_CONFIG);
+                // Started elsewhere with `#` comments, which would now stay.
+                if !text.lines().any(|line| line.starts_with(COMMENT_CHAR)) {
+                    std::fs::write(&file, without_conflict_list(&text))?;
+                }
+            }
         }
     }
     git.run_with(root, [command, flag], options)?;
@@ -357,6 +377,7 @@ pub fn prepared_message(git: &Git, root: &Path) -> Result<Option<String>, GitErr
     for file in files {
         let Ok(text) = std::fs::read_to_string(&file) else { continue };
         let comment = comment_char(&text);
+        let text = if comment == COMMENT_CHAR { without_conflict_list(&text) } else { text };
         let message: Vec<&str> = text.lines().filter(|line| !line.starts_with(comment)).collect();
         let message = message.join("\n").trim().to_owned();
         if !message.is_empty() {
@@ -515,4 +536,25 @@ pub fn files_patch(git: &Git, root: &Path, files: &[String], staged: bool) -> Re
         return Err(GitError::InvalidInput("the files have no changes"));
     }
     Ok(patch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_comment_character_of_a_prepared_message() {
+        assert_eq!(comment_char("fix\n# Conflicts:\n#\ta.txt\n"), '#');
+        assert_eq!(comment_char("#12 - fix\n\u{1} Conflicts:\n"), COMMENT_CHAR);
+        // Only `#` lines: Git's comments would leave nothing, so keep them.
+        assert_eq!(comment_char("#12 - fix\n\n# Conflicts:\n#\ta.txt\n"), COMMENT_CHAR);
+    }
+
+    #[test]
+    fn the_conflict_list_of_newer_git_is_left_out() {
+        assert_eq!(without_conflict_list("#12 - fix\n\n# Conflicts:\n#\ta.txt\n#\tb.txt\n"), "#12 - fix\n");
+        assert_eq!(without_conflict_list("#12 - fix\n#13 - more\n"), "#12 - fix\n#13 - more\n");
+        // Not at the end: part of the message.
+        assert_eq!(without_conflict_list("# Conflicts:\nreal text\n"), "# Conflicts:\nreal text\n");
+    }
 }
