@@ -546,6 +546,11 @@
       "licence": "GitMamoru is free software under the GNU General Public License, version 3 or later. It talks only to the servers of your own accounts and repositories, and to GitHub to look for new versions (can be turned off); no telemetry.",
       "checkUpdates": "Look for new versions every 10 minutes"
     },
+    "fileIcons": {
+      "label": "File lists",
+      "show": "Show an icon for the kind of each file",
+      "hint": "By its name or extension, in every list of changed files."
+    },
     "tabs": {
       "label": "Repository tabs",
       "wrap": "Show tabs on several lines when they do not fit",
@@ -1008,6 +1013,7 @@
       "path": "Path",
       "tree": "Tree"
     },
+    "resize": "Drag to resize the file list; double-click restores the default",
     "list": "Changed files",
     "menu": {
       "ignore": "Ignore",

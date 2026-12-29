@@ -1,4 +1,5 @@
 /** Folder tree of changed files, for the tree view of file lists. */
+import { splitPath } from "./paths";
 
 export interface FolderNode<T> {
   kind: "folder";
@@ -73,8 +74,8 @@ export function buildFileTree<T extends { path: string }>(
 ): TreeNode<T>[] {
   const root: Draft<T> = { folders: new Map(), files: [] };
   for (const item of items) {
-    const parts = item.path.split("/");
-    const name = parts.pop() ?? item.path;
+    const [directory, name] = splitPath(item.path);
+    const parts = directory.split("/").slice(0, -1);
     let draft = root;
     for (const part of parts) {
       let next = draft.folders.get(part);

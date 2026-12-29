@@ -37,6 +37,13 @@ describe("buildFileTree", () => {
     ]);
   });
 
+  it("names a repository inside this one", () => {
+    const [folder] = buildFileTree(files("dp/nested/", "dp/a.patch"));
+    expect(folder?.kind === "folder" && folder.children.map((n) => n.name)).toEqual(
+      ["a.patch", "nested/"],
+    );
+  });
+
   it("orders files naturally", () => {
     expect(
       treeOrder(files("b.ts", "a10.ts", "a2.ts", "z/c.ts")).map((f) => f.path),

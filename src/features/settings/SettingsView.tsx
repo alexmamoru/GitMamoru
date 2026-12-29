@@ -82,8 +82,15 @@ function Field({
 
 function Appearance() {
   const { t } = useTranslation();
-  const { theme, darkPalette, language, wrapTabs, uiScale, update } =
-    useSettings();
+  const {
+    theme,
+    darkPalette,
+    language,
+    wrapTabs,
+    fileIcons,
+    uiScale,
+    update,
+  } = useSettings();
   const localesDirectory = useUi((state) => state.localesDirectory);
   const themes: Theme[] = ["dark", "light"];
   const palettes: DarkPalette[] = ["contrast", "soft"];
@@ -185,6 +192,21 @@ function Appearance() {
             }}
           />
           {t("settings.tabs.wrap")}
+        </label>
+      </Field>
+      <Field
+        label={t("settings.fileIcons.label")}
+        hint={t("settings.fileIcons.hint")}
+      >
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={fileIcons}
+            onChange={(event) => {
+              update({ fileIcons: event.target.checked });
+            }}
+          />
+          {t("settings.fileIcons.show")}
         </label>
       </Field>
       <Field

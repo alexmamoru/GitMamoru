@@ -17,6 +17,7 @@ describe("icons of files", () => {
     expect(fileIconName("a/x.d.ts")).toBe("typescript-def");
     expect(fileIconName("docs/README.md")).toBe("readme");
     expect(fileIconName(".gitignore")).toBe("git");
+    expect(fileIconName("a/nested/")).toBe("git");
     expect(fileIconName("a/Caddyfile")).toBe("caddy");
     expect(fileIconName("a/.github/FUNDING.yml")).toBe("github-sponsors");
     expect(fileIconName("a/shop.inc")).toBe("php");

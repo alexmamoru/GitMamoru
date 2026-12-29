@@ -3,12 +3,18 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.18] — unreleased
+## [1.3.19] — unreleased
 
 ### Added
 
 - File lists show an icon for the kind of each file, by its name or extension,
-  and a plain page for unknown kinds.
+  and a plain page for unknown kinds. Settings > Appearance turns them off.
+- The changed files of a merge request can be shown as a folder tree, and their
+  list can be made wider or narrower.
+
+### Fixed
+
+- A Git repository inside the working tree was listed without its name.
 
 ## [1.3.17] — 2026-12-29
 

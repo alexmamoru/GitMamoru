@@ -33,5 +33,7 @@ describe("paths", () => {
   it("splits a path into directory and file name", () => {
     expect(splitPath("a/b/c.txt")).toEqual(["a/b/", "c.txt"]);
     expect(splitPath("c.txt")).toEqual(["", "c.txt"]);
+    expect(splitPath("a/b/")).toEqual(["a/", "b/"]);
+    expect(splitPath("b/")).toEqual(["", "b/"]);
   });
 });

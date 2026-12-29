@@ -17,8 +17,11 @@ export function folderNameProblem(name: string): "empty" | "invalid" | null {
   return null;
 }
 
-/** Splits `a/b/c.txt` into `["a/b/", "c.txt"]` for display. */
+/**
+ * Splits `a/b/c.txt` into `["a/b/", "c.txt"]` for display. Git lists an
+ * untracked repository inside this one as a folder: `a/b/` is `["a/", "b/"]`.
+ */
 export function splitPath(path: string): [string, string] {
-  const index = path.lastIndexOf("/");
+  const index = path.replace(/\/$/, "").lastIndexOf("/");
   return index === -1 ? ["", path] : [path.slice(0, index + 1), path.slice(index + 1)];
 }

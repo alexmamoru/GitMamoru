@@ -70,6 +70,10 @@ export interface Settings {
    * with the staged files list.
    */
   stagingSplit: number;
+  /** Width of the changed files of a merge request. */
+  requestFilesWidth: number;
+  /** Icons for the kinds of files in file lists. */
+  fileIcons: boolean;
   /** Push right after a commit succeeds. */
   commitPushAfter: boolean;
   /** The "Commit options" part of the commit form is open. */
@@ -297,6 +301,8 @@ export const PANEL_LIMITS = {
   detailsMessage: { min: 48, max: 600 },
   /** Percent of the file lists' height for the unstaged files. */
   stagingSplit: { min: 10, max: 90 },
+  /** The changed files of a merge request, beside their diff. */
+  requestFiles: { min: 180, max: 1000 },
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -330,6 +336,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wrapTabs: false,
   commitHeight: 230,
   stagingSplit: 50,
+  requestFilesWidth: 340,
+  fileIcons: true,
   commitPushAfter: false,
   commitOptionsOpen: false,
   terminalHeight: 260,
@@ -628,6 +636,11 @@ const SCHEMA: {
     key: "layout.staging_split",
     decode: width(PANEL_LIMITS.stagingSplit),
   },
+  requestFilesWidth: {
+    key: "layout.request_files_width",
+    decode: width(PANEL_LIMITS.requestFiles),
+  },
+  fileIcons: { key: "files.icons", decode: bool },
   terminalHeight: {
     key: "layout.terminal_height",
     decode: width(PANEL_LIMITS.terminal),

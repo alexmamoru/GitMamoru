@@ -28,19 +28,29 @@ import type { MergeRequestView as MrView } from "../../types/generated/MergeRequ
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { CopyLinkButton } from "../hosting/CopyLinkButton";
-import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
+import {
+  ChangeIcon,
+  type ChangeMark,
+  ChangeSummary,
+} from "../../components/files/ChangeIcon";
 import { FileIcon } from "../../components/files/FileIcon";
+import { FileList, FileViewToggle } from "../../components/files/FileList";
+import { SplitHandle } from "../../components/ui/SplitHandle";
 import { ipc } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
 import { useRepoState } from "../../stores/repoState";
 import { usePipelines } from "../../stores/pipelines";
+import { useSettings } from "../../stores/settings";
+import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
 import { useTabs } from "../../stores/tabs";
 import type { DiffTarget } from "../../stores/diff";
 import type { MrFile } from "../../types/generated/MrFile";
 import type { User } from "../../types/generated/User";
 import type { PipelineInfo } from "../../types/generated/PipelineInfo";
+import { treeOrder } from "../../utils/fileTree";
+import { onRowListKeyDown } from "../../utils/listKeys";
 import { splitPath } from "../../utils/paths";
 import { formatDateTime, formatRelative } from "../../utils/time";
 import { DiffView } from "../diff/DiffView";
@@ -314,7 +324,15 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
   const head = detail?.head ?? null;
   const headTree = detail?.headTree ?? null;
   const byHead = compare === "head" && head !== null;
-  const files = byHead ? head.files : detail?.files;
+  const changed = byHead ? head.files : detail?.files;
+  const fileView = useSettings((state) => state.fileListView);
+  const filesWidth = useSettings((state) => state.requestFilesWidth);
+  const { preview, update } = useSettings.getState();
+  // In the order they are shown, so that the first one is the one opened.
+  const files = useMemo(() => {
+    const entries = changed?.map((f) => ({ ...f, path: f.newPath }));
+    return entries && fileView === "tree" ? treeOrder(entries) : entries;
+  }, [changed, fileView]);
   const chosen =
     (file !== null && files?.some((f) => f.newPath === file) ? file : null) ??
     files?.[0]?.newPath ??
@@ -633,7 +651,16 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
             </ul>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <div className="flex w-[30%] min-w-56 max-w-md shrink-0 flex-col border-r border-subtle">
+              <div
+                className="flex min-w-0 shrink-0 flex-col"
+                style={{ width: filesWidth, maxWidth: "70%" }}
+              >
+                <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle px-3 text-xs text-muted">
+                  <span className="min-w-0 flex-1 truncate">
+                    {t("details.files", { count: files?.length ?? 0 })}
+                  </span>
+                  <FileViewToggle />
+                </div>
               {head ? (
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5 whitespace-nowrap border-b border-subtle px-3 py-1.5 text-xs text-muted">
                   <span>{t("mergeRequests.compareWith")}</span>
@@ -652,39 +679,65 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                   ))}
                 </div>
               ) : null}
-              <ul className="min-h-0 flex-1 overflow-y-auto py-1">
-                {(files ?? []).map((entry) => {
-                  const [directory, name] = splitPath(entry.newPath);
-                  return (
-                    <li key={`${entry.oldPath}\n${entry.newPath}`}>
-                      <button
-                        type="button"
-                        className={`flex h-6 w-full items-center gap-2 px-3 text-left text-xs ${chosen === entry.newPath ? "bg-selection" : "hover:bg-raised"}`}
-                        title={
-                          entry.renamedFile
-                            ? `${entry.oldPath} → ${entry.newPath}`
-                            : entry.newPath
-                        }
-                        onClick={() => {
-                          setFile(entry.newPath);
-                        }}
-                      >
-                        <ChangeIcon mark={fileMark(entry)} />
-                        <FileIcon path={entry.newPath} />
-                        <span className="min-w-0 truncate">
-                          {name}
-                          {directory ? (
-                            <span className="ml-1.5 text-muted">
-                              {directory}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                <ul
+                  className="min-h-0 flex-1 overflow-y-auto py-1 outline-none"
+                  tabIndex={0}
+                  aria-label={t("files.list")}
+                  onKeyDown={onRowListKeyDown}
+                >
+                  <FileList
+                    items={files ?? []}
+                    view={fileView}
+                    folderSummary={(entries) => (
+                      <ChangeSummary marks={entries.map(fileMark)} />
+                    )}
+                    renderFile={(entry, indent) => {
+                      const [directory, name] = splitPath(entry.path);
+                      return (
+                        <li
+                          key={`${entry.oldPath}\n${entry.path}`}
+                          style={{ paddingLeft: indent }}
+                          data-row="file"
+                          tabIndex={-1}
+                          className={`flex h-6 cursor-pointer items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${chosen === entry.path ? "bg-selection" : "hover:bg-raised"}`}
+                          title={
+                            entry.renamedFile
+                              ? `${entry.oldPath} → ${entry.path}`
+                              : entry.path
+                          }
+                          onClick={() => {
+                            setFile(entry.path);
+                          }}
+                        >
+                          <ChangeIcon mark={fileMark(entry)} />
+                          <FileIcon path={entry.path} />
+                          <span className="min-w-0 truncate">
+                            {name}
+                            {directory && fileView !== "tree" ? (
+                              <span className="ml-1.5 text-muted">
+                                {directory}
+                              </span>
+                            ) : null}
+                          </span>
+                        </li>
+                      );
+                    }}
+                  />
+                </ul>
               </div>
+              <SplitHandle
+                side="left"
+                label={t("files.resize")}
+                width={filesWidth}
+                limits={PANEL_LIMITS.requestFiles}
+                defaultWidth={DEFAULT_SETTINGS.requestFilesWidth}
+                onPreview={(width) => {
+                  preview({ requestFilesWidth: width });
+                }}
+                onCommit={(width) => {
+                  update({ requestFilesWidth: width });
+                }}
+              />
               <div className="flex min-w-0 flex-1 flex-col">
                 {diffTarget ? (
                   <DiffView

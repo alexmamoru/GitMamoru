@@ -70,6 +70,8 @@ function find({ names, extensions }: Tables, path: string): string | undefined {
 
 /** Name of a file's icon; `file` when its kind is not known. */
 export function fileIconName(path: string, onLight = false): string {
+  // A repository inside this one is listed as a folder.
+  if (path.endsWith("/")) return "git";
   const icon = find(DARK, path);
   if (!icon) return "file";
   return (onLight ? find(LIGHT, path) : undefined) ?? icon;
