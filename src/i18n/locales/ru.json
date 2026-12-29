@@ -278,7 +278,7 @@
     "unavailable": "Git недоступен. См. Настройки → Git.",
     "openSettings": "Настройки Git",
     "problem": {
-      "missing": "Git не найден. Установите его (sudo apt install git) или укажите исполняемый файл в настройках.",
+      "missing": "Git не найден. Установите его (sudo apt install git, в Fedora — sudo dnf install git) или укажите исполняемый файл в настройках.",
       "unsupported": "Эта версия Git слишком старая. Нужен Git 2.34 или новее.",
       "missing_macos": "Git не найден. Установите инструменты Apple (xcode-select --install) или Git из Homebrew (brew install git) либо укажите исполняемый файл в настройках."
     }
@@ -2193,9 +2193,10 @@
     "emptyUnread": "Непрочитанных уведомлений нет.",
     "available": "Доступна версия GitMamoru {{version}}.",
     "installed": "У вас эта версия или новее.",
-    "download": "Скачать DEB",
+    "download": "Скачать пакет",
     "downloading": "Загрузка… {{percent}}%",
     "install": "Установить",
+    "installing": "Установка…",
     "release": "Страница релиза",
     "saved": "Сохранено: {{path}}.",
     "markRead": "Отметить прочитанным",
@@ -2207,7 +2208,7 @@
     "latest": "У вас последняя версия.",
     "checkFailed": "Не удалось проверить, есть ли новая версия.",
     "downloadFailed": "Не удалось скачать пакет.",
-    "installFailed": "Не удалось открыть пакет.",
+    "installFailed": "Не удалось установить пакет.",
     "restart": "Перезапустить",
     "restartHint": "Установлено. Перезапустите GitMamoru, чтобы перейти на новую версию.",
     "restartTitle": "Перезапустить GitMamoru?",

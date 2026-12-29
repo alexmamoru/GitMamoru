@@ -34,15 +34,28 @@ export function UpdateButtons({
             {t("updates.restart")}
           </Button>
         ) : offered && message.hasPackage ? (
-          mine?.state === "ready" ? (
-            <Button variant="primary" onClick={() => void installUpdate()}>
-              <PackageCheck size={14} />
-              {t("updates.install", systemText)}
+          mine?.state === "ready" || mine?.state === "installing" ? (
+            <Button
+              variant="primary"
+              disabled={mine.state === "installing"}
+              onClick={() => void installUpdate()}
+            >
+              {mine.state === "installing" ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <PackageCheck size={14} />
+              )}
+              {mine.state === "installing"
+                ? t("updates.installing")
+                : t("updates.install", systemText)}
             </Button>
           ) : (
             <Button
               className="border border-success/60 text-success"
-              disabled={download?.state === "running"}
+              disabled={
+                download?.state === "running" ||
+                download?.state === "installing"
+              }
               onClick={() => void downloadUpdate(message.version)}
             >
               {mine ? (

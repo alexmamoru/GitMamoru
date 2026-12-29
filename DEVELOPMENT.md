@@ -52,21 +52,25 @@ pnpm version:minor         # first build of the next minor: 1.1.0
 pnpm version:set 0.5.4     # explicit
 ```
 
-A package for testing is made with: bump, commit, then `pnpm deb`. The build embeds the
+A package for testing is made with: bump, commit, then `pnpm packages`. The build embeds the
 short id of the commit (`src-tauri/build.rs`); the status bar shows it next to the
 version, e.g. `GitMamoru 0.5.1 (33ce34f)`.
 
 ## Release packages
 
 - DEB: `pnpm deb` builds `target/release/bundle/deb/GitMamoru_<version>_amd64.deb`; it
-  uses the system's libraries. It is the only package
-  (owner decision, 2026-12-16).
-- `scripts/check-install.sh <deb>` installs it with apt in clean containers of Ubuntu
-  22.04 / 24.04, Debian 12 and Linux Mint 21.3 / 22.1 (Docker), starts it on a virtual
+  uses the system's libraries.
+- RPM for Fedora: `pnpm rpm` builds `target/release/bundle/rpm/GitMamoru-<version>-1.x86_64.rpm`
+  (no rpm tools needed). Its dependencies are names of libraries, not of packages: Fedora 45
+  has OpenSSL 3 in `openssl3-libs`. The bundler takes each entry as a bare name, so a version
+  (`git >= 2.34`) makes the package impossible to install.
+- `pnpm packages` builds both; a release has both.
+- `scripts/check-install.sh <package>` installs it in clean containers (Docker): a DEB on
+  Ubuntu 22.04 / 24.04, Debian 12 and Linux Mint 21.3 / 22.1, an RPM on Fedora 44 / 45, starts it on a virtual
   display, screenshots it and removes it.
 - The update check reads the published GitHub releases (SET-11): the tag must be
-  `v<version>` and the DEB must keep the name `GitMamoru_<version>_amd64.deb`. Attach the
-  package before publishing the release.
+  `v<version>` and the packages must keep their names. Attach both
+  before publishing the release.
 - The install check is not run for every build or release (owner decision, 2026-12-16).
   Before a release, compare with the previous one: the DEB's `Depends`, and the newest
   glibc symbols (`objdump -T`; weak ones do not count). Run the install check only when
@@ -86,7 +90,7 @@ on macOS; then `pnpm typecheck`,
 | Command | Purpose |
 | --- | --- |
 | `pnpm tauri dev` | Run the application with hot reload |
-| `pnpm tauri build` | Build the release binary and the DEB package |
+| `pnpm tauri build` | Build the release binary, the DEB and the RPM package |
 | `pnpm dev` | Frontend only in a browser; backend calls fail and show the error state |
 | `pnpm typecheck` | TypeScript, strict |
 | `pnpm lint` | ESLint, strict type-aware rules |

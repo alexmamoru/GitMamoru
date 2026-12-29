@@ -254,7 +254,7 @@
     "unavailable": "Git is not available. See Settings → Git.",
     "openSettings": "Git settings",
     "problem": {
-      "missing": "Git was not found. Install it (sudo apt install git) or choose the executable in the settings.",
+      "missing": "Git was not found. Install it (sudo apt install git, or sudo dnf install git on Fedora) or choose the executable in the settings.",
       "unsupported": "This Git is too old. GitMamoru needs Git 2.34 or newer.",
       "missing_macos": "Git was not found. Install Apple's command line tools (xcode-select --install) or Git from Homebrew (brew install git), or choose the executable in the settings."
     }
@@ -2071,9 +2071,10 @@
     "emptyUnread": "No unread notifications.",
     "available": "Version {{version}} of GitMamoru is available.",
     "installed": "You have this version or a newer one.",
-    "download": "Download DEB",
+    "download": "Download package",
     "downloading": "Downloading… {{percent}}%",
     "install": "Install",
+    "installing": "Installing…",
     "release": "Release page",
     "saved": "Saved as {{path}}.",
     "markRead": "Mark as read",
@@ -2085,7 +2086,7 @@
     "latest": "You have the latest version.",
     "checkFailed": "Could not look for a new version.",
     "downloadFailed": "The package could not be downloaded.",
-    "installFailed": "The package could not be opened.",
+    "installFailed": "The package could not be installed.",
     "restart": "Restart",
     "restartHint": "Installed. Restart GitMamoru to use the new version.",
     "restartTitle": "Restart GitMamoru?",

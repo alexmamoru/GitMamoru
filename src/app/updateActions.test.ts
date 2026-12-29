@@ -5,6 +5,7 @@ const backend = vi.hoisted(() => ({
   restarts: 0,
   shells: 0,
   checks: 0,
+  install: (): Promise<void> => Promise.resolve(),
 }));
 vi.mock("../features/terminal/terminals", () => ({
   runningShells: () => backend.shells,
@@ -30,7 +31,7 @@ vi.mock(import("../services/ipc"), async (original) => {
         return Promise.resolve(null);
       },
       appInfo: () => Promise.reject(new Error()),
-      updateInstall: () => Promise.resolve(),
+      updateInstall: () => backend.install(),
       updateInstalled: () => Promise.resolve(backend.installed),
       appRestart: () => {
         backend.restarts += 1;
@@ -70,6 +71,23 @@ describe("installing a new version", () => {
     expect(useNotifications.getState().items).toMatchObject([
       { update: "1.3.0" },
     ]);
+  });
+
+  it("can be tried again after the password window was closed", async () => {
+    const download = { state: "ready", version: "1.3.0", path: "/d.rpm" } as const;
+    useUpdates.setState({ download });
+    let close: (reason: unknown) => void = () => undefined;
+    backend.install = () =>
+      new Promise((_, reject) => {
+        close = reject;
+      });
+    const done = installUpdate();
+    expect(useUpdates.getState().download?.state).toBe("installing");
+    close({ code: "cancelled", message: "The operation was cancelled." });
+    await done;
+    backend.install = () => Promise.resolve();
+    expect(useUpdates.getState().download).toEqual(download);
+    expect(useNotifications.getState().items).toHaveLength(0);
   });
 
   it("restarts at once, or asks when something would end", async () => {

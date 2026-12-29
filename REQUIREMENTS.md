@@ -123,8 +123,8 @@ interacting with GitLab. It is a real product for daily professional work.
 
 ### 2.4 Packaging
 
-- PKG-1. AppImage. Dropped by the owner on 2026-12-16: the DEB is the only package.
-- PKG-2. DEB.
+- PKG-1. AppImage. Dropped by the owner on 2026-12-16.
+- PKG-2. DEB, and RPM for Fedora (added by the owner on 2026-12-29).
 - PKG-3. Flatpak (optional).
 - PKG-4. Correct integration with Linux desktop environments (desktop entry, icon,
   theme awareness, file dialogs, notifications).
@@ -788,8 +788,9 @@ Mandatory.
 - SET-10. Notifications.
 - SET-11. Application updates: at the start and every ten minutes the application looks for a
   newer release on GitHub (can be turned off) and tells about it under a bell in the tab
-  strip; each message has the DEB download and a link to the release page. The package is
-  checked against the SHA-256 published by GitHub and opened in the system's installer.
+  strip; each message has the download of the package (DEB or RPM, by the system) and a link to the release page. The package is
+  checked against the SHA-256 published by GitHub; a DEB is opened in the system's
+  installer, an RPM is installed with dnf after the system asked for the password.
   The first time a version is found, a notice with the same actions is also shown and
   stays until it is closed. When the installer has finished, both offer a restart, which
   asks first if it would end unfinished work.
@@ -880,7 +881,7 @@ Decision 2026-12-14.
 Recommendations to be settled in Phase 0. None is binding until approved.
 
 - DEC-1. Decided (confirmed 2026-12-14). Minimum platforms: Ubuntu 22.04, Debian 12,
-  Linux Mint 21. Tauri 2 needs WebKitGTK 4.1, which older releases do not ship. Minimum
+  Linux Mint 21; since 2026-12-29 also Fedora 44. Tauri 2 needs WebKitGTK 4.1, which older releases do not ship. Minimum
   Git follows from that: 2.34.
 - DEC-2. Graph layout runs in Rust and is sent to the frontend as rows with lane and edge
   data; the frontend only draws. Drawing uses Canvas for lanes and edges with virtualised
@@ -897,7 +898,7 @@ Recommendations to be settled in Phase 0. None is binding until approved.
 - DEC-7. Application files follow the XDG Base Directory specification: database in the
   data directory, settings in the config directory, logs in the state directory.
 - DEC-8. Updates (AppImage dropped 2026-12-16): AppImage through the Tauri updater with
-  signed artefacts; DEB updated
+  signed artefacts; DEB and RPM updated
   by installing a newer package, which the application downloads (SET-11); Flatpak
   through its own mechanism.
 - DEC-9. Decided: English and Russian, extensible by file (I18N-1..5).
@@ -1122,7 +1123,7 @@ Covers: SEC-1..19, PERF-1..11, TEST-1..6.
 
 ### Phase 9: Linux Production Release
 
-DEB (AppImage dropped 2026-12-16), optional Flatpak, application icon, desktop entry, application metadata,
+DEB and RPM (AppImage dropped 2026-12-16), optional Flatpak, application icon, desktop entry, application metadata,
 versioning, release notes, installation instructions, update strategy, uninstallation
 instructions.
 
@@ -1399,3 +1400,5 @@ Open:
   built and tested on GitHub Actions, an unsigned beta first; signing is decided after it.
 - 2026-12-17: Owner decision: the macOS beta is published at once, as a pre-release that says it
   was not tried by hand.
+- 2026-12-29: Owner decision: an RPM package for Fedora, also downloaded and installed by the
+  application itself (PKG-2, SET-11, DEC-1, DEC-8).

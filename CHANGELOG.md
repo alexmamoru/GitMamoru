@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.17] — unreleased
+
+### Added
+
+- An RPM package for Fedora 44 and newer. There the application downloads the
+  RPM of a new version and installs it with dnf after asking for the
+  administrator's password.
+
 ## [1.3.16] — 2026-12-29
 
 ### Fixed

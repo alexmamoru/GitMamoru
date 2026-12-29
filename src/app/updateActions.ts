@@ -78,7 +78,8 @@ export function changeAllMessages(
 }
 
 export async function downloadUpdate(version: string): Promise<void> {
-  if (useUpdates.getState().download?.state === "running") return;
+  const state = useUpdates.getState().download?.state;
+  if (state === "running" || state === "installing") return;
   changeMessage(version, { read: true });
   useUpdates.setState({ download: { state: "running", version, percent: 0 } });
   try {
@@ -104,11 +105,19 @@ export async function installUpdate(): Promise<void> {
   const download = useUpdates.getState().download;
   if (download?.state !== "ready") return;
   const { version } = download;
+  useUpdates.setState({ download: { ...download, state: "installing" } });
   try {
     await ipc.updateInstall();
+    useUpdates.setState({ download });
   } catch (error) {
+    const reason = toAppError(error);
+    // The password window was closed: the package can still be installed.
+    if (reason.code === "cancelled") {
+      useUpdates.setState({ download });
+      return;
+    }
     useUpdates.setState({ download: null });
-    reportError(toAppError(error), i18n.t("updates.installFailed"));
+    reportError(reason, i18n.t("updates.installFailed"));
     return;
   }
   clearInterval(watching);

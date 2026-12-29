@@ -1,28 +1,43 @@
 # Installing GitMamoru
 
 GitMamoru runs on 64-bit Linux: Ubuntu 22.04 or newer, Debian 12 or newer, Linux Mint
-21 or newer; a version for [macOS](#macos) is in beta. It uses the `git` installed on the
+21 or newer, Fedora 44 or newer; a version for [macOS](#macos) is in beta. It uses the `git` installed on the
 system (2.34 or newer).
 
-Each release is published as a DEB package, `GitMamoru_<version>_amd64.deb` (about
-9 MB), on the [releases page](https://github.com/alexmamoru/GitMamoru/releases).
+Each release is published on the
+[releases page](https://github.com/alexmamoru/GitMamoru/releases) as two packages of about
+10 MB. Take the one for your system:
+
+- Ubuntu, Debian, Linux Mint: `GitMamoru_<version>_amd64.deb`
+- Fedora: `GitMamoru-<version>-1.x86_64.rpm` (since 1.3.17)
 
 ## Installing
 
-Install it with apt, which also installs what it needs (`git`, WebKitGTK):
+The system's package manager also installs what GitMamoru needs (`git`, WebKitGTK).
+
+Ubuntu, Debian, Linux Mint:
 
 ```sh
 sudo apt install ./GitMamoru_<version>_amd64.deb
 ```
 
-Double-clicking the file opens it in the system's package installer, which does the
+Fedora:
+
+```sh
+sudo dnf install ./GitMamoru-<version>-1.x86_64.rpm
+```
+
+The RPM is not signed, so dnf says that it skipped the OpenPGP check.
+
+Double-clicking the DEB opens it in the system's package installer, which does the
 same. GitMamoru then appears in the menu under Development (or Programming).
 
 ## Updating
 
 GitMamoru looks for a newer version at the start and every ten minutes, and tells about it under
-the bell at the top right. **Download DEB** saves the package in your downloads folder and
-verifies its checksum; **Install** opens it in the system's package installer. Restart
+the bell at the top right. **Download package** saves the one for your system in your downloads folder
+and verifies its checksum. **Install** opens a DEB in the system's package installer; on
+Fedora it asks for the administrator's password and installs the RPM with dnf. Restart
 GitMamoru afterwards. Settings > About shows the version you have, and turns the check
 off.
 
@@ -34,7 +49,7 @@ the package (see below).
 
 ## Uninstalling
 
-`sudo apt remove git-mamoru`, or remove "GitMamoru" in the software manager.
+`sudo apt remove git-mamoru` (Fedora: `sudo dnf remove git-mamoru`), or remove "GitMamoru" in the software manager.
 
 This leaves your settings. To remove them too:
 

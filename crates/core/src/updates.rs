@@ -1,7 +1,7 @@
 //! New versions of the application (SET-11): finding them among the
-//! project's releases on GitHub, and downloading the DEB package. Nothing is
-//! sent but the request itself; installing is left to the system's package
-//! installer, which asks for the administrator's password.
+//! project's releases on GitHub, and downloading the package of this system.
+//! Nothing is sent but the request itself; installing is left to the system's
+//! package installer, which asks for the administrator's password.
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -24,6 +24,8 @@ pub struct Feed {
     pub api: String,
     /// What the address of every package starts with.
     pub downloads: String,
+    /// The package wanted of a release.
+    pub kind: PackageKind,
 }
 
 impl Default for Feed {
@@ -31,6 +33,7 @@ impl Default for Feed {
         Self {
             api: "https://api.github.com/repos/alexmamoru/GitMamoru".into(),
             downloads: "https://github.com/alexmamoru/GitMamoru/releases/download/".into(),
+            kind: PackageKind::of_this_system(),
         }
     }
 }
@@ -96,18 +99,55 @@ fn version(text: &str) -> Option<(u64, u64, u64)> {
     parts.next().is_none().then_some(found)
 }
 
-/// The file a release has for this computer: a Debian package, named after its
-/// architecture as Debian does, or a disk image for every Mac.
-pub fn package_name(version: &str) -> String {
-    let architecture = match std::env::consts::ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        other => other,
-    };
-    if cfg!(target_os = "macos") {
-        format!("GitMamoru_{version}_universal.dmg")
-    } else {
-        format!("GitMamoru_{version}_{architecture}.deb")
+/// The kinds of package a release has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackageKind {
+    Deb,
+    Rpm,
+    /// A disk image for every Mac.
+    Dmg,
+}
+
+impl PackageKind {
+    /// The kind this system installs.
+    pub fn of_this_system() -> Self {
+        if cfg!(target_os = "macos") {
+            return Self::Dmg;
+        }
+        let release = ["/etc/os-release", "/usr/lib/os-release"]
+            .iter()
+            .find_map(|path| std::fs::read_to_string(path).ok())
+            .unwrap_or_default();
+        Self::of_linux(&release)
+    }
+
+    /// By the text of `os-release`. Asked of the system rather than of the
+    /// tools in it: Debian's and Fedora's can both be installed.
+    fn of_linux(release: &str) -> Self {
+        let rpm = release
+            .lines()
+            .filter_map(|line| line.strip_prefix("ID=").or_else(|| line.strip_prefix("ID_LIKE=")))
+            .flat_map(|value| value.trim().trim_matches(['"', '\'']).split_whitespace())
+            .any(|id| matches!(id, "fedora" | "rhel" | "centos" | "suse" | "opensuse"));
+        if rpm { Self::Rpm } else { Self::Deb }
+    }
+}
+
+/// The file a release has for this computer, named after its architecture as
+/// the system does.
+pub fn package_name(kind: PackageKind, version: &str) -> String {
+    let architecture = std::env::consts::ARCH;
+    match kind {
+        PackageKind::Dmg => format!("GitMamoru_{version}_universal.dmg"),
+        PackageKind::Rpm => format!("GitMamoru-{version}-1.{architecture}.rpm"),
+        PackageKind::Deb => {
+            let architecture = match architecture {
+                "x86_64" => "amd64",
+                "aarch64" => "arm64",
+                other => other,
+            };
+            format!("GitMamoru_{version}_{architecture}.deb")
+        }
     }
 }
 
@@ -122,7 +162,7 @@ impl Release {
     /// The package for this computer and its checksum.
     fn package(&self, feed: &Feed) -> Option<(&Asset, String)> {
         let version = self.tag_name.strip_prefix('v').unwrap_or(&self.tag_name);
-        let name = package_name(version);
+        let name = package_name(feed.kind, version);
         let asset = self.assets.iter().find(|a| a.name == name)?;
         let digest = asset.digest.as_deref()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         let usable = digest.len() == 64
@@ -231,6 +271,22 @@ mod tests {
             "<plist version=\"1.0\"><dict><key>CFBundleShortVersionString</key><string>1.3.1</string></dict></plist>";
         std::fs::write(contents.join("Info.plist"), text).unwrap();
         assert_eq!(bundle_version(&program).as_deref(), Some("1.3.1"));
+    }
+
+    #[test]
+    fn the_package_follows_the_distribution() {
+        for (release, kind) in [
+            ("NAME=\"Fedora Linux\"\nID=fedora\nVERSION_ID=45\n", PackageKind::Rpm),
+            ("ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\n", PackageKind::Rpm),
+            ("ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n", PackageKind::Rpm),
+            ("ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n", PackageKind::Deb),
+            ("ID=debian\nVARIANT_ID=fedora\n", PackageKind::Deb),
+            ("", PackageKind::Deb),
+        ] {
+            assert_eq!(PackageKind::of_linux(release), kind, "{release}");
+        }
+        assert!(package_name(PackageKind::Rpm, "1.4.0").starts_with("GitMamoru-1.4.0-1."));
+        assert!(package_name(PackageKind::Deb, "1.4.0").starts_with("GitMamoru_1.4.0_"));
     }
 
     #[test]

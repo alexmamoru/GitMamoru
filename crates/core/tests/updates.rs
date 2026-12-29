@@ -3,7 +3,7 @@
 mod common;
 
 use common::stand_in::{Answer, server};
-use gitmamoru_core::updates::{self, Feed, UpdateError, checksum};
+use gitmamoru_core::updates::{self, Feed, PackageKind, UpdateError, checksum, package_name};
 
 const GOOD: &str = "package bytes";
 /// SHA-256 of [`GOOD`].
@@ -14,10 +14,10 @@ fn digest() -> String {
 }
 
 fn release(address: &str, version: &str, digest: &str, extra: &str) -> String {
-    let assets: Vec<String> = ["amd64.deb", "arm64.deb", "universal.dmg"]
-        .iter()
+    let assets: Vec<String> = [PackageKind::Deb, PackageKind::Rpm, PackageKind::Dmg]
+        .into_iter()
         .map(|kind| {
-            let name = format!("GitMamoru_{version}_{kind}");
+            let name = package_name(kind, version);
             format!(
                 r#"{{"name":"{name}","size":13,"digest":"sha256:{digest}","browser_download_url":"{address}/dl/{name}"}}"#
             )
@@ -48,16 +48,22 @@ fn api(path: &str, token: &str) -> Answer {
         "releases/tags/v1.10.0" => (200, release(&address, "1.10.0", &digest(), ""), vec![]),
         "releases/tags/v1.2.0" => (200, release(&address, "1.2.0", &"0".repeat(64), ""), vec![]),
         "releases/tags/v1.3.0" => (200, release("http://elsewhere.example", "1.3.0", &digest(), ""), vec![]),
-        _ if rest.starts_with("dl/GitMamoru_") => (200, GOOD.into(), vec![]),
+        _ if rest.starts_with("dl/GitMamoru") => (200, GOOD.into(), vec![]),
         _ => (404, r#"{"message":"Not Found"}"#.into(), vec![]),
     }
 }
 
 #[test]
 fn new_versions_are_found_downloaded_and_checked() {
+    for kind in [PackageKind::Deb, PackageKind::Rpm, PackageKind::Dmg] {
+        found_downloaded_and_checked(kind);
+    }
+}
+
+fn found_downloaded_and_checked(kind: PackageKind) {
     let (address, seen) = server(api);
     let host = address.trim_start_matches("http://");
-    let feed = Feed { api: format!("{address}/{host}/x"), downloads: format!("{address}/{host}/x/dl/") };
+    let feed = Feed { api: format!("{address}/{host}/x"), downloads: format!("{address}/{host}/x/dl/"), kind };
 
     let found = updates::check(&feed, "1.1.2").unwrap().unwrap();
     assert_eq!(found.version, "1.10.0", "by number; drafts and pre-releases left out");
@@ -70,6 +76,7 @@ fn new_versions_are_found_downloaded_and_checked() {
     let mut last = (0, 0);
     let package = updates::download(&feed, "1.10.0", folder.path(), |got, all| last = (got, all)).unwrap();
     assert_eq!(std::fs::read_to_string(&package.path).unwrap(), GOOD);
+    assert!(package.path.ends_with(package_name(kind, "1.10.0")));
     assert_eq!((package.checksum, last), (digest(), (13, 13)));
 
     // Already there: not downloaded again. Damaged: downloaded again.

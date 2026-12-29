@@ -23,8 +23,8 @@ gives.
   resolutions. GitMamoru itself has no AI and no telemetry.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
 
-**Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+ (64-bit), with `git` 2.34 or
-newer. See [docs/install.md](docs/install.md) for the DEB package, updating and
+**Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Fedora 44+ (64-bit),
+with `git` 2.34 or newer. See [docs/install.md](docs/install.md) for the DEB and RPM packages, updating and
 uninstalling. A [beta for macOS 13+](docs/install.md#macos) is on the releases page, marked
 as a pre-release; it was not tried by hand yet.
 
