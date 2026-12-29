@@ -62,6 +62,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       light theme (owner decision, 2026-12-28).
 - [x] Linux release 1.3.16 with commit messages that start with `#` kept by squash, reword
       and continue (owner decision, 2026-12-29).
+- [x] Linux release 1.3.17 with an RPM package for Fedora 44 and newer, which the application
+      also downloads and installs itself (owner decision, 2026-12-29).
 
 ## Phase 12
 
