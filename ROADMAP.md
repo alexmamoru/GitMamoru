@@ -64,6 +64,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       and continue (owner decision, 2026-12-29).
 - [x] Linux release 1.3.17 with an RPM package for Fedora 44 and newer, which the application
       also downloads and installs itself (owner decision, 2026-12-29).
+- [x] Linux release 1.3.19 with icons for the kinds of files, and the changed files of a merge
+      request as a tree in a resizable list (owner decision, 2026-12-29).
 
 ## Phase 12
 
