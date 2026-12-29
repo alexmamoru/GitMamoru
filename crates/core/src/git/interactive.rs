@@ -181,7 +181,7 @@ pub fn run(git: &Git, root: &Path, base: &str, steps: &[RebaseStep]) -> Result<b
             let file = dir.join(format!("message-{index}"));
             fs::write(&file, format!("{message}\n"))?;
             todo.push_str(&format!(
-                "exec git commit --amend --only --allow-empty --cleanup=strip --file={}\n",
+                "exec git commit --amend --only --allow-empty --cleanup=whitespace --file={}\n",
                 shell_quote(&file)?
             ));
         }
@@ -195,7 +195,8 @@ pub fn run(git: &Git, root: &Path, base: &str, steps: &[RebaseStep]) -> Result<b
     let output = git.run_with(
         root,
         ["rebase", "--interactive", "--autostash", "--end-of-options", &base],
-        RunOptions::write().env(&env),
+        // Messages that start with `#` stay messages, not comments.
+        RunOptions::write().env(&env).config(super::operations::MESSAGE_CONFIG),
     )?;
     Ok(super::operations::autostash_kept(&output.stderr))
 }

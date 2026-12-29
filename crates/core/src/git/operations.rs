@@ -68,7 +68,7 @@ pub fn merge(git: &Git, root: &Path, target: &str, mode: MergeMode) -> Result<bo
         // Local changes are stashed before and restored after, as the reference
         // does ("Auto stash before merge"); Git keeps the stash if they conflict.
         ["merge", flag, "--autostash", "--no-edit", "--message", &message, "--end-of-options", target],
-        RunOptions::write(),
+        RunOptions::write().config(MESSAGE_CONFIG),
     )?;
     Ok(autostash_kept(&output.stderr))
 }
@@ -95,11 +95,43 @@ fn merge_message(git: &Git, root: &Path, target: &str) -> Result<String, GitErro
     })
 }
 
+/// The comment character Git is given when it writes or cleans up a commit
+/// message (`core.commentChar`). Git's own `#` would make it drop every line
+/// that starts with one, such as a task number ("#1234 - fix"), and refuse
+/// the commit as empty; no real message line starts with this control
+/// character.
+pub(crate) const COMMENT_CHAR: char = '\u{1}';
+pub(crate) const MESSAGE_CONFIG: &[(&str, &str)] = &[("core.commentChar", "\u{1}")];
+
+/// The comment character of a message Git prepared: the application's when it
+/// started the operation, else Git's `#`, unless that would leave no message
+/// at all (the operation was started elsewhere and the message starts with `#`).
+fn comment_char(text: &str) -> char {
+    if text.lines().any(|line| line.starts_with(COMMENT_CHAR)) {
+        return COMMENT_CHAR;
+    }
+    if text.lines().any(|line| !line.starts_with('#') && !line.trim().is_empty()) { '#' } else { COMMENT_CHAR }
+}
+
+/// The message files of the operation in progress, the rebase one first.
+fn message_files(git: &Git, root: &Path) -> Result<Vec<std::path::PathBuf>, GitError> {
+    let mut files = Vec::new();
+    for name in ["rebase-merge/message", "MERGE_MSG"] {
+        let output = git.run_with(root, ["rev-parse", "--git-path", name], RunOptions::read())?;
+        files.push(root.join(output.stdout_str()?.trim()));
+    }
+    Ok(files)
+}
+
 /// Replays the current branch on top of `onto` (MERGE-2, not interactive).
 /// Returns `true` like [`merge`] when local changes stayed in a stash.
 pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<bool, GitError> {
     validate_target(onto)?;
-    let output = git.run_with(root, ["rebase", "--autostash", "--end-of-options", onto], RunOptions::write())?;
+    let output = git.run_with(
+        root,
+        ["rebase", "--autostash", "--end-of-options", onto],
+        RunOptions::write().config(MESSAGE_CONFIG),
+    )?;
     Ok(autostash_kept(&output.stderr))
 }
 
@@ -195,7 +227,7 @@ pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool, commit
 /// reference's "No" to "commit the cherry picked changes?"). Local changes
 /// are stashed around it, so the index holds the picked changes only.
 fn pick(git: &Git, root: &Path, args: &[&str], commit: bool) -> Result<(), GitError> {
-    git.run_with(root, args, RunOptions::write())?;
+    git.run_with(root, args, RunOptions::write().config(MESSAGE_CONFIG))?;
     if !commit {
         git.run_with(root, ["reset", "-q"], RunOptions::write())?;
     }
@@ -233,7 +265,9 @@ pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<b
     }
     args.extend(["--end-of-options", oid]);
     let message = format!("Auto stash before revert of {}", short(oid));
-    with_autostash(git, root, &message, || git.run_with(root, args, RunOptions::write()).map(|_| ()))
+    with_autostash(git, root, &message, || {
+        git.run_with(root, args, RunOptions::write().config(MESSAGE_CONFIG)).map(|_| ())
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
@@ -293,9 +327,16 @@ pub fn step(git: &Git, root: &Path, step: Step) -> Result<bool, GitError> {
         Step::Abort => "--abort",
     };
     // Continuing writes a commit with the message Git prepared; accept it as
-    // is instead of opening an editor.
+    // is instead of opening an editor, with the comment lines it was written with.
     let env = [("GIT_EDITOR", "true".to_owned())];
-    git.run_with(root, [command, flag], RunOptions::write().env(&env))?;
+    let mut options = RunOptions::write().env(&env);
+    if step == Step::Continue {
+        let text = message_files(git, root)?.iter().find_map(|file| std::fs::read_to_string(file).ok());
+        if text.is_some_and(|text| comment_char(&text) == COMMENT_CHAR) {
+            options = options.config(MESSAGE_CONFIG);
+        }
+    }
+    git.run_with(root, [command, flag], options)?;
     finish_autostash(git, root)
 }
 
@@ -311,12 +352,12 @@ pub fn format_patch(git: &Git, root: &Path, oid: &str) -> Result<Vec<u8>, GitErr
 /// or the message of the commit a rebase stopped at), without comment lines.
 /// `None` when there is none.
 pub fn prepared_message(git: &Git, root: &Path) -> Result<Option<String>, GitError> {
-    for name in ["MERGE_MSG", "rebase-merge/message"] {
-        let output = git.run_with(root, ["rev-parse", "--git-path", name], RunOptions::read())?;
-        let relative = output.stdout_str()?.trim().to_owned();
-        let file = root.join(&relative);
+    let mut files = message_files(git, root)?;
+    files.reverse();
+    for file in files {
         let Ok(text) = std::fs::read_to_string(&file) else { continue };
-        let message: Vec<&str> = text.lines().filter(|line| !line.starts_with('#')).collect();
+        let comment = comment_char(&text);
+        let message: Vec<&str> = text.lines().filter(|line| !line.starts_with(comment)).collect();
         let message = message.join("\n").trim().to_owned();
         if !message.is_empty() {
             return Ok(Some(message));
@@ -416,9 +457,9 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     // with the shell and the file's name; `sed -i` differs between systems.
     let edit_first = r#"f() { sed -e '1s/^pick /edit /' "$1" > "$1.new" && mv -f "$1.new" "$1"; }; f"#;
     let env = [("GIT_SEQUENCE_EDITOR", edit_first.to_owned()), ("GIT_EDITOR", "true".to_owned())];
-    git.run_with(root, args, RunOptions::write().env(&env))?;
+    git.run_with(root, args, RunOptions::write().env(&env).config(MESSAGE_CONFIG))?;
     amend(git)?;
-    git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env))?;
+    git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env).config(MESSAGE_CONFIG))?;
     Ok(())
 }
 

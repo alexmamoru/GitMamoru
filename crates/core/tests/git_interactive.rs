@@ -120,3 +120,28 @@ fn a_squash_step_can_bring_the_combined_message() {
     assert_eq!(subjects(&sandbox, &root), ["Initial commit", "A"]);
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B"]).trim(), "A\n\nA\nB\nC");
 }
+
+#[test]
+fn messages_that_start_with_a_hash_are_squashed_and_reworded() {
+    // `#` is Git's comment character: lines that start with it would be
+    // dropped, and a squash of two such messages refused as empty.
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let base = sandbox.sh(&root, &["rev-parse", "HEAD"]).trim().to_owned();
+    let a = commit(&sandbox, &root, "a.txt", "#1234 - first");
+    let b = commit(&sandbox, &root, "b.txt", "#1234 - second");
+    let c = commit(&sandbox, &root, "c.txt", "C");
+    write(&root.join("README.md"), "local edit\n");
+
+    let steps = vec![
+        step(&a, RebaseAction::Pick),
+        step(&b, RebaseAction::Squash),
+        RebaseStep { oid: c, action: RebaseAction::Reword, message: Some("#5678 - third".into()) },
+    ];
+    interactive::run(&git, &root, &base, &steps).unwrap();
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+    assert_eq!(subjects(&sandbox, &root), ["Initial commit", "#1234 - first", "#5678 - third"]);
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B", "HEAD~1"]).trim(), "#1234 - first\n\n#1234 - second");
+    assert_eq!(std::fs::read_to_string(root.join("README.md")).unwrap(), "local edit\n");
+}

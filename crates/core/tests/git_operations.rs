@@ -5,6 +5,7 @@ use std::path::Path;
 
 use common::{Sandbox, write};
 use gitmamoru_core::error::{AppError, ErrorCode};
+use gitmamoru_core::git::RunOptions;
 use gitmamoru_core::git::conflicts::{self, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
 use gitmamoru_core::git::repository::{Operation, inspect};
@@ -369,4 +370,49 @@ fn cherry_pick_without_commit_leaves_unstaged_changes() {
     let status = sandbox.sh(&root, &["status", "--porcelain"]);
     assert!(status.contains(" M shared.txt") && status.contains("?? other.txt"), "{status}");
     assert!(!root.join(".git/sequencer").exists());
+}
+
+#[test]
+fn a_cherry_pick_of_a_message_that_starts_with_a_hash_continues_after_a_conflict() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "other"]);
+    write(&root.join("README.md"), "theirs\n");
+    sandbox.sh(&root, &["commit", "-qam", "#1234 - theirs"]);
+    let picked = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("README.md"), "ours\n");
+    sandbox.sh(&root, &["commit", "-qam", "ours"]);
+
+    assert!(operations::cherry_pick(&git, &root, &picked, false, true).is_err());
+    assert_eq!(operations::prepared_message(&git, &root).unwrap().as_deref(), Some("#1234 - theirs"));
+    write(&root.join("README.md"), "both\n");
+    sandbox.sh(&root, &["add", "README.md"]);
+    operations::step(&git, &root, Step::Continue).unwrap();
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B"]).trim(), "#1234 - theirs");
+}
+
+#[test]
+fn a_rebase_started_elsewhere_continues_with_a_hash_message() {
+    // Started with Git's own `#` comments: a message that is all `#` lines is
+    // kept rather than refused as empty.
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-q", "-c", "topic"]);
+    write(&root.join("README.md"), "topic\n");
+    sandbox.sh(&root, &["commit", "-qam", "#1234 - topic"]);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("README.md"), "main\n");
+    sandbox.sh(&root, &["commit", "-qam", "main change"]);
+    sandbox.sh(&root, &["switch", "-q", "topic"]);
+    git.run_with(&root, ["rebase", "main"], RunOptions::write().ok_codes(&[0, 1])).unwrap();
+    assert!(matches!(inspect(&git, &root).unwrap().operation, Some(Operation::Rebase { .. })));
+    write(&root.join("README.md"), "both\n");
+    sandbox.sh(&root, &["add", "README.md"]);
+    operations::step(&git, &root, Step::Continue).unwrap();
+    assert_eq!(inspect(&git, &root).unwrap().operation, None);
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B"]).trim(), "#1234 - topic");
 }
