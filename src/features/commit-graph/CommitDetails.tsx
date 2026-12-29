@@ -22,6 +22,7 @@ import { treeOrder } from "../../utils/fileTree";
 import { onRowListKeyDown } from "../../utils/listKeys";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { ChangeIcon, ChangeSummary } from "../../components/files/ChangeIcon";
+import { FileIcon } from "../../components/files/FileIcon";
 import { useSettings } from "../../stores/settings";
 import { identiconImage } from "./avatar";
 import { useAuthorAvatar } from "./authorAvatars";
@@ -281,6 +282,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
                 }}
               >
                 <ChangeIcon mark={file.kind} />
+                <FileIcon path={file.path} />
                 <span className="min-w-0 truncate">
                   <span>{name}</span>
                   {directory && view !== "tree" ? (

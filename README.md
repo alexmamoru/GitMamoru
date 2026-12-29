@@ -46,3 +46,6 @@ as a pre-release; it was not tried by hand yet.
 ## Licence
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+File icons: [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme)
+(MIT). Font: Noto Sans (OFL-1.1). Their licences are installed with the package.

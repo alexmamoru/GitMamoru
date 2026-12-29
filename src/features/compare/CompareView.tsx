@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ChangeIcon } from "../../components/files/ChangeIcon";
+import { FileIcon } from "../../components/files/FileIcon";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { type CompareTarget, useCompare } from "../../stores/compare";
@@ -245,6 +246,7 @@ export function CompareView({
                           }}
                         >
                           <ChangeIcon mark={entry.kind} />
+                          <FileIcon path={entry.path} />
                           <span className="min-w-0 truncate">
                             {name}
                             {directory ? (

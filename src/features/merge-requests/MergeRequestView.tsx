@@ -29,6 +29,7 @@ import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { CopyLinkButton } from "../hosting/CopyLinkButton";
 import { ChangeIcon, type ChangeMark } from "../../components/files/ChangeIcon";
+import { FileIcon } from "../../components/files/FileIcon";
 import { ipc } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
@@ -669,6 +670,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                         }}
                       >
                         <ChangeIcon mark={fileMark(entry)} />
+                        <FileIcon path={entry.newPath} />
                         <span className="min-w-0 truncate">
                           {name}
                           {directory ? (

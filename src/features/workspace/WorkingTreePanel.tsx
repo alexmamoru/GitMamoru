@@ -26,6 +26,7 @@ import {
   ChangeIcon,
   ChangeSummary,
 } from "../../components/files/ChangeIcon";
+import { FileIcon } from "../../components/files/FileIcon";
 import { HeightHandle } from "../../components/ui/HeightHandle";
 import {
   DEFAULT_SETTINGS,
@@ -124,6 +125,7 @@ function EntryRow({
       }}
     >
       <ChangeIcon mark={markFor(group, entry)} />
+      <FileIcon path={entry.path} />
       <span className="min-w-0 flex-1 truncate">
         <span className="text-fg">{file}</span>
         {directory && !nameOnly ? (

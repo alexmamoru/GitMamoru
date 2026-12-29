@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.18] — unreleased
+
+### Added
+
+- File lists show an icon for the kind of each file, by its name or extension,
+  and a plain page for unknown kinds.
+
 ## [1.3.17] — 2026-12-29
 
 ### Added

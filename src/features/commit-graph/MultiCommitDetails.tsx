@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { isUnbroken } from "../../app/multiCommits";
 import { ChangeIcon, ChangeSummary } from "../../components/files/ChangeIcon";
+import { FileIcon } from "../../components/files/FileIcon";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { ipc, toAppError } from "../../services/ipc";
 import { useDiff } from "../../stores/diff";
@@ -198,6 +199,7 @@ export function MultiCommitDetails({
                     }}
                   >
                     <ChangeIcon mark={file.kind} />
+                    <FileIcon path={file.path} />
                     <span className="min-w-0 truncate">
                       <span>{name}</span>
                       {directory && fileView !== "tree" ? (
