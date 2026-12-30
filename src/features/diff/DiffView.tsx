@@ -134,6 +134,8 @@ interface Rendering {
   /** The column with the author of each line: off, still loading, or known. */
   annotations: Annotations | "loading" | null;
   onAnnotation: (commit: BlameCommit, x: number, y: number) => void;
+  /** The menu of an annotation is open. */
+  annotationMenu: boolean;
 }
 
 /**
@@ -306,10 +308,17 @@ function Annotation({
       className={`${box} gap-1.5 text-left text-fg/80 hover:text-fg`}
       // Over the solid background, so the colour of the change stays out.
       style={{ backgroundImage: `linear-gradient(${tint}, ${tint})` }}
-      title={`${commit.summary}\n${commit.author} <${commit.email}>\n${formatDateTime(commit.time, i18n.language)}\n${commit.oid}`}
+      // A tooltip showing up late would cover the open menu and take its click.
+      title={
+        rendering.annotationMenu
+          ? undefined
+          : `${commit.summary}\n${commit.author} <${commit.email}>\n${formatDateTime(commit.time, i18n.language)}\n${commit.oid}`
+      }
       onClick={(event) => {
+        // From the keyboard there is no pointer to open the menu at.
         const { left, bottom } = event.currentTarget.getBoundingClientRect();
-        onAnnotation(commit, left, bottom);
+        if (event.detail === 0) onAnnotation(commit, left, bottom);
+        else onAnnotation(commit, event.clientX, event.clientY);
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -716,10 +725,12 @@ export function DiffView({
       shift: split ? shift : 0,
       annotations,
       onAnnotation,
+      annotationMenu: annotationMenu !== null,
     }),
     [
       annotations,
       onAnnotation,
+      annotationMenu,
       mark,
       split,
       shift,
@@ -809,6 +820,8 @@ export function DiffView({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // The menu of an annotation has used the key.
+    if (event.defaultPrevented) return;
     if (event.key === "Escape") {
       if (find.shown) {
         event.preventDefault();

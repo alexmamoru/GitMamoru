@@ -318,7 +318,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   is missing, it is written in the background (as git gc does), so the next opening is
   fast: on 1.3 million commits the first rows came in 0.24 s instead of 5 s. Settings >
   Commit graph > Long histories turns it off.
-- Conflict resolution, as in PhpStorm: "»" (take this side) and "×" (leave it out; with
+- Conflict resolution: "»" (take this side) and "×" (leave it out; with
   nothing chosen, the other side is taken) at the right edge of each conflict in panes
   A and B; a strip beside the output marks every conflict where it is in the file
   (purple unresolved, green resolved, the current one framed), a click goes to it.
@@ -358,7 +358,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   its resolutions fill the output, to check and save; Settings > Agent writing has a
   Conflict resolution section with its own instructions and phrases.
 - Conflict resolution: a strip between panes A and B draws each conflict as a band from
-  its place in A to its place in B, as in PhpStorm, following both panes as they scroll
+  its place in A to its place in B, following both panes as they scroll
   in the colours of the A and B backgrounds (a click goes to it); where a side's part was removed, the band
   narrows to a line, also drawn in that pane.
 - Conflict resolution: the A, B and Output panes scroll together on matching lines,
