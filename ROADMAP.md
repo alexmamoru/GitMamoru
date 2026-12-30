@@ -66,6 +66,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       also downloads and installs itself (owner decision, 2026-12-29).
 - [x] Linux release 1.3.19 with icons for the kinds of files, and the changed files of a merge
       request as a tree in a resizable list (owner decision, 2026-12-29).
+- [x] Linux release 1.3.20 with annotations in diffs: the date and author of every line (owner
+      decision, 2026-12-30).
 
 ## Phase 12
 
