@@ -354,6 +354,9 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
         fromPath: entry.oldPath,
       },
       siblings: [],
+      ...(byHead && headTree
+        ? { mergeParents: [head.targetSha, refs.headSha] }
+        : {}),
     };
   }, [mr?.diffRefs, files, chosen, ready, byHead, head, headTree]);
 

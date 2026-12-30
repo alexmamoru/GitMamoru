@@ -480,6 +480,8 @@ Decision 2026-12-14 (REF-10).
 - DIFF-12. Ctrl+F searches a diff (also in a commit, a comparison, a file's history or a
   merge request), blame and the editor: matches are marked and counted, Enter, F3 and
   Shift+F3 step through them, Escape closes the search before the view.
+- DIFF-13. Annotations on demand: date and author of every line next to its number, removed
+  lines from the older version, with a menu for the commit; none for lines not committed.
 
 ### 10.1 Editing Files
 
@@ -1054,7 +1056,7 @@ branch creation, checkout, rename, delete, push, pull, fetch, remote management.
 
 Deliverable: a functional daily Git client.
 
-Covers: STAGE-1..12, DIFF-1..12, COMMIT-1, COMMIT-2, COMMIT-4, COMMIT-10, COMMIT-12,
+Covers: STAGE-1..12, DIFF-1..13, COMMIT-1, COMMIT-2, COMMIT-4, COMMIT-10, COMMIT-12,
 BR-1..4, BR-6..8, REMOTE-1..8, PERF-3, PERF-4, SET-5, SET-6.
 
 ### Phase 5: Advanced Git Operations

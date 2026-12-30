@@ -1,6 +1,7 @@
 //! File history (HIST-1..5) and blame (BLAME-1..4).
 
 use gitmamoru_core::error::AppError;
+use gitmamoru_core::git::blob::FileVersion;
 use gitmamoru_core::git::history::{self, Blame, FileCommit};
 use gitmamoru_core::platform::OPEN;
 use tauri::State;
@@ -34,6 +35,26 @@ pub async fn file_blame(
         let root = absolute_path(&path)?;
         let _guard = state.locks.read(&root);
         Ok(history::blame(&git, &root, &file, rev.as_deref())?)
+    })
+    .await
+}
+
+/// Blame of one side of a diff, for its annotations.
+#[tauri::command]
+pub async fn file_annotate(
+    state: State<'_, AppState>,
+    path: String,
+    file: String,
+    version: FileVersion,
+    old_path: Option<String>,
+    parents: Vec<String>,
+) -> Result<Blame, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        Ok(history::blame_version(&git, &root, &file, &version, old_path.as_deref(), &parents)?)
     })
     .await
 }

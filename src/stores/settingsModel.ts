@@ -47,6 +47,8 @@ export interface Settings {
   diffIgnoreWhitespace: boolean;
   diffWordDiff: boolean;
   diffSyntax: boolean;
+  /** Date and author of each line in diffs. */
+  diffAnnotate: boolean;
   /** How Pull merges the remote work (toolbar and branch menus). */
   pullMode: PullMode;
   /** The default action of the toolbar Pull button. */
@@ -328,6 +330,7 @@ export const DEFAULT_SETTINGS: Settings = {
   diffIgnoreWhitespace: false,
   diffWordDiff: true,
   diffSyntax: true,
+  diffAnnotate: false,
   pullMode: "merge",
   pullButton: "merge",
   fileListView: "tree",
@@ -461,6 +464,7 @@ const SCHEMA: {
   diffIgnoreWhitespace: { key: "diff.ignore_whitespace", decode: bool },
   diffWordDiff: { key: "diff.word_diff", decode: bool },
   diffSyntax: { key: "diff.syntax", decode: bool },
+  diffAnnotate: { key: "diff.annotate", decode: bool },
   pullMode: {
     key: "sync.pull_mode",
     decode: (v) =>

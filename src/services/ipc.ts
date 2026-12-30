@@ -426,6 +426,13 @@ export const ipc = {
     call<FileCommit[]>("file_history", { path, file }),
   fileBlame: (path: string, file: string, rev: string | null) =>
     call<Blame>("file_blame", { path, file, rev }),
+  fileAnnotate: (
+    path: string,
+    file: string,
+    version: FileVersion,
+    oldPath: string | null,
+    parents: string[],
+  ) => call<Blame>("file_annotate", { path, file, version, oldPath, parents }),
   fileVersionOpen: (path: string, rev: string, file: string) =>
     run("file_version_open", { path, rev, file }),
   compareRefs: (path: string, base: string, target: string | null) =>

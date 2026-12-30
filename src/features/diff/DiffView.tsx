@@ -21,19 +21,20 @@ import { useTranslation } from "react-i18next";
 
 import { staging } from "../../app/stagingActions";
 import { Button } from "../../components/ui/Button";
+import { ContextMenu } from "../../components/ui/ContextMenu";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
 import { type DiffTarget, useDiff, movedFrom } from "../../stores/diff";
-import { openFileView } from "../../stores/fileView";
+import { openFileView, showInGraph } from "../../stores/fileView";
 import { useEditor } from "../../stores/editor";
 import { reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { useSettings } from "../../stores/settings";
 import type { AppError } from "../../types/generated/AppError";
+import type { BlameCommit } from "../../types/generated/BlameCommit";
 import type { DiffLine } from "../../types/generated/DiffLine";
 import type { DiffRequest } from "../../types/generated/DiffRequest";
 import type { FileDiff } from "../../types/generated/FileDiff";
-import type { FileVersion } from "../../types/generated/FileVersion";
 import type { HunkSelection } from "../../types/generated/HunkSelection";
 import type { ImageData } from "../../types/generated/ImageData";
 import { shortOid } from "../../utils/git";
@@ -42,6 +43,13 @@ import { FindBar, FindButton } from "../find/FindBar";
 import type { FindLine } from "../find/matches";
 import { inlineOffset, revealInline } from "../find/reveal";
 import { type Marker, useFind } from "../find/useFind";
+import { formatDate, formatDateTime } from "../../utils/time";
+import {
+  type Annotations,
+  authorTint,
+  commitOf,
+  shortAuthor,
+} from "./annotations";
 import { escapeHtml, highlightLine, languageFor } from "./highlight";
 import {
   type Row,
@@ -55,6 +63,8 @@ import {
   unifiedRows,
   widestLine,
 } from "./rows";
+import { useAnnotations } from "./useAnnotations";
+import { versions } from "./versions";
 import { type Range, wordDiff } from "./wordDiff";
 
 const ROW_HEIGHT = 20;
@@ -121,6 +131,9 @@ interface Rendering {
   mark: Marker | null;
   /** Side by side: how far both halves' code is scrolled sideways, in pixels. */
   shift: number;
+  /** The column with the author of each line: off, still loading, or known. */
+  annotations: Annotations | "loading" | null;
+  onAnnotation: (commit: BlameCommit, x: number, y: number) => void;
 }
 
 /**
@@ -263,6 +276,52 @@ const LineNumber = ({ value }: { value: number | null }) => (
   </span>
 );
 
+/** Date and author of a line's last change; opens a menu for its commit. */
+function Annotation({
+  line,
+  rendering,
+}: {
+  line: DiffLine;
+  rendering: Rendering;
+}) {
+  const { t, i18n } = useTranslation();
+  const { annotations, onAnnotation } = rendering;
+  if (!annotations) return null;
+  const box =
+    "flex h-full w-36 shrink-0 select-none items-center border-r border-subtle bg-surface px-1.5 font-sans text-[11px] tabular-nums";
+  const commit =
+    annotations === "loading" ? undefined : commitOf(annotations, line);
+  if (!commit)
+    return (
+      <span
+        className={box}
+        title={commit === null ? t("fileView.notCommitted") : undefined}
+      />
+    );
+  const tint = authorTint(commit);
+  return (
+    <button
+      type="button"
+      aria-haspopup="menu"
+      className={`${box} gap-1.5 text-left text-fg/80 hover:text-fg`}
+      // Over the solid background, so the colour of the change stays out.
+      style={{ backgroundImage: `linear-gradient(${tint}, ${tint})` }}
+      title={`${commit.summary}\n${commit.author} <${commit.email}>\n${formatDateTime(commit.time, i18n.language)}\n${commit.oid}`}
+      onClick={(event) => {
+        const { left, bottom } = event.currentTarget.getBoundingClientRect();
+        onAnnotation(commit, left, bottom);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onAnnotation(commit, event.clientX, event.clientY);
+      }}
+    >
+      <span className="shrink-0">{formatDate(commit.time, i18n.language)}</span>
+      <span className="min-w-0 truncate">{shortAuthor(commit.author)}</span>
+    </button>
+  );
+}
+
 interface RowViewProps {
   row: Row;
   index: number;
@@ -322,6 +381,7 @@ const RowView = memo(function RowView({
         className={`absolute inset-x-0 flex items-center ${LINE_BG[line.kind]}`}
         style={style}
       >
+        <Annotation line={line} rendering={rendering} />
         <Gutter side={row.side} rendering={rendering} />
         <LineNumber value={line.old} />
         <LineNumber value={line.new} />
@@ -334,6 +394,7 @@ const RowView = memo(function RowView({
       <div
         className={`flex min-w-0 flex-1 items-center ${LINE_BG[side.line.kind]}`}
       >
+        <Annotation line={side.line} rendering={rendering} />
         <Gutter side={side} rendering={rendering} />
         <LineNumber value={column === "right" ? side.line.new : side.line.old} />
         <Code
@@ -359,32 +420,6 @@ const RowView = memo(function RowView({
     </div>
   );
 });
-
-/** The two versions of an image to compare, and the name of the older one. */
-function versions(target: DiffTarget): [FileVersion, FileVersion, string] {
-  switch (target.source.kind) {
-    case "unstaged":
-      return [{ kind: "index" }, { kind: "worktree" }, target.file];
-    case "staged":
-      return [{ kind: "head" }, { kind: "index" }, target.file];
-    case "commit":
-      return [
-        { kind: "parent", oid: target.source.oid },
-        { kind: "commit", oid: target.source.oid },
-        target.file,
-      ];
-    case "versions":
-      return [
-        target.source.from
-          ? { kind: "commit", oid: target.source.from }
-          : { kind: "parent", oid: target.source.to ?? "" },
-        target.source.to
-          ? { kind: "commit", oid: target.source.to }
-          : { kind: "worktree" },
-        target.source.fromPath ?? target.file,
-      ];
-  }
-}
 
 function ImageCompare({ path, target }: { path: string; target: DiffTarget }) {
   const { t } = useTranslation();
@@ -460,8 +495,14 @@ export function DiffView({
   const close = useDiff((state) => state.close);
   const openDiff = useDiff((state) => state.open);
   const snapshot = useRepoState((state) => state.repos[path]?.snapshot);
-  const { diffLayout, diffIgnoreWhitespace, diffWordDiff, diffSyntax, update } =
-    useSettings();
+  const {
+    diffLayout,
+    diffIgnoreWhitespace,
+    diffWordDiff,
+    diffSyntax,
+    diffAnnotate,
+    update,
+  } = useSettings();
   const [fullContext, setFullContext] = useState(false);
   // SVG shown as a picture instead of its text diff; kept from file to file.
   const [svgPreview, setSvgPreview] = useState(false);
@@ -553,6 +594,24 @@ export function DiffView({
     };
   }, [diff]);
 
+  const annotated = useAnnotations(path, target, diff, diffAnnotate);
+  // The column is there while loading, so the code does not jump sideways.
+  const annotations =
+    diffAnnotate && annotated.possible && !annotated.failed
+      ? (annotated.annotations ?? "loading")
+      : null;
+  const [annotationMenu, setAnnotationMenu] = useState<{
+    x: number;
+    y: number;
+    commit: BlameCommit;
+  } | null>(null);
+  const onAnnotation = useCallback(
+    (commit: BlameCommit, x: number, y: number) => {
+      setAnnotationMenu({ x, y, commit });
+    },
+    [],
+  );
+
   const split = diffLayout === "split";
   const rows = useMemo(
     () => (diff ? (split ? splitRows(diff) : unifiedRows(diff)) : []),
@@ -568,12 +627,12 @@ export function DiffView({
   );
   const widest = useMemo(() => (diff ? widestLine(diff) : 0), [diff]);
   // Unified: wide enough for the longest line, so long lines scroll sideways
-  // instead of being cut (the extra room is the selection box, line numbers
-  // and sign). Side by side: both halves stay in view and their code scrolls
+  // instead of being cut (the extra room is the selection box, line numbers,
+  // sign and annotation). Side by side: both halves stay in view and their code scrolls
   // sideways together, by the bar under them.
   const contentWidth = split
     ? "100%"
-    : `max(100%, calc(${String(widest)}ch + 10rem))`;
+    : `max(100%, calc(${String(widest)}ch + ${annotations ? "19rem" : "10rem"}))`;
   const [shift, setShift] = useState(0);
   const sideBar = useRef<HTMLDivElement>(null);
   const selectable =
@@ -655,8 +714,12 @@ export function DiffView({
       onToggle,
       mark,
       shift: split ? shift : 0,
+      annotations,
+      onAnnotation,
     }),
     [
+      annotations,
+      onAnnotation,
       mark,
       split,
       shift,
@@ -903,7 +966,7 @@ export function DiffView({
                 code of a half is half the width less its gutter. */}
             <div
               className="h-px"
-              style={{ width: `calc(50% + ${String(widest)}ch + 6rem)` }}
+              style={{ width: `calc(50% + ${String(widest)}ch + ${annotations ? "15rem" : "6rem"})` }}
             />
           </div>
         ) : null}
@@ -1056,6 +1119,18 @@ export function DiffView({
           >
             {split ? <Rows2 size={14} /> : <Columns2 size={14} />}
           </IconButton>
+          {annotated.possible ? (
+            <Button
+              className="h-6 border border-subtle aria-pressed:border-accent aria-pressed:text-accent"
+              aria-pressed={diffAnnotate}
+              title={t("diff.annotateHint")}
+              onClick={() => {
+                update({ diffAnnotate: !diffAnnotate });
+              }}
+            >
+              {t("diff.annotate")}
+            </Button>
+          ) : null}
           {SVG_EXTENSION.test(target.file) && diff && !diff.binary ? (
             <Button
               className="h-6 border border-subtle aria-pressed:border-accent aria-pressed:text-accent"
@@ -1100,7 +1175,53 @@ export function DiffView({
           </Button>
         )}
       </FindBar>
+      {diffAnnotate && annotated.possible && annotated.failed ? (
+        <p
+          role="status"
+          className="shrink-0 border-b border-subtle bg-surface px-3 py-1 text-xs text-muted"
+        >
+          {t("diff.annotateFailed")}
+        </p>
+      ) : null}
       {body()}
+      {annotationMenu ? (
+        <ContextMenu
+          x={annotationMenu.x}
+          y={annotationMenu.y}
+          items={[
+            {
+              label: t("fileView.showChange"),
+              onSelect: () => {
+                const { oid, path: file } = annotationMenu.commit;
+                openDiff(path, {
+                  file,
+                  source: { kind: "commit", oid },
+                  siblings: [],
+                });
+              },
+            },
+            {
+              label: t("fileView.menu.showInGraph"),
+              onSelect: () => {
+                showInGraph(path, annotationMenu.commit.oid);
+              },
+            },
+            {
+              label: t("graph.menu.copySha"),
+              separatorBefore: true,
+              onSelect: () => {
+                staging.copyText(
+                  annotationMenu.commit.oid,
+                  t("details.copied"),
+                );
+              },
+            },
+          ]}
+          onClose={() => {
+            setAnnotationMenu(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

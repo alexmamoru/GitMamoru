@@ -223,6 +223,7 @@ pub fn run() {
             commands::history::commits_present,
             commands::history::merge_preview,
             commands::history::file_history,
+            commands::history::file_annotate,
             commands::history::file_blame,
             commands::history::file_version_open,
             commands::history::compare_refs,

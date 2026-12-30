@@ -38,17 +38,33 @@ export function dateLocale(fallback: string): string {
   return systemDateLocale ?? fallback;
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** Making a format is slow, and long lists need one for every row. */
+function format(language: string, options: Intl.DateTimeFormatOptions) {
+  const locale = dateLocale(language);
+  const key = `${locale} ${Object.keys(options).join()}`;
+  let made = formats.get(key);
+  if (!made) {
+    made = new Intl.DateTimeFormat(locale, options);
+    formats.set(key, made);
+  }
+  return made;
+}
+
+const DAY = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
+const MINUTE = { ...DAY, hour: "2-digit", minute: "2-digit" } as const;
+
+/** The date alone in the system's format, in numbers only: "07.12.2026". */
+export function formatDate(seconds: number, language: string): string {
+  return format(language, DAY).format(seconds * 1000);
+}
+
 /**
  * Full date and time, in numbers only ("07.12.2026, 07:43"): the system's
  * format (order, separators, 24-hour clock) without words, so no month name
  * comes in the system's language instead of the interface's.
  */
 export function formatDateTime(seconds: number, language: string): string {
-  return new Intl.DateTimeFormat(dateLocale(language), {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(seconds * 1000);
+  return format(language, MINUTE).format(seconds * 1000);
 }

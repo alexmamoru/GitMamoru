@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::blob::FileVersion;
 use super::staging::validate_path;
 use super::{Git, GitError, RunOptions, is_object_id};
 
@@ -142,24 +143,110 @@ pub fn blame(git: &Git, root: &Path, path: &str, rev: Option<&str>) -> Result<Bl
         if !is_object_id(rev) {
             return Err(GitError::InvalidInput("invalid commit id"));
         }
-        let spec = format!("{rev}:{path}");
-        let size = git.run_with(root, ["cat-file", "-s", &spec], RunOptions::read())?;
-        let size: u64 = size.stdout_str()?.trim().parse().map_err(|_| GitError::Unexpected("size"))?;
-        if size > MAX_BLAME_BYTES {
-            return Err(GitError::InvalidInput("the file is too large to blame"));
+        return blame_at(git, root, path, rev);
+    }
+    check_blame_size(std::fs::metadata(root.join(path))?.len())?;
+    run_blame(git, root, &["--", path], None)
+}
+
+/// Line-by-line authorship of one side of a diff (DIFF-13). `old_path` is the
+/// former name of a file moved by an uncommitted change. `parents` are given
+/// when `version` is a tree without a commit, such as the merge result of a
+/// merge request: the commits that were merged.
+pub fn blame_version(
+    git: &Git,
+    root: &Path,
+    path: &str,
+    version: &FileVersion,
+    old_path: Option<&str>,
+    parents: &[String],
+) -> Result<Blame, GitError> {
+    validate_path(path)?;
+    if let Some(old) = old_path {
+        validate_path(old)?;
+    }
+    match version {
+        FileVersion::Worktree => {
+            let Some(old) = old_path else { return blame(git, root, path, None) };
+            // Git knows only the old name: the new one is not in the index.
+            let file = root.join(path);
+            let meta = std::fs::symlink_metadata(&file)?;
+            if !meta.is_file() {
+                return Err(GitError::InvalidInput("not a regular file"));
+            }
+            check_blame_size(meta.len())?;
+            let file = file.to_str().ok_or(GitError::InvalidInput("the path is not valid UTF-8"))?;
+            run_blame(git, root, &["--contents", file, "--", old], None)
         }
-    } else {
-        let meta = std::fs::metadata(root.join(path))?;
-        if meta.len() > MAX_BLAME_BYTES {
-            return Err(GitError::InvalidInput("the file is too large to blame"));
+        FileVersion::Index => {
+            let spec = format!(":{path}");
+            check_blame_size(blob_size(git, root, &spec)?)?;
+            let content = git.run(root, ["cat-file", "blob", &spec])?.stdout;
+            // Compared with HEAD; a staged rename is found through the index.
+            run_blame(git, root, &["--contents", "-", "--", path], Some(&content))
+        }
+        FileVersion::Head => blame_at(git, root, path, "HEAD"),
+        FileVersion::Commit { oid } | FileVersion::Parent { oid } if !is_object_id(oid) => {
+            Err(GitError::InvalidInput("invalid commit id"))
+        }
+        FileVersion::Commit { oid } if !parents.is_empty() => blame_tree(git, root, path, oid, parents),
+        FileVersion::Commit { oid } => blame_at(git, root, path, oid),
+        FileVersion::Parent { oid } => blame_at(git, root, path, &format!("{oid}^")),
+    }
+}
+
+/// Blame of a file in a tree that has no commit. Git blames only commits, so
+/// the tree gets an unreferenced one, which `git gc` removes later. Its author
+/// and dates are fixed: the same merge always gives the same object. Lines
+/// that are in none of the parents count as not committed.
+fn blame_tree(git: &Git, root: &Path, path: &str, tree: &str, parents: &[String]) -> Result<Blame, GitError> {
+    let mut args = vec!["commit-tree", tree, "-m", "merge result"];
+    for parent in parents {
+        if !is_object_id(parent) {
+            return Err(GitError::InvalidInput("invalid commit id"));
+        }
+        args.extend(["-p", parent]);
+    }
+    let env = ["AUTHOR", "COMMITTER"].map(|who| {
+        [
+            (format!("GIT_{who}_NAME"), "GitMamoru".to_owned()),
+            (format!("GIT_{who}_EMAIL"), "gitmamoru@localhost".to_owned()),
+            (format!("GIT_{who}_DATE"), "946684800 +0000".to_owned()),
+        ]
+    });
+    let env: Vec<(&str, String)> = env.iter().flatten().map(|(k, v)| (k.as_str(), v.clone())).collect();
+    let output = git.run_with(root, args, RunOptions::read().env(&env))?;
+    let merge = output.stdout_str()?.trim().to_owned();
+    let mut blame = blame_at(git, root, path, &merge)?;
+    for commit in &mut blame.commits {
+        if commit.oid == merge {
+            commit.oid = "0".repeat(merge.len());
         }
     }
-    let mut args = vec!["blame", "--porcelain"];
-    if let Some(rev) = rev {
-        args.push(rev);
+    Ok(blame)
+}
+
+fn blame_at(git: &Git, root: &Path, path: &str, rev: &str) -> Result<Blame, GitError> {
+    check_blame_size(blob_size(git, root, &format!("{rev}:{path}"))?)?;
+    run_blame(git, root, &[rev, "--", path], None)
+}
+
+fn blob_size(git: &Git, root: &Path, spec: &str) -> Result<u64, GitError> {
+    let size = git.run_with(root, ["cat-file", "-s", spec], RunOptions::read())?;
+    size.stdout_str()?.trim().parse().map_err(|_| GitError::Unexpected("size"))
+}
+
+fn check_blame_size(size: u64) -> Result<(), GitError> {
+    if size > MAX_BLAME_BYTES {
+        return Err(GitError::InvalidInput("the file is too large to blame"));
     }
-    args.extend(["--", path]);
-    let output = git.run(root, args)?;
+    Ok(())
+}
+
+fn run_blame(git: &Git, root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Blame, GitError> {
+    let mut options = RunOptions::read();
+    options.input = input;
+    let output = git.run_with(root, ["blame", "--porcelain"].iter().chain(args), options)?;
     let text = String::from_utf8_lossy(&output.stdout);
     if text.contains('\0') {
         return Err(GitError::InvalidInput("binary files cannot be blamed"));

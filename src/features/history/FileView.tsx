@@ -20,14 +20,16 @@ import { primaryKey } from "../../utils/platform";
 import { shortcutLabel } from "../../app/shortcuts";
 
 import { Button } from "../../components/ui/Button";
-import i18n from "../../i18n";
 import { ContextMenu, type MenuItem } from "../../components/ui/ContextMenu";
 import { IconButton } from "../../components/ui/IconButton";
 import { ipc, toAppError } from "../../services/ipc";
-import { type FileViewTarget, useFileView } from "../../stores/fileView";
+import {
+  type FileViewTarget,
+  showInGraph,
+  useFileView,
+} from "../../stores/fileView";
 import { useEditor } from "../../stores/editor";
-import { useGraph } from "../../stores/graph";
-import { notifyInfo, reportError } from "../../stores/notifications";
+import { reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import type { Blame } from "../../types/generated/Blame";
@@ -54,17 +56,6 @@ function ErrorText({ error }: { error: AppError }) {
       {t(`errors.${error.code}`)} {error.detail}
     </p>
   );
-}
-
-/** Selects a commit in the graph and shows the graph (HIST-5, BLAME-2). */
-function showInGraph(path: string, oid: string) {
-  useFileView.getState().close(path);
-  void useGraph
-    .getState()
-    .revealCommit(path, oid)
-    .then((found) => {
-      if (!found) notifyInfo(i18n.t("fileView.notInGraph"));
-    });
 }
 
 function History({

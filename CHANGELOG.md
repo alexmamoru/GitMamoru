@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.20] — unreleased
+
+### Added
+
+- Annotate in a diff shows, left of the line numbers, the date and the author of
+  the last change of every line, in a colour for each author. It works for
+  uncommitted, staged and committed changes, comparisons and merge requests, in
+  both layouts. A click on an annotation offers the commit: its change of the
+  file, its place in the graph, its SHA.
+
 ## [1.3.19] — 2026-12-29
 
 ### Added

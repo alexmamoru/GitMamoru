@@ -21,6 +21,7 @@ export function DiffSettings() {
   const toggles = [
     ["diffWordDiff", "wordDiff"],
     ["diffSyntax", "syntax"],
+    ["diffAnnotate", "annotate"],
     ["diffIgnoreWhitespace", "ignoreWhitespace"],
   ] as const;
   return (

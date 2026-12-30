@@ -10,6 +10,11 @@ export interface DiffTarget {
   source: DiffSource;
   /** Files of the same list, for previous / next file. */
   siblings: string[];
+  /**
+   * The merged commits, when the newer version is a merge result that is a
+   * tree without a commit: its lines come from these.
+   */
+  mergeParents?: string[];
 }
 
 interface DiffStore {

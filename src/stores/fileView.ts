@@ -1,6 +1,9 @@
 /** The file history or blame a tab shows in its centre (HIST, BLAME). */
 import { create } from "zustand";
 
+import i18n from "../i18n";
+import { useGraph } from "./graph";
+import { notifyInfo } from "./notifications";
 import { useTabs } from "./tabs";
 
 export type FileViewMode = "history" | "blame";
@@ -43,4 +46,15 @@ export function openFileView(
   focus: string | null = null,
 ) {
   useFileView.getState().open(path, { file, mode, rev, focus });
+}
+
+/** Selects a commit in the graph and shows the graph (HIST-5, BLAME-2). */
+export function showInGraph(path: string, oid: string) {
+  useFileView.getState().close(path);
+  void useGraph
+    .getState()
+    .revealCommit(path, oid)
+    .then((found) => {
+      if (!found) notifyInfo(i18n.t("fileView.notInGraph"));
+    });
 }
