@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { useMergeRequests } from "../../stores/mergeRequests";
+import { useRepoState } from "../../stores/repoState";
 import type { MergeRequest } from "../../types/generated/MergeRequest";
+import type { RefInfo } from "../../types/generated/RefInfo";
+import { refMenuItems } from "../branches/refMenu";
 import { mergeRequestItem } from "./mergeRequestMenu";
 
 const path = "/r";
@@ -39,6 +42,41 @@ describe("the merge request item of branch menus", () => {
     expect(mergeRequestItem(path, "prod", "local-only").label).toMatch(
       /^Push local-only/,
     );
+  });
+
+  it("is in the menu of a remote branch in the refs panel", () => {
+    useRepoState.setState({
+      repos: {
+        [path]: {
+          snapshot: {
+            head: { kind: "branch", name: "local-only", oid: "a" },
+            info: { operation: null },
+          },
+        },
+      },
+    } as unknown as Parameters<typeof useRepoState.setState>[0]);
+    const develop: RefInfo = {
+      fullName: "refs/remotes/origin/develop",
+      name: "origin/develop",
+      kind: "remote",
+      oid: "b",
+      remote: "origin",
+      upstream: null,
+      ahead: null,
+      behind: null,
+      upstreamGone: false,
+      isHead: false,
+    };
+    expect(refMenuItems(path, develop).map((item) => item.label)).toContain(
+      "Push local-only and start a merge request to develop",
+    );
+  });
+
+  it("names the branches also without a connected account", () => {
+    useHosting.setState({ repos: {} });
+    const item = mergeRequestItem(path, "prod", "feature");
+    expect(item.label).toBe("Push feature and start a merge request to prod");
+    expect(item.onSelect).toBeUndefined();
   });
 
   it("opens the existing merge request into that branch", () => {

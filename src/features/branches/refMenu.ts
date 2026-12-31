@@ -276,6 +276,15 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
       },
       createHere,
       ...combine,
+      ...(info.remote
+        ? [
+            mergeRequestItem(
+              path,
+              info.name.slice(info.remote.length + 1),
+              current,
+            ),
+          ]
+        : []),
       ...taskMenuItems(info.name),
       {
         label: t("sync.menu.deleteRemote"),

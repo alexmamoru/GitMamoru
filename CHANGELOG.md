@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.21] — unreleased
+
+### Fixed
+
+- The menu of a remote branch in the left panel had no merge request item. On
+  `origin/develop` it now offers to start a merge request to `develop` from the
+  checked-out branch, and to push that branch first when it is not on the
+  remote, as the graph already did.
+
 ## [1.3.20] — 2026-12-30
 
 ### Added

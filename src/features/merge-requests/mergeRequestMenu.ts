@@ -28,7 +28,10 @@ export function mergeRequestItem(
   const target = into ? clicked : null;
   if (!source || !link)
     return {
-      label: t("graph.menu.pushAndRequest", { branch: source ?? "HEAD" }),
+      label:
+        source && target
+          ? t("mergeRequests.pushAndStartInto", { source, target })
+          : t("graph.menu.pushAndRequest", { branch: source ?? "HEAD" }),
       separatorBefore: true,
     };
   const existing = (useMergeRequests.getState().open[path] ?? []).find(
