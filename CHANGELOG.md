@@ -3,6 +3,15 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.22] — unreleased
+
+### Fixed
+
+- A right click on places without a menu of their own, such as the column
+  headers of the graph, opened the web view's menu with Back, Forward and
+  Reload. That menu now appears only where it helps to copy and paste: in text
+  fields, on selected text and in the terminal.
+
 ## [1.3.21] — 2026-12-31
 
 ### Fixed
