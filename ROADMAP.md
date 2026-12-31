@@ -68,6 +68,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       request as a tree in a resizable list (owner decision, 2026-12-29).
 - [x] Linux release 1.3.20 with annotations in diffs: the date and author of every line (owner
       decision, 2026-12-30).
+- [x] Linux release 1.3.21 with a merge request from the menu of a remote branch (owner
+      decision, 2026-12-31).
 
 ## Phase 12
 
