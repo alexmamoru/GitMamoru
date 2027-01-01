@@ -293,7 +293,7 @@ Legend as in Phase 3.
       cherry-pick or revert; Pull was offered in a bare repository; Continue said
       "continued" when the operation had finished. Tails from Phase 7: the operation's
       message stayed in the commit form after it; the conflicted files list had no
-      height; conflict "»" / "×" buttons and a strip of conflict marks (as in PhpStorm).
+      height; conflict "»" / "×" buttons and a strip of conflict marks.
 - [x] Performance: the 20 000-commit fixture shows its first rows about 0.8 s after
       opening, in a debug build. PERF-11 on 1.3 million commits
       (`scripts/make-large-repo.py`, `graph_perf`, release): open 0.23 s; first 200
