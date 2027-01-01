@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 version=$(node scripts/version.mjs)
 name="gitmamoru-bridge_${version}_linux-x64"
 out=target/bridge
-mkdir -p "$out/cargo"
+mkdir -p "$out/cargo" "$out/gen" src-tauri/gen
 
 # WebKit is asked for by the build of Tauri only: the linker leaves it out.
 docker build -q -t gitmamoru-bridge-build - <<'DOCKERFILE'
@@ -19,9 +19,10 @@ ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path
 DOCKERFILE
 
-# The sources are read-only there; what it builds belongs to the user.
+# The sources are read-only there, but for the schemas Tauri generates; what
+# it builds belongs to the user.
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD:/src:ro" -v "$PWD/$out:/out" -w /src \
+  -v "$PWD:/src:ro" -v "$PWD/$out/gen:/src/src-tauri/gen" -v "$PWD/$out:/out" -w /src \
   -e HOME=/tmp -e CARGO_HOME=/out/cargo -e CARGO_TARGET_DIR=/out/target \
   -e GITMAMORU_COMMIT="$(git rev-parse --short=7 HEAD)" \
   gitmamoru-bridge-build \
