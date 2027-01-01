@@ -52,6 +52,12 @@ function format(language: string, options: Intl.DateTimeFormatOptions) {
   return made;
 }
 
+/** Unix seconds of a time a provider gives as text. */
+export function seconds(iso: string | null | undefined): number | null {
+  const ms = Date.parse(iso ?? "");
+  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
+}
+
 const DAY = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
 const MINUTE = { ...DAY, hour: "2-digit", minute: "2-digit" } as const;
 

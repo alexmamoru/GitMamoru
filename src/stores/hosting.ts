@@ -4,11 +4,12 @@
  */
 import { create } from "zustand";
 
-import { ipc } from "../services/ipc";
+import { ipc, toAppError } from "../services/ipc";
 import type { Account } from "../types/generated/Account";
 import type { AccountStatus } from "../types/generated/AccountStatus";
 import type { ProviderKind } from "../types/generated/ProviderKind";
 import type { RepoHosting } from "../types/generated/RepoHosting";
+import { notifySuccess, reportError } from "./notifications";
 
 export interface NewAccount {
   provider: ProviderKind;
@@ -100,4 +101,34 @@ export const useHosting = create<HostingStore>((set, get) => ({
 /** The provider of a repository's linked project, if it has one. */
 export function useLinkedProvider(path: string): ProviderKind | undefined {
   return useHosting((state) => state.repos[path]?.link?.provider);
+}
+
+/** The provider's project a repository belongs to, if it is known. */
+export function linkOf(path: string) {
+  return useHosting.getState().repos[path]?.link ?? null;
+}
+
+/**
+ * Changes something in the linked project, says how it went and calls
+ * `reload` in either case. `null` when it failed.
+ */
+export async function changeHosted<T>(
+  path: string,
+  work: (account: number, project: string) => Promise<T>,
+  done: string | null,
+  failed: string,
+  reload: () => void,
+): Promise<T | null> {
+  try {
+    const link = linkOf(path);
+    if (!link) throw new Error("not linked");
+    const result = await work(link.accountId, link.project.id);
+    if (done) notifySuccess(done);
+    return result;
+  } catch (error) {
+    reportError(toAppError(error), failed);
+    return null;
+  } finally {
+    reload();
+  }
 }

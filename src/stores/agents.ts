@@ -13,7 +13,7 @@ import {
 } from "../features/terminal/terminals";
 import { ipc } from "../services/ipc";
 import { type AgentCommand, agentHasHooks } from "./settingsModel";
-import { useTabs } from "./tabs";
+import { showCentre } from "./tabs";
 
 /** What a session is doing, as shown on its card (AGENT-4). */
 export type AgentState =
@@ -47,11 +47,6 @@ interface AgentsStore {
 }
 
 export const agentKey = (worktree: string) => `agent:${worktree}`;
-
-const setCentre = (repo: string, centre: "agent" | "graph") => {
-  const tab = useTabs.getState().tabs.find((t) => t.path === repo);
-  if (tab) useTabs.getState().setCentre(tab.id, centre);
-};
 
 export const useAgents = create<AgentsStore>((set, get) => ({
   sessions: {},
@@ -95,11 +90,11 @@ export const useAgents = create<AgentsStore>((set, get) => ({
   },
   show: (repo, worktree) => {
     set((state) => ({ shown: { ...state.shown, [repo]: worktree } }));
-    setCentre(repo, "agent");
+    showCentre(repo, "agent");
   },
   hide: (repo) => {
     set((state) => ({ shown: { ...state.shown, [repo]: undefined } }));
-    setCentre(repo, "graph");
+    showCentre(repo, "graph");
   },
   setState: (worktree, next) => {
     const session = get().sessions[worktree];

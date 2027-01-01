@@ -19,6 +19,8 @@ import { useTasks } from "../stores/tasks";
 import type { PushRequest } from "../types/generated/PushRequest";
 import type { Remote } from "../types/generated/Remote";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
+import { errorReason } from "../i18n/errorText";
+import { shortOid } from "../utils/git";
 
 const SYNC_KINDS = new Set<TaskSnapshot["kind"]>(["fetch", "pull", "push"]);
 
@@ -81,8 +83,8 @@ export function pullMessage(
   return i18n.t("sync.pulled", {
     branch: start.branch,
     upstream: start.upstream,
-    from: start.oid.slice(0, 7),
-    to: (oidAfter ?? "").slice(0, 7),
+    from: shortOid(start.oid),
+    to: shortOid(oidAfter ?? ""),
   });
 }
 
@@ -108,15 +110,21 @@ export function splitRemoteBranch(
   return remote ? { remote, branch: name.slice(remote.length + 1) } : null;
 }
 
-async function start(path: string, task: () => Promise<number>) {
+/** Starts a remote task, unless one is running; `messages` replace its own. */
+export async function start(
+  path: string,
+  task: () => Promise<number>,
+  messages?: { success: string; failure: string },
+) {
   if (syncRunning(useTasks.getState().running, path)) {
     notifyWarning(i18n.t("sync.busy"));
     return;
   }
   try {
-    await task();
+    const id = await task();
+    if (messages) customTasks.set(id, messages);
   } catch (error) {
-    reportError(toAppError(error));
+    reportError(toAppError(error), messages?.failure);
   }
 }
 
@@ -223,14 +231,6 @@ export const syncActions = {
 /** Messages of remote tasks that are not a branch fetch, pull or push, e.g. a tag push. */
 const customTasks = new Map<number, { success: string; failure: string }>();
 
-/** Gives a started remote task its own success and failure messages. */
-export function describeTask(
-  id: number,
-  messages: { success: string; failure: string },
-) {
-  customTasks.set(id, messages);
-}
-
 export function handleSyncTask(task: TaskSnapshot): boolean {
   if (!SYNC_KINDS.has(task.kind)) return false;
   if (task.state === "running") return true;
@@ -281,7 +281,7 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
       // A background fetch was not asked for: a warning that goes away, not an error.
       notifyWarning(
         i18n.t("sync.autoFetchFailed", { name }),
-        i18n.t(`errors.${task.error.code}`),
+        errorReason(task.error),
       );
     }
   } else if (task.state === "succeeded" && task.kind === "fetch") {
@@ -292,19 +292,15 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
         : i18n.t("sync.fetchedAll", { name }),
     );
   } else if (task.state === "succeeded") {
-    if (task.kind === "push") {
-      const request = lastPush.get(path);
-      notifySuccess(
-        request
-          ? i18n.t("sync.pushed", {
-              branch: request.branch,
-              target: `${request.remote}/${request.remoteBranch ?? request.branch}`,
-            })
-          : i18n.t("sync.done.push", { name }),
-      );
-    } else {
-      notifySuccess(i18n.t(`sync.done.${task.kind}`, { name }));
-    }
+    const request = lastPush.get(path);
+    notifySuccess(
+      request
+        ? i18n.t("sync.pushed", {
+            branch: request.branch,
+            target: `${request.remote}/${request.remoteBranch ?? request.branch}`,
+          })
+        : i18n.t("sync.done.push", { name }),
+    );
   } else if (task.state === "cancelled") {
     notifyInfo(i18n.t("sync.cancelled"));
   } else if (task.error) {

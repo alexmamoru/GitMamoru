@@ -15,8 +15,8 @@ import type { MrCommit } from "../types/generated/MrCommit";
 import type { MrFile } from "../types/generated/MrFile";
 import type { MrScope } from "../types/generated/MrScope";
 import type { MrState } from "../types/generated/MrState";
-import { useHosting } from "./hosting";
-import { useTabs } from "./tabs";
+import { linkOf } from "./hosting";
+import { showCentre } from "./tabs";
 
 export interface MrList {
   state: MrState;
@@ -76,10 +76,6 @@ interface MergeRequestStore {
 
 export const detailKey = (path: string, iid: number) =>
   `${path}\n${String(iid)}`;
-
-function linkOf(path: string) {
-  return useHosting.getState().repos[path]?.link ?? null;
-}
 
 const EMPTY: Omit<MrList, "state" | "scope"> = {
   items: [],
@@ -170,6 +166,7 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
       if (
         state !== undefined &&
         last?.state === state &&
+        get().open[path] &&
         Date.now() - last.time < OPEN_FRESH_MS
       )
         return;
@@ -213,14 +210,12 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
     },
     show: (path, iid) => {
       set((store) => ({ shown: { ...store.shown, [path]: iid } }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "mergeRequest");
+      showCentre(path, "mergeRequest");
       void get().loadDetail(path, iid);
     },
     hide: (path) => {
       set((store) => ({ shown: { ...store.shown, [path]: undefined } }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "graph");
+      showCentre(path, "graph");
     },
     loadDetail: async (path, iid) => {
       const link = linkOf(path);

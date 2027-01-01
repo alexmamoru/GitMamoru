@@ -28,17 +28,32 @@ async function run(
 }
 
 /** Applying a stash that conflicts leaves conflicts to resolve; a pop keeps the stash (STASH-5). */
-function reportApply(error: unknown, pop: boolean) {
-  const appError = toAppError(error);
-  if (appError.code === "conflict") {
-    notifyWarning(i18n.t(pop ? "stash.popConflict" : "stash.applyConflict"));
-  } else {
-    reportError(
-      appError,
-      i18n.t(pop ? "stash.failed.pop" : "stash.failed.apply"),
-    );
-  }
-}
+const restore = (path: string, entry: StashEntry, pop: boolean) =>
+  run(
+    path,
+    async () => {
+      await (pop ? ipc.stashPop : ipc.stashApply)(path, entry.oid, false);
+      suggestMessage(path, entry.message);
+      notifySuccess(
+        i18n.t(pop ? "stash.popped" : "stash.applied", {
+          name: stashName(entry),
+        }),
+      );
+    },
+    (thrown) => {
+      const error = toAppError(thrown);
+      if (error.code === "conflict") {
+        notifyWarning(
+          i18n.t(pop ? "stash.popConflict" : "stash.applyConflict"),
+        );
+        suggestMessage(path, entry.message);
+      } else
+        reportError(
+          error,
+          i18n.t(pop ? "stash.failed.pop" : "stash.failed.apply"),
+        );
+    },
+  );
 
 export const stashActions = {
   /** Stashes all changes, untracked files included: the toolbar button. */
@@ -61,35 +76,9 @@ export const stashActions = {
       },
     ),
 
-  apply: (path: string, entry: StashEntry) =>
-    run(
-      path,
-      async () => {
-        await ipc.stashApply(path, entry.oid, false);
-        suggestMessage(path, entry.message);
-        notifySuccess(i18n.t("stash.applied", { name: stashName(entry) }));
-      },
-      (error) => {
-        reportApply(error, false);
-        if (toAppError(error).code === "conflict")
-          suggestMessage(path, entry.message);
-      },
-    ),
+  apply: (path: string, entry: StashEntry) => restore(path, entry, false),
 
-  pop: (path: string, entry: StashEntry) =>
-    run(
-      path,
-      async () => {
-        await ipc.stashPop(path, entry.oid, false);
-        suggestMessage(path, entry.message);
-        notifySuccess(i18n.t("stash.popped", { name: stashName(entry) }));
-      },
-      (error) => {
-        reportApply(error, true);
-        if (toAppError(error).code === "conflict")
-          suggestMessage(path, entry.message);
-      },
-    ),
+  pop: (path: string, entry: StashEntry) => restore(path, entry, true),
 
   /** Pops the newest stash: the toolbar Pop button. */
   popLatest: (path: string) => {

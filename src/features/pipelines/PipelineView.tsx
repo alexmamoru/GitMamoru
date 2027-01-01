@@ -25,7 +25,7 @@ import { useHosting } from "../../stores/hosting";
 import { ACTIVE, pipelineKey, usePipelines } from "../../stores/pipelines";
 import type { Job } from "../../types/generated/Job";
 import { shortOid } from "../../utils/git";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { CiStatusIcon } from "./CiStatus";
 import { errorText } from "../../i18n/errorText";
@@ -35,12 +35,6 @@ import { useLinkedProvider } from "../../stores/hosting";
 
 /** How often a running pipeline, and a running job's log, are read again. */
 const POLL_MS = 5000;
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
 
 /** "1 m 15 s", "42 s". */
 function duration(value: number | null | undefined): string {
@@ -56,7 +50,7 @@ function duration(value: number | null | undefined): string {
 export function PipelineView({ path, id }: { path: string; id: string }) {
   const { i18n } = useTranslation();
   const t = useHostingT(path);
-  const caps = capabilities(useLinkedProvider(path) ?? "gitlab");
+  const caps = capabilities(useLinkedProvider(path));
   const link = useHosting((state) => state.repos[path]?.link ?? null);
   const detail = usePipelines((state) => state.details[pipelineKey(path, id)]);
   const chosenJob = usePipelines((state) => state.job[path]);

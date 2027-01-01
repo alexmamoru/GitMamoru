@@ -7,20 +7,12 @@ import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import { useNotifications } from "../stores/notifications";
 import { useSettings } from "../stores/settings";
-import type { WritingKindId } from "../stores/settingsModel";
 import type { WriteTask } from "../types/generated/WriteTask";
 import type { Written } from "../types/generated/Written";
 
-const KIND: Record<WriteTask["kind"], WritingKindId> = {
-  commit: "commit",
-  mergeRequest: "mergeRequest",
-  explain: "explain",
-  resolve: "resolve",
-};
-
 export function agentWrite(path: string, task: WriteTask): Promise<Written> {
   const writing = useSettings.getState().writing;
-  const kind = writing[KIND[task.kind]];
+  const kind = writing[task.kind];
   return ipc.agentWrite(path, {
     task,
     command: kind.command.trim() || writing.command,

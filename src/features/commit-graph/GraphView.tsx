@@ -35,7 +35,6 @@ import { useOperationDialogs } from "../../stores/operationDialogs";
 import { operationActions } from "../../app/operationActions";
 import { stashActions } from "../../app/stashActions";
 import { isUnbroken, multiCommits } from "../../app/multiCommits";
-import { useStashDialogs } from "../../stores/stashDialogs";
 import { useSyncDialogs } from "../../stores/syncDialogs";
 import { staging } from "../../app/stagingActions";
 import {
@@ -105,6 +104,9 @@ import {
   useAuthorAvatarsVersion,
   useAvatarAccount,
 } from "./authorAvatars";
+import { errorText } from "../../i18n/errorText";
+import { folderName } from "../../utils/paths";
+import { stashMenuItems } from "../stash/stashMenu";
 
 const OVERSCAN = 12;
 /** Column widths at 100 % zoom. */
@@ -545,12 +547,10 @@ function findLoadedRow(
   pages: GraphViewState["pages"] | undefined,
   oid: string,
 ): GraphRow | undefined {
-  if (!pages) return undefined;
-  for (const rows of pages.values()) {
-    const row = rows.find((r) => r.kind === "commit" && r.oid === oid);
-    if (row) return row;
-  }
-  return undefined;
+  const index = pages ? findRowIndex(pages, oid) : null;
+  return index === null
+    ? undefined
+    : pages?.get(Math.floor(index / PAGE_SIZE))?.[index % PAGE_SIZE];
 }
 
 /**
@@ -569,8 +569,7 @@ function WorktreeRowText({
   const modified = Math.max(0, (worktree?.changes ?? 0) - added);
   const name =
     worktree?.branch ??
-    row.subject.split("/").filter(Boolean).pop() ??
-    row.subject;
+    folderName(row.subject);
   return (
     <span className="flex min-w-0 max-w-full items-center gap-2 text-muted">
       <span className="shrink-0 italic">// WIP</span>
@@ -649,9 +648,6 @@ const Row = memo(function Row(props: RowProps) {
         columns.band || selected || props.head
           ? {
               ...style,
-              ...(props.head && !selected && !columns.band
-                ? { background: `${color}26` }
-                : {}),
               // The highlight has the height of the graph's bands, centred in the row.
               background: columns.band
                 ? `linear-gradient(to right, transparent ${String(columns.refs + columns.graph)}px, ${band} ${String(columns.refs + columns.graph)}px) center / 100% ${String(Math.round(height * BAND_SHARE))}px no-repeat`
@@ -961,18 +957,16 @@ export function GraphView({
   const view = useGraph((state) => state.graphs[tab.path]);
   const ensure = useGraph((state) => state.ensure);
   const select = useGraph((state) => state.select);
-  const {
-    graphStyle,
-    graphColumnWidth,
-    graphColumns,
-    graphZoom: zoom,
-    graphShowAuthor,
-    graphShowDate,
-    graphShowSha,
-    graphAvatars,
-    theme,
-    update,
-  } = useSettings();
+  const graphStyle = useSettings((state) => state.graphStyle);
+  const graphColumnWidth = useSettings((state) => state.graphColumnWidth);
+  const graphColumns = useSettings((state) => state.graphColumns);
+  const zoom = useSettings((state) => state.graphZoom);
+  const graphShowAuthor = useSettings((state) => state.graphShowAuthor);
+  const graphShowDate = useSettings((state) => state.graphShowDate);
+  const graphShowSha = useSettings((state) => state.graphShowSha);
+  const graphAvatars = useSettings((state) => state.graphAvatars);
+  const theme = useSettings((state) => state.theme);
+  const update = useSettings((state) => state.update);
   const scaled = (value: number) => Math.round(value * zoom);
   const rowHeight = scaled(GRAPH_ROW_HEIGHT[graphStyle]);
   const laneWidth = Math.round(
@@ -1497,29 +1491,12 @@ export function GraphView({
   );
 
   /** The menu of a stash row: the same as in the refs panel. */
-  const stashMenuItems = (row: GraphRow): MenuItem[] => {
+  const stashItems = (row: GraphRow): MenuItem[] => {
     const entry = useRepoState
       .getState()
       .repos[tab.path]?.stashes?.find((s) => s.oid === row.oid);
     if (!entry) return [];
-    return [
-      {
-        label: t("stash.menu.apply"),
-        onSelect: () => void stashActions.apply(tab.path, entry),
-      },
-      {
-        label: t("stash.menu.pop"),
-        onSelect: () => void stashActions.pop(tab.path, entry),
-      },
-      {
-        label: t("stash.menu.drop"),
-        danger: true,
-        separatorBefore: true,
-        onSelect: () => {
-          useStashDialogs.getState().open(tab.path, { kind: "drop", entry });
-        },
-      },
-    ];
+    return stashMenuItems(tab.path, entry);
   };
 
   // Branch and tag labels act like the refs panel: double click, context menu.
@@ -1581,7 +1558,7 @@ export function GraphView({
       <p role="alert" className="select-text p-6 text-danger">
         {t("graph.loadFailed")}{" "}
         {view.error
-          ? `${t(`errors.${view.error.code}`)} ${view.error.detail ?? ""}`
+          ? errorText(view.error)
           : ""}
       </p>
     );
@@ -1643,8 +1620,6 @@ export function GraphView({
     const busy = Boolean(
       useRepoState.getState().repos[tab.path]?.snapshot?.info.operation,
     );
-    const headOid =
-      info && info.head.kind !== "unborn" ? info.head.oid : null;
     // Squash and drop rewrite the checked-out branch: its own commits only.
     const onBranch =
       info?.head.kind === "branch" &&
@@ -1747,7 +1722,6 @@ export function GraphView({
     const targetName = primary?.name ?? shortOid(row.oid);
     const when = (ok: boolean, action: () => void) =>
       ok && !busy ? action : undefined;
-    const headOid = head && head.kind !== "unborn" ? head.oid : null;
     const pages = view.pages;
     // Only the branch's own commits can be dropped or moved.
     const own = row.kind === "commit" && onHeadLine(pages, headOid, row.oid);
@@ -2189,7 +2163,7 @@ export function GraphView({
             y={menu.y}
             items={
               menu.row.kind === "stash"
-                ? stashMenuItems(menu.row)
+                ? stashItems(menu.row)
                 : multi.size > 1 && multi.has(menu.row.oid)
                   ? multiMenuItems()
                   : [...menuItems(menu.row, menu.ref), ...labelExtras(menu.ref)]

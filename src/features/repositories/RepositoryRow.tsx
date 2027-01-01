@@ -30,6 +30,7 @@ import type { RepositoryRecord } from "../../types/generated/RepositoryRecord";
 import { headLabel, operationLabel } from "../../utils/git";
 import { formatDateTime, formatRelative } from "../../utils/time";
 import { useNowSeconds } from "../../utils/useNow";
+import { errorReason } from "../../i18n/errorText";
 
 function Chip({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -55,7 +56,7 @@ function Status({ summary }: { summary: Summary | undefined }) {
         title={summary.error.detail ?? undefined}
       >
         <AlertTriangle size={12} className="shrink-0" />
-        <span className="truncate">{t(`errors.${summary.error.code}`)}</span>
+        <span className="truncate">{errorReason(summary.error)}</span>
       </span>
     );
   const { head, upstream, changes, operation, isBare } = summary.data;

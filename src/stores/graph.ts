@@ -77,9 +77,7 @@ export function branchLine(
   pages: GraphView["pages"],
   tip: string,
 ): Set<string> {
-  const byOid = new Map<string, GraphRow>();
-  for (const rows of pages.values())
-    for (const row of rows) if (row.kind === "commit") byOid.set(row.oid, row);
+  const byOid = commitsByOid(pages);
   const line = new Set<string>();
   let row = byOid.get(tip);
   const lane = row?.lane;

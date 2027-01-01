@@ -95,8 +95,11 @@ export const CAPABILITIES: Record<ProviderKind, Capabilities> = {
   },
 };
 
-export function capabilities(provider: ProviderKind): Capabilities {
-  return CAPABILITIES[provider];
+/** What a provider can do; GitLab's until it is known which one it is. */
+export function capabilities(
+  provider: ProviderKind | null | undefined,
+): Capabilities {
+  return CAPABILITIES[provider ?? "gitlab"];
 }
 
 /** An entry of Settings > Integrations. */

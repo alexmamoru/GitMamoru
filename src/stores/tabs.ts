@@ -24,7 +24,6 @@ export type SectionId = (typeof SECTIONS)[number];
 
 /** UI state that belongs to one tab and survives switching away from it (TABS-2, TABS-3). */
 export interface TabUi {
-  collapsed: Partial<Record<SectionId, boolean>>;
   /** What the centre of the tab shows. */
   centre:
     | "graph"
@@ -67,7 +66,6 @@ interface TabsState {
   closeSettings: () => void;
   /** Where the settings were opened from. */
   beforeSettings: View;
-  toggleSection: (tabId: string, section: SectionId) => void;
   setCentre: (tabId: string, centre: TabUi["centre"]) => void;
   /** Puts back how the tab of a repository looked. */
   setUi: (path: string, ui: TabUi) => void;
@@ -88,7 +86,7 @@ export const useTabs = create<TabsState>((set, get) => ({
     const tab: RepoTab = {
       ...repository,
       id: `tab-${String(nextTabId++)}`,
-      ui: { collapsed: {}, centre: "graph" },
+      ui: { centre: "graph" },
     };
     set((state) => ({
       tabs: [...state.tabs, tab],
@@ -153,24 +151,6 @@ export const useTabs = create<TabsState>((set, get) => ({
       previous.kind !== "repo" || tabs.some((tab) => tab.id === previous.tabId);
     set({ view: usable ? previous : { kind: "home" } });
   },
-  toggleSection: (tabId, section) => {
-    set((state) => ({
-      tabs: state.tabs.map((tab) =>
-        tab.id === tabId
-          ? {
-              ...tab,
-              ui: {
-                ...tab.ui,
-                collapsed: {
-                  ...tab.ui.collapsed,
-                  [section]: !tab.ui.collapsed[section],
-                },
-              },
-            }
-          : tab,
-      ),
-    }));
-  },
   setUi: (path, ui) => {
     set((state) => ({
       tabs: state.tabs.map((tab) => (tab.path === path ? { ...tab, ui } : tab)),
@@ -192,4 +172,11 @@ export function activeTab(
   return view.kind === "repo"
     ? state.tabs.find((tab) => tab.id === view.tabId)
     : undefined;
+}
+
+/** Shows something in the centre of the tab of a repository. */
+export function showCentre(path: string, centre: TabUi["centre"]) {
+  const { tabs, setCentre } = useTabs.getState();
+  const tab = tabs.find((t) => t.path === path);
+  if (tab) setCentre(tab.id, centre);
 }

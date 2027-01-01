@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import type { DiffSource } from "../types/generated/DiffSource";
 import type { StatusEntry } from "../types/generated/StatusEntry";
-import { useTabs } from "./tabs";
+import { showCentre } from "./tabs";
 
 /** The file whose diff a tab shows in its centre. */
 export interface DiffTarget {
@@ -28,13 +28,11 @@ export const useDiff = create<DiffStore>((set) => ({
   targets: {},
   open: (path, target) => {
     set((state) => ({ targets: { ...state.targets, [path]: target } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "diff");
+    showCentre(path, "diff");
   },
   close: (path) => {
     set((state) => ({ targets: { ...state.targets, [path]: undefined } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "graph");
+    showCentre(path, "graph");
   },
 }));
 

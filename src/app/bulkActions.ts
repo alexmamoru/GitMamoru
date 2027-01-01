@@ -14,17 +14,15 @@ import { useRepositories } from "../stores/repositories";
 import { useSettings } from "../stores/settings";
 import type { PullMode } from "../stores/settingsModel";
 import { useTabs } from "../stores/tabs";
-import type { AppError } from "../types/generated/AppError";
 import type { RepositoryRecord } from "../types/generated/RepositoryRecord";
 import { attentionReasons, closeTab } from "./repositoryActions";
 import { quietTask } from "./syncActions";
+import { errorReason } from "../i18n/errorText";
 
 /** Repositories worked on at the same time. */
 const CONCURRENCY = 4;
 
 type Outcome = "done" | { skipped: string } | { failed: string };
-
-const reason = (error: AppError) => i18n.t(`errors.${error.code}`);
 
 /**
  * Runs `work` for each repository. Stops when the profile changes: commands
@@ -41,7 +39,7 @@ async function forEach(
     for (let r = queue.shift(); r !== undefined; r = queue.shift()) {
       if (useProfiles.getState().active !== profile) return;
       const outcome = await work(r).catch(
-        (error: unknown): Outcome => ({ failed: reason(toAppError(error)) }),
+        (error: unknown): Outcome => ({ failed: errorReason(toAppError(error)) }),
       );
       results.push({ record: r, outcome });
     }
@@ -80,7 +78,7 @@ async function outcomeOf(
   if (task === "busy") return { skipped: i18n.t("dashboard.bulk.busy") };
   if (task.state === "succeeded") return "done";
   return task.error
-    ? { failed: reason(task.error) }
+    ? { failed: errorReason(task.error) }
     : { skipped: i18n.t("sync.cancelled") };
 }
 

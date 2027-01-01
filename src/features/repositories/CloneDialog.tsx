@@ -17,6 +17,7 @@ import {
 } from "../../utils/paths";
 import { useBrowse } from "./useBrowse";
 import { type PickedProject, ProjectPicker } from "../hosting/ProjectPicker";
+import { errorText } from "../../i18n/errorText";
 
 function CloneForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -85,7 +86,7 @@ function CloneForm({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       error={
         error
-          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          ? errorText(error)
           : null
       }
       footer={

@@ -11,11 +11,7 @@ import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import { type SyncDialog, useSyncDialogs } from "../../stores/syncDialogs";
 import type { AppError } from "../../types/generated/AppError";
-
-function errorText(t: (key: string) => string, error: AppError | null) {
-  if (!error) return null;
-  return `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`;
-}
+import { errorText } from "../../i18n/errorText";
 
 function useClose(path: string) {
   const close = useSyncDialogs((state) => state.close);
@@ -225,7 +221,7 @@ function EditRemote({
             void useRepoState.getState().refresh(path);
           });
       }}
-      error={errorText(t, error)}
+      error={error && errorText(error)}
       footer={
         <>
           <Button onClick={close}>{t("common.cancel")}</Button>
@@ -292,7 +288,7 @@ function RemoveRemote({
       }}
     >
       <p>{t("sync.remote.removeText")}</p>
-      {error ? <p className="mt-2 text-danger">{errorText(t, error)}</p> : null}
+      {error ? <p className="mt-2 text-danger">{errorText(error)}</p> : null}
     </ConfirmDialog>
   );
 }

@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 
-import type { ChangeKind } from "../types/generated/ChangeKind";
 import type { Head } from "../types/generated/Head";
 import type { Operation } from "../types/generated/Operation";
 
@@ -25,13 +24,3 @@ export function operationLabel(operation: Operation, t: TFunction): string {
   }
   return t(`operation.${operation.kind}`);
 }
-
-/** One-letter code shown next to a changed file, as in `git status -s`. */
-export const CHANGE_LETTER: Record<ChangeKind, string> = {
-  modified: "M",
-  typeChanged: "T",
-  added: "A",
-  deleted: "D",
-  renamed: "R",
-  copied: "C",
-};

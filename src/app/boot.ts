@@ -62,16 +62,18 @@ async function start(): Promise<void> {
     useRepositories.getState().load(),
   ]);
 
-  await events.onTaskUpdated(handleTaskUpdate);
-  await events.onAskpassRequest((request) => {
-    useAskpass.getState().add(request);
-  });
-  await events.onAskpassClosed((id) => {
-    useAskpass.getState().remove(id);
-  });
-  await events.onRepoChanged(({ path }) => {
-    repositoryChanged(path);
-  });
+  await Promise.all([
+    events.onTaskUpdated(handleTaskUpdate),
+    events.onAskpassRequest((request) => {
+      useAskpass.getState().add(request);
+    }),
+    events.onAskpassClosed((id) => {
+      useAskpass.getState().remove(id);
+    }),
+    events.onRepoChanged(({ path }) => {
+      repositoryChanged(path);
+    }),
+  ]);
   followActiveTab();
   // Catches changes the watcher cannot see, e.g. in unwatched directories.
   window.addEventListener("focus", refreshActiveRepository);

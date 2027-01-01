@@ -4,7 +4,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { useGraph } from "./graph";
 import { notifyInfo } from "./notifications";
-import { useTabs } from "./tabs";
+import { showCentre } from "./tabs";
 
 export type FileViewMode = "history" | "blame";
 
@@ -27,13 +27,11 @@ export const useFileView = create<FileViewStore>((set) => ({
   targets: {},
   open: (path, target) => {
     set((state) => ({ targets: { ...state.targets, [path]: target } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "file");
+    showCentre(path, "file");
   },
   close: (path) => {
     set((state) => ({ targets: { ...state.targets, [path]: undefined } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "graph");
+    showCentre(path, "graph");
   },
 }));
 

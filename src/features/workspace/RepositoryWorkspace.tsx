@@ -59,12 +59,17 @@ import { useConflicts } from "../../stores/conflicts";
 import { WorkingTreePanel } from "./WorkingTreePanel";
 import { useHosting } from "../../stores/hosting";
 import { MultiCommitDetails } from "../commit-graph/MultiCommitDetails";
+import { errorReason, errorText } from "../../i18n/errorText";
 
 /** One repository tab: toolbar and three resizable columns (ARCHITECTURE.md §8). */
 export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
-  const { leftWidth, rightWidth, leftVisible, rightVisible, preview, update } =
-    useSettings();
+  const leftWidth = useSettings((state) => state.leftWidth);
+  const rightWidth = useSettings((state) => state.rightWidth);
+  const leftVisible = useSettings((state) => state.leftVisible);
+  const rightVisible = useSettings((state) => state.rightVisible);
+  const preview = useSettings((state) => state.preview);
+  const update = useSettings((state) => state.update);
   const view = useRepoState((state) => state.repos[tab.path]);
   const snapshot = view?.snapshot ?? null;
   const graph = useGraph((state) => state.graphs[tab.path]);
@@ -140,7 +145,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
         <EmptyState
           icon={<AlertTriangle size={36} strokeWidth={1.25} />}
           title={t("workspace.unavailable", { name: tab.name })}
-          description={`${t(`errors.${view.error.code}`)} ${view.error.detail ?? ""}`}
+          description={errorText(view.error)}
         >
           <Button
             className="border border-subtle"
@@ -170,7 +175,7 @@ export function RepositoryWorkspace({ tab }: { tab: RepoTab }) {
           role="alert"
           className="shrink-0 border-b border-danger px-3 py-1 text-xs text-danger"
         >
-          {t("workspace.refreshFailed")} {t(`errors.${view.error.code}`)}
+          {t("workspace.refreshFailed")} {errorReason(view.error)}
         </p>
       ) : null}
       <OperationBanner path={tab.path} snapshot={snapshot} />

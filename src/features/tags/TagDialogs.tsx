@@ -14,6 +14,7 @@ import { type TagDialog, useTagDialogs } from "../../stores/tagDialogs";
 import type { AppError } from "../../types/generated/AppError";
 import type { TagDetails } from "../../types/generated/TagDetails";
 import { shortOid } from "../../utils/git";
+import { errorReason, errorText } from "../../i18n/errorText";
 
 function CreateTag({
   path,
@@ -67,7 +68,7 @@ function CreateTag({
       onSubmit={submit}
       error={
         error
-          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          ? errorText(error)
           : null
       }
       footer={
@@ -159,7 +160,7 @@ function Details({ path, name }: { path: string; name: string }) {
       onSubmit={() => {
         close(path);
       }}
-      error={error ? t(`errors.${error.code}`) : null}
+      error={error ? errorReason(error) : null}
       footer={
         <Button type="submit" variant="primary">
           {t("common.dismiss")}

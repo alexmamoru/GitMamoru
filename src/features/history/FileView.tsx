@@ -44,16 +44,17 @@ import { currentFinder } from "../find/finders";
 import { revealInline } from "../find/reveal";
 import { useFind } from "../find/useFind";
 import { versionsTarget } from "./fileHistory";
+import { errorText } from "../../i18n/errorText";
+import { splitPath } from "../../utils/paths";
 
 const ROW = 20;
 const OVERSCAN = 30;
 const UNCOMMITTED = /^0+$/;
 
 function ErrorText({ error }: { error: AppError }) {
-  const { t } = useTranslation();
   return (
     <p role="alert" className="select-text p-6 text-danger">
-      {t(`errors.${error.code}`)} {error.detail}
+      {errorText(error)}
     </p>
   );
 }
@@ -565,12 +566,7 @@ export function FileView({
   const { t } = useTranslation();
   const close = useFileView((state) => state.close);
   const open = useFileView((state) => state.open);
-  const [directory, name] = (() => {
-    const at = target.file.lastIndexOf("/");
-    return at < 0
-      ? ["", target.file]
-      : [target.file.slice(0, at + 1), target.file.slice(at + 1)];
-  })();
+  const [directory, name] = splitPath(target.file);
   return (
     <div
       className="flex h-full flex-col"

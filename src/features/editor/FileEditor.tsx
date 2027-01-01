@@ -49,6 +49,7 @@ import { notifySuccess, reportError } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import type { TextFile } from "../../types/generated/TextFile";
+import { errorText } from "../../i18n/errorText";
 
 /** Colours from the application theme, so both themes work. */
 const theme = EditorView.theme({
@@ -408,7 +409,7 @@ export function FileEditor({ path, file }: { path: string; file: string }) {
         <p className="p-6 text-muted">{problem}</p>
       ) : error ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       ) : null}
       <div ref={host} className="min-h-0 flex-1 overflow-hidden" />

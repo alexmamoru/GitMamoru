@@ -8,15 +8,9 @@ import { useTranslation } from "react-i18next";
 
 import { useHosting } from "../../stores/hosting";
 import { useReleases } from "../../stores/releases";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { errorText } from "../../i18n/errorText";
 import { useHostingT } from "../hosting/useHostingT";
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
 
 export function ReleaseList({
   path,

@@ -16,11 +16,7 @@ import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
 import type { AppError } from "../../types/generated/AppError";
 import { shortOid } from "../../utils/git";
-
-function errorText(t: (key: string) => string, error: AppError | null) {
-  if (!error) return null;
-  return `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`;
-}
+import { errorText } from "../../i18n/errorText";
 
 /** Runs an action, then closes the dialog and refreshes; keeps it open with the error otherwise. */
 function useSubmit(path: string) {
@@ -86,7 +82,7 @@ function CreateBranch({
             t("branches.created", { name: name.trim() }),
           );
       }}
-      error={errorText(t, error)}
+      error={error && errorText(error)}
       footer={
         <>
           <Button onClick={close}>{t("common.cancel")}</Button>
@@ -151,7 +147,7 @@ function RenameBranch({
             ),
           );
       }}
-      error={errorText(t, error)}
+      error={error && errorText(error)}
       footer={
         <>
           <Button onClick={close}>{t("common.cancel")}</Button>
@@ -226,7 +222,7 @@ function DeleteBranch({
     >
       <p>{t("branches.delete.text")}</p>
       {error && error.code !== "not_merged" ? (
-        <p className="mt-2 text-danger">{errorText(t, error)}</p>
+        <p className="mt-2 text-danger">{errorText(error)}</p>
       ) : null}
     </ConfirmDialog>
   );
@@ -260,7 +256,7 @@ function Upstream({
         if (choice)
           submit(() => ipc.branchSetUpstream(path, dialog.branch, choice));
       }}
-      error={errorText(t, error)}
+      error={error && errorText(error)}
       footer={
         <>
           <Button onClick={close}>{t("common.cancel")}</Button>
@@ -322,7 +318,7 @@ function Detach({
       }}
     >
       <p>{t("branches.detach.text")}</p>
-      {error ? <p className="mt-2 text-danger">{errorText(t, error)}</p> : null}
+      {error ? <p className="mt-2 text-danger">{errorText(error)}</p> : null}
     </ConfirmDialog>
   );
 }

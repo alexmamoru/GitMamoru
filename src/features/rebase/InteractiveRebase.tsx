@@ -36,6 +36,7 @@ import {
   moveItem,
   toSteps,
 } from "./interactivePlan";
+import { errorText } from "../../i18n/errorText";
 
 const ACTIONS: RebaseAction[] = [
   "pick",
@@ -211,8 +212,8 @@ export function InteractiveRebase({
       });
   };
 
-  const errorText = error
-    ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+  const problemText = error
+    ? errorText(error)
     : problem
       ? t(`rebaseEditor.problems.${problem}`)
       : null;
@@ -224,7 +225,7 @@ export function InteractiveRebase({
       title={t("rebaseEditor.title", { branch, base: baseLabel })}
       onClose={onDone}
       onSubmit={start}
-      error={errorText}
+      error={problemText}
       footer={
         <>
           <Button

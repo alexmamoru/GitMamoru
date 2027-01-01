@@ -4,13 +4,12 @@
  * again.
  */
 import { hostingT } from "../features/hosting/useHostingT";
-import { create } from "zustand";
+import { createDialogs } from "../stores/dialogs";
 
-import { ipc, toAppError } from "../services/ipc";
-import { useHosting } from "../stores/hosting";
+import { ipc } from "../services/ipc";
+import { changeHosted, linkOf } from "../stores/hosting";
 import { useMergeRequests } from "../stores/mergeRequests";
 import { syncActions } from "./syncActions";
-import { notifySuccess, reportError } from "../stores/notifications";
 import type { MergeOptions } from "../types/generated/MergeOptions";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MrFields } from "../types/generated/MrFields";
@@ -22,27 +21,7 @@ export type MrDialog =
   | { kind: "edit"; iid: number }
   | { kind: "merge"; iid: number };
 
-interface MrDialogStore {
-  dialogs: Record<string, MrDialog | undefined>;
-  open: (path: string, dialog: MrDialog) => void;
-  close: (path: string) => void;
-}
-
-export const useMrDialogs = create<MrDialogStore>((set) => ({
-  dialogs: {},
-  open: (path, dialog) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
-  },
-  close: (path) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
-  },
-}));
-
-function linkOf(path: string) {
-  const link = useHosting.getState().repos[path]?.link;
-  if (!link) throw new Error("not linked");
-  return { account: link.accountId, project: link.project.id };
-}
+export const useMrDialogs = createDialogs<MrDialog>();
 
 function reload(path: string, iid: number | null) {
   const store = useMergeRequests.getState();
@@ -52,25 +31,16 @@ function reload(path: string, iid: number | null) {
 }
 
 /** Runs one change; returns the merge request GitLab answers with, or null. */
-async function change<T>(
+const change = <T>(
   path: string,
   iid: number | null,
   work: (account: number, project: string) => Promise<T>,
   done: string,
   failed: string,
-): Promise<T | null> {
-  try {
-    const { account, project } = linkOf(path);
-    const result = await work(account, project);
-    notifySuccess(done);
-    return result;
-  } catch (error) {
-    reportError(toAppError(error), failed);
-    return null;
-  } finally {
+) =>
+  changeHosted(path, work, done, failed, () => {
     reload(path, iid);
-  }
-}
+  });
 
 export const mergeRequestActions = {
   create: async (path: string, fields: MrFields) => {
@@ -150,7 +120,7 @@ export function missingOnRemote(
  * the merge request dialog, and where to push is already known.
  */
 export function pushForRequest(path: string, branch: string) {
-  const remote = useHosting.getState().repos[path]?.link?.remote;
+  const remote = linkOf(path)?.remote;
   if (!remote) return syncActions.push(path, branch);
   return syncActions.pushRequest(path, {
     remote,

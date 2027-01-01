@@ -57,7 +57,6 @@
     "more": "Другие действия",
     "removeShort": "Убрать из списка",
     "favorites": {
-      "title": "Избранное",
       "add": "Добавить в избранное",
       "remove": "Убрать из избранного"
     },
@@ -189,10 +188,6 @@
       "mergeRequests_bitbucket": "Pull requests",
       "pipelines_github": "Запуски"
     },
-    "graph": {
-      "title": "Граф коммитов",
-      "description": "Граф коммитов."
-    },
     "noRemotes": "Удалённые репозитории не настроены.",
     "unavailable": "Не удаётся показать {{name}}",
     "refreshFailed": "Последнее обновление не удалось; показанные данные могут быть устаревшими.",
@@ -205,7 +200,6 @@
   "workingTree": {
     "title": "Изменено файлов в {{branch}}: {{count}}",
     "bare": "У bare-репозитория нет рабочего каталога.",
-    "clean": "В рабочем каталоге нет изменений.",
     "groups": {
       "conflicted": "Конфликты",
       "unstaged": "Неиндексированные файлы",
@@ -740,7 +734,6 @@
       "revert": "Revert коммита",
       "reset": "Reset {{branch}} на этот коммит",
       "createTag": "Создать тег здесь",
-      "rebaseOnto": "Rebase {{branch}} на этот коммит",
       "checkoutMenu": "Переключиться",
       "pushAndRequest": "Push {{branch}} и создать merge request",
       "deleteRef": "Удалить {{name}}…",
@@ -779,8 +772,6 @@
     "parents_few": "родителя",
     "parents_many": "родителей",
     "parents_other": "родителя",
-    "author": "Автор",
-    "committer": "Коммитер",
     "files_one": "{{count}} изменённый файл",
     "files_few": "{{count}} изменённых файла",
     "files_many": "{{count}} изменённых файлов",
@@ -986,7 +977,6 @@
     "noRemotes": "У репозитория нет remote. Добавьте его в левой панели.",
     "pushed": "{{branch}} отправлена в {{target}}.",
     "done": {
-      "fetch": "Fetch {{name}} выполнен.",
       "pull": "Pull {{name}} выполнен.",
       "push": "Push {{name}} выполнен."
     },
@@ -1342,27 +1332,14 @@
       "incoming": "Входящая",
       "upstream": "Целевая (upstream)",
       "yourCommit": "Ваш коммит",
-      "base": "Базовая (общий предок)",
       "stash": "Stash"
     },
-    "block": "Конфликт {{index}} из {{total}}",
-    "use": "Взять: {{side}}",
-    "useBoth": "Взять обе",
-    "useBothReversed": "Обе, входящая первой",
     "takeFile": "Взять весь файл: {{side}}",
     "save": "Сохранить и пометить разрешённым",
     "close": "Назад к графу (Esc)",
-    "left_one": "Остался {{count}} конфликт",
-    "left_few": "Осталось {{count}} конфликта",
-    "left_many": "Осталось {{count}} конфликтов",
-    "left_other": "Осталось {{count}} конфликта",
     "noneLeft": "Конфликтов не осталось",
     "previous": "Предыдущий конфликт",
     "next": "Следующий конфликт",
-    "result": "Результат (можно править)",
-    "allChosen": "Для всех конфликтов выбран вариант. Проверьте результат ниже и сохраните.",
-    "fullVersions": "Показать версии целиком",
-    "absent": "(на этой стороне файла нет)",
     "binary": "Файл двоичный или слишком большой для правки здесь. Возьмите версию «{{ours}}» или «{{theirs}}».",
     "deletedOurs": "Сторона «{{ours}}» удалила этот файл; если взять «{{ours}}», файл удалится.",
     "deletedTheirs": "Сторона «{{theirs}}» удалила этот файл; если взять «{{theirs}}», файл удалится.",
@@ -1373,14 +1350,12 @@
     "markersText_other": "Не разрешено {{count}} конфликта. При сохранении они будут записаны с маркерами конфликта Git, а файл всё равно будет помечен разрешённым.",
     "saveAnyway": "Всё равно сохранить",
     "include": "Взять «{{side}}» в конфликте {{index}}",
-    "paneCommit": "Коммит {{oid}} на {{branch}}",
     "count_one": "{{count}} конфликт",
     "count_few": "{{count}} конфликта",
     "count_many": "{{count}} конфликтов",
     "count_other": "{{count}} конфликта",
     "saveShort": "Сохранить",
     "output": "Результат",
-    "resetOutput": "Сбросить результат",
     "position": "конфликт {{index}} из {{total}}",
     "markAllResolved": "Пометить все разрешёнными",
     "markAllTitle_one": "Пометить {{count}} файл разрешённым?",
@@ -1516,8 +1491,6 @@
   "worktrees": {
     "add": "Добавить worktree…",
     "main": "основной worktree",
-    "onBranch": "Ветка {{branch}}",
-    "detached": "Отсоединённый HEAD",
     "detachedShort": "detached",
     "changes": "Изменённых файлов: {{count}}",
     "locked": "Заблокирован",

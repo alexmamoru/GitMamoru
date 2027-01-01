@@ -22,6 +22,7 @@ import { shortOid } from "../../utils/git";
 import { splitPath } from "../../utils/paths";
 import { formatDateTime } from "../../utils/time";
 import { DiffView } from "../diff/DiffView";
+import { errorText } from "../../i18n/errorText";
 
 function CommitList({
   path,
@@ -195,7 +196,7 @@ export function CompareView({
       </div>
       {error ? (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       ) : !result ? (
         <p className="p-6 text-muted">{t("common.loading")}</p>

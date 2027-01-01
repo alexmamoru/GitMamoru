@@ -10,6 +10,7 @@ import { useSettings } from "../../stores/settings";
 import type { AppError } from "../../types/generated/AppError";
 import { IdentityForm } from "../workspace/IdentityForm";
 import { useBrowse } from "../repositories/useBrowse";
+import { errorText } from "../../i18n/errorText";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -21,11 +22,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ErrorText({ error }: { error: AppError | null }) {
-  const { t } = useTranslation();
   if (!error) return null;
   return (
     <p role="alert" className="select-text text-xs text-danger">
-      {t(`errors.${error.code}`)} {error.detail}
+      {errorText(error)}
     </p>
   );
 }

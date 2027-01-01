@@ -26,9 +26,7 @@ import { useSettings } from "../../stores/settings";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
 import type { Worktree } from "../../types/generated/Worktree";
 import { AgentStateLabel } from "./AgentStateLabel";
-
-const folderName = (w: Worktree) =>
-  w.path.split("/").filter(Boolean).pop() ?? w.path;
+import { folderName } from "../../utils/paths";
 
 function Card({ path, worktree }: { path: string; worktree: Worktree }) {
   const { t } = useTranslation();
@@ -132,7 +130,7 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
           ) : null}
           <GitBranch size={13} className="shrink-0 text-muted" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {worktree.branch ?? folderName(worktree)}
+            {worktree.branch ?? folderName(worktree.path)}
           </span>
           <IconButton
             label={t("agents.more")}
@@ -148,7 +146,7 @@ function Card({ path, worktree }: { path: string; worktree: Worktree }) {
         </div>
         <div className="flex items-center gap-1.5 text-muted">
           <TreeDeciduous size={12} className="shrink-0" />
-          <span className="truncate">{folderName(worktree)}</span>
+          <span className="truncate">{folderName(worktree.path)}</span>
         </div>
         {added > 0 || modified > 0 ? (
           <div className="flex gap-2">

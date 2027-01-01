@@ -11,16 +11,10 @@ import { pipelineActions } from "../../app/pipelineActions";
 import { useHosting } from "../../stores/hosting";
 import { usePipelines } from "../../stores/pipelines";
 import { useRepoState } from "../../stores/repoState";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { CiStatusIcon } from "./CiStatus";
 import { errorText } from "../../i18n/errorText";
 import { useHostingT } from "../hosting/useHostingT";
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
 
 export function PipelineList({
   path,

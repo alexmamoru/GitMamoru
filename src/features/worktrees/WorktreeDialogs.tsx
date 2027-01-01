@@ -17,11 +17,7 @@ import { useRepoState } from "../../stores/repoState";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
 import type { AppError } from "../../types/generated/AppError";
 import type { Worktree } from "../../types/generated/Worktree";
-
-function errorText(t: (key: string) => string, error: AppError | null) {
-  if (!error) return null;
-  return `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`;
-}
+import { errorText } from "../../i18n/errorText";
 
 /** A folder next to the repository: `/work/repo` + `feature/x` -> `/work/repo-feature-x`. */
 export function suggestedFolder(repoPath: string, branch: string): string {
@@ -114,7 +110,7 @@ function CreateWorktree({
       }
       onClose={onDone}
       onSubmit={submit}
-      error={errorText(t, error)}
+      error={error && errorText(error)}
       footer={
         <>
           <Button onClick={onDone}>{t("common.cancel")}</Button>
@@ -265,7 +261,7 @@ function RemoveWorktree({
         </p>
       ) : null}
       {error ? (
-        <p className="mt-2 select-text text-danger">{errorText(t, error)}</p>
+        <p className="mt-2 select-text text-danger">{errorText(error)}</p>
       ) : null}
     </ConfirmDialog>
   );

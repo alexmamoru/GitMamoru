@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { openRepository } from "../../app/repositoryActions";
 import { Button } from "../../components/ui/Button";
 import { useRepoState } from "../../stores/repoState";
+import { folderName } from "../../utils/paths";
 
 /**
  * Right panel for another worktree's uncommitted-changes row: what is there
@@ -28,9 +29,7 @@ export function WorktreeRowPanel({
         <TreeDeciduous size={14} className="shrink-0 text-accent" />
         <GitBranch size={12} className="shrink-0 text-muted" />
         <span className="truncate font-medium">
-          {worktree?.branch ??
-            folder.split("/").filter(Boolean).pop() ??
-            folder}
+          {worktree?.branch ?? folderName(folder)}
         </span>
       </div>
       <p className="select-text break-all text-xs text-muted">

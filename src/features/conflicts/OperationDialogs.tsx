@@ -14,6 +14,7 @@ import { useRepoState } from "../../stores/repoState";
 import { shortOid } from "../../utils/git";
 import type { AppError } from "../../types/generated/AppError";
 import { useOperationDialogs } from "../../stores/operationDialogs";
+import { errorText } from "../../i18n/errorText";
 
 /** Confirmations before a reset or an abort (COMMIT-8, COMMIT-9, CONF-9). */
 export function OperationDialogs({ path }: { path: string }) {
@@ -160,7 +161,7 @@ function Reword({
       onSubmit={submit}
       error={
         error
-          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          ? errorText(error)
           : null
       }
       footer={

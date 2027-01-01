@@ -8,8 +8,8 @@ import { create } from "zustand";
 import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { Release } from "../types/generated/Release";
-import { useHosting } from "./hosting";
-import { useTabs } from "./tabs";
+import { linkOf } from "./hosting";
+import { showCentre } from "./tabs";
 
 export interface ReleaseList {
   items: Release[];
@@ -39,10 +39,6 @@ export function isRelease(
   value: Release | AppError | undefined,
 ): value is Release {
   return value !== undefined && "tagName" in value;
-}
-
-function linkOf(path: string) {
-  return useHosting.getState().repos[path]?.link ?? null;
 }
 
 export const useReleases = create<ReleaseStore>((set, get) => ({
@@ -89,14 +85,12 @@ export const useReleases = create<ReleaseStore>((set, get) => ({
   },
   show: (path, tag) => {
     set((store) => ({ shown: { ...store.shown, [path]: tag } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "release");
+    showCentre(path, "release");
     void get().loadDetail(path, tag);
   },
   hide: (path) => {
     set((store) => ({ shown: { ...store.shown, [path]: undefined } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "graph");
+    showCentre(path, "graph");
   },
   loadDetail: async (path, tag) => {
     const link = linkOf(path);

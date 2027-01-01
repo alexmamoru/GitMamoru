@@ -4,18 +4,15 @@
  * here and run by the backend (MERGE-3).
  */
 import i18n from "../i18n";
-import { ipc, toAppError } from "../services/ipc";
-import {
-  notifyInfo,
-  notifySuccess,
-  notifyWarning,
-  reportError,
-} from "../stores/notifications";
+import { ipc } from "../services/ipc";
+import { notifyInfo, notifySuccess, notifyWarning } from "../stores/notifications";
 import { useGraph } from "../stores/graph";
 import { useRepoState } from "../stores/repoState";
 import type { GraphRow } from "../types/generated/GraphRow";
 import type { PlanCommit } from "../types/generated/PlanCommit";
 import type { RebaseStep } from "../types/generated/RebaseStep";
+import { shortOid } from "../utils/git";
+import { reportStopped } from "./operationActions";
 import { recorded } from "./undoActions";
 
 /**
@@ -123,17 +120,14 @@ async function rewrite(
     const kept = await recorded(
       path,
       "interactiveRebase",
-      { onto: base.slice(0, 7) },
+      { onto: shortOid(base) },
       "keep",
       () => ipc.rebaseInteractive(path, base, steps),
     );
     if (kept) notifyWarning(i18n.t("operations.autostashKept"));
     notifySuccess(done);
   } catch (error) {
-    const appError = toAppError(error);
-    if (appError.code === "conflict")
-      notifyWarning(i18n.t("operations.stoppedOnConflicts"));
-    else reportError(appError, failed);
+    reportStopped(error, failed);
   } finally {
     useGraph.getState().clearMulti(path);
     void useRepoState.getState().refresh(path);
@@ -207,10 +201,7 @@ export const multiCommits = {
         }),
       );
     } catch (error) {
-      const appError = toAppError(error);
-      if (appError.code === "conflict")
-        notifyWarning(i18n.t("operations.stoppedOnConflicts"));
-      else reportError(appError, i18n.t("multi.pickFailed"));
+      reportStopped(error, i18n.t("multi.pickFailed"));
     } finally {
       useGraph.getState().clearMulti(path);
       void useRepoState.getState().refresh(path);

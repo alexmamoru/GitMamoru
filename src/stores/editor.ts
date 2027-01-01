@@ -1,7 +1,7 @@
 /** The working tree file a tab edits in its centre (EDIT-1..3). */
 import { create } from "zustand";
 
-import { useTabs } from "./tabs";
+import { showCentre } from "./tabs";
 
 interface EditorStore {
   files: Record<string, string | undefined>;
@@ -20,16 +20,14 @@ export const useEditor = create<EditorStore>((set) => ({
       files: { ...state.files, [path]: file },
       dirty: { ...state.dirty, [path]: false },
     }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "editor");
+    showCentre(path, "editor");
   },
   close: (path) => {
     set((state) => ({
       files: { ...state.files, [path]: undefined },
       dirty: { ...state.dirty, [path]: false },
     }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "graph");
+    showCentre(path, "graph");
   },
   setDirty: (path, dirty) => {
     set((state) => ({ dirty: { ...state.dirty, [path]: dirty } }));

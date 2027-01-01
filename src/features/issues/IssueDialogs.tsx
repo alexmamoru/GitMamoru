@@ -2,18 +2,16 @@
  * The dialog for a new issue or an edit of one (GL-ISS-2, 3): title,
  * description, assignees, labels, due date, confidential.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { issueActions, useIssueDialogs } from "../../app/issueActions";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
-import { ipc } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { issueKey, useIssues } from "../../stores/issues";
 import type { Issue } from "../../types/generated/Issue";
 import type { User } from "../../types/generated/User";
-import type { ProjectLabel } from "../../types/generated/ProjectLabel";
 import {
   LabelPicker,
   PeoplePicker,
@@ -32,7 +30,7 @@ function IssueForm({
   onClose: () => void;
 }) {
   const t = useHostingT(path);
-  const extras = capabilities(useLinkedProvider(path) ?? "gitlab").issueExtras;
+  const extras = capabilities(useLinkedProvider(path)).issueExtras;
   const link = useHosting((state) => state.repos[path]?.link ?? null);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
@@ -44,22 +42,7 @@ function IssueForm({
   const [confidential, setConfidential] = useState(
     existing?.confidential ?? false,
   );
-  const [projectLabels, setProjectLabels] = useState<ProjectLabel[]>([]);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!link) return;
-    let live = true;
-    ipc.hostingProjectLabels(link.accountId, link.project.id).then(
-      (found) => {
-        if (live) setProjectLabels(found);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [link]);
 
   if (!link) return null;
   const ready = title.trim().length > 0 && !busy;
@@ -132,7 +115,8 @@ function IssueForm({
         onChange={setAssignees}
       />
       <LabelPicker
-        labels={projectLabels}
+        account={link.accountId}
+        project={link.project.id}
         chosen={labels}
         onChange={setLabels}
       />

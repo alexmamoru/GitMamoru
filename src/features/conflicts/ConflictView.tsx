@@ -63,6 +63,7 @@ import {
   lineTaken,
   samePick,
 } from "./markers";
+import { errorText } from "../../i18n/errorText";
 
 /** Names of the two sides: during a rebase "ours" is the branch being rebased onto. */
 /** A ref name from a conflict marker label, without refs/heads/ or refs/remotes/. */
@@ -728,7 +729,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       <div className="flex h-full flex-col">
         {header}
         <p role="alert" className="p-4 text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       </div>
     );

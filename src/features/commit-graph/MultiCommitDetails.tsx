@@ -24,6 +24,7 @@ import { splitPath } from "../../utils/paths";
 import { formatDateTime } from "../../utils/time";
 import { identiconImage } from "./avatar";
 import { useAuthorAvatar } from "./authorAvatars";
+import { errorText } from "../../i18n/errorText";
 
 function Avatar({
   path,
@@ -141,7 +142,7 @@ export function MultiCommitDetails({
         <p className="p-3 text-xs text-muted">{t("multi.noCombinedDiff")}</p>
       ) : error ? (
         <p role="alert" className="select-text p-3 text-xs text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       ) : !result ? (
         <p className="p-3 text-xs text-muted">{t("common.loading")}</p>

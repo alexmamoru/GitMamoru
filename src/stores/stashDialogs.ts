@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { createDialogs } from "./dialogs";
 
 import type { StashEntry } from "../types/generated/StashEntry";
 
@@ -6,19 +6,5 @@ import type { StashEntry } from "../types/generated/StashEntry";
 export type StashDialog =
   { kind: "create"; paths: string[] } | { kind: "drop"; entry: StashEntry };
 
-interface StashDialogsState {
-  dialogs: Record<string, StashDialog | undefined>;
-  open: (path: string, dialog: StashDialog) => void;
-  close: (path: string) => void;
-}
-
 /** Open stash dialog per repository. */
-export const useStashDialogs = create<StashDialogsState>((set) => ({
-  dialogs: {},
-  open: (path, dialog) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
-  },
-  close: (path) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
-  },
-}));
+export const useStashDialogs = createDialogs<StashDialog>();

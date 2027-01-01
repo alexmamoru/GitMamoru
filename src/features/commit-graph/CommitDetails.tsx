@@ -31,6 +31,7 @@ import { CommitRequests } from "../merge-requests/CommitRequests";
 import { TaskLinks } from "../trackers/TaskLinks";
 import { ExplainChanges } from "./ExplainChanges";
 import { formatDateTime } from "../../utils/time";
+import { errorText } from "../../i18n/errorText";
 
 /** Recently shown details; a commit never changes, so entries never go stale. */
 const cache = new Map<string, Details>();
@@ -143,7 +144,7 @@ export function CommitDetails({ path, oid }: { path: string; oid: string }) {
   if (!cached) {
     return error ? (
       <p role="alert" className="select-text p-4 text-danger">
-        {t(`errors.${error.code}`)} {error.detail ?? ""}
+        {errorText(error)}
       </p>
     ) : (
       <p className="p-4 text-muted">{t("common.loading")}</p>

@@ -4,16 +4,10 @@
  */
 import { hostingT } from "../features/hosting/useHostingT";
 import { ipc, toAppError } from "../services/ipc";
-import { useHosting } from "../stores/hosting";
+import { changeHosted, linkOf } from "../stores/hosting";
 import { notifySuccess, reportError } from "../stores/notifications";
 import { usePipelines } from "../stores/pipelines";
 import type { CiAction } from "../types/generated/CiAction";
-
-function linkOf(path: string) {
-  const link = useHosting.getState().repos[path]?.link;
-  if (!link) throw new Error("not linked");
-  return { account: link.accountId, project: link.project.id };
-}
 
 /** The list's status icons change with an action. */
 function reloadList(path: string) {
@@ -21,12 +15,22 @@ function reloadList(path: string) {
   void usePipelines.getState().load(path, list?.branch ?? null);
 }
 
+function reload(path: string, id: string) {
+  void usePipelines.getState().loadDetail(path, id);
+  reloadList(path);
+}
+
 export const pipelineActions = {
   /** Runs a pipeline for a branch or tag and shows it. */
   run: async (path: string, gitRef: string) => {
     try {
-      const { account, project } = linkOf(path);
-      const pipeline = await ipc.hostingPipelineRun(account, project, gitRef);
+      const link = linkOf(path);
+      if (!link) throw new Error("not linked");
+      const pipeline = await ipc.hostingPipelineRun(
+        link.accountId,
+        link.project.id,
+        gitRef,
+      );
       if (pipeline) {
         notifySuccess(
           hostingT(path)("pipelines.started", {
@@ -45,33 +49,25 @@ export const pipelineActions = {
       reloadList(path);
     }
   },
-  pipeline: async (path: string, id: string, action: CiAction) => {
-    try {
-      const { account, project } = linkOf(path);
-      await ipc.hostingPipelineAction(account, project, id, action);
-      notifySuccess(hostingT(path)(`pipelines.done.${action}`));
-    } catch (error) {
-      reportError(toAppError(error), hostingT(path)("pipelines.actionFailed"));
-    } finally {
-      void usePipelines.getState().loadDetail(path, id);
-      reloadList(path);
-    }
-  },
-  job: async (
-    path: string,
-    pipeline: string,
-    job: string,
-    action: CiAction,
-  ) => {
-    try {
-      const { account, project } = linkOf(path);
-      await ipc.hostingJobAction(account, project, job, action);
-      notifySuccess(hostingT(path)(`pipelines.jobDone.${action}`));
-    } catch (error) {
-      reportError(toAppError(error), hostingT(path)("pipelines.actionFailed"));
-    } finally {
-      void usePipelines.getState().loadDetail(path, pipeline);
-      reloadList(path);
-    }
-  },
+  pipeline: (path: string, id: string, action: CiAction) =>
+    changeHosted(
+      path,
+      (account, project) =>
+        ipc.hostingPipelineAction(account, project, id, action),
+      hostingT(path)(`pipelines.done.${action}`),
+      hostingT(path)("pipelines.actionFailed"),
+      () => {
+        reload(path, id);
+      },
+    ),
+  job: (path: string, pipeline: string, job: string, action: CiAction) =>
+    changeHosted(
+      path,
+      (account, project) => ipc.hostingJobAction(account, project, job, action),
+      hostingT(path)(`pipelines.jobDone.${action}`),
+      hostingT(path)("pipelines.actionFailed"),
+      () => {
+        reload(path, pipeline);
+      },
+    ),
 };

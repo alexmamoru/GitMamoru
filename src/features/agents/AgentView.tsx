@@ -11,6 +11,7 @@ import { useSettings } from "../../stores/settings";
 import { TerminalHost, useSessionState } from "../terminal/TerminalHost";
 import { terminalFor } from "../terminal/terminals";
 import { AgentStateLabel } from "./AgentStateLabel";
+import { folderName } from "../../utils/paths";
 
 function SessionTerminal({ worktree }: { worktree: string }) {
   const session = useMemo(
@@ -29,7 +30,7 @@ export function AgentView({ path, worktree }: { path: string; worktree: string }
   const info = useRepoState((state) =>
     state.repos[path]?.worktrees?.find((w) => w.path === worktree),
   );
-  const folder = worktree.split("/").filter(Boolean).pop() ?? worktree;
+  const folder = folderName(worktree);
   const ended = session?.state === "ended";
   return (
     <div

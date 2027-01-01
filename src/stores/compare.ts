@@ -1,7 +1,7 @@
 /** The comparison a tab shows in its centre (CMP-1..5, BR-5). */
 import { create } from "zustand";
 
-import { useTabs } from "./tabs";
+import { showCentre } from "./tabs";
 
 export interface CompareTarget {
   /** Full ref name or commit id. */
@@ -22,13 +22,11 @@ export const useCompare = create<CompareStore>((set) => ({
   targets: {},
   open: (path, target) => {
     set((state) => ({ targets: { ...state.targets, [path]: target } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "compare");
+    showCentre(path, "compare");
   },
   close: (path) => {
     set((state) => ({ targets: { ...state.targets, [path]: undefined } }));
-    const tab = useTabs.getState().tabs.find((t) => t.path === path);
-    if (tab) useTabs.getState().setCentre(tab.id, "graph");
+    showCentre(path, "graph");
   },
 }));
 

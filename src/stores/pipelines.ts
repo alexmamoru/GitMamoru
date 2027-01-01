@@ -10,8 +10,8 @@ import { ipc, toAppError } from "../services/ipc";
 import type { AppError } from "../types/generated/AppError";
 import type { Pipeline } from "../types/generated/Pipeline";
 import type { PipelineView } from "../types/generated/PipelineView";
-import { useHosting } from "./hosting";
-import { useTabs } from "./tabs";
+import { linkOf } from "./hosting";
+import { showCentre } from "./tabs";
 
 export interface PipelineList {
   /** Only the checked-out branch's pipelines. */
@@ -65,10 +65,6 @@ export const ACTIVE = new Set([
   "running",
   "scheduled",
 ]);
-
-function linkOf(path: string) {
-  return useHosting.getState().repos[path]?.link ?? null;
-}
 
 const generation = new Map<string, number>();
 
@@ -140,14 +136,12 @@ export const usePipelines = create<PipelineStore>((set, get) => {
         shown: { ...store.shown, [path]: id },
         job: { ...store.job, [path]: undefined },
       }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "pipeline");
+      showCentre(path, "pipeline");
       void get().loadDetail(path, id);
     },
     hide: (path) => {
       set((store) => ({ shown: { ...store.shown, [path]: undefined } }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "graph");
+      showCentre(path, "graph");
     },
     loadDetail: async (path, id) => {
       const link = linkOf(path);

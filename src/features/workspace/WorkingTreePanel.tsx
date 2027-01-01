@@ -308,7 +308,6 @@ function Section({
   open,
   onToggle,
   action,
-  grow,
   weight,
   sectionRef,
   children,
@@ -318,8 +317,6 @@ function Section({
   open: boolean;
   onToggle: () => void;
   action: ReactNode;
-  /** Takes a share of the free height when open; otherwise sized to its content. */
-  grow: boolean;
   /** Its share of the free height against the other growing sections. */
   weight?: number;
   sectionRef?: (element: HTMLElement | null) => void;
@@ -329,9 +326,9 @@ function Section({
     <section
       ref={sectionRef}
       aria-label={title}
-      className={`flex min-h-0 flex-col ${open && grow ? "flex-1 basis-0" : "shrink-0"}`}
+      className={`flex min-h-0 flex-col ${open ? "flex-1 basis-0" : "shrink-0"}`}
       style={
-        open && grow && weight !== undefined ? { flexGrow: weight } : undefined
+        open && weight !== undefined ? { flexGrow: weight } : undefined
       }
     >
       <h3 className="flex h-8 shrink-0 items-center gap-1.5 border-y border-subtle bg-raised pl-1.5 pr-2 text-xs font-semibold text-fg">
@@ -979,7 +976,6 @@ function ChangesPanel({
                 {t("conflicts.markAllResolved")}
               </Button>
             }
-            grow
             // A share like the other lists (whose weights add up to 100), not
             // the default 1 that left it no height at all.
             weight={50}
@@ -994,7 +990,6 @@ function ChangesPanel({
           onToggle={() => {
             toggle("unstaged");
           }}
-          grow
           weight={stagingSplit}
           sectionRef={(element) => {
             unstagedRef.current = element;
@@ -1038,7 +1033,6 @@ function ChangesPanel({
           onToggle={() => {
             toggle("staged");
           }}
-          grow
           weight={100 - stagingSplit}
           sectionRef={(element) => {
             stagedRef.current = element;

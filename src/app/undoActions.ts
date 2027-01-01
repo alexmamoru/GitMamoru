@@ -82,7 +82,7 @@ export async function recordedDiscard(
 }
 
 /** An operation that cannot be undone: undo stops here and says why. */
-export function recordBarrier(path: string, kind: "push" | "pull" | "discard") {
+export function recordBarrier(path: string, kind: "push" | "pull") {
   useUndo
     .getState()
     .record(path, { kind, values: {}, mode: "keep", step: null });

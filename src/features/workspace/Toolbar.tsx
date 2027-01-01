@@ -417,7 +417,9 @@ function HeadInfo({ snapshot }: { snapshot: RepositorySnapshot }) {
 
 export function Toolbar({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
-  const { leftVisible, rightVisible, update } = useSettings();
+  const leftVisible = useSettings((state) => state.leftVisible);
+  const rightVisible = useSettings((state) => state.rightVisible);
+  const update = useSettings((state) => state.update);
   const setPaletteOpen = useUi((state) => state.setPaletteOpen);
   const view = useRepoState((state) => state.repos[tab.path]);
   const refresh = useRepoState((state) => state.refresh);

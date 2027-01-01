@@ -7,6 +7,7 @@ import { ipc, toAppError } from "../../services/ipc";
 import { notifySuccess } from "../../stores/notifications";
 import type { AppError } from "../../types/generated/AppError";
 import type { Identity } from "../../types/generated/Identity";
+import { errorText } from "../../i18n/errorText";
 
 interface IdentityFormProps {
   /** Repository root for a repository-specific identity; `null` for the global one. */
@@ -94,7 +95,7 @@ export function IdentityForm({ path }: IdentityFormProps) {
       </div>
       {error ? (
         <p role="alert" className="select-text text-xs text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       ) : null}
       <div>

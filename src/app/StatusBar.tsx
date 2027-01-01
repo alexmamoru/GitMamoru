@@ -9,6 +9,7 @@ import { useTasks } from "../stores/tasks";
 import type { AppError } from "../types/generated/AppError";
 import type { AppInfo } from "../types/generated/AppInfo";
 import type { TaskSnapshot } from "../types/generated/TaskSnapshot";
+import { errorReason } from "../i18n/errorText";
 
 type Backend =
   | { state: "loading" }
@@ -104,7 +105,7 @@ export function StatusBar() {
           role="alert"
           title={backend.error.detail ?? undefined}
         >
-          {t("status.backendUnavailable")}: {t(`errors.${backend.error.code}`)}
+          {t("status.backendUnavailable")}: {errorReason(backend.error)}
         </span>
       ) : null}
     </footer>

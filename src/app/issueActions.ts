@@ -3,56 +3,31 @@
  * reports the outcome and reads the issue and the list again.
  */
 import { hostingT } from "../features/hosting/useHostingT";
-import { create } from "zustand";
+import { createDialogs } from "../stores/dialogs";
 
-import { ipc, toAppError } from "../services/ipc";
-import { useHosting } from "../stores/hosting";
+import { ipc } from "../services/ipc";
+import { changeHosted } from "../stores/hosting";
 import { useIssues } from "../stores/issues";
-import { notifySuccess, reportError } from "../stores/notifications";
 import type { Issue } from "../types/generated/Issue";
 import type { IssueFields } from "../types/generated/IssueFields";
 
 /** The issue dialog open for a repository: a new issue or an edit. */
 export type IssueDialog = { kind: "create" } | { kind: "edit"; iid: number };
 
-interface IssueDialogStore {
-  dialogs: Record<string, IssueDialog | undefined>;
-  open: (path: string, dialog: IssueDialog) => void;
-  close: (path: string) => void;
-}
+export const useIssueDialogs = createDialogs<IssueDialog>();
 
-export const useIssueDialogs = create<IssueDialogStore>((set) => ({
-  dialogs: {},
-  open: (path, dialog) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
-  },
-  close: (path) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
-  },
-}));
-
-async function change<T>(
+const change = <T>(
   path: string,
   iid: number | null,
   work: (account: number, project: string) => Promise<T>,
   done: string | null,
   failed: string,
-): Promise<T | null> {
-  try {
-    const link = useHosting.getState().repos[path]?.link;
-    if (!link) throw new Error("not linked");
-    const result = await work(link.accountId, link.project.id);
-    if (done) notifySuccess(done);
-    return result;
-  } catch (error) {
-    reportError(toAppError(error), failed);
-    return null;
-  } finally {
+) =>
+  changeHosted(path, work, done, failed, () => {
     const store = useIssues.getState();
     void store.load(path);
     if (iid !== null) void store.loadDetail(path, iid);
-  }
-}
+  });
 
 export const issueActions = {
   create: async (path: string, fields: IssueFields) => {

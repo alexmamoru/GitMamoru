@@ -64,7 +64,6 @@ interface UndoStore {
   /** Moves the last entry between the lists after a successful undo or redo. */
   moved: (path: string, direction: "undo" | "redo") => void;
   setBusy: (path: string, busy: boolean) => void;
-  forget: (path: string) => void;
 }
 
 export const useUndo = create<UndoStore>((set) => {
@@ -97,13 +96,6 @@ export const useUndo = create<UndoStore>((set) => {
     },
     setBusy: (path, busy) => {
       change(path, (h) => ({ ...h, busy }));
-    },
-    forget: (path) => {
-      set((state) => ({
-        histories: Object.fromEntries(
-          Object.entries(state.histories).filter(([key]) => key !== path),
-        ),
-      }));
     },
   };
 });

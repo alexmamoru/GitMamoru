@@ -85,19 +85,6 @@ describe("tabs store", () => {
     state().cycle(1);
     expect(state().view).toEqual({ kind: "home" });
   });
-
-  it("keeps section state per tab", () => {
-    ["a", "b"].forEach((n) => state().open(repo(n)));
-    const [a, b] = state().tabs;
-    state().toggleSection(a!.id, "remote");
-    expect(state().tabs[0]!.ui.collapsed.remote).toBe(true);
-    expect(state().tabs[1]!.ui.collapsed.remote).toBeUndefined();
-    state().activate(b!.id);
-    state().activate(a!.id);
-    expect(state().tabs[0]!.ui.collapsed.remote).toBe(true);
-    state().toggleSection(a!.id, "remote");
-    expect(state().tabs[0]!.ui.collapsed.remote).toBe(false);
-  });
 });
 
 describe("move", () => {

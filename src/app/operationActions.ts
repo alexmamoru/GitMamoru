@@ -17,6 +17,14 @@ import type { ResetMode } from "../types/generated/ResetMode";
 import type { Side } from "../types/generated/Side";
 import type { Step } from "../types/generated/Step";
 
+/** A stop on conflicts is not an error: they wait to be resolved. */
+export function reportStopped(error: unknown, failure: string) {
+  const appError = toAppError(error);
+  if (appError.code === "conflict")
+    notifyWarning(i18n.t("operations.stoppedOnConflicts"));
+  else reportError(appError, failure);
+}
+
 /**
  * Runs an operation and reports it. A stop on conflicts is not an error: the
  * operation waits for the conflicts to be resolved, and the user is told so.
@@ -33,10 +41,7 @@ async function run(
     notifySuccess(typeof success === "string" ? success : success());
     return true;
   } catch (error) {
-    const appError = toAppError(error);
-    if (appError.code === "conflict")
-      notifyWarning(i18n.t("operations.stoppedOnConflicts"));
-    else reportError(appError, failure);
+    reportStopped(error, failure);
     return false;
   } finally {
     void useRepoState.getState().refresh(path);

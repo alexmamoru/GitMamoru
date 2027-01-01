@@ -66,6 +66,7 @@ import {
 import { useAnnotations } from "./useAnnotations";
 import { versions } from "./versions";
 import { type Range, wordDiff } from "./wordDiff";
+import { errorText } from "../../i18n/errorText";
 
 const ROW_HEIGHT = 20;
 const OVERSCAN = 30;
@@ -457,7 +458,7 @@ function ImageCompare({ path, target }: { path: string; target: DiffTarget }) {
   if (error)
     return (
       <p className="p-6 text-danger">
-        {t(`errors.${error.code}`)} {error.detail}
+        {errorText(error)}
       </p>
     );
   if (!images) return <p className="p-6 text-muted">{t("common.loading")}</p>;
@@ -504,15 +505,16 @@ export function DiffView({
   const close = useDiff((state) => state.close);
   const openDiff = useDiff((state) => state.open);
   const snapshot = useRepoState((state) => state.repos[path]?.snapshot);
-  const {
-    diffLayout,
-    diffIgnoreWhitespace,
-    diffWordDiff,
-    diffSyntax,
-    diffAnnotate,
-    update,
-  } = useSettings();
+  const diffLayout = useSettings((state) => state.diffLayout);
+  const diffIgnoreWhitespace = useSettings((state) => state.diffIgnoreWhitespace);
+  const diffWordDiff = useSettings((state) => state.diffWordDiff);
+  const diffSyntax = useSettings((state) => state.diffSyntax);
+  const diffAnnotate = useSettings((state) => state.diffAnnotate);
+  const update = useSettings((state) => state.update);
   const [fullContext, setFullContext] = useState(false);
+  const showAll = useCallback(() => {
+    setFullContext(true);
+  }, []);
   // SVG shown as a picture instead of its text diff; kept from file to file.
   const [svgPreview, setSvgPreview] = useState(false);
   const [force, setForce] = useState(false);
@@ -861,7 +863,7 @@ export function DiffView({
     if (error) {
       return (
         <p role="alert" className="select-text p-6 text-danger">
-          {t(`errors.${error.code}`)} {error.detail}
+          {errorText(error)}
         </p>
       );
     }
@@ -911,11 +913,9 @@ export function DiffView({
           index={index}
           split={split}
           rendering={rendering}
-          hunkAction={hunkAction}
+          hunkAction={row.type === "hunk" ? hunkAction : null}
           hunkLabel={t(`diff.${verb}Hunk`)}
-          onShowAll={() => {
-            setFullContext(true);
-          }}
+          onShowAll={showAll}
         />,
       );
     }

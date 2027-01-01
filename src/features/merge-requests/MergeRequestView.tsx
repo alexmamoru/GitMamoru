@@ -44,7 +44,7 @@ import { useRepoState } from "../../stores/repoState";
 import { usePipelines } from "../../stores/pipelines";
 import { useSettings } from "../../stores/settings";
 import { DEFAULT_SETTINGS, PANEL_LIMITS } from "../../stores/settingsModel";
-import { useTabs } from "../../stores/tabs";
+import { showCentre } from "../../stores/tabs";
 import type { DiffTarget } from "../../stores/diff";
 import type { MrFile } from "../../types/generated/MrFile";
 import type { User } from "../../types/generated/User";
@@ -52,7 +52,7 @@ import type { PipelineInfo } from "../../types/generated/PipelineInfo";
 import { treeOrder } from "../../utils/fileTree";
 import { onRowListKeyDown } from "../../utils/listKeys";
 import { splitPath } from "../../utils/paths";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { DiffView } from "../diff/DiffView";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { MrStateIcon } from "./MergeRequestList";
@@ -68,12 +68,6 @@ function fileMark(file: MrFile): ChangeMark {
   if (file.deletedFile) return "deleted";
   if (file.renamedFile) return "renamed";
   return "modified";
-}
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
 }
 
 function People({
@@ -193,7 +187,7 @@ export function mergeBlock(view: MrView): string | null {
  */
 function MrActions({ path, view }: { path: string; view: MrView }) {
   const t = useHostingT(path);
-  const caps = capabilities(useLinkedProvider(path) ?? "gitlab");
+  const caps = capabilities(useLinkedProvider(path));
   const [busy, setBusy] = useState(false);
   const mr = view.details;
   const open = useMrDialogs.getState().open;
@@ -624,12 +618,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
                         .getState()
                         .revealCommit(path, commit.id)
                         .then((found) => {
-                          if (!found) return;
-                          const tab = useTabs
-                            .getState()
-                            .tabs.find((x) => x.path === path);
-                          if (tab)
-                            useTabs.getState().setCentre(tab.id, "graph");
+                          if (found) showCentre(path, "graph");
                         });
                     }}
                   >

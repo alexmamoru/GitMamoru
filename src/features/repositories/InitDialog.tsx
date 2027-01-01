@@ -10,6 +10,7 @@ import { useSettings } from "../../stores/settings";
 import { useUi } from "../../stores/ui";
 import type { AppError } from "../../types/generated/AppError";
 import { useBrowse } from "./useBrowse";
+import { errorText } from "../../i18n/errorText";
 
 function InitForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -52,7 +53,7 @@ function InitForm({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       error={
         error
-          ? `${t(`errors.${error.code}`)}${error.detail ? ` ${error.detail}` : ""}`
+          ? errorText(error)
           : null
       }
       footer={

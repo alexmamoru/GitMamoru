@@ -10,6 +10,11 @@ export function joinPath(directory: string, name: string): string {
   return `${directory.replace(/\/+$/, "")}/${name}`;
 }
 
+/** The last part of a path: `app` for `/home/me/app/`. */
+export function folderName(path: string): string {
+  return path.split("/").filter(Boolean).pop() ?? path;
+}
+
 /** Reason a folder name cannot be used, or null when it can. */
 export function folderNameProblem(name: string): "empty" | "invalid" | null {
   if (name.trim() === "") return "empty";

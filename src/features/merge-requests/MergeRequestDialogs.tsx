@@ -163,17 +163,32 @@ export function PeoplePicker({
 
 /** Labels chosen among the project's (GL-MR-3). */
 export function LabelPicker({
-  labels,
+  account,
+  project,
   chosen,
   onChange,
 }: {
-  labels: ProjectLabel[];
+  account: number;
+  project: string;
   chosen: string[];
   onChange: (labels: string[]) => void;
 }) {
   const { t } = useTranslation();
+  const [labels, setLabels] = useState<ProjectLabel[]>([]);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    ipc.hostingProjectLabels(account, project).then(
+      (found) => {
+        if (live) setLabels(found);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [account, project]);
   const color = (name: string) =>
     labels.find((label) => label.name === name)?.color ?? undefined;
   const needle = search.trim().toLocaleLowerCase();
@@ -313,7 +328,7 @@ function MergeRequestForm({
     existing?.title ?? (source === current && lastCommit ? lastCommit : source);
   // GitLab marks drafts by the title; the others by a flag.
   const draftByTitle = (provider ?? "gitlab") === "gitlab";
-  const caps = capabilities(provider ?? "gitlab");
+  const caps = capabilities(provider);
   const [title, setTitle] = useState(
     existing && draftByTitle ? withDraft(startTitle, false) : startTitle,
   );
@@ -336,25 +351,10 @@ function MergeRequestForm({
     existing?.forceRemoveSourceBranch ?? false,
   );
   const [squash, setSquash] = useState(existing?.squash ?? false);
-  const [projectLabels, setProjectLabels] = useState<ProjectLabel[]>([]);
   const [busy, setBusy] = useState(false);
   // The agent is writing the title and description (AIW-3).
   const [writing, setWriting] = useState(false);
   const pushing = useTasks((state) => syncRunning(state.running, path));
-
-  useEffect(() => {
-    if (!link) return;
-    let live = true;
-    ipc.hostingProjectLabels(link.accountId, link.project.id).then(
-      (found) => {
-        if (live) setProjectLabels(found);
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [link]);
 
   if (!link) return null;
   // The server only knows what was pushed. Without the branch there is nothing
@@ -564,7 +564,8 @@ function MergeRequestForm({
       </div>
       {caps.requestLabels ? (
         <LabelPicker
-          labels={projectLabels}
+          account={link.accountId}
+          project={link.project.id}
           chosen={labels}
           onChange={setLabels}
         />
@@ -614,7 +615,7 @@ function MergeDialog({
   const [removeSource, setRemoveSource] = useState(
     mr.forceRemoveSourceBranch ?? false,
   );
-  const choosesMethod = capabilities(provider ?? "gitlab").mergeMethod;
+  const choosesMethod = capabilities(provider).mergeMethod;
   const [method, setMethod] = useState<MergeMethod>("merge");
   const [busy, setBusy] = useState(false);
   return (

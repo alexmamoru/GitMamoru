@@ -13,17 +13,11 @@ import { ipc } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { isRelease, releaseKey, useReleases } from "../../stores/releases";
-import { useTabs } from "../../stores/tabs";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { showCentre } from "../../stores/tabs";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { errorText } from "../../i18n/errorText";
 import { useHostingT } from "../hosting/useHostingT";
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
 
 export function ReleaseView({ path, tag }: { path: string; tag: string }) {
   const { i18n } = useTranslation();
@@ -105,11 +99,7 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
                       .getState()
                       .revealCommit(path, oid)
                       .then((found) => {
-                        const tab = useTabs
-                          .getState()
-                          .tabs.find((x) => x.path === path);
-                        if (found && tab)
-                          useTabs.getState().setCentre(tab.id, "graph");
+                        if (found) showCentre(path, "graph");
                       });
                   }}
                 >

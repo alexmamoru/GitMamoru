@@ -16,17 +16,11 @@ import { ipc } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { issueKey, useIssues } from "../../stores/issues";
 import type { User } from "../../types/generated/User";
-import { formatDateTime, formatRelative } from "../../utils/time";
+import { formatDateTime, formatRelative, seconds } from "../../utils/time";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { IssueStateIcon } from "./IssueList";
 import { errorText } from "../../i18n/errorText";
 import { useHostingT } from "../hosting/useHostingT";
-
-function seconds(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
 
 function Person({ account, person }: { account: number; person: User }) {
   return (

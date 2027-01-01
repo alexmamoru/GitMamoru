@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { createDialogs } from "./dialogs";
 
 /** A tag dialog of a repository. */
 export type TagDialog =
@@ -7,18 +7,4 @@ export type TagDialog =
   | { kind: "deleteRemote"; name: string; remote: string }
   | { kind: "details"; name: string };
 
-interface TagDialogsState {
-  dialogs: Record<string, TagDialog | undefined>;
-  open: (path: string, dialog: TagDialog) => void;
-  close: (path: string) => void;
-}
-
-export const useTagDialogs = create<TagDialogsState>((set) => ({
-  dialogs: {},
-  open: (path, dialog) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
-  },
-  close: (path) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
-  },
-}));
+export const useTagDialogs = createDialogs<TagDialog>();

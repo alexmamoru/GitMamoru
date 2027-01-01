@@ -52,7 +52,6 @@ import { type RepoTab, SECTIONS, type SectionId } from "../../stores/tabs";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
 import { stashActions, stashName } from "../../app/stashActions";
-import { useStashDialogs } from "../../stores/stashDialogs";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
 import { useAgents } from "../../stores/agents";
 import { AgentsPanel } from "../agents/AgentsPanel";
@@ -71,6 +70,8 @@ import { useSettings } from "../../stores/settings";
 import { REFS_SECTION_LIMITS, clamp } from "../../stores/settingsModel";
 import { beginDrag } from "../../utils/drag";
 import { LAZY_ROW } from "../../components/files/FileList";
+import { folderName } from "../../utils/paths";
+import { stashMenuItems } from "../stash/stashMenu";
 
 /** The icon of each section header, as in the reference. */
 const SECTION_ICONS: Record<SectionId, LucideIcon> = {
@@ -309,7 +310,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     worktree: Worktree;
   } | null>(null);
   const selectCommit = useGraph((state) => state.select);
-  const openStash = useStashDialogs((state) => state.open);
   const [stashMenu, setStashMenu] = useState<{
     x: number;
     y: number;
@@ -525,9 +525,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     );
   };
 
-  const folderName = (w: Worktree) =>
-    w.path.split("/").filter(Boolean).pop() ?? w.path;
-
   const worktreeList = () => {
     const needle = filter.trim().toLocaleLowerCase();
     const items = (worktrees ?? []).filter(
@@ -558,7 +555,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           <WorktreeItem
             key={w.path}
             worktree={w}
-            folder={folderName(w)}
+            folder={folderName(w.path)}
             onMenu={(x, y) => {
               setWorktreeMenu({ x, y, worktree: w });
             }}
@@ -603,25 +600,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
           : () => {
               openWorktree(tab.path, { kind: "remove", worktree: w });
             },
-    },
-  ];
-
-  const stashMenuItems = (entry: StashEntry): MenuItem[] => [
-    {
-      label: t("stash.menu.apply"),
-      onSelect: () => void stashActions.apply(tab.path, entry),
-    },
-    {
-      label: t("stash.menu.pop"),
-      onSelect: () => void stashActions.pop(tab.path, entry),
-    },
-    {
-      label: t("stash.menu.drop"),
-      danger: true,
-      separatorBefore: true,
-      onSelect: () => {
-        openStash(tab.path, { kind: "drop", entry });
-      },
     },
   ];
 
@@ -705,7 +683,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
             {SECTIONS.filter(
               (section) =>
                 section !== "releases" ||
-                capabilities(linkedProvider ?? "gitlab").releases,
+                capabilities(linkedProvider).releases,
             ).map((section) => {
               const collapsed = refsCollapsed[section] ?? false;
               const n = count(section);
@@ -806,7 +784,7 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
             <ContextMenu
               x={stashMenu.x}
               y={stashMenu.y}
-              items={stashMenuItems(stashMenu.entry)}
+              items={stashMenuItems(tab.path, stashMenu.entry)}
               onClose={() => {
                 setStashMenu(null);
               }}

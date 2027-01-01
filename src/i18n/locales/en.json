@@ -55,7 +55,6 @@
     "more": "More actions",
     "removeShort": "Remove from the list",
     "favorites": {
-      "title": "Favourites",
       "add": "Add to favourites",
       "remove": "Remove from favourites"
     },
@@ -165,10 +164,6 @@
       "mergeRequests_bitbucket": "Pull requests",
       "pipelines_github": "Workflow runs"
     },
-    "graph": {
-      "title": "Commit graph",
-      "description": "The commit graph."
-    },
     "noRemotes": "No remotes configured.",
     "unavailable": "{{name}} cannot be shown",
     "refreshFailed": "The last refresh failed; the information shown may be out of date.",
@@ -181,7 +176,6 @@
   "workingTree": {
     "title": "{{count}} file changes on {{branch}}",
     "bare": "A bare repository has no working tree.",
-    "clean": "No changes in the working tree.",
     "groups": {
       "conflicted": "Conflicts",
       "unstaged": "Unstaged files",
@@ -712,7 +706,6 @@
       "revert": "Revert commit",
       "reset": "Reset {{branch}} to this commit",
       "createTag": "Create tag here",
-      "rebaseOnto": "Rebase {{branch}} onto this commit",
       "checkoutMenu": "Checkout",
       "pushAndRequest": "Push {{branch}} and start a merge request",
       "deleteRef": "Delete {{name}}…",
@@ -749,8 +742,6 @@
     "commit": "Commit",
     "parents_one": "parent",
     "parents_other": "parents",
-    "author": "Author",
-    "committer": "Committer",
     "files_one": "{{count}} changed file",
     "files_other": "{{count}} changed files",
     "filesMerge_one": "{{count}} file changed against the first parent",
@@ -938,7 +929,6 @@
     "noRemotes": "This repository has no remote. Add one in the left panel.",
     "pushed": "Pushed {{branch}} to {{target}}.",
     "done": {
-      "fetch": "Fetched {{name}}.",
       "pull": "Pulled {{name}}.",
       "push": "Pushed {{name}}."
     },
@@ -1268,25 +1258,14 @@
       "incoming": "Incoming",
       "upstream": "Upstream",
       "yourCommit": "Your commit",
-      "base": "Base (common ancestor)",
       "stash": "Stash"
     },
-    "block": "Conflict {{index}} of {{total}}",
-    "use": "Use {{side}}",
-    "useBoth": "Use both",
-    "useBothReversed": "Use both, incoming first",
     "takeFile": "Take {{side}} file",
     "save": "Save and mark resolved",
     "close": "Back to the graph (Esc)",
-    "left_one": "{{count}} conflict left",
-    "left_other": "{{count}} conflicts left",
     "noneLeft": "No conflict left",
     "previous": "Previous conflict",
     "next": "Next conflict",
-    "result": "Result (editable)",
-    "allChosen": "Every conflict has a choice. Check the result below, then save.",
-    "fullVersions": "Show the full versions",
-    "absent": "(the file does not exist on this side)",
     "binary": "This file is binary or too large to edit here. Take the {{ours}} or the {{theirs}} version.",
     "deletedOurs": "The {{ours}} side deleted this file; taking {{ours}} deletes it.",
     "deletedTheirs": "The {{theirs}} side deleted this file; taking {{theirs}} deletes it.",
@@ -1295,12 +1274,10 @@
     "markersText_other": "{{count}} conflicts are not resolved. Saving writes them with Git's conflict markers and marks the file resolved anyway.",
     "saveAnyway": "Save anyway",
     "include": "Use {{side}} in conflict {{index}}",
-    "paneCommit": "Commit {{oid}} on {{branch}}",
     "count_one": "{{count}} conflict",
     "count_other": "{{count}} conflicts",
     "saveShort": "Save",
     "output": "Output",
-    "resetOutput": "Reset output",
     "position": "conflict {{index}} of {{total}}",
     "markAllResolved": "Mark all resolved",
     "markAllTitle_one": "Mark {{count}} file resolved?",
@@ -1428,8 +1405,6 @@
   "worktrees": {
     "add": "Add worktree…",
     "main": "main worktree",
-    "onBranch": "On branch {{branch}}",
-    "detached": "Detached HEAD",
     "detachedShort": "detached",
     "changes": "{{count}} changed file(s)",
     "locked": "Locked",

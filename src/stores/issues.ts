@@ -11,8 +11,8 @@ import type { Issue } from "../types/generated/Issue";
 import type { IssueScope } from "../types/generated/IssueScope";
 import type { IssueState } from "../types/generated/IssueState";
 import type { Note } from "../types/generated/Note";
-import { useHosting } from "./hosting";
-import { useTabs } from "./tabs";
+import { linkOf } from "./hosting";
+import { showCentre } from "./tabs";
 
 export interface IssueList {
   state: IssueState;
@@ -48,10 +48,6 @@ interface IssueStore {
 
 export const issueKey = (path: string, iid: number) =>
   `${path}\n${String(iid)}`;
-
-function linkOf(path: string) {
-  return useHosting.getState().repos[path]?.link ?? null;
-}
 
 const EMPTY: Omit<IssueList, "state" | "scope"> = {
   items: [],
@@ -138,14 +134,12 @@ export const useIssues = create<IssueStore>((set, get) => {
     },
     show: (path, iid) => {
       set((store) => ({ shown: { ...store.shown, [path]: iid } }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "issue");
+      showCentre(path, "issue");
       void get().loadDetail(path, iid);
     },
     hide: (path) => {
       set((store) => ({ shown: { ...store.shown, [path]: undefined } }));
-      const tab = useTabs.getState().tabs.find((t) => t.path === path);
-      if (tab) useTabs.getState().setCentre(tab.id, "graph");
+      showCentre(path, "graph");
     },
     loadDetail: async (path, iid) => {
       const link = linkOf(path);

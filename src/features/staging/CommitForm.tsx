@@ -31,6 +31,7 @@ import { TaskLinks } from "../trackers/TaskLinks";
 import { useTabs } from "../../stores/tabs";
 import type { AppError } from "../../types/generated/AppError";
 import { shortOid } from "../../utils/git";
+import { errorReason } from "../../i18n/errorText";
 
 /** Git's conventional limit for a commit summary line. */
 const SUMMARY_LIMIT = 72;
@@ -340,7 +341,7 @@ export function CommitForm({
           role="alert"
           className="max-h-40 shrink-0 select-text overflow-auto rounded border border-danger p-2 text-xs"
         >
-          <p className="text-danger">{t(`errors.${error.code}`)}</p>
+          <p className="text-danger">{errorReason(error)}</p>
           {error.code === "identity_missing" ? (
             <button
               type="button"

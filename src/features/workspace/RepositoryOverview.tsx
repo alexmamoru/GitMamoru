@@ -22,6 +22,7 @@ import { headLabel, operationLabel, shortOid } from "../../utils/git";
 import { formatDateTime, formatRelative } from "../../utils/time";
 import { useNowSeconds } from "../../utils/useNow";
 import { IdentityForm } from "./IdentityForm";
+import { errorReason } from "../../i18n/errorText";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -76,7 +77,7 @@ function ConfigTable({ path }: { path: string }) {
       {open ? (
         <div className="mt-2">
           {error ? (
-            <p className="text-danger">{t(`errors.${error.code}`)}</p>
+            <p className="text-danger">{errorReason(error)}</p>
           ) : null}
           {entries === null && !error ? (
             <p className="text-muted">{t("common.loading")}</p>

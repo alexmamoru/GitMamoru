@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { createDialogs } from "./dialogs";
 
 import type { PushRequest } from "../types/generated/PushRequest";
 
@@ -16,18 +16,4 @@ export type SyncDialog =
   | { kind: "removeRemote"; name: string }
   | { kind: "deleteRemoteBranch"; remote: string; branch: string };
 
-interface SyncDialogsState {
-  dialogs: Record<string, SyncDialog | undefined>;
-  open: (path: string, dialog: SyncDialog) => void;
-  close: (path: string) => void;
-}
-
-export const useSyncDialogs = create<SyncDialogsState>((set) => ({
-  dialogs: {},
-  open: (path, dialog) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: dialog } }));
-  },
-  close: (path) => {
-    set((state) => ({ dialogs: { ...state.dialogs, [path]: undefined } }));
-  },
-}));
+export const useSyncDialogs = createDialogs<SyncDialog>();
