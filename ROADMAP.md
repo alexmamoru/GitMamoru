@@ -72,6 +72,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       decision, 2026-12-31).
 - [x] Linux release 1.3.23: a merge request from a branch with unpushed commits offers to push
   them first (owner approval 2027-01-01)
+- [x] Linux release 1.3.25 with an experimental plugin that shows the application in a tab of
+  Orca (owner request, 2027-01-01).
 
 ## Phase 12
 

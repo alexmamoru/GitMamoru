@@ -11,7 +11,7 @@ repository in GitMamoru, in an editor tab. Experimental.
 - Orca's sidebars close while the tab is in front and return as they were when it is left.
   They can be opened meanwhile; a setting of the plugin turns this off.
 
-It needs Orca 1.4.300 or newer and GitMamoru 1.3.24 or newer installed on the same
+It needs Orca 1.4.300 or newer and GitMamoru 1.3.25 or newer installed on the same
 computer. The tab uses the accounts, settings and profiles of the installed application.
 
 ## How it works

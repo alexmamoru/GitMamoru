@@ -26,7 +26,7 @@ const START_MS = 15_000;
 const NOT_FOUND =
   "GitMamoru was not found. Install it from https://github.com/alexmamoru/GitMamoru/releases, or set its path in the plugin's settings.";
 const TOO_OLD =
-  "This GitMamoru cannot run inside Orca. Update it to 1.3.24 or newer.";
+  "This GitMamoru cannot run inside Orca. Update it to 1.3.25 or newer.";
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
