@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "gitmamoru",
   "name": "GitMamoru",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The Git client GitMamoru in an Orca tab: commit graph, staging by line, rebase, conflicts, merge requests. Needs GitMamoru installed on this computer.",
   "license": "GPL-3.0-or-later",
   "repository": "https://github.com/alexmamoru/GitMamoru",
@@ -11,11 +11,17 @@
   "icon": "icon.png",
   "execution": "trusted-worker",
   "pluginApi": 1,
-  "engines": { "orca": ">=1.4.300" },
+  "engines": {
+    "orca": ">=1.4.300"
+  },
   "main": "worker.mjs",
   "contributes": {
     "commands": [
-      { "id": "open", "title": "Open GitMamoru", "when": "workspace" }
+      {
+        "id": "open",
+        "title": "Open GitMamoru",
+        "when": "workspace"
+      }
     ],
     "statusBarItems": [
       {
@@ -26,7 +32,13 @@
         "command": "open"
       }
     ],
-    "panels": [{ "id": "home", "title": "GitMamoru", "entry": "panel.html" }],
+    "panels": [
+      {
+        "id": "home",
+        "title": "GitMamoru",
+        "entry": "panel.html"
+      }
+    ],
     "customEditors": [
       {
         "id": "tab",
@@ -38,6 +50,14 @@
         "frame": "isolated"
       }
     ],
+    "newFiles": [
+      {
+        "id": "tab",
+        "title": "GitMamoru",
+        "extension": ".gitmamoru",
+        "icon": "icon.png"
+      }
+    ],
     "settings": [
       {
         "key": "executable",
@@ -45,12 +65,25 @@
         "type": "string",
         "default": "gitmamoru",
         "placeholder": "gitmamoru"
+      },
+      {
+        "key": "hidePanels",
+        "title": "Hide Orca's side panels while GitMamoru is in front",
+        "description": "Both sidebars close when its tab is shown and return as they were when it is left. You can open them meanwhile.",
+        "type": "boolean",
+        "default": true
       }
     ]
   },
   "capabilities": [
-    { "kind": "workspace:read" },
-    { "kind": "workspace:write" },
-    { "kind": "settings:own" }
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "settings:own"
+    }
   ]
 }

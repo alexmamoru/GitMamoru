@@ -22,6 +22,7 @@ import { beginDrag } from "../utils/drag";
 import { NotificationCenter } from "./NotificationCenter";
 import { ProfileMenu } from "./ProfileMenu";
 import { requestCloseTab } from "./repositoryActions";
+import { tabStripExtra } from "./tabStripExtra";
 
 /** Pixels the pointer moves before a press on a tab becomes a drag. */
 const DRAG_THRESHOLD = 5;
@@ -315,6 +316,7 @@ export function TabStrip() {
         <IconButton label={t("tabs.add")} onClick={showHome}>
           <Plus size={15} />
         </IconButton>
+        {tabStripExtra.render?.()}
       </div>
       <div className="ml-auto flex h-9 items-center gap-0.5 border-l border-subtle px-1">
         <NotificationCenter />

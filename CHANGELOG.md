@@ -9,7 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 - Experimental: a plugin that shows GitMamoru in a tab of Orca, see
   `orca-plugin/README.md`. `gitmamoru --bridge` runs the application without a
-  window for it.
+  window for it. In a workspace that is a folder of repositories it asks which
+  of them to open and remembers the choice; it is in the "+" menu of Orca's
+  tabs, and hides Orca's sidebars while it is in front.
 
 ## [1.3.23] — 2027-01-01
 

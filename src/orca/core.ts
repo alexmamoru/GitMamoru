@@ -1,11 +1,12 @@
 /** Stands in for `@tauri-apps/api/core` in an Orca tab (see host.ts). */
 import type { OpenedRepository } from "../types/generated/OpenedRepository";
-import { openedRepository, request } from "./host";
+import { loadFolderTabs, saveFolderTabs } from "./folderTabs";
+import { opened, request } from "./host";
 
 /**
- * What the tab does itself: it shows the repository of its workspace, leaves
- * the saved tabs to the window of the application, and the application's
- * updates too.
+ * What the tab does itself: it shows the repository of its workspace, or those
+ * chosen in its folder, and leaves the saved tabs and the updates to the window
+ * of the application.
  */
 const own: Record<
   string,
@@ -16,14 +17,20 @@ const own: Record<
     "tabs.remember": "true",
   }),
   tabs_load: async () => {
-    const path = openedRepository();
+    const { repository: path, folder } = await opened();
+    if (folder) return loadFolderTabs(folder);
     if (!path) return [];
     const { record } = (await request("repo_open", {
       path,
     })) as OpenedRepository;
     return [{ repository: record, active: true }];
   },
-  tabs_save: () => null,
+  tabs_save: async ({ ids, active }) => {
+    const { folder } = await opened();
+    if (folder)
+      await saveFolderTabs(folder, ids as number[], active as number | null);
+    return null;
+  },
   update_check: () => null,
   window_zoom: ({ scale }) => {
     document.documentElement.style.zoom = String(scale);

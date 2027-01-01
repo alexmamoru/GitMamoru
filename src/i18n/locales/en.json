@@ -2184,5 +2184,14 @@
     "fullscreen": "Full Screen",
     "about": "About GitMamoru",
     "settings": "Settings…"
+  },
+  "orca": {
+    "repositories": "Repositories of the folder",
+    "choose": "Repositories in {{name}}",
+    "hint": "The chosen ones open as tabs, now and the next time. Those with uncommitted changes or recent work are already ticked.",
+    "filter": "Filter by name",
+    "all": "Select all",
+    "empty": "Nothing matches.",
+    "open": "Open ({{count}})"
   }
 }

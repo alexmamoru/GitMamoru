@@ -5,9 +5,13 @@
  * goes as text, long texts in parts and events in groups.
  */
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+
+import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
+import { SidePanels } from "./side-panels.mjs";
 
 /** Characters of one answer; in the worst case six bytes each. */
 const ANSWER_CHARS = 160_000;
@@ -137,38 +141,47 @@ class Backend {
 
 /**
  * The file whose tab shows GitMamoru, relative to the workspace. It lies in
- * `.git`, unseen by Git. In a linked worktree `.git` is a file, so there it
- * lies in the worktree and is listed in the repository's `info/exclude`.
+ * `.git`, unseen by Git: for a folder of repositories, in that of its first
+ * one. In a linked worktree `.git` is a file, so there it lies in the worktree
+ * and is listed in the repository's `info/exclude`.
  */
 async function anchor(root) {
-  const dot = join(root, ".git");
-  const found = await stat(dot).catch(() => null);
-  if (!found)
-    throw fail("action_failed", "This workspace is not a Git repository.");
-  const name = found.isDirectory()
-    ? join(".git", "gitmamoru", "GitMamoru")
-    : `${basename(root)}.gitmamoru`;
-  const file = join(root, name);
-  const text = `${JSON.stringify({ repository: root })}\n`;
-  if (!found.isDirectory()) {
-    const line = (await readFile(dot, "utf8")).replace(/^gitdir:\s*/, "");
-    const gitDir = resolve(root, line.trim());
-    const common = await readFile(join(gitDir, "commondir"), "utf8").then(
-      (path) => resolve(gitDir, path.trim()),
-      () => gitDir,
-    );
-    const exclude = join(common, "info", "exclude");
-    const listed = await readFile(exclude, "utf8").catch(() => "");
-    if (!listed.split("\n").includes("/*.gitmamoru")) {
-      await mkdir(dirname(exclude), { recursive: true });
-      const gap = listed && !listed.endsWith("\n") ? "\n" : "";
-      await appendFile(exclude, `${gap}/*.gitmamoru\n`);
-    }
+  const git = await gitFolder(root);
+  let name = `${basename(root)}.gitmamoru`;
+  let content = { repository: root };
+  if (git?.own) name = join(".git", "gitmamoru", "GitMamoru");
+  else if (git) await hideFiles(root);
+  else {
+    const found = await repositoriesIn(root);
+    if (!found.length)
+      throw fail("action_failed", "There is no Git repository in this folder.");
+    content = { folder: root };
+    for (const { rel } of found)
+      if ((await gitFolder(join(root, rel)))?.own) {
+        name = join(rel, ".git", "gitmamoru", name);
+        break;
+      }
   }
+  const file = join(root, name);
+  const text = `${JSON.stringify(content)}\n`;
   await mkdir(dirname(file), { recursive: true });
   if (!existsSync(file) || (await readFile(file, "utf8")) !== text)
     await writeFile(file, text);
   return name;
+}
+
+/** What the tab shows: one repository, or a choice of those in a folder. */
+async function shownIn(root) {
+  if (await gitFolder(root)) return { repository: root };
+  const hash = createHash("sha256").update(root).digest("hex").slice(0, 32);
+  return {
+    folder: {
+      name: basename(root),
+      // Names a setting, which has no room for a path.
+      key: `orca.folder.${hash}`,
+      repositories: await repositoriesIn(root),
+    },
+  };
 }
 
 export default function activate(orca) {
@@ -176,7 +189,21 @@ export default function activate(orca) {
   const workspaces = async () =>
     (await orca.host.call("workspace.list", {})).workspaces;
 
-  async function open() {
+  const settings = async () =>
+    (await orca.host.call("settings.get", {})).settings;
+  const panels = new SidePanels(
+    (action) => orca.host.call("commands.run", { action }),
+    (moved) => {
+      // The backend of a page that has just closed still runs for a while.
+      const backend = [...backends.values()].find(({ gone }) => !gone);
+      const value = JSON.stringify(moved);
+      const args = JSON.stringify({ key: "orca.panels", value });
+      backend?.begin(0, "settings_set", args);
+    },
+    (line) => orca.log(line),
+  );
+
+  async function current() {
     const context = await orca.host.call("workspace.readContext", {});
     const workspace =
       context &&
@@ -187,6 +214,11 @@ export default function activate(orca) {
         "action_failed",
         "GitMamoru works with workspaces on this computer only.",
       );
+    return workspace;
+  }
+
+  async function open() {
+    const workspace = await current();
     const path = await anchor(workspace.path);
     await orca.host.call("editor.open", { workspaceId: workspace.id, path });
   }
@@ -198,25 +230,48 @@ export default function activate(orca) {
   });
 
   orca.panels.handle("start", async ({ client, document }) => {
-    const { executable } = (await orca.host.call("settings.get", {})) ?? {};
+    const { executable } = await settings();
     const backend = new Backend(
       executable || "gitmamoru",
       (events) => orca.panels.post("events", { client, events }),
       (line) => orca.log(line),
     );
     backends.set(client, backend);
-    await backend.ready;
-    // A file of a repository could name any folder: only workspaces count.
-    let repository = null;
-    try {
-      const wanted = JSON.parse(document).repository;
-      if ((await workspaces()).some(({ path }) => path === wanted))
-        repository = wanted;
-    } catch {
-      // Not a file written by `anchor`: the tab starts without a repository.
+    let root;
+    if (document.trim()) {
+      // A file of a repository could name any folder: only workspaces count.
+      try {
+        const { repository, folder } = JSON.parse(document);
+        root = (await workspaces()).find(
+          ({ path }) => path === (folder ?? repository),
+        )?.path;
+      } catch {
+        // Not a file written by `anchor`: the tab starts without a repository.
+      }
+    } else {
+      // Made with "+": an empty file, which Orca deletes with its tab.
+      root = (await current()).path;
+      if (await gitFolder(root)) await hideFiles(root);
     }
-    return { repository };
+    const [shown] = await Promise.all([
+      root ? shownIn(root) : {},
+      backend.ready,
+    ]);
+    return shown;
   });
+
+  orca.panels.handle("panels.enter", async ({ client, moved }) =>
+    (await settings()).hidePanels === false
+      ? null
+      : panels.enter(client, moved),
+  );
+  orca.panels.handle("panels.toggle", ({ side }) => panels.toggle(side));
+  orca.panels.handle("panels.found", ({ side, open, byUser }) =>
+    panels.found(side, open, byUser),
+  );
+  orca.panels.handle("panels.beat", ({ client, hidden }) =>
+    panels.beat(client, hidden),
+  );
 
   orca.panels.handle("ping", ({ client }) => {
     const backend = backends.get(client);
@@ -253,6 +308,7 @@ export default function activate(orca) {
   }, 10_000).unref();
 
   stopAll = () => {
+    panels.stop();
     for (const backend of backends.values()) backend.stop();
     backends.clear();
   };

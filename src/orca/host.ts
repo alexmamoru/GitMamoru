@@ -50,7 +50,8 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-async function ask(name: string, input: Record<string, unknown>) {
+/** Calls a handler of the plugin's worker (orca-plugin/worker.mjs). */
+export async function ask(name: string, input: Record<string, unknown>) {
   for (;;) {
     try {
       return await window.orca.plugin.request(
@@ -105,9 +106,28 @@ export function subscribe(
   return () => set.delete(handler);
 }
 
-/** The repository this tab was opened for. */
-let repository: string | null = null;
-export const openedRepository = () => repository;
+/** A folder of repositories, such as a workspace that is not one itself. */
+export interface Folder {
+  name: string;
+  /** The setting that holds which of them are open. */
+  key: string;
+  /** The most recently used first. */
+  repositories: FolderRepository[];
+}
+
+export interface FolderRepository {
+  path: string;
+  /** Its path in the folder. */
+  rel: string;
+  /** Unix seconds. */
+  activity: number;
+}
+
+/** What this tab was opened for. */
+interface Opened {
+  repository?: string;
+  folder?: Folder;
+}
 
 async function start() {
   window.orca.plugin.on("events", (message) => {
@@ -126,11 +146,10 @@ async function start() {
     ?.get()
     .then((document) => document.content.text ?? "")
     .catch(() => "");
-  const answer = (await ask("start", { document: text ?? "" })) as {
-    repository: string | null;
-  };
-  repository = answer.repository;
+  const opened = (await ask("start", { document: text ?? "" })) as Opened;
   setInterval(() => void ask("ping", {}).catch(() => undefined), PING_MS);
+  return opened;
 }
 
 const started = start();
+export const opened = () => started;

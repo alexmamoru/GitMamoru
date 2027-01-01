@@ -18,6 +18,8 @@ export default defineConfig({
         for (const file of [
           "orca-plugin.json",
           "worker.mjs",
+          "folder.mjs",
+          "side-panels.mjs",
           "panel.html",
           "README.md",
         ])
