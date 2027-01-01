@@ -4,7 +4,7 @@
 
 use serde::Deserialize;
 
-use super::client::{BitbucketClient, PER_PAGE, repo_path};
+use super::client::{BitbucketClient, PER_PAGE, quoted, repo_path};
 use super::types::{BbUser, Links, status_state};
 use crate::providers::error::ProviderError;
 use crate::providers::model::{
@@ -117,11 +117,6 @@ impl Pull {
     }
 }
 
-/// A text for Bitbucket's `q` parameter, without quotes that could end it.
-fn quoted(text: &str) -> String {
-    format!("\"{}\"", text.replace(['"', '\\'], ""))
-}
-
 /// One page of a repository's pull requests, most recently updated first
 /// (GL-MR-1). `me` is the account's UUID. Bitbucket has no assignees, so
 /// "assigned to me" finds nothing.
@@ -158,11 +153,7 @@ pub fn list(
     let q = filters.join(" AND ");
     let query = [("q", q.as_str()), ("sort", "-updated_on")];
     let found = client.page::<Pull>(&format!("{}/pullrequests", repo_path(project)?), &query, page, PER_PAGE)?;
-    Ok(Paged {
-        items: found.items.iter().map(|pull| pull.summary(project)).collect(),
-        next: found.next,
-        total: found.total,
-    })
+    Ok(found.map(|pull| pull.summary(project)))
 }
 
 /// The newest build status of a commit (Bitbucket Pipelines and other CI).
@@ -409,12 +400,10 @@ pub fn merge(
 ) -> Result<MergeRequest, ProviderError> {
     options.check()?;
     let path = format!("{}/pullrequests/{iid}", repo_path(project)?);
-    let strategy = match options.method {
-        Some(MergeMethod::Squash) => "squash",
-        Some(MergeMethod::Rebase) => "fast_forward",
-        Some(MergeMethod::Merge) => "merge_commit",
-        None if options.squash => "squash",
-        None => "merge_commit",
+    let strategy = match options.method() {
+        MergeMethod::Squash => "squash",
+        MergeMethod::Rebase => "fast_forward",
+        MergeMethod::Merge => "merge_commit",
     };
     let body = serde_json::json!({
         "merge_strategy": strategy,

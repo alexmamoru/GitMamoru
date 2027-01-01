@@ -170,11 +170,6 @@ impl From<GhLabel> for ProjectLabel {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct GhMilestone {
-    pub title: String,
-}
-
 /// `open` → `opened`, as the shared model says.
 pub fn open_state(state: &str) -> String {
     if state == "open" { "opened".to_owned() } else { state.to_owned() }

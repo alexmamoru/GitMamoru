@@ -10,8 +10,8 @@ use std::path::{Component, Path};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::status::{self, ChangeKind, Head};
-use super::{Git, GitError, RunOptions};
+use super::status::{self, ChangeKind};
+use super::{Git, GitError, RunOptions, rev_parse};
 
 /// Checks that `path` is a plain path inside the working tree.
 pub fn validate_path(path: &str) -> Result<(), GitError> {
@@ -44,9 +44,7 @@ fn with_paths(git: &Git, root: &Path, args: &[&str], paths: &[String]) -> Result
 }
 
 fn has_commits(git: &Git, root: &Path) -> Result<bool, GitError> {
-    let output =
-        git.run_with(root, ["rev-parse", "-q", "--verify", "HEAD^{commit}"], RunOptions::read().ok_codes(&[0, 1]))?;
-    Ok(output.code == 0)
+    Ok(rev_parse(git, root, "HEAD^{commit}")?.is_some())
 }
 
 /// Stages the files as they are in the working tree, including deletions.
@@ -172,11 +170,6 @@ pub fn last_message(git: &Git, root: &Path) -> Result<Option<String>, GitError> 
     }
     let output = git.run(root, ["log", "-1", "--no-show-signature", "--format=%B", "HEAD", "--"])?;
     Ok(Some(output.stdout_lossy().trim_end().to_owned()))
-}
-
-/// Whether HEAD points at a branch with commits (amend needs a commit).
-pub fn can_amend(head: &Head) -> bool {
-    !matches!(head, Head::Unborn { .. })
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 //! no list of every repository a user can reach; the repositories of each of
 //! the user's workspaces are read instead.
 
-use super::client::{BitbucketClient, PER_PAGE, repo_path};
+use super::client::{BitbucketClient, PER_PAGE, quoted, repo_path};
 use super::types::{BbRepo, BbWorkspace};
 use crate::providers::error::ProviderError;
 use crate::providers::model::{Group, Paged, Project, ProjectDetails, ProjectRef, check_project_key};
@@ -11,6 +11,8 @@ use crate::providers::model::{Group, Paged, Project, ProjectDetails, ProjectRef,
 const MAX_WORKSPACES: usize = 50;
 /// Most recent repositories read from each workspace for that list.
 const PER_WORKSPACE: u32 = 100;
+/// Workspaces asked at the same time.
+const AT_ONCE: usize = 4;
 
 /// The user's workspaces.
 fn workspaces(client: &BitbucketClient, limit: usize) -> Result<Vec<BbWorkspace>, ProviderError> {
@@ -25,7 +27,7 @@ fn workspaces(client: &BitbucketClient, limit: usize) -> Result<Vec<BbWorkspace>
 /// A search for Bitbucket's `q` parameter: names containing the text.
 fn name_filter(search: &str) -> Option<String> {
     let search = search.trim();
-    (!search.is_empty()).then(|| format!("name ~ \"{}\"", search.replace(['"', '\\'], "")))
+    (!search.is_empty()).then(|| format!("name ~ {}", quoted(search)))
 }
 
 /// The repositories the user is a member of, most recently changed first,
@@ -37,9 +39,22 @@ pub fn list(client: &BitbucketClient, search: &str, _page: u32) -> Result<Paged<
         query.push(("q", filter));
     }
     let mut all: Vec<Project> = Vec::new();
-    for workspace in workspaces(client, MAX_WORKSPACES)? {
-        let found = client.page::<BbRepo>(&format!("/repositories/{}", workspace.slug), &query, 1, PER_WORKSPACE)?;
-        all.extend(found.items.into_iter().map(Project::from));
+    for some in workspaces(client, MAX_WORKSPACES)?.chunks(AT_ONCE) {
+        let found = std::thread::scope(|scope| {
+            let query = &query;
+            let asked: Vec<_> = some
+                .iter()
+                .map(|workspace| {
+                    let path = format!("/repositories/{}", workspace.slug);
+                    scope.spawn(move || client.page::<BbRepo>(&path, query, 1, PER_WORKSPACE))
+                })
+                .collect();
+            asked
+                .into_iter()
+                .map(|page| page.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+                .collect::<Result<Vec<_>, _>>()
+        })?;
+        all.extend(found.into_iter().flat_map(|page| page.items).map(Project::from));
     }
     all.sort_by(|a, b| b.last_activity_at.cmp(&a.last_activity_at));
     Ok(Paged { items: all, next: None, total: None })
@@ -62,7 +77,7 @@ pub fn group_projects(client: &BitbucketClient, group: &str, page: u32) -> Resul
     }
     let query = [("role", "member"), ("sort", "-updated_on")];
     let found = client.page::<BbRepo>(&format!("/repositories/{group}"), &query, page, PER_PAGE)?;
-    Ok(Paged { items: found.items.into_iter().map(Project::from).collect(), next: found.next, total: found.total })
+    Ok(found.map(Project::from))
 }
 
 /// One repository by `workspace/repo` (GL-PROJ-3, 5).

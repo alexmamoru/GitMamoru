@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::repository::inspect;
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::repository::{current_operation, git_dir};
+use super::{Git, GitError, RunOptions, commit_of, is_object_id};
 
 /// A commit that the rebase would replay.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -63,8 +63,7 @@ fn full_oid(git: &Git, root: &Path, oid: &str) -> Result<String, GitError> {
     if !is_object_id(oid) {
         return Err(GitError::InvalidInput("invalid commit id"));
     }
-    let output = git.run(root, ["rev-parse", "--verify", "--end-of-options", &format!("{oid}^{{commit}}")])?;
-    Ok(output.stdout_str()?.trim().to_owned())
+    commit_of(git, root, oid)
 }
 
 /// The commits after `base` up to HEAD, oldest first, in the order the rebase
@@ -116,15 +115,14 @@ fn shell_quote(path: &Path) -> Result<String, GitError> {
 }
 
 fn work_dir(git: &Git, root: &Path) -> Result<PathBuf, GitError> {
-    let git_dir = git.run(root, ["rev-parse", "--absolute-git-dir"])?;
-    Ok(PathBuf::from(git_dir.stdout_str()?.trim_end_matches('\n')).join("gitmamoru-rebase"))
+    Ok(git_dir(git, root)?.join("gitmamoru-rebase"))
 }
 
 /// Runs the rebase of the commits after `base` with `steps`, given oldest
 /// first. Every commit of the plan must appear exactly once. Returns whether
 /// local changes, stashed for the rebase, could not be put back.
 pub fn run(git: &Git, root: &Path, base: &str, steps: &[RebaseStep]) -> Result<bool, GitError> {
-    if inspect(git, root)?.operation.is_some() {
+    if current_operation(git, root)?.is_some() {
         return Err(GitError::InvalidInput("finish the operation in progress first"));
     }
     let base = full_oid(git, root, base)?;

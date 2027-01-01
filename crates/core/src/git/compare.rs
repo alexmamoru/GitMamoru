@@ -7,7 +7,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::commit::{ChangedFile, parse_files};
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::{Git, GitError, RunOptions, commit_of, is_revision};
 
 /// Commits listed at most per side; the totals are exact.
 pub const MAX_COMMITS: usize = 1_000;
@@ -45,13 +45,10 @@ pub struct Comparison {
 
 /// A commit id or the full name of a branch or tag.
 fn resolve(git: &Git, root: &Path, name: &str) -> Result<String, GitError> {
-    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| name.starts_with(p));
-    if !(reference || is_object_id(name) || name == "HEAD") || name.chars().any(|c| c.is_control() || c.is_whitespace())
-    {
+    if !is_revision(name) {
         return Err(GitError::InvalidInput("invalid branch or commit"));
     }
-    let output = git.run(root, ["rev-parse", "--verify", "--end-of-options", &format!("{name}^{{commit}}")])?;
-    Ok(output.stdout_str()?.trim().to_owned())
+    commit_of(git, root, name)
 }
 
 fn commits(git: &Git, root: &Path, range: &str) -> Result<(Vec<CompareCommit>, u32), GitError> {

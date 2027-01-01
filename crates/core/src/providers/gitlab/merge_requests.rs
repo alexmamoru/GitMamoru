@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::client::{GitlabClient, project_path};
+use super::client::{GitlabClient, PER_PAGE, project_path};
 use crate::providers::error::ProviderError;
 use crate::providers::http::encode_path;
 use crate::providers::model::{
@@ -41,7 +41,7 @@ pub fn list(
     if !search.is_empty() {
         query.push(("search", search));
     }
-    Ok(client.page(&format!("/projects/{}/merge_requests", project_path(project)?), &query, page)?.into())
+    Ok(client.page(&format!("/projects/{}/merge_requests", project_path(project)?), &query, page, PER_PAGE)?.into())
 }
 
 /// One merge request (GL-MR-4).
@@ -158,7 +158,7 @@ pub fn labels(client: &GitlabClient, project: &str) -> Result<Vec<ProjectLabel>,
 }
 
 /// GitLab's user ids are numbers.
-fn numeric_ids(ids: Option<&Vec<String>>) -> Result<Option<Vec<u64>>, ProviderError> {
+pub(super) fn numeric_ids(ids: Option<&Vec<String>>) -> Result<Option<Vec<u64>>, ProviderError> {
     ids.map(|ids| ids.iter().map(|id| id.parse().map_err(|_| ProviderError::InvalidInput("invalid user"))).collect())
         .transpose()
 }
@@ -263,7 +263,7 @@ pub fn merge(
 pub fn users(client: &GitlabClient, project: &str, search: &str) -> Result<Vec<User>, ProviderError> {
     let search = search.trim();
     let query: Vec<(&str, &str)> = if search.is_empty() { Vec::new() } else { vec![("search", search)] };
-    Ok(client.page(&format!("/projects/{}/users", project_path(project)?), &query, 1)?.items)
+    Ok(client.page(&format!("/projects/{}/users", project_path(project)?), &query, 1, PER_PAGE)?.items)
 }
 
 #[cfg(test)]

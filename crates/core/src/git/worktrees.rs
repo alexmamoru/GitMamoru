@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::branches::validate_start;
+use super::clone::is_empty_dir;
 use super::init::validate_branch_name;
 use super::{Git, GitError, RunOptions, is_object_id};
 
@@ -178,24 +180,10 @@ fn validate_target(path: &str) -> Result<PathBuf, GitError> {
     if !target.is_absolute() || path.contains(['\0', '\n']) {
         return Err(GitError::InvalidInput("the worktree folder must be an absolute path"));
     }
-    if target.exists() {
-        let empty = target.read_dir().map(|mut entries| entries.next().is_none()).unwrap_or(false);
-        if !empty {
-            return Err(GitError::DestinationNotEmpty(target));
-        }
+    if target.exists() && !is_empty_dir(&target) {
+        return Err(GitError::DestinationNotEmpty(target));
     }
     Ok(target)
-}
-
-fn validate_start(start: &str) -> Result<(), GitError> {
-    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| start.starts_with(p));
-    if (reference || is_object_id(start) || start == "HEAD")
-        && !start.chars().any(|c| c.is_control() || c.is_whitespace())
-    {
-        Ok(())
-    } else {
-        Err(GitError::InvalidInput("invalid start point"))
-    }
 }
 
 /// Creates a worktree at `path` (WT-2). Git refuses a branch that is checked
@@ -224,7 +212,7 @@ pub fn add(git: &Git, root: &Path, path: &str, branch: &WorktreeBranch) -> Resul
 /// Removes a linked worktree (WT-3). Git refuses when it has uncommitted or
 /// untracked files, or is locked; nothing is forced (WT-6). The branch stays.
 pub fn remove(git: &Git, root: &Path, path: &str) -> Result<(), GitError> {
-    let worktrees = list(git, root)?;
+    let worktrees = without_changes(git, root)?;
     let found = worktrees.iter().find(|w| w.path == path).ok_or(GitError::InvalidInput("no such worktree"))?;
     if found.main {
         return Err(GitError::InvalidInput("the main worktree cannot be removed"));

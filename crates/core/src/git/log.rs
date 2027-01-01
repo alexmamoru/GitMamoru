@@ -115,12 +115,6 @@ fn date(value: &str) -> Result<&str, GitError> {
 }
 
 impl CommitFilter {
-    pub fn is_empty(&self) -> bool {
-        [&self.author, &self.text, &self.since, &self.until, &self.path, &self.kind]
-            .iter()
-            .all(|v| clean(v.as_ref()).is_none())
-    }
-
     /// The file or folder to filter by, checked to stay inside the repository.
     pub fn pathspec(&self) -> Result<Option<String>, GitError> {
         let Some(path) = clean(self.path.as_ref()) else { return Ok(None) };
@@ -234,7 +228,6 @@ mod tests {
             CommitFilter { path: Some("src/".into()), ..Default::default() }.pathspec().unwrap().as_deref(),
             Some("src")
         );
-        assert!(CommitFilter { author: Some("  ".into()), ..Default::default() }.is_empty());
         assert!(CommitFilter { since: Some("31.01.2026".into()), ..Default::default() }.args().is_err());
         assert!(CommitFilter { text: Some("a\nb".into()), ..Default::default() }.args().is_err());
     }

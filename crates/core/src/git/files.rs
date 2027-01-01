@@ -94,7 +94,7 @@ pub fn add_ignore(root: &Path, rule: &IgnoreRule) -> Result<String, GitError> {
 
 /// Resolves `relative` inside `root`, refusing paths whose folders lead
 /// outside the working tree through symbolic links.
-fn inside(root: &Path, relative: &str) -> Result<PathBuf, GitError> {
+pub(super) fn inside(root: &Path, relative: &str) -> Result<PathBuf, GitError> {
     validate_path(relative)?;
     let full = root.join(relative);
     let parent = full.parent().ok_or(GitError::InvalidInput("invalid file path"))?;

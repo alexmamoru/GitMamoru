@@ -2,9 +2,8 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::tags::{self, TagDetails, TagRequest};
 use tauri::State;
 
-use super::staging::write;
 use super::sync::{Lock, start};
-use super::{absolute_path, blocking};
+use super::{read, write};
 use crate::state::AppState;
 use gitmamoru_core::tasks::TaskKind;
 
@@ -21,14 +20,7 @@ pub async fn tag_delete(state: State<'_, AppState>, path: String, name: String) 
 
 #[tauri::command]
 pub async fn tag_details(state: State<'_, AppState>, path: String, name: String) -> Result<TagDetails, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(tags::details(&git, &root, &name)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(tags::details(git, root, &name)?)).await
 }
 
 /// Pushes a tag as a background task; returns the task id.

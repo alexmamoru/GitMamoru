@@ -2,21 +2,13 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::stash::{self, StashEntry, StashRequest};
 use tauri::State;
 
-use super::staging::write;
-use super::{absolute_path, blocking};
+use super::{read, write};
 use crate::state::AppState;
 
 /// Stashes of a repository, newest first.
 #[tauri::command]
 pub async fn stash_list(state: State<'_, AppState>, path: String) -> Result<Vec<StashEntry>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(stash::list(&git, &root)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(stash::list(git, root)?)).await
 }
 
 #[tauri::command]

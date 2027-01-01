@@ -1,6 +1,6 @@
 //! Releases (GL-REL-1..3).
 
-use super::client::{GitlabClient, project_path};
+use super::client::{GitlabClient, PER_PAGE, project_path};
 use crate::providers::error::ProviderError;
 use crate::providers::http::encode_path;
 use crate::providers::model::{NewRelease, Paged, Release, check_tag};
@@ -8,7 +8,7 @@ use crate::providers::model::{NewRelease, Paged, Release, check_tag};
 /// One page of a project's releases, newest first (GL-REL-1).
 pub fn list(client: &GitlabClient, project: &str, page: u32) -> Result<Paged<Release>, ProviderError> {
     let path = format!("/projects/{}/releases", project_path(project)?);
-    Ok(client.page(&path, &[("order_by", "released_at"), ("sort", "desc")], page)?.into())
+    Ok(client.page(&path, &[("order_by", "released_at"), ("sort", "desc")], page, PER_PAGE)?.into())
 }
 
 /// The release of a tag (GL-REL-1, 3).

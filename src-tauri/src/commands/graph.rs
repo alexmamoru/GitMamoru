@@ -10,7 +10,7 @@ use gitmamoru_core::git::session::{GraphPage, GraphQuery, GraphSession};
 use parking_lot::{Mutex, MutexGuard};
 use tauri::State;
 
-use super::{absolute_path, blocking};
+use super::{absolute_path, blocking, read};
 use crate::state::AppState;
 
 fn session(state: &AppState, id: u32) -> Result<Arc<Mutex<GraphSession>>, AppError> {
@@ -110,14 +110,7 @@ pub async fn graph_close(state: State<'_, AppState>, session: u32) -> Result<(),
 
 #[tauri::command]
 pub async fn commit_details(state: State<'_, AppState>, path: String, oid: String) -> Result<CommitDetails, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(commit::details(&git, &root, &oid)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(commit::details(git, root, &oid)?)).await
 }
 
 /// Whether the repository has Git's commit-graph cache (PERF-11).

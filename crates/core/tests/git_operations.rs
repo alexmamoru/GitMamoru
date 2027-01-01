@@ -46,7 +46,7 @@ fn merge_conflict_resolved_by_taking_a_side_then_continued() {
     assert_eq!(versions.ours.as_deref(), Some("main\n"));
     assert_eq!(versions.theirs.as_deref(), Some("topic\n"));
     assert!(versions.base.is_some());
-    assert!(conflicts::has_markers(versions.merged.as_deref().unwrap()));
+    assert!(versions.merged.as_deref().unwrap().contains("<<<<<<< "));
     // The ancestor's lines of each conflict, for the view (between ||||||| and =======).
     let with_base = versions.merged_base.as_deref().unwrap();
     assert!(with_base.contains("||||||| base\n"), "{with_base}");

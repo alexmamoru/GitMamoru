@@ -2,14 +2,17 @@
 //! system's certificates, the token in a header only, errors mapped, short
 //! "retry after" waits taken for reads.
 
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use base64::Engine;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use ts_rs::TS;
 use ureq::http::HeaderMap;
 
 use super::error::ProviderError;
+use super::model::Paged;
 use crate::security::redact::redact;
 use crate::security::secrets::Token;
 
@@ -45,6 +48,30 @@ pub struct Page<T> {
     pub total: Option<u32>,
 }
 
+impl<T> Page<T> {
+    /// The page in the shared model.
+    pub fn map<U: TS>(self, item: impl FnMut(T) -> U) -> Paged<U> {
+        Paged { items: self.items.into_iter().map(item).collect(), next: self.next, total: self.total }
+    }
+}
+
+/// Every page of a list as `read` gives them, up to `limit` items.
+pub fn all_pages<T>(
+    limit: usize,
+    read: impl Fn(u32) -> Result<Page<T>, ProviderError>,
+) -> Result<Vec<T>, ProviderError> {
+    let mut all = Vec::new();
+    let mut page = 1;
+    loop {
+        let found = read(page)?;
+        all.extend(found.items);
+        match found.next {
+            Some(next) if all.len() < limit && next > page => page = next,
+            _ => return Ok(all),
+        }
+    }
+}
+
 /// The longest wait a provider may ask for that a read waits out itself;
 /// longer ones are reported (GL-API-3).
 const SHORT_WAIT_SECONDS: u64 = 10;
@@ -52,8 +79,10 @@ const SHORT_WAIT_SECONDS: u64 = 10;
 /// Largest image accepted, in bytes.
 const MAX_IMAGE_BYTES: u64 = 1024 * 1024;
 
+/// One for the whole run, so that connections are used again.
 fn agent() -> ureq::Agent {
-    agent_with(Duration::from_secs(30), false)
+    static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| agent_with(Duration::from_secs(30), false));
+    AGENT.clone()
 }
 
 fn agent_with(timeout: Duration, https_only: bool) -> ureq::Agent {
@@ -163,10 +192,6 @@ impl Api {
     pub fn with_header(mut self, name: &'static str, value: &'static str) -> Self {
         self.extra.push((name, value));
         self
-    }
-
-    pub fn base(&self) -> &str {
-        &self.base
     }
 
     fn url(&self, path: &str) -> String {
@@ -286,7 +311,7 @@ impl Api {
                 .limit(limit)
                 .read_to_vec()
                 .map_err(|e| ProviderError::Unexpected(e.to_string()))?;
-            Ok(String::from_utf8_lossy(&bytes).into_owned())
+            Ok(String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
         })
     }
 

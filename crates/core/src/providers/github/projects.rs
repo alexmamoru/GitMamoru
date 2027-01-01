@@ -8,10 +8,6 @@ use crate::providers::model::{Group, Paged, Project, ProjectDetails, ProjectRef,
 /// Most repositories read when searching the user's own.
 const MAX_SEARCHED: usize = 1000;
 
-fn projects(page: crate::providers::http::Page<GhRepo>) -> Paged<Project> {
-    Paged { items: page.items.into_iter().map(Project::from).collect(), next: page.next, total: None }
-}
-
 /// The repositories the user owns, collaborates on or reaches through an
 /// organisation, most recently changed first. With `search`, those whose
 /// name or description match: GitHub's search cannot be limited to the
@@ -20,7 +16,7 @@ pub fn list(client: &GithubClient, search: &str, page: u32) -> Result<Paged<Proj
     let query = [("sort", "updated"), ("affiliation", "owner,collaborator,organization_member")];
     let needle = search.trim().to_lowercase();
     if needle.is_empty() {
-        return Ok(projects(client.page("/user/repos", &query, page, PER_PAGE)?));
+        return Ok(client.page::<GhRepo>("/user/repos", &query, page, PER_PAGE)?.map(Project::from));
     }
     let found: Vec<GhRepo> = client.all("/user/repos", &query, MAX_SEARCHED)?;
     let items = found
@@ -39,8 +35,7 @@ pub fn groups(client: &GithubClient, parent: Option<&str>, page: u32) -> Result<
     if parent.is_some() {
         return Ok(Paged { items: Vec::new(), next: None, total: Some(0) });
     }
-    let found = client.page::<GhOrg>("/user/orgs", &[], page, PER_PAGE)?;
-    Ok(Paged { items: found.items.into_iter().map(Group::from).collect(), next: found.next, total: None })
+    Ok(client.page::<GhOrg>("/user/orgs", &[], page, PER_PAGE)?.map(Group::from))
 }
 
 /// The repositories of an organisation.
@@ -49,7 +44,9 @@ pub fn group_projects(client: &GithubClient, group: &str, page: u32) -> Result<P
     if group.contains('/') {
         return Err(ProviderError::InvalidInput("invalid organisation"));
     }
-    Ok(projects(client.page(&format!("/orgs/{group}/repos"), &[("sort", "updated")], page, PER_PAGE)?))
+    Ok(client
+        .page::<GhRepo>(&format!("/orgs/{group}/repos"), &[("sort", "updated")], page, PER_PAGE)?
+        .map(Project::from))
 }
 
 /// One repository by `owner/repo` (GL-PROJ-3, 5).

@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::client::{GithubClient, PER_PAGE, repo_path};
-use super::types::{GhLabel, GhMilestone, GhUser, open_state};
+use super::types::{GhLabel, GhUser, open_state};
 use crate::providers::error::ProviderError;
 use crate::providers::model::{Issue, IssueFields, IssueScope, IssueState, Milestone, Note, Paged, check_comment};
 
@@ -33,7 +33,7 @@ struct GhIssue {
     #[serde(default)]
     comments: u32,
     #[serde(default)]
-    milestone: Option<GhMilestone>,
+    milestone: Option<Milestone>,
     /// Set on pull requests, which GitHub lists with the issues.
     #[serde(default)]
     pull_request: Option<serde_json::Value>,
@@ -58,8 +58,24 @@ impl GhIssue {
             user_notes_count: self.comments,
             confidential: false,
             due_date: None,
-            milestone: self.milestone.map(|m| Milestone { title: m.title }),
+            milestone: self.milestone,
         }
+    }
+}
+
+#[derive(Deserialize)]
+struct Comment {
+    id: u64,
+    #[serde(default)]
+    body: String,
+    user: GhUser,
+    #[serde(default)]
+    created_at: Option<String>,
+}
+
+impl From<Comment> for Note {
+    fn from(c: Comment) -> Self {
+        Self { id: c.id, body: c.body, author: c.user.into(), created_at: c.created_at, system: false }
     }
 }
 
@@ -130,37 +146,16 @@ pub fn details(client: &GithubClient, project: &str, iid: u64) -> Result<Issue, 
 
 /// Its comments, oldest first (GL-ISS-4).
 pub fn notes(client: &GithubClient, project: &str, iid: u64) -> Result<Vec<Note>, ProviderError> {
-    #[derive(Deserialize)]
-    struct Comment {
-        id: u64,
-        #[serde(default)]
-        body: String,
-        user: GhUser,
-        #[serde(default)]
-        created_at: Option<String>,
-    }
     let found: Vec<Comment> = client.all(&format!("{}/issues/{iid}/comments", repo_path(project)?), &[], MAX_NOTES)?;
-    Ok(found
-        .into_iter()
-        .map(|c| Note { id: c.id, body: c.body, author: c.user.into(), created_at: c.created_at, system: false })
-        .collect())
+    Ok(found.into_iter().map(Into::into).collect())
 }
 
 /// Adds a comment (GL-ISS-4).
 pub fn add_note(client: &GithubClient, project: &str, iid: u64, body: &str) -> Result<Note, ProviderError> {
-    #[derive(Deserialize)]
-    struct Comment {
-        id: u64,
-        #[serde(default)]
-        body: String,
-        user: GhUser,
-        #[serde(default)]
-        created_at: Option<String>,
-    }
     let body = check_comment(body)?;
     let path = format!("{}/issues/{iid}/comments", repo_path(project)?);
-    let c: Comment = client.send("POST", &path, &serde_json::json!({ "body": body }))?;
-    Ok(Note { id: c.id, body: c.body, author: c.user.into(), created_at: c.created_at, system: false })
+    let comment: Comment = client.send("POST", &path, &serde_json::json!({ "body": body }))?;
+    Ok(comment.into())
 }
 
 /// The fields GitHub takes; confidentiality and due dates do not exist there.

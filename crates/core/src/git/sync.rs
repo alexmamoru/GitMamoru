@@ -2,6 +2,7 @@
 //! (REMOTE-1). Transport credentials are Git's own (SSH agent, credential
 //! helpers); prompts go through askpass when an `AskpassEnv` is given.
 
+use std::ffi::OsStr;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -60,16 +61,17 @@ pub fn set_remote_url(git: &Git, root: &Path, name: &str, url: &str, push: bool)
 }
 
 pub fn rename_remote(git: &Git, root: &Path, old: &str, new: &str) -> Result<(), GitError> {
+    // Git before 2.35 does not take `--` here; the checked names are no options.
     validate_remote_name(git, old)?;
     validate_remote_name(git, new)?;
-    git.run_with(root, ["remote", "rename", "--", old, new], RunOptions::write())?;
+    git.run_with(root, ["remote", "rename", old, new], RunOptions::write())?;
     Ok(())
 }
 
 /// Removes the remote and its remote-tracking branches. Local branches stay.
 pub fn remove_remote(git: &Git, root: &Path, name: &str) -> Result<(), GitError> {
     validate_remote_name(git, name)?;
-    git.run_with(root, ["remote", "remove", "--", name], RunOptions::write())?;
+    git.run_with(root, ["remote", "remove", name], RunOptions::write())?;
     Ok(())
 }
 
@@ -92,9 +94,15 @@ pub struct RemoteRun<'a> {
     pub on_progress: &'a mut dyn FnMut(Progress),
 }
 
-pub(crate) fn run_remote(git: &Git, root: &Path, args: Vec<String>, run: RemoteRun<'_>) -> Result<(), GitError> {
+pub(crate) fn run_remote(
+    git: &Git,
+    root: &Path,
+    args: impl IntoIterator<Item = impl AsRef<OsStr>>,
+    run: RemoteRun<'_>,
+) -> Result<(), GitError> {
     let env = run.askpass.map(AskpassEnv::vars).unwrap_or_default();
     let options = RunOptions::write()
+        // The `ext::` transport runs arbitrary commands; never allow it.
         .config(&[("protocol.ext.allow", "never")])
         .env(&env)
         .cancel(run.cancel)

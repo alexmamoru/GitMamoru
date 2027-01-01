@@ -6,18 +6,11 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::init::validate_branch_name;
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::{Git, GitError, RunOptions, is_object_id, is_revision};
 
 /// A start point: a commit id or the full name of a branch or tag.
-fn validate_start(start: &str) -> Result<(), GitError> {
-    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| start.starts_with(p));
-    if (reference || is_object_id(start) || start == "HEAD")
-        && !start.chars().any(|c| c.is_control() || c.is_whitespace())
-    {
-        Ok(())
-    } else {
-        Err(GitError::InvalidInput("invalid start point"))
-    }
+pub(super) fn validate_start(start: &str) -> Result<(), GitError> {
+    if is_revision(start) { Ok(()) } else { Err(GitError::InvalidInput("invalid start point")) }
 }
 
 /// Creates `name` at `start` (HEAD when `None`), and switches to it when `checkout`.

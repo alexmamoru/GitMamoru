@@ -6,8 +6,9 @@ use serde::Deserialize;
 use super::client::{GithubClient, PER_PAGE, repo_path};
 use super::types::{GhUser, ci_status};
 use crate::providers::error::ProviderError;
+use crate::providers::http::{Page, all_pages};
 use crate::providers::logs::{MAX_LOG_BYTES, clean_log};
-use crate::providers::model::{CiAction, Job, Paged, Pipeline, check_ref};
+use crate::providers::model::{CiAction, Job, Paged, Pipeline, check_ref, number};
 
 /// Most jobs read for one run.
 const MAX_JOBS: usize = 1000;
@@ -72,11 +73,6 @@ struct Runs {
     workflow_runs: Vec<Run>,
 }
 
-/// A run id: GitHub's are numbers.
-fn number(id: &str) -> Result<u64, ProviderError> {
-    id.parse().map_err(|_| ProviderError::InvalidInput("invalid id"))
-}
-
 /// One page of a repository's workflow runs, newest first, of one branch
 /// when `git_ref` is given (GL-CI-1).
 pub fn list(
@@ -130,18 +126,12 @@ pub fn jobs(client: &GithubClient, project: &str, id: &str, workflow: &str) -> R
         jobs: Vec<GhJob>,
     }
     let path = format!("{}/actions/runs/{}/jobs", repo_path(project)?, number(id)?);
-    let mut all = Vec::new();
-    let mut page = 1u32;
-    loop {
+    let all = all_pages(MAX_JOBS, |page| {
         let page_text = page.to_string();
         let found: Jobs = client.get(&path, &[("filter", "latest"), ("per_page", "100"), ("page", &page_text)])?;
-        let count = found.jobs.len();
-        all.extend(found.jobs);
-        if count == 0 || all.len() >= found.total_count || all.len() >= MAX_JOBS {
-            break;
-        }
-        page += 1;
-    }
+        let more = !found.jobs.is_empty() && page as usize * 100 < found.total_count;
+        Ok(Page { items: found.jobs, next: more.then_some(page + 1), total: None })
+    })?;
     Ok(all
         .into_iter()
         .map(|job| Job {
@@ -162,16 +152,13 @@ pub fn jobs(client: &GithubClient, project: &str, id: &str, workflow: &str) -> R
 
 /// Removes the timestamp GitHub puts before each log line.
 fn without_timestamps(raw: &str) -> String {
-    raw.split('\n')
-        .map(|line| {
-            let stamped = line.len() > 29
-                && line.as_bytes()[4] == b'-'
-                && line.as_bytes()[10] == b'T'
-                && line[..30].contains('Z');
-            if stamped { line.split_once(' ').map_or(line, |(_, rest)| rest) } else { line }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    let mut out = String::with_capacity(raw.len());
+    for line in raw.split_inclusive('\n') {
+        let start = line.as_bytes();
+        let stamped = start.len() > 29 && start[4] == b'-' && start[10] == b'T' && start[..30].contains(&b'Z');
+        out.push_str(if stamped { line.split_once(' ').map_or(line, |(_, rest)| rest) } else { line });
+    }
+    out
 }
 
 /// A job's log, cleaned for reading (GL-CI-3). GitHub answers with a

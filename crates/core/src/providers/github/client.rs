@@ -1,11 +1,12 @@
 //! The GitHub REST API client (GL-API-1..8). The token goes in the
 //! `Authorization: Bearer` header only, to the API's own host.
 
-use serde::Serialize;
+use std::ops::Deref;
+
 use serde::de::DeserializeOwned;
 
 use crate::providers::error::ProviderError;
-use crate::providers::http::{Answer, Api, Auth, Page, link_has_next, normalize_instance};
+use crate::providers::http::{Api, Auth, Page, all_pages, link_has_next, normalize_instance};
 use crate::providers::model::check_project_key;
 use crate::security::secrets::Token;
 
@@ -38,6 +39,15 @@ pub fn repo_path(project: &str) -> Result<String, ProviderError> {
     Ok(format!("/repos/{project}"))
 }
 
+/// Requests go through the shared client.
+impl Deref for GithubClient {
+    type Target = Api;
+
+    fn deref(&self) -> &Api {
+        &self.api
+    }
+}
+
 impl GithubClient {
     pub fn new(instance_url: &str, token: Token) -> Result<Self, ProviderError> {
         let mut instance = normalize_instance(instance_url)?;
@@ -58,18 +68,6 @@ impl GithubClient {
     /// The server's web address, e.g. `https://github.com`.
     pub fn instance(&self) -> &str {
         &self.instance
-    }
-
-    pub fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, ProviderError> {
-        self.api.get(path, query)
-    }
-
-    pub fn get_with_headers<T: DeserializeOwned>(
-        &self,
-        path: &str,
-        query: &[(&str, &str)],
-    ) -> Result<Answer<T>, ProviderError> {
-        self.api.get_with_headers(path, query)
     }
 
     /// One page of a list endpoint; the `Link` header says if there is a next
@@ -98,33 +96,7 @@ impl GithubClient {
         query: &[(&str, &str)],
         limit: usize,
     ) -> Result<Vec<T>, ProviderError> {
-        let mut all = Vec::new();
-        let mut page = 1;
-        loop {
-            let found = self.page(path, query, page, 100)?;
-            all.extend(found.items);
-            match found.next {
-                Some(next) if all.len() < limit => page = next,
-                _ => return Ok(all),
-            }
-        }
-    }
-
-    pub fn send<B: Serialize, T: DeserializeOwned>(
-        &self,
-        method: &str,
-        path: &str,
-        body: &B,
-    ) -> Result<T, ProviderError> {
-        self.api.send(method, path, body)
-    }
-
-    pub fn text(&self, path: &str, limit: u64) -> Result<String, ProviderError> {
-        self.api.text(path, limit)
-    }
-
-    pub fn image(&self, url: &str) -> Result<(String, Vec<u8>), ProviderError> {
-        self.api.image(url)
+        all_pages(limit, |page| self.page(path, query, page, 100))
     }
 }
 

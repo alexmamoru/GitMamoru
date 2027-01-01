@@ -2,7 +2,8 @@
 
 use serde::Serialize;
 
-use super::client::{GitlabClient, project_path};
+use super::client::{GitlabClient, PER_PAGE, project_path};
+use super::merge_requests::numeric_ids;
 use crate::providers::error::ProviderError;
 use crate::providers::model::{Issue, IssueFields, IssueScope, IssueState, Note, Paged, check_comment};
 
@@ -33,7 +34,7 @@ pub fn list(
     if !search.is_empty() {
         query.push(("search", search));
     }
-    Ok(client.page(&format!("/projects/{}/issues", project_path(project)?), &query, page)?.into())
+    Ok(client.page(&format!("/projects/{}/issues", project_path(project)?), &query, page, PER_PAGE)?.into())
 }
 
 /// One issue (GL-ISS-5).
@@ -72,15 +73,10 @@ struct IssueBody<'a> {
 
 fn body(fields: &IssueFields, creating: bool) -> Result<IssueBody<'_>, ProviderError> {
     let (title, due_date) = fields.check(creating)?;
-    let assignee_ids = fields
-        .assignee_ids
-        .as_ref()
-        .map(|ids| ids.iter().map(|id| id.parse().map_err(|_| ProviderError::InvalidInput("invalid user"))).collect())
-        .transpose()?;
     Ok(IssueBody {
         title,
         description: fields.description.as_deref(),
-        assignee_ids,
+        assignee_ids: numeric_ids(fields.assignee_ids.as_ref())?,
         labels: fields.labels.as_ref().map(|labels| labels.join(",")),
         confidential: fields.confidential,
         due_date,

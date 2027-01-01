@@ -60,11 +60,8 @@ pub struct Credentials<'a> {
 }
 
 fn secret_ref(provider: ProviderKind, instance: &str, user_id: &str) -> String {
-    match provider {
-        // Kept as in 1.0, so stored tokens are found after the update (PRV-4).
-        ProviderKind::Gitlab => format!("gitlab:{instance}:{user_id}"),
-        other => format!("{}:{instance}:{user_id}", other.as_str()),
-    }
+    // Stored tokens are found by this name (PRV-4).
+    format!("{}:{instance}:{user_id}", provider.as_str())
 }
 
 /// Asks the provider who owns the token (GL-ACC-3, 4, 6). No storage is

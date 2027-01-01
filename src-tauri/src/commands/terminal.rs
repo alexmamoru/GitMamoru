@@ -138,9 +138,7 @@ pub async fn terminal_open<R: Runtime>(
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
         // The askpass helper of the application is for its own Git commands only.
-        for key in
-            ["GIT_ASKPASS", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "GITMAMORU_ASKPASS_SOCKET", "GITMAMORU_ASKPASS_TOKEN"]
-        {
+        for key in gitmamoru_core::git::askpass::VARS {
             command.env_remove(key);
         }
         // Commits and SSH in the terminal, and the agent's, follow the profile (PROF-3, 4).

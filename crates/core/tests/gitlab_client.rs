@@ -70,10 +70,10 @@ fn talks_to_gitlab_with_the_token_in_the_header_only() {
 
     let client = GitlabClient::new(&address, Token::new("good".into())).unwrap();
     // Pagination from the headers (GL-API-2).
-    let first = client.page::<Id>("/projects", &[("search", "x")], 1).unwrap();
+    let first = client.page::<Id>("/projects", &[("search", "x")], 1, 50).unwrap();
     assert_eq!(first.items.iter().map(|p| p.id).collect::<Vec<_>>(), [1, 2]);
     assert_eq!((first.next, first.total), (Some(2), Some(3)));
-    let second = client.page::<Id>("/projects", &[], 2).unwrap();
+    let second = client.page::<Id>("/projects", &[], 2, 50).unwrap();
     assert_eq!(second.next, None);
     // Permission, rate limit and missing resources (GL-API-3, GL-API-4).
     assert!(

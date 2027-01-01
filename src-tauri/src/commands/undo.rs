@@ -5,21 +5,13 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::undo::{self, FileContent, RefState, UndoMode, UndoStep};
 use tauri::State;
 
-use super::staging::write;
-use super::{absolute_path, blocking};
+use super::{read, write};
 use crate::state::AppState;
 
 /// HEAD and the local branches before an operation.
 #[tauri::command]
 pub async fn undo_snapshot(state: State<'_, AppState>, path: String) -> Result<RefState, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(undo::snapshot(&git, &root)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(undo::snapshot(git, root)?)).await
 }
 
 /// What the operation changed since `before`; `None` when nothing did.
@@ -29,14 +21,7 @@ pub async fn undo_finish(
     path: String,
     before: RefState,
 ) -> Result<Option<UndoStep>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(undo::finish(&git, &root, &before)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(undo::finish(git, root, &before)?)).await
 }
 
 /// Moves the repository from `expect` to `target`, refusing if it is not in `expect`.

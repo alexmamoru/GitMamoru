@@ -37,6 +37,10 @@ impl Sandbox {
             ("XDG_CONFIG_HOME", self.home().join(".config")),
             ("GIT_CONFIG_GLOBAL", self.home().join(".gitconfig")),
             ("GIT_CONFIG_NOSYSTEM", PathBuf::from("1")),
+            ("GIT_AUTHOR_NAME", PathBuf::from("Test")),
+            ("GIT_AUTHOR_EMAIL", PathBuf::from("test@example.org")),
+            ("GIT_COMMITTER_NAME", PathBuf::from("Test")),
+            ("GIT_COMMITTER_EMAIL", PathBuf::from("test@example.org")),
         ]
     }
 
@@ -46,10 +50,7 @@ impl Sandbox {
         for (key, value) in self.env() {
             git = git.with_env(key, value);
         }
-        git.with_env("GIT_AUTHOR_NAME", "Test")
-            .with_env("GIT_AUTHOR_EMAIL", "test@example.org")
-            .with_env("GIT_COMMITTER_NAME", "Test")
-            .with_env("GIT_COMMITTER_EMAIL", "test@example.org")
+        git
     }
 
     /// Runs plain `git` to build fixtures; panics on failure.
@@ -72,13 +73,7 @@ impl Sandbox {
         for (key, value) in self.env() {
             command.env(key, value);
         }
-        let output = command
-            .env("GIT_AUTHOR_NAME", "Test")
-            .env("GIT_AUTHOR_EMAIL", "test@example.org")
-            .env("GIT_COMMITTER_NAME", "Test")
-            .env("GIT_COMMITTER_EMAIL", "test@example.org")
-            .output()
-            .unwrap();
+        let output = command.output().unwrap();
         assert!(output.status.success(), "git {args:?} failed: {}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8(output.stdout).unwrap()
     }

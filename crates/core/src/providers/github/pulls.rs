@@ -468,12 +468,10 @@ pub fn merge(
 ) -> Result<MergeRequest, ProviderError> {
     options.check()?;
     let path = repo_path(project)?;
-    let method = match options.method {
-        Some(MergeMethod::Squash) => "squash",
-        Some(MergeMethod::Rebase) => "rebase",
-        Some(MergeMethod::Merge) => "merge",
-        None if options.squash => "squash",
-        None => "merge",
+    let method = match options.method() {
+        MergeMethod::Squash => "squash",
+        MergeMethod::Rebase => "rebase",
+        MergeMethod::Merge => "merge",
     };
     let mut body = serde_json::json!({ "merge_method": method });
     if let Some(sha) = &options.sha {

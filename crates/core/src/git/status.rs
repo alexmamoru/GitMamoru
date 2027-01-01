@@ -148,7 +148,7 @@ const MAX_MOVED: usize = 5000;
 /// without telling Git is one renamed file, not a deleted and a new one.
 pub fn read(git: &Git, root: &Path, entry_limit: usize) -> Result<StatusReport, GitError> {
     let output = git.run(root, STATUS)?.stdout;
-    let mut report = parse(&output, usize::MAX)?;
+    let mut report = parse(&output)?;
     let gone = report.changes.entries.iter().any(is_gone);
     let new = report.changes.entries.iter().filter(|e| e.untracked).count();
     // Without the answer the files are shown as Git lists them, which is right too.
@@ -165,7 +165,7 @@ pub fn read(git: &Git, root: &Path, entry_limit: usize) -> Result<StatusReport, 
 
 /// The status exactly as Git gives it, with every entry.
 pub fn read_plain(git: &Git, root: &Path) -> Result<StatusReport, GitError> {
-    parse(&git.run(root, STATUS)?.stdout, usize::MAX)
+    parse(&git.run(root, STATUS)?.stdout)
 }
 
 /// Deleted from the working tree only.
@@ -198,7 +198,7 @@ fn moved_files(git: &Git, root: &Path, entries: &[StatusEntry]) -> Result<Vec<(S
     let add = ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"];
     git.run_with(root, add, RunOptions::read().env(&env).input(&paths))?;
     let output = git.run_with(root, STATUS, RunOptions::read().env(&env))?;
-    Ok(parse(&output.stdout, usize::MAX)?
+    Ok(parse(&output.stdout)?
         .changes
         .entries
         .into_iter()
@@ -256,7 +256,7 @@ fn xy(field: &[u8]) -> Result<(u8, u8), GitError> {
     }
 }
 
-pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError> {
+pub fn parse(output: &[u8]) -> Result<StatusReport, GitError> {
     let mut oid = None;
     let mut branch = None;
     let mut upstream_name = None;
@@ -350,7 +350,7 @@ pub fn parse(output: &[u8], entry_limit: usize) -> Result<StatusReport, GitError
         let (ahead, behind) = ahead_behind.unwrap_or((0, 0));
         Upstream { name, ahead, behind, gone: ahead_behind.is_none() }
     });
-    Ok(StatusReport { head, upstream, changes: Changes::of(entries, entry_limit) })
+    Ok(StatusReport { head, upstream, changes: Changes::of(entries, usize::MAX) })
 }
 
 #[cfg(test)]
@@ -383,7 +383,7 @@ mod tests {
             "? untracked dir/with\nnewline ü.txt",
             "1 .M S.M. 160000 160000 160000 aaa aaa vendor/sub",
         ]);
-        let report = parse(&input, 100).unwrap();
+        let report = parse(&input).unwrap();
         assert_eq!(report.head, Head::Branch { name: "main".into(), oid: OID.into() });
         assert_eq!(report.upstream, Some(Upstream { name: "origin/main".into(), ahead: 2, behind: 1, gone: false }));
         let c = &report.changes;
@@ -401,16 +401,15 @@ mod tests {
 
     #[test]
     fn detects_unborn_detached_and_gone_upstream() {
-        let unborn = parse(&record(&["# branch.oid (initial)", "# branch.head trunk"]), 10).unwrap();
+        let unborn = parse(&record(&["# branch.oid (initial)", "# branch.head trunk"])).unwrap();
         assert_eq!(unborn.head, Head::Unborn { name: "trunk".into() });
         assert_eq!(unborn.upstream, None);
 
-        let detached = parse(&record(&[&format!("# branch.oid {OID}"), "# branch.head (detached)"]), 10).unwrap();
+        let detached = parse(&record(&[&format!("# branch.oid {OID}"), "# branch.head (detached)"])).unwrap();
         assert_eq!(detached.head, Head::Detached { oid: OID.into() });
 
         let gone =
-            parse(&record(&[&format!("# branch.oid {OID}"), "# branch.head f", "# branch.upstream origin/f"]), 10)
-                .unwrap();
+            parse(&record(&[&format!("# branch.oid {OID}"), "# branch.head f", "# branch.upstream origin/f"])).unwrap();
         assert!(gone.upstream.unwrap().gone);
     }
 
@@ -419,10 +418,8 @@ mod tests {
         let mut parts = vec![format!("# branch.oid {OID}"), "# branch.head main".to_owned()];
         parts.extend((0..5).map(|i| format!("? file{i}")));
         let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
-        let report = parse(&record(&parts), 2).unwrap();
-        assert_eq!(report.changes.entries.len(), 2);
-        assert_eq!(report.changes.total, 5);
-        assert_eq!(report.changes.untracked, 5);
+        let changes = Changes::of(parse(&record(&parts)).unwrap().changes.entries, 2);
+        assert_eq!((changes.entries.len(), changes.total, changes.untracked), (2, 5, 5));
     }
 
     #[test]
@@ -435,7 +432,7 @@ mod tests {
             record(&[&head, "# branch.head m", "x what"]),
             record(&["# branch.head m"]),
         ] {
-            assert!(parse(&bad, 10).is_err());
+            assert!(parse(&bad).is_err());
         }
     }
 }

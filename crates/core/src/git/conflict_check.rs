@@ -1,16 +1,14 @@
 //! Proactive conflict detection (CONF-10): would the current branch conflict
 //! with its merge target? Computed by `git merge-tree --write-tree`, which
 //! merges in memory: the working tree, the index and the refs are untouched.
+//! Needs Git 2.38; with an older one there is no answer and nothing is shown.
 
 use std::path::Path;
 
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Git, GitError, RunOptions, is_object_id};
-
-/// Oldest Git with `merge-tree --write-tree`.
-pub const MIN_GIT: (u32, u32) = (2, 38);
+use super::{Git, GitError, RunOptions, is_object_id, rev_parse};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -35,12 +33,7 @@ pub fn default_target(git: &Git, root: &Path) -> Result<Option<String>, GitError
         return Ok(Some(name));
     }
     for candidate in ["origin/main", "origin/master"] {
-        let found = git.run_with(
-            root,
-            ["rev-parse", "--verify", "--quiet", &format!("refs/remotes/{candidate}")],
-            RunOptions::read().ok_codes(&[0, 1]),
-        )?;
-        if found.code == 0 {
+        if rev_parse(git, root, &format!("refs/remotes/{candidate}"))?.is_some() {
             return Ok(Some(candidate.to_owned()));
         }
     }
@@ -55,9 +48,7 @@ fn resolve(git: &Git, root: &Path, target: &str) -> Result<String, GitError> {
     }
     for prefix in ["refs/remotes/", "refs/heads/"] {
         let full = format!("{prefix}{target}");
-        let found =
-            git.run_with(root, ["rev-parse", "--verify", "--quiet", &full], RunOptions::read().ok_codes(&[0, 1]))?;
-        if found.code == 0 {
+        if rev_parse(git, root, &full)?.is_some() {
             return Ok(full);
         }
     }
@@ -67,13 +58,7 @@ fn resolve(git: &Git, root: &Path, target: &str) -> Result<String, GitError> {
 /// Checks HEAD against `target`. `None` when HEAD has no commit or is the target.
 pub fn check(git: &Git, root: &Path, target: &str) -> Result<Option<ConflictCheck>, GitError> {
     let full = resolve(git, root, target)?;
-    let head = git.run_with(
-        root,
-        ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
-        RunOptions::read().ok_codes(&[0, 1]),
-    )?;
-    let head = head.stdout_str()?.trim().to_owned();
-    if head.is_empty() {
+    if rev_parse(git, root, "HEAD^{commit}")?.is_none() {
         return Ok(None);
     }
     let output = git.run_with(

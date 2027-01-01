@@ -25,6 +25,14 @@ pub enum Hosting {
     Bitbucket(BitbucketClient),
 }
 
+/// Two requests that do not need each other, at the same time.
+fn both<A, B: Send>(first: impl FnOnce() -> A, second: impl FnOnce() -> B + Send) -> (A, B) {
+    std::thread::scope(|scope| {
+        let second = scope.spawn(second);
+        (first(), second.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    })
+}
+
 impl Hosting {
     /// A client for a server of `provider`; `login` is the name the API signs
     /// in with where the token alone is not enough (Bitbucket).
@@ -43,14 +51,6 @@ impl Hosting {
 
     pub fn for_account(account: &Account, token: Token) -> Result<Self, ProviderError> {
         Self::connect(account.provider, &account.instance_url, account.login.as_deref(), token)
-    }
-
-    pub fn provider(&self) -> ProviderKind {
-        match self {
-            Self::Gitlab(_) => ProviderKind::Gitlab,
-            Self::Github(_) => ProviderKind::Github,
-            Self::Bitbucket(_) => ProviderKind::Bitbucket,
-        }
     }
 
     /// The server's web address, e.g. `https://gitlab.com`.
@@ -73,10 +73,15 @@ impl Hosting {
 
     /// How the account is doing (GL-ACC-7, 8).
     pub fn status(&self) -> Result<AccountStatus, ProviderError> {
-        match self {
+        let found = match self {
             Self::Gitlab(client) => gitlab::accounts::status(client),
             Self::Github(client) => github::accounts::status(client),
             Self::Bitbucket(client) => bitbucket::accounts::status(client),
+        };
+        match found {
+            Err(ProviderError::Unauthorized) => Ok(AccountStatus::TokenRefused),
+            Err(ProviderError::Network(message)) => Ok(AccountStatus::Unreachable { message }),
+            other => other,
         }
     }
 
@@ -177,9 +182,11 @@ impl Hosting {
     pub fn merge_request(&self, project: &str, iid: u64, me: &str) -> Result<MergeRequestView, ProviderError> {
         match self {
             Self::Gitlab(client) => {
-                let details = gitlab::merge_requests::details(client, project, iid)?;
-                let approvals = gitlab::merge_requests::approvals(client, project, iid).ok().flatten();
-                Ok(MergeRequestView { details, approvals })
+                let (details, approvals) = both(
+                    || gitlab::merge_requests::details(client, project, iid),
+                    || gitlab::merge_requests::approvals(client, project, iid),
+                );
+                Ok(MergeRequestView { details: details?, approvals: approvals.ok().flatten() })
             }
             Self::Github(client) => github::pulls::view(client, project, iid, me),
             Self::Bitbucket(client) => bitbucket::pulls::view(client, project, iid, me),
@@ -279,10 +286,7 @@ impl Hosting {
         page: u32,
     ) -> Result<Paged<Issue>, ProviderError> {
         match self {
-            Self::Gitlab(client) => {
-                let _ = me;
-                gitlab::issues::list(client, project, state, scope, search, page)
-            }
+            Self::Gitlab(client) => gitlab::issues::list(client, project, state, scope, search, page),
             Self::Github(client) => github::issues::list(client, project, state, scope, search, me, page),
             Self::Bitbucket(client) => bitbucket::issues::list(client, project, state, scope, search, me, page),
         }
@@ -348,10 +352,13 @@ impl Hosting {
 
     pub fn pipeline(&self, project: &str, id: &str) -> Result<PipelineView, ProviderError> {
         match self {
-            Self::Gitlab(client) => Ok(PipelineView {
-                pipeline: gitlab::pipelines::details(client, project, id)?,
-                jobs: gitlab::pipelines::jobs(client, project, id)?,
-            }),
+            Self::Gitlab(client) => {
+                let (pipeline, jobs) = both(
+                    || gitlab::pipelines::details(client, project, id),
+                    || gitlab::pipelines::jobs(client, project, id),
+                );
+                Ok(PipelineView { pipeline: pipeline?, jobs: jobs? })
+            }
             Self::Github(client) => {
                 let pipeline = github::actions::details(client, project, id)?;
                 let workflow = pipeline.name.clone().unwrap_or_default();

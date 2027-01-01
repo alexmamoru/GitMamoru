@@ -20,12 +20,7 @@ pub fn current_user(client: &GithubClient) -> Result<User, ProviderError> {
 
 /// How the account is doing: its user, its token's scopes and expiry.
 pub fn status(client: &GithubClient) -> Result<AccountStatus, ProviderError> {
-    let answer = match client.get_with_headers::<GhUser>("/user", &[]) {
-        Ok(answer) => answer,
-        Err(ProviderError::Unauthorized) => return Ok(AccountStatus::TokenRefused),
-        Err(ProviderError::Network(message)) => return Ok(AccountStatus::Unreachable { message }),
-        Err(error) => return Err(error),
-    };
+    let answer = client.get_with_headers::<GhUser>("/user", &[])?;
     // Classic tokens list their scopes; fine-grained ones do not.
     let scopes: Option<Vec<String>> = header(&answer.headers, "x-oauth-scopes")
         .map(|text| text.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned).collect());

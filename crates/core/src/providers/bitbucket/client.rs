@@ -2,11 +2,13 @@
 //! with the Atlassian account's e-mail and an API token (`Authorization:
 //! Basic`), sent to the API's own host only.
 
+use std::ops::Deref;
+
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 
 use crate::providers::error::ProviderError;
-use crate::providers::http::{Api, Auth, Page, encode_path, normalize_instance};
+use crate::providers::http::{Api, Auth, Page, all_pages, encode_path, normalize_instance};
 use crate::providers::model::check_project_key;
 use crate::security::secrets::Token;
 
@@ -42,6 +44,11 @@ pub fn repo_path(project: &str) -> Result<String, ProviderError> {
     Ok(format!("/repositories/{project}"))
 }
 
+/// A text for Bitbucket's `q` parameter, without quotes that could end it.
+pub fn quoted(text: &str) -> String {
+    format!("\"{}\"", text.replace(['"', '\\'], ""))
+}
+
 /// A UUID such as `{1b2c…}` for a path.
 pub fn uuid_path(uuid: &str) -> Result<String, ProviderError> {
     let inner = uuid.trim_start_matches('{').trim_end_matches('}');
@@ -49,6 +56,15 @@ pub fn uuid_path(uuid: &str) -> Result<String, ProviderError> {
         return Err(ProviderError::InvalidInput("invalid id"));
     }
     Ok(encode_path(&format!("{{{inner}}}")))
+}
+
+/// Requests go through the shared client.
+impl Deref for BitbucketClient {
+    type Target = Api;
+
+    fn deref(&self) -> &Api {
+        &self.api
+    }
 }
 
 impl BitbucketClient {
@@ -81,10 +97,6 @@ impl BitbucketClient {
         &self.instance
     }
 
-    pub fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, ProviderError> {
-        self.api.get(path, query)
-    }
-
     /// One page of a list endpoint (GL-API-2).
     pub fn page<T: DeserializeOwned>(
         &self,
@@ -109,37 +121,7 @@ impl BitbucketClient {
         query: &[(&str, &str)],
         limit: usize,
     ) -> Result<Vec<T>, ProviderError> {
-        let mut all = Vec::new();
-        let mut page = 1;
-        loop {
-            let found = self.page(path, query, page, 100)?;
-            all.extend(found.items);
-            match found.next {
-                Some(next) if all.len() < limit => page = next,
-                _ => return Ok(all),
-            }
-        }
-    }
-
-    pub fn send<B: Serialize, T: DeserializeOwned>(
-        &self,
-        method: &str,
-        path: &str,
-        body: &B,
-    ) -> Result<T, ProviderError> {
-        self.api.send(method, path, body)
-    }
-
-    pub fn delete(&self, path: &str) -> Result<(), ProviderError> {
-        self.api.delete(path)
-    }
-
-    pub fn text(&self, path: &str, limit: u64) -> Result<String, ProviderError> {
-        self.api.text(path, limit)
-    }
-
-    pub fn image(&self, url: &str) -> Result<(String, Vec<u8>), ProviderError> {
-        self.api.image(url)
+        all_pages(limit, |page| self.page(path, query, page, 100))
     }
 }
 

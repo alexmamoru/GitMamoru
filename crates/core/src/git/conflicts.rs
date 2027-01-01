@@ -77,12 +77,7 @@ fn text(bytes: Vec<u8>) -> Result<String, ()> {
 
 /// Resolves the working file, refusing links that leave the working tree.
 fn working_file(root: &Path, path: &str) -> Result<std::path::PathBuf, GitError> {
-    validate_path(path)?;
-    let file = root.join(path);
-    let parent = file.parent().ok_or(GitError::InvalidInput("invalid file path"))?;
-    if !parent.canonicalize()?.starts_with(root.canonicalize()?) {
-        return Err(GitError::InvalidInput("the file is outside the repository"));
-    }
+    let file = super::files::inside(root, path)?;
     if file.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(GitError::InvalidInput("the file is a symbolic link"));
     }
@@ -212,21 +207,4 @@ pub fn save(git: &Git, root: &Path, path: &str, content: &str) -> Result<(), Git
     }
     fs::write(&file, content)?;
     stage_paths(git, root, path)
-}
-
-/// Whether the text still has conflict markers, so the UI can warn before
-/// marking a file resolved.
-pub fn has_markers(content: &str) -> bool {
-    content.lines().any(|line| line.starts_with("<<<<<<< ") || line.starts_with(">>>>>>> ") || line == "=======")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn detects_markers() {
-        assert!(has_markers("a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> x\n"));
-        assert!(!has_markers("a\n== not a marker\n"));
-    }
 }

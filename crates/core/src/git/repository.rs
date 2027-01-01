@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use super::refs;
 use super::status::{self, Changes, Head, Upstream};
-use super::{Git, GitError, RunOptions};
+use super::{Git, GitError, RunOptions, rev_parse};
 
 /// Status entries sent with a snapshot. Counts always cover all entries.
 pub const STATUS_ENTRY_LIMIT: usize = 5000;
@@ -196,6 +196,17 @@ fn read_branch(path: &Path) -> Option<String> {
     text.trim().strip_prefix("refs/heads/").filter(|name| !name.is_empty()).map(str::to_owned)
 }
 
+/// The repository's own folder, of this worktree.
+pub(super) fn git_dir(git: &Git, root: &Path) -> Result<PathBuf, GitError> {
+    let output = git.run(root, ["rev-parse", "--absolute-git-dir"])?;
+    Ok(PathBuf::from(output.stdout_str()?.trim_end_matches('\n')))
+}
+
+/// The operation in progress in the worktree at `root`, if any.
+pub(super) fn current_operation(git: &Git, root: &Path) -> Result<Option<Operation>, GitError> {
+    Ok(operation_in_progress(&git_dir(git, root)?))
+}
+
 pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
     let merge_dir = git_dir.join("rebase-merge");
     if merge_dir.is_dir() {
@@ -232,9 +243,7 @@ pub fn operation_in_progress(git_dir: &Path) -> Option<Operation> {
 /// HEAD without reading the working tree; works for bare repositories too.
 pub fn read_head(git: &Git, dir: &Path) -> Result<Head, GitError> {
     let symbolic = git.run_with(dir, ["symbolic-ref", "-q", "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
-    let commit =
-        git.run_with(dir, ["rev-parse", "-q", "--verify", "HEAD^{commit}"], RunOptions::read().ok_codes(&[0, 1]))?;
-    let oid = (commit.code == 0).then(|| commit.stdout_str().map(|s| s.trim().to_owned())).transpose()?;
+    let oid = rev_parse(git, dir, "HEAD^{commit}")?;
     let branch = (symbolic.code == 0)
         .then(|| symbolic.stdout_str().map(|s| s.trim().trim_start_matches("refs/heads/").to_owned()))
         .transpose()?;
@@ -261,22 +270,32 @@ fn last_commit(git: &Git, root: &Path) -> Result<CommitSummary, GitError> {
     })
 }
 
+type State = (Head, Option<Upstream>, Option<Changes>, Option<CommitSummary>);
+
+/// HEAD, its upstream and changes, and its commit. The working tree is read
+/// when there is one and a limit of its entries is given.
+fn state_of(git: &Git, info: &RepositoryInfo, entry_limit: Option<usize>) -> Result<State, GitError> {
+    let root = Path::new(&info.root);
+    let (head, upstream, changes) = match entry_limit {
+        Some(limit) if !info.is_bare => {
+            let report = status::read(git, root, limit)?;
+            (report.head, report.upstream, Some(report.changes))
+        }
+        _ => (read_head(git, root)?, None, None),
+    };
+    let last_commit = match head {
+        Head::Unborn { .. } => None,
+        _ => Some(last_commit(git, root)?),
+    };
+    Ok((head, upstream, changes, last_commit))
+}
+
 /// What the dashboard shows of a repository (DASH-4). `wip` reads the working
 /// tree, which is the slow part; without it there are no changes and no
 /// ahead/behind counts. `owner` is left to the caller.
 pub fn summary(git: &Git, path: &Path, wip: bool) -> Result<RepositorySummary, GitError> {
     let info = inspect(git, path)?;
-    let root = PathBuf::from(&info.root);
-    let (head, upstream, changes) = if info.is_bare || !wip {
-        (read_head(git, &root)?, None, None)
-    } else {
-        let report = status::read(git, &root, 0)?;
-        (report.head, report.upstream, Some(report.changes))
-    };
-    let last_commit = match head {
-        Head::Unborn { .. } => None,
-        _ => Some(last_commit(git, &root)?),
-    };
+    let (head, upstream, changes, last_commit) = state_of(git, &info, wip.then_some(0))?;
     Ok(RepositorySummary {
         is_bare: info.is_bare,
         operation: info.operation,
@@ -296,17 +315,7 @@ pub fn snapshot(git: &Git, path: &Path, entry_limit: usize) -> Result<Repository
 
 /// Like [`snapshot`] for a repository that was just inspected.
 pub fn snapshot_with_info(git: &Git, info: RepositoryInfo, entry_limit: usize) -> Result<RepositorySnapshot, GitError> {
-    let root = PathBuf::from(&info.root);
-    let (head, upstream, changes) = if info.is_bare {
-        (read_head(git, &root)?, None, None)
-    } else {
-        let report = status::read(git, &root, entry_limit)?;
-        (report.head, report.upstream, Some(report.changes))
-    };
-    let last_commit = match head {
-        Head::Unborn { .. } => None,
-        _ => Some(last_commit(git, &root)?),
-    };
-    let refs_fingerprint = refs::fingerprint(git, &root, &head)?;
+    let (head, upstream, changes, last_commit) = state_of(git, &info, Some(entry_limit))?;
+    let refs_fingerprint = refs::fingerprint(git, Path::new(&info.root), &head)?;
     Ok(RepositorySnapshot { info, head, upstream, changes, last_commit, refs_fingerprint })
 }

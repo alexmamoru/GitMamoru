@@ -17,12 +17,7 @@ pub fn current_user(client: &GitlabClient) -> Result<User, ProviderError> {
 
 /// How the account is doing: its user, its token and missing scopes.
 pub fn status(client: &GitlabClient) -> Result<AccountStatus, ProviderError> {
-    let user = match current_user(client) {
-        Ok(user) => user,
-        Err(ProviderError::Unauthorized) => return Ok(AccountStatus::TokenRefused),
-        Err(ProviderError::Network(message)) => return Ok(AccountStatus::Unreachable { message }),
-        Err(error) => return Err(error),
-    };
+    let user = current_user(client)?;
     // GitLab 15.5 and later.
     let token: Option<TokenInfo> = client.get("/personal_access_tokens/self", &[]).ok();
     let missing = match &token {

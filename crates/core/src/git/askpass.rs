@@ -27,6 +27,9 @@ pub const TOKEN_VAR: &str = "GITMAMORU_ASKPASS_TOKEN";
 /// Set for commands the user did not start: a connected account may answer,
 /// the user is not asked.
 pub const QUIET_VAR: &str = "GITMAMORU_ASKPASS_QUIET";
+/// All that [`AskpassEnv`] may set: programs that are not the application's
+/// own Git commands must not get them.
+pub const VARS: [&str; 6] = ["GIT_ASKPASS", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", SOCKET_VAR, TOKEN_VAR, QUIET_VAR];
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

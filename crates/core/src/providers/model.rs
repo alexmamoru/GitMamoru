@@ -489,6 +489,11 @@ pub struct MergeOptions {
 }
 
 impl MergeOptions {
+    /// The method for providers that ask for one.
+    pub fn method(&self) -> MergeMethod {
+        self.method.unwrap_or(if self.squash { MergeMethod::Squash } else { MergeMethod::Merge })
+    }
+
     pub fn check(&self) -> Result<(), ProviderError> {
         if self.sha.as_deref().is_some_and(|sha| !crate::git::is_object_id(sha)) {
             return Err(ProviderError::InvalidInput("invalid commit id"));
@@ -715,6 +720,11 @@ pub enum CiAction {
     Cancel,
     /// Start a manual job.
     Play,
+}
+
+/// The ids of pipelines and jobs that are numbers (GitLab, GitHub).
+pub fn number(id: &str) -> Result<u64, ProviderError> {
+    id.parse().map_err(|_| ProviderError::InvalidInput("invalid id"))
 }
 
 /// Checks a branch or tag name given to the provider.

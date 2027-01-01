@@ -21,6 +21,41 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   it is from its own file and remembers it.
 - Short Git commands are noticed as soon as they end, no longer up to 25 ms
   later, so repositories open and refresh faster, in the window too.
+- Conflicts in files with Windows line ends were not recognised in the conflict
+  editor. Such files keep their line ends when they are saved.
+- When there was nothing to stash, an operation with "stash automatically"
+  could apply an older stash of yours afterwards.
+- Rewording a commit works whatever the rebase settings of Git are.
+- "Force push" after a refused push replaces only the commits you have seen: it
+  is refused when somebody pushed again meanwhile.
+- Staging single lines at the end of a file without a final newline could
+  produce a wrong patch.
+- Worktrees are shown with Git older than 2.36 too, and a commit message in
+  another encoding no longer keeps a repository from opening.
+- Renaming and removing remotes did not work with Git older than 2.35, for
+  example on Ubuntu 22.04.
+- Staging and committing no longer wait for a fetch or push to end.
+- In repositories with many worktrees, everything else no longer waits for
+  counting their changes, which is also faster.
+- Typing in the result of a conflict was slow in files with thousands of lines.
+- The commit graph of repositories with many parallel branches loads faster in
+  Orca; lists of thousands of files or branches react faster to clicks.
+- Refreshing a repository in which nothing changed no longer reads an open
+  diff or annotated file again.
+
+### Security
+
+- The agent that writes commit messages and other texts now runs in an empty
+  folder. In the repository's folder it followed the settings of the
+  repository, which could run any program. Instructions for it that are only in
+  files of the repository belong in Settings > Agent writing now.
+- With Git versions of 2024 and older, a crafted address of a remote could make
+  Git send the token of a connected account to another server.
+- Tokens are not sent along when a server redirects to another one.
+- The Orca plugin does not write through symbolic links of a repository.
+- On Fedora, the update that was checked is the one that gets installed, even
+  if the file is replaced while the password is asked.
+- Files of agent sessions are in a folder that other users cannot prepare.
 
 ### Removed
 

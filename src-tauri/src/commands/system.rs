@@ -3,7 +3,7 @@ use gitmamoru_core::error::AppError;
 use gitmamoru_core::platform::OPEN;
 use tauri::State;
 
-use super::blocking;
+use super::{blocking, launch};
 use crate::state::AppState;
 
 /// Opens a web page in the browser chosen in the settings, else the default
@@ -26,15 +26,7 @@ pub async fn open_url(state: State<'_, AppState>, url: String) -> Result<(), App
     blocking(move || {
         let command = browsers::command_for(&choice, &url).unwrap_or_else(|| vec![OPEN.to_owned(), url.clone()]);
         let (program, args) = command.split_first().expect("a command is never empty");
-        let mut child = std::process::Command::new(program)
-            .args(args)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .map_err(|err| AppError::internal(format!("Could not start {program}.")).with_detail(err.to_string()))?;
-        std::thread::spawn(move || child.wait());
-        Ok(())
+        launch(program, args)
     })
     .await
 }

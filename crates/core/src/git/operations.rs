@@ -10,13 +10,12 @@ use std::path::Path;
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::repository::{Operation, inspect};
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::repository::{Operation, current_operation, git_dir};
+use super::{Git, GitError, RunOptions, commit_of, is_object_id, is_revision, rev_parse};
 
 /// A branch, tag or commit to merge or rebase onto.
 fn validate_target(target: &str) -> Result<(), GitError> {
-    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| target.starts_with(p));
-    if (reference || is_object_id(target)) && !target.chars().any(|c| c.is_control() || c.is_whitespace()) {
+    if target != "HEAD" && is_revision(target) {
         Ok(())
     } else {
         Err(GitError::InvalidInput("invalid branch or commit"))
@@ -129,12 +128,8 @@ fn without_conflict_list(text: &str) -> String {
 
 /// The message files of the operation in progress, the rebase one first.
 fn message_files(git: &Git, root: &Path) -> Result<Vec<std::path::PathBuf>, GitError> {
-    let mut files = Vec::new();
-    for name in ["rebase-merge/message", "MERGE_MSG"] {
-        let output = git.run_with(root, ["rev-parse", "--git-path", name], RunOptions::read())?;
-        files.push(root.join(output.stdout_str()?.trim()));
-    }
-    Ok(files)
+    let git_dir = git_dir(git, root)?;
+    Ok(vec![git_dir.join("rebase-merge/message"), git_dir.join("MERGE_MSG")])
 }
 
 /// Replays the current branch on top of `onto` (MERGE-2, not interactive).
@@ -152,8 +147,7 @@ pub fn rebase(git: &Git, root: &Path, onto: &str) -> Result<bool, GitError> {
 /// Where a pending automatic stash is remembered while an operation waits on
 /// conflicts, so Continue or Abort can put the changes back.
 fn autostash_marker(git: &Git, root: &Path) -> Result<std::path::PathBuf, GitError> {
-    let git_dir = git.run(root, ["rev-parse", "--absolute-git-dir"])?;
-    Ok(std::path::PathBuf::from(git_dir.stdout_str()?.trim_end_matches('\n')).join("gitmamoru-autostash"))
+    Ok(git_dir(git, root)?.join("gitmamoru-autostash"))
 }
 
 /// Puts automatically stashed changes back. `true` when they could not be
@@ -185,27 +179,19 @@ fn with_autostash(
         operation()?;
         return Ok(false);
     }
-    let latest = || {
-        let found = git.run_with(
-            root,
-            ["rev-parse", "--verify", "--quiet", "refs/stash"],
-            RunOptions::read().ok_codes(&[0, 1]),
-        )?;
-        Ok::<_, GitError>(found.stdout_str()?.trim().to_owned())
-    };
-    let before = latest()?;
+    let before = rev_parse(git, root, "refs/stash")?;
     git.run_with(root, ["stash", "push", "--quiet", "--message", message], RunOptions::write())?;
-    let oid = latest()?;
-    if oid == before {
+    let latest = rev_parse(git, root, "refs/stash")?;
+    let Some(oid) = latest.filter(|latest| before.as_ref() != Some(latest)) else {
         // Git had nothing to stash, e.g. only a submodule at another commit:
         // the latest stash, if any, is the user's own.
         operation()?;
         return Ok(false);
-    }
+    };
     match operation() {
         Ok(()) => restore_autostash(git, root, &oid),
         Err(error) => {
-            if inspect(git, root)?.operation.is_some() {
+            if current_operation(git, root)?.is_some() {
                 std::fs::write(autostash_marker(git, root)?, &oid)?;
             } else {
                 restore_autostash(git, root, &oid)?;
@@ -219,7 +205,7 @@ fn with_autostash(
 /// before it, if any. `true` when they could not be applied cleanly.
 fn finish_autostash(git: &Git, root: &Path) -> Result<bool, GitError> {
     let marker = autostash_marker(git, root)?;
-    if inspect(git, root)?.operation.is_some() || !marker.exists() {
+    if current_operation(git, root)?.is_some() || !marker.exists() {
         return Ok(false);
     }
     let oid = std::fs::read_to_string(&marker)?.trim().to_owned();
@@ -340,7 +326,7 @@ pub enum Step {
 /// Continues, skips or aborts the operation in progress, whichever it is,
 /// including one started outside the application (CONF-9).
 pub fn step(git: &Git, root: &Path, step: Step) -> Result<bool, GitError> {
-    let operation = inspect(git, root)?.operation.ok_or(GitError::InvalidInput("no operation is in progress"))?;
+    let operation = current_operation(git, root)?.ok_or(GitError::InvalidInput("no operation is in progress"))?;
     let command = match operation {
         Operation::Merge => "merge",
         Operation::Rebase { .. } => "rebase",
@@ -451,7 +437,7 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     if message.is_empty() || message.contains('\0') {
         return Err(GitError::InvalidInput("the commit message is empty"));
     }
-    if inspect(git, root)?.operation.is_some() {
+    if current_operation(git, root)?.is_some() {
         return Err(GitError::InvalidInput("finish the operation in progress first"));
     }
     let amend = |git: &Git| {
@@ -463,7 +449,7 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
         .map(|_| ())
     };
     let head = git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim().to_owned();
-    let full = git.run(root, ["rev-parse", "--verify", &format!("{oid}^{{commit}}")])?.stdout_str()?.trim().to_owned();
+    let full = commit_of(git, root, oid)?;
     if full == head {
         return amend(git);
     }
@@ -477,17 +463,11 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     if !merges.stdout_str()?.trim().is_empty() {
         return Err(GitError::InvalidInput("merge commits follow this commit; reword it with an interactive rebase"));
     }
-    let parent = git.run_with(
-        root,
-        ["rev-parse", "--verify", "--quiet", &format!("{full}^")],
-        RunOptions::read().ok_codes(&[0, 1]),
-    )?;
-    let base = parent.stdout_str()?.trim().to_owned();
+    let parent = rev_parse(git, root, &format!("{full}^"))?;
     let mut args = vec!["rebase", "--interactive", "--autostash"];
-    if base.is_empty() {
-        args.push("--root");
-    } else {
-        args.extend(["--end-of-options", &base]);
+    match &parent {
+        Some(base) => args.extend(["--end-of-options", base]),
+        None => args.push("--root"),
     }
     // The first picked commit is the one to reword: stop there. Git runs this
     // with the shell and the file's name; `sed -i` differs between systems.
@@ -506,7 +486,7 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     git.run_with(root, args, RunOptions::write().env(&env).config(&config))?;
     // Never give the message to another commit.
     if git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim() != full {
-        if inspect(git, root)?.operation.is_some() {
+        if current_operation(git, root)?.is_some() {
             git.run_with(root, ["rebase", "--abort"], RunOptions::write())?;
         }
         return Err(GitError::Unexpected("the rebase did not stop at the commit"));

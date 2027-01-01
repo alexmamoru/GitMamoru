@@ -18,10 +18,5 @@ pub fn current_user(client: &BitbucketClient) -> Result<User, ProviderError> {
 /// How the account is doing. Bitbucket does not report an API token's
 /// scopes or expiry; a refused action says which scope is missing.
 pub fn status(client: &BitbucketClient) -> Result<AccountStatus, ProviderError> {
-    match current_user(client) {
-        Ok(user) => Ok(AccountStatus::Connected { user, token: None, missing: Vec::new() }),
-        Err(ProviderError::Unauthorized) => Ok(AccountStatus::TokenRefused),
-        Err(ProviderError::Network(message)) => Ok(AccountStatus::Unreachable { message }),
-        Err(error) => Err(error),
-    }
+    Ok(AccountStatus::Connected { user: current_user(client)?, token: None, missing: Vec::new() })
 }

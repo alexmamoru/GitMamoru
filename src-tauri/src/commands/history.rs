@@ -6,19 +6,12 @@ use gitmamoru_core::git::history::{self, Blame, FileCommit};
 use gitmamoru_core::platform::OPEN;
 use tauri::State;
 
-use super::{absolute_path, blocking};
+use super::{absolute_path, blocking, launch, read};
 use crate::state::AppState;
 
 #[tauri::command]
 pub async fn file_history(state: State<'_, AppState>, path: String, file: String) -> Result<Vec<FileCommit>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(history::file_history(&git, &root, &file)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(history::file_history(git, root, &file)?)).await
 }
 
 /// Blame of the working tree file, or of the file at commit `rev`.
@@ -29,14 +22,7 @@ pub async fn file_blame(
     file: String,
     rev: Option<String>,
 ) -> Result<Blame, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(history::blame(&git, &root, &file, rev.as_deref())?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(history::blame(git, root, &file, rev.as_deref())?)).await
 }
 
 /// Blame of one side of a diff, for its annotations.
@@ -49,12 +35,8 @@ pub async fn file_annotate(
     old_path: Option<String>,
     parents: Vec<String>,
 ) -> Result<Blame, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(history::blame_version(&git, &root, &file, &version, old_path.as_deref(), &parents)?)
+    read(&state, path, move |git, root| {
+        Ok(history::blame_version(git, root, &file, &version, old_path.as_deref(), &parents)?)
     })
     .await
 }
@@ -90,15 +72,7 @@ pub async fn file_version_open(
         let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
         permissions.set_readonly(true);
         std::fs::set_permissions(&target, permissions).map_err(io)?;
-        let mut child = std::process::Command::new(OPEN)
-            .arg(&target)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .map_err(|err| AppError::internal(format!("Could not start {OPEN}.")).with_detail(err.to_string()))?;
-        std::thread::spawn(move || child.wait());
-        Ok(())
+        launch(OPEN, [&target])
     })
     .await
 }
@@ -111,14 +85,8 @@ pub async fn compare_refs(
     base: String,
     target: Option<String>,
 ) -> Result<gitmamoru_core::git::compare::Comparison, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(gitmamoru_core::git::compare::compare(&git, &root, &base, target.as_deref())?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(gitmamoru_core::git::compare::compare(git, root, &base, target.as_deref())?))
+        .await
 }
 
 /// Reads a working tree file for editing (EDIT-1, EDIT-3): the text, or why
@@ -147,7 +115,7 @@ pub async fn file_write_text(
     bom: bool,
     expected: Option<String>,
 ) -> Result<String, AppError> {
-    super::staging::write(&state, path, move |_git, root| {
+    super::write(&state, path, move |_git, root| {
         Ok(gitmamoru_core::git::edit::write(root, &file, &content, line_ending, bom, expected.as_deref())?)
     })
     .await
@@ -160,14 +128,7 @@ pub async fn commits_present(
     path: String,
     oids: Vec<String>,
 ) -> Result<Vec<bool>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(history::commits_present(&git, &root, &oids)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(history::commits_present(git, root, &oids)?)).await
 }
 
 /// The tree merging `theirs` into `ours` gives, to show a merge request's
@@ -179,12 +140,8 @@ pub async fn merge_preview(
     ours: String,
     theirs: String,
 ) -> Result<Option<String>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(gitmamoru_core::git::conflict_check::merge_preview(&git, &root, &ours, &theirs)?)
+    read(&state, path, move |git, root| {
+        Ok(gitmamoru_core::git::conflict_check::merge_preview(git, root, &ours, &theirs)?)
     })
     .await
 }

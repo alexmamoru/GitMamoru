@@ -3,19 +3,12 @@ use gitmamoru_core::git::blob::{self, FileVersion, ImageData};
 use gitmamoru_core::git::diff::{self, DiffRequest, FileDiff, HunkSelection};
 use tauri::State;
 
-use super::{absolute_path, blocking};
+use super::{read, write};
 use crate::state::AppState;
 
 #[tauri::command]
 pub async fn diff_file(state: State<'_, AppState>, path: String, request: DiffRequest) -> Result<FileDiff, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(diff::file_diff(&git, &root, &request)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(diff::file_diff(git, root, &request)?)).await
 }
 
 /// Stages (unstaged diff) or unstages (staged diff) the selected hunks or lines.
@@ -27,14 +20,8 @@ pub async fn diff_apply(
     fingerprint: String,
     selection: Vec<HunkSelection>,
 ) -> Result<(), AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.write(&root);
-        Ok(diff::apply_selection(&git, &root, &request, &fingerprint, &selection)?)
-    })
-    .await
+    write(&state, path, move |git, root| Ok(diff::apply_selection(git, root, &request, &fingerprint, &selection)?))
+        .await
 }
 
 #[tauri::command]
@@ -44,12 +31,5 @@ pub async fn file_image(
     file: String,
     version: FileVersion,
 ) -> Result<Option<ImageData>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(blob::image(&git, &root, &file, &version)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(blob::image(git, root, &file, &version)?)).await
 }

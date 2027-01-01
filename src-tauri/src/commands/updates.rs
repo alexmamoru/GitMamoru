@@ -11,7 +11,7 @@ use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use super::blocking;
+use super::{blocking, launch};
 
 const EVENT_UPDATE_PROGRESS: &str = "update-progress";
 /// Bytes between two progress events.
@@ -131,15 +131,7 @@ pub async fn update_install() -> Result<(), AppError> {
         {
             return done;
         }
-        let mut child = std::process::Command::new(OPEN)
-            .arg(&package.path)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .map_err(|e| AppError::internal(format!("Could not start {OPEN}.")).with_detail(e.to_string()))?;
-        std::thread::spawn(move || child.wait());
-        Ok(())
+        launch(OPEN, [&package.path])
     })
     .await
 }

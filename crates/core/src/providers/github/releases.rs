@@ -80,7 +80,7 @@ impl From<GhRelease> for Release {
 /// One page of a repository's releases, newest first (GL-REL-1).
 pub fn list(client: &GithubClient, project: &str, page: u32) -> Result<Paged<Release>, ProviderError> {
     let found = client.page::<GhRelease>(&format!("{}/releases", repo_path(project)?), &[], page, PER_PAGE)?;
-    Ok(Paged { items: found.items.into_iter().map(Into::into).collect(), next: found.next, total: None })
+    Ok(found.map(Into::into))
 }
 
 /// The release of a tag (GL-REL-1, 3).

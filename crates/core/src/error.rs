@@ -127,14 +127,7 @@ impl From<StoreError> for AppError {
 }
 
 fn truncate(text: &str) -> &str {
-    if text.len() <= MAX_DETAIL {
-        return text;
-    }
-    let mut end = MAX_DETAIL;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    &text[..end]
+    &text[..text.floor_char_boundary(MAX_DETAIL)]
 }
 
 impl From<GitError> for AppError {

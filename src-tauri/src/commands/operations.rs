@@ -3,8 +3,7 @@ use gitmamoru_core::git::conflicts::{self, ConflictVersions, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
 use tauri::State;
 
-use super::staging::write;
-use super::{absolute_path, blocking};
+use super::{read, write};
 use crate::state::AppState;
 
 #[tauri::command]
@@ -72,14 +71,7 @@ pub async fn conflict_versions(
     path: String,
     file: String,
 ) -> Result<ConflictVersions, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(conflicts::versions(&git, &root, &file)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(conflicts::versions(git, root, &file)?)).await
 }
 
 #[tauri::command]
@@ -101,27 +93,13 @@ pub async fn conflict_save(
 /// The message Git prepared for the operation in progress, if any.
 #[tauri::command]
 pub async fn op_message(state: State<'_, AppState>, path: String) -> Result<Option<String>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(operations::prepared_message(&git, &root)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(operations::prepared_message(git, root)?)).await
 }
 
 /// Whether a commit is on a remote branch already (rewording it needs a force push).
 #[tauri::command]
 pub async fn op_is_published(state: State<'_, AppState>, path: String, oid: String) -> Result<bool, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(operations::is_published(&git, &root, &oid)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(operations::is_published(git, root, &oid)?)).await
 }
 
 /// Changes the message of a commit.
@@ -145,19 +123,15 @@ pub async fn conflict_check(
     target: Option<String>,
 ) -> Result<Option<gitmamoru_core::git::conflict_check::ConflictCheck>, AppError> {
     use gitmamoru_core::git::conflict_check;
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
+    read(&state, path, move |git, root| {
         let target = match target {
             Some(target) => target,
-            None => match conflict_check::default_target(&git, &root)? {
+            None => match conflict_check::default_target(git, root)? {
                 Some(target) => target,
                 None => return Ok(None),
             },
         };
-        Ok(conflict_check::check(&git, &root, &target)?)
+        Ok(conflict_check::check(git, root, &target)?)
     })
     .await
 }
@@ -169,14 +143,7 @@ pub async fn rebase_plan(
     path: String,
     base: String,
 ) -> Result<Vec<gitmamoru_core::git::interactive::PlanCommit>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(gitmamoru_core::git::interactive::plan(&git, &root, &base)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(gitmamoru_core::git::interactive::plan(git, root, &base)?)).await
 }
 
 /// Runs an interactive rebase with the plan from the UI, oldest first.
@@ -197,12 +164,5 @@ pub async fn op_reword_impact(
     path: String,
     oid: String,
 ) -> Result<operations::RewordImpact, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(operations::reword_impact(&git, &root, &oid)?)
-    })
-    .await
+    read(&state, path, move |git, root| Ok(operations::reword_impact(git, root, &oid)?)).await
 }

@@ -25,9 +25,15 @@ pub mod updates;
 pub mod worktrees;
 pub mod writer;
 
+use std::ffi::OsStr;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 
 use gitmamoru_core::error::{AppError, ErrorCode};
+use gitmamoru_core::git::Git;
+use tauri::State;
+
+use crate::state::AppState;
 
 /// Runs blocking work (Git processes, database, file system) off the async
 /// runtime, so the UI never waits on it (EXEC-8).
@@ -49,4 +55,50 @@ pub fn absolute_path(path: &str) -> Result<PathBuf, AppError> {
     } else {
         Err(AppError::new(ErrorCode::InvalidInput, "The path must be absolute."))
     }
+}
+
+/// Runs a write operation on a repository under its exclusive lock.
+pub async fn write<T: Send + 'static>(
+    state: &State<'_, AppState>,
+    path: String,
+    work: impl FnOnce(&Git, &PathBuf) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.write(&root);
+        work(&git, &root)
+    })
+    .await
+}
+
+/// Reads from a repository; staging and committing wait until it is done.
+pub async fn read<T: Send + 'static>(
+    state: &State<'_, AppState>,
+    path: String,
+    work: impl FnOnce(&Git, &PathBuf) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let git = state.git()?;
+        let root = absolute_path(&path)?;
+        let _guard = state.locks.read(&root);
+        work(&git, &root)
+    })
+    .await
+}
+
+/// Starts a program of the desktop and does not wait for it.
+pub fn launch<A: AsRef<OsStr>>(program: &str, args: impl IntoIterator<Item = A>) -> Result<(), AppError> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|err| AppError::internal(format!("Could not start {program}.")).with_detail(err.to_string()))?;
+    // The helper ends once the application is started.
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }

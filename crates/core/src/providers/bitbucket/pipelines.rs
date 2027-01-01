@@ -106,11 +106,7 @@ pub fn list(
         query.push(("target.ref_name", name));
     }
     let found = client.page::<BbPipeline>(&format!("{}/pipelines/", repo_path(project)?), &query, page, PER_PAGE)?;
-    Ok(Paged {
-        items: found.items.into_iter().map(|p| p.into_pipeline(project)).collect(),
-        next: found.next,
-        total: found.total,
-    })
+    Ok(found.map(|pipeline| pipeline.into_pipeline(project)))
 }
 
 /// One pipeline (GL-CI-1).

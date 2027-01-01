@@ -8,15 +8,7 @@ pub const MAX_LOG_BYTES: usize = 2 * 1024 * 1024;
 /// and carriage-return overwrites from a job log; keeps its last
 /// `MAX_LOG_BYTES`.
 pub fn clean_log(raw: &str) -> String {
-    let tail = if raw.len() > MAX_LOG_BYTES {
-        let mut start = raw.len() - MAX_LOG_BYTES;
-        while !raw.is_char_boundary(start) {
-            start += 1;
-        }
-        &raw[start..]
-    } else {
-        raw
-    };
+    let tail = &raw[raw.ceil_char_boundary(raw.len().saturating_sub(MAX_LOG_BYTES))..];
     let mut out = String::with_capacity(tail.len());
     for line in tail.split('\n') {
         let line = line.strip_suffix('\r').unwrap_or(line);

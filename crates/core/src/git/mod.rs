@@ -38,13 +38,33 @@ pub mod watch;
 pub mod worktrees;
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub use runner::{Access, CancelToken, Git, GitOutput, GitStream, RunOptions};
 
 /// Accepts a full or abbreviated object id (4 to 64 hex digits).
 pub fn is_object_id(value: &str) -> bool {
     (4..=64).contains(&value.len()) && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Whether `name` is a commit id, HEAD or the full name of a branch or tag:
+/// nothing Git could take for an option or a range.
+pub(crate) fn is_revision(name: &str) -> bool {
+    let reference = ["refs/heads/", "refs/remotes/", "refs/tags/"].iter().any(|p| name.starts_with(p));
+    (reference || is_object_id(name) || name == "HEAD") && !name.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// The object `spec` names, or `None` when there is none.
+pub(crate) fn rev_parse(git: &Git, root: &Path, spec: &str) -> Result<Option<String>, GitError> {
+    let output =
+        git.run_with(root, ["rev-parse", "--verify", "--quiet", spec], RunOptions::read().ok_codes(&[0, 1]))?;
+    Ok(if output.code == 0 { Some(output.stdout_str()?.trim().to_owned()) } else { None })
+}
+
+/// The commit `spec` names; an error when there is none.
+pub(crate) fn commit_of(git: &Git, root: &Path, spec: &str) -> Result<String, GitError> {
+    let output = git.run(root, ["rev-parse", "--verify", "--end-of-options", &format!("{spec}^{{commit}}")])?;
+    Ok(output.stdout_str()?.trim().to_owned())
 }
 
 #[derive(Debug, thiserror::Error)]

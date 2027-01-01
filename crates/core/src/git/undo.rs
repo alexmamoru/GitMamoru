@@ -12,8 +12,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::repository::operation_in_progress;
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::repository::current_operation;
+use super::{Git, GitError, RunOptions, is_object_id, rev_parse};
 
 const HEADS: &str = "refs/heads/";
 
@@ -57,16 +57,10 @@ pub enum UndoMode {
 
 /// The current values of HEAD and of all local branches.
 pub fn snapshot(git: &Git, root: &Path) -> Result<RefState, GitError> {
-    let git_dir = git.run(root, ["rev-parse", "--absolute-git-dir"])?;
-    let busy = operation_in_progress(Path::new(git_dir.stdout_str()?.trim_end_matches('\n'))).is_some();
+    let busy = current_operation(git, root)?.is_some();
     let symbolic = git.run_with(root, ["symbolic-ref", "--quiet", "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
     let head = symbolic.stdout_str()?.trim_end_matches('\n').strip_prefix(HEADS).map(str::to_owned);
-    let oid = git.run_with(
-        root,
-        ["rev-parse", "--quiet", "--verify", "HEAD^{commit}"],
-        RunOptions::read().ok_codes(&[0, 1]),
-    )?;
-    let head_oid = Some(oid.stdout_str()?.trim().to_owned()).filter(|o| !o.is_empty());
+    let head_oid = rev_parse(git, root, "HEAD^{commit}")?;
     let refs = git.run(root, ["for-each-ref", "--format=%(refname)%00%(objectname)", HEADS])?;
     let branches = refs
         .stdout_str()?

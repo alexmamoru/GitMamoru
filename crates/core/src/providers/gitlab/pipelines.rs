@@ -1,18 +1,13 @@
 //! CI/CD: pipelines and their history, jobs, job logs, running a pipeline,
 //! retrying and cancelling (GL-CI-1..5).
 
-use super::client::{GitlabClient, project_path};
+use super::client::{GitlabClient, PER_PAGE, project_path};
 use crate::providers::error::ProviderError;
 use crate::providers::logs::{MAX_LOG_BYTES, clean_log};
-use crate::providers::model::{CiAction, Job, Paged, Pipeline, check_project_key, check_ref};
+use crate::providers::model::{CiAction, Job, Paged, Pipeline, check_ref, number};
 
 /// Most jobs read for one pipeline.
 const MAX_JOBS: usize = 1000;
-
-/// GitLab's pipeline and job ids are numbers.
-fn number(id: &str) -> Result<u64, ProviderError> {
-    id.parse().map_err(|_| ProviderError::InvalidInput("invalid id"))
-}
 
 /// One page of a project's pipelines, newest first, of one branch or tag
 /// when `git_ref` is given (GL-CI-1).
@@ -26,7 +21,7 @@ pub fn list(
     if let Some(name) = git_ref.map(str::trim).filter(|name| !name.is_empty()) {
         query.push(("ref", name));
     }
-    Ok(client.page(&format!("/projects/{}/pipelines", project_path(project)?), &query, page)?.into())
+    Ok(client.page(&format!("/projects/{}/pipelines", project_path(project)?), &query, page, PER_PAGE)?.into())
 }
 
 /// One pipeline, with who started it and how long it took (GL-CI-1).
@@ -46,7 +41,6 @@ pub fn jobs(client: &GitlabClient, project: &str, id: &str) -> Result<Vec<Job>, 
 /// A job's log, cleaned for reading (GL-CI-3). Only the end of a long log
 /// is read.
 pub fn log(client: &GitlabClient, project: &str, job: &str) -> Result<String, ProviderError> {
-    check_project_key(project)?;
     let path = format!("/projects/{}/jobs/{}/trace", project_path(project)?, number(job)?);
     let raw = client.text(&path, 64 * MAX_LOG_BYTES as u64)?;
     Ok(clean_log(&raw))

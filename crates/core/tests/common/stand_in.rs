@@ -1,6 +1,6 @@
 //! A stand-in HTTP server on localhost for provider clients: it answers with
-//! a function of the request path and the token sent (the `PRIVATE-TOKEN`
-//! header, or `Authorization`, without `Bearer`), and keeps what it was asked.
+//! a function of the request path and the token sent (the
+//! `Authorization` header, without `Bearer`), and keeps what it was asked.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
@@ -44,9 +44,6 @@ pub fn server_with_bodies(respond: fn(&str, &str) -> Answer) -> Stand {
                     break;
                 }
                 let lower = line.to_ascii_lowercase();
-                if let Some(value) = lower.strip_prefix("private-token:") {
-                    token = line[line.len() - value.len()..].trim().to_owned();
-                }
                 if let Some(value) = lower.strip_prefix("authorization:") {
                     let value = line[line.len() - value.len()..].trim();
                     token = value.strip_prefix("Bearer ").unwrap_or(value).to_owned();

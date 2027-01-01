@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, ErrorCode};
+use crate::git::askpass;
 use crate::git::profile::ProfileEnv;
 use crate::git::{Git, GitError, RunOptions, is_object_id};
 use crate::platform::login_shell;
@@ -89,11 +90,7 @@ fn git_text(git: &Git, root: &Path, args: &[&str]) -> Result<String, GitError> {
 
 fn cut(mut text: String, limit: usize) -> String {
     if text.len() > limit {
-        let mut end = limit;
-        while !text.is_char_boundary(end) {
-            end -= 1;
-        }
-        text.truncate(end);
+        text.truncate(text.floor_char_boundary(limit));
         text.push_str("\n[… the rest of the changes is left out]\n");
     }
     text
@@ -464,6 +461,9 @@ pub fn run_agent(command: &str, input: &str, profile: Option<&ProfileEnv>) -> Re
     // Some agents refuse to work outside a repository.
     let _ = Command::new("git").args(["init", "-q"]).current_dir(folder.path()).output();
     let mut shell = Command::new(login_shell());
+    for var in askpass::VARS {
+        shell.env_remove(var);
+    }
     if let Some(profile) = profile {
         for var in profile.cleared() {
             shell.env_remove(var);
@@ -473,10 +473,6 @@ pub fn run_agent(command: &str, input: &str, profile: Option<&ProfileEnv>) -> Re
     let mut child = shell
         .args(["-l", "-c", command])
         .current_dir(folder.path())
-        .env_remove("GIT_ASKPASS")
-        .env_remove("SSH_ASKPASS")
-        .env_remove("GITMAMORU_ASKPASS_SOCKET")
-        .env_remove("GITMAMORU_ASKPASS_TOKEN")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

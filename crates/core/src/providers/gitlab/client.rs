@@ -1,11 +1,12 @@
 //! The GitLab REST API v4 client (GL-API-1..8). The token is sent in the
 //! `Authorization` header only and never appears in errors (GL-SEC-5).
 
-use serde::Serialize;
+use std::ops::Deref;
+
 use serde::de::DeserializeOwned;
 
 use crate::providers::error::ProviderError;
-use crate::providers::http::{Api, Auth, Page, encode_path, header_number, normalize_instance};
+use crate::providers::http::{Api, Auth, Page, all_pages, encode_path, header_number, normalize_instance};
 use crate::providers::model::check_project_key;
 use crate::security::secrets::Token;
 
@@ -29,6 +30,15 @@ pub fn project_path(project: &str) -> Result<String, ProviderError> {
     Ok(encode_path(project))
 }
 
+/// Requests go through the shared client.
+impl Deref for GitlabClient {
+    type Target = Api;
+
+    fn deref(&self) -> &Api {
+        &self.api
+    }
+}
+
 impl GitlabClient {
     pub fn new(instance_url: &str, token: Token) -> Result<Self, ProviderError> {
         let instance = instance_address(instance_url)?;
@@ -41,20 +51,16 @@ impl GitlabClient {
         &self.instance
     }
 
-    /// `GET path` with query parameters, as JSON.
-    pub fn get<T: DeserializeOwned>(&self, path: &str, query: &[(&str, &str)]) -> Result<T, ProviderError> {
-        self.api.get(path, query)
-    }
-
     /// One page of a list endpoint (GL-API-2): `x-next-page` and `x-total`.
     pub fn page<T: DeserializeOwned>(
         &self,
         path: &str,
         query: &[(&str, &str)],
         page: u32,
+        per_page: u32,
     ) -> Result<Page<T>, ProviderError> {
         let page_text = page.max(1).to_string();
-        let per_page = PER_PAGE.to_string();
+        let per_page = per_page.to_string();
         let mut all = vec![("page", page_text.as_str()), ("per_page", per_page.as_str())];
         all.extend_from_slice(query);
         let answer = self.api.get_with_headers::<Vec<T>>(path, &all)?;
@@ -72,31 +78,7 @@ impl GitlabClient {
         query: &[(&str, &str)],
         limit: usize,
     ) -> Result<Vec<T>, ProviderError> {
-        let mut all = Vec::new();
-        let mut page = 1;
-        loop {
-            let found = self.page(path, query, page)?;
-            all.extend(found.items);
-            match found.next {
-                Some(next) if all.len() < limit && next > page => page = next,
-                _ => return Ok(all),
-            }
-        }
-    }
-
-    /// A request with a JSON body (`POST`, `PUT`), answered with JSON.
-    pub fn send<B: Serialize, T: DeserializeOwned>(
-        &self,
-        method: &str,
-        path: &str,
-        body: &B,
-    ) -> Result<T, ProviderError> {
-        self.api.send(method, path, body)
-    }
-
-    /// Raw text, e.g. a job log (GL-CI-3), up to `limit` bytes.
-    pub fn text(&self, path: &str, limit: u64) -> Result<String, ProviderError> {
-        self.api.text(path, limit)
+        all_pages(limit, |page| self.page(path, query, page, 100))
     }
 
     /// An avatar image; relative paths (`/uploads/...`) are on the instance.

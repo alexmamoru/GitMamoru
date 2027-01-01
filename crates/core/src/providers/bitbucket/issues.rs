@@ -4,7 +4,7 @@
 
 use serde::Deserialize;
 
-use super::client::{BitbucketClient, PER_PAGE, repo_path};
+use super::client::{BitbucketClient, PER_PAGE, quoted, repo_path};
 use super::types::{BbUser, Links};
 use crate::providers::error::ProviderError;
 use crate::providers::model::{Issue, IssueFields, IssueScope, IssueState, Milestone, Note, Paged, check_comment};
@@ -86,10 +86,6 @@ impl BbIssue {
     }
 }
 
-fn quoted(text: &str) -> String {
-    format!("\"{}\"", text.replace(['"', '\\'], ""))
-}
-
 /// One page of a repository's issues, most recently updated first
 /// (GL-ISS-1). `me` is the account's UUID.
 pub fn list(
@@ -122,11 +118,7 @@ pub fn list(
         query.push(("q", &q));
     }
     let found = client.page::<BbIssue>(&format!("{}/issues", repo_path(project)?), &query, page, PER_PAGE)?;
-    Ok(Paged {
-        items: found.items.into_iter().map(|i| i.into_issue(project)).collect(),
-        next: found.next,
-        total: found.total,
-    })
+    Ok(found.map(|issue| issue.into_issue(project)))
 }
 
 /// One issue (GL-ISS-5).

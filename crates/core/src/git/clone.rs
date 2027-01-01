@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use super::init::validate_branch_name;
 use super::progress::Progress;
-use super::{CancelToken, Git, GitError, RunOptions};
+use super::sync::{RemoteRun, run_remote};
+use super::{CancelToken, Git, GitError};
 
 #[derive(Debug, Clone)]
 pub struct CloneRequest {
@@ -39,7 +40,7 @@ pub fn validate(git: &Git, request: &CloneRequest) -> Result<(), GitError> {
     Ok(())
 }
 
-fn is_empty_dir(path: &Path) -> bool {
+pub(super) fn is_empty_dir(path: &Path) -> bool {
     fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
 }
 
@@ -64,10 +65,5 @@ pub fn clone(
     args.push(request.url.trim().into());
     args.push(request.directory.as_os_str().to_owned());
 
-    // The `ext::` transport runs arbitrary commands; never allow it.
-    let env = askpass.map(super::askpass::AskpassEnv::vars).unwrap_or_default();
-    let options =
-        RunOptions::write().config(&[("protocol.ext.allow", "never")]).env(&env).cancel(cancel).progress(on_progress);
-    git.run_with(parent, args, options)?;
-    Ok(())
+    run_remote(git, parent, args, RemoteRun { askpass, cancel, on_progress })
 }

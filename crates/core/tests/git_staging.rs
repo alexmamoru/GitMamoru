@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use common::{Sandbox, write};
 use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::repository::snapshot;
-use gitmamoru_core::git::staging::{self, commit, discard, last_message, stage, stage_all, unstage, unstage_all};
+use gitmamoru_core::git::staging::{commit, discard, last_message, stage, stage_all, unstage, unstage_all};
 use gitmamoru_core::git::status::{ChangeKind, read};
 
 fn status(sandbox: &Sandbox, root: &std::path::Path) -> String {
@@ -174,7 +174,6 @@ fn missing_identity_is_recognised() {
     stage(&git, &root, &["a.txt".into()]).unwrap();
     let err = AppError::from(commit(&git, &root, "who am I", false, false).unwrap_err());
     assert_eq!(err.code, ErrorCode::IdentityMissing, "{err:?}");
-    assert!(staging::can_amend(&gitmamoru_core::git::status::Head::Detached { oid: "x".into() }));
 }
 
 /// A repository with three files moved to another folder without telling Git:
