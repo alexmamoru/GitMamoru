@@ -63,6 +63,7 @@ fn refuses_bad_requests_before_running() {
     assert_eq!(code(request(url.clone(), sandbox.path("no/parent/x"), None)), ErrorCode::NotFound);
     assert_eq!(code(request(url, sandbox.path("a"), Some("bad..branch"))), ErrorCode::InvalidInput);
     assert_eq!(code(request("ext::sh -c touch% /tmp/pwned".into(), sandbox.path("b"), None)), ErrorCode::GitFailed);
+    assert_eq!(code(request("fd::17".into(), sandbox.path("b"), None)), ErrorCode::GitFailed);
     assert!(!sandbox.path("a").exists());
 }
 

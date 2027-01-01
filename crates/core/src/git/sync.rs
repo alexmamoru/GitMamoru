@@ -102,8 +102,9 @@ pub(crate) fn run_remote(
 ) -> Result<(), GitError> {
     let env = run.askpass.map(AskpassEnv::vars).unwrap_or_default();
     let options = RunOptions::write()
-        // The `ext::` transport runs arbitrary commands; never allow it.
-        .config(&[("protocol.ext.allow", "never")])
+        // `ext::` runs arbitrary commands, and `fd::` waits for ever for a
+        // connection that only a calling program could pass on.
+        .config(&[("protocol.ext.allow", "never"), ("protocol.fd.allow", "never")])
         .env(&env)
         .cancel(run.cancel)
         .progress(run.on_progress);
