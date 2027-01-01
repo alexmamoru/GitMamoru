@@ -41,7 +41,7 @@ export function parseSaved(text: string | undefined): Saved {
   return { open: [], active: null };
 }
 
-const known = async () =>
+export const known = async () =>
   (await request("repos_list", {})) as RepositoryRecord[];
 
 /** The record of a repository; one the application has not seen yet is added. */

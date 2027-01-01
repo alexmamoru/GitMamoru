@@ -39,6 +39,8 @@ const CLEARED_VARS: &[&str] = &[
 /// How long a cancelled command gets to clean up before it is killed.
 const TERMINATE_GRACE: Duration = Duration::from_secs(5);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
+/// The first wait for a command that has closed its output; most are gone by then.
+const FIRST_PAUSE: Duration = Duration::from_micros(200);
 
 /// Shared flag that asks a running command to stop.
 #[derive(Debug, Clone, Default)]
@@ -333,11 +335,18 @@ impl Git {
             stdout.read_to_end(&mut buf).map(|_| buf)
         });
         let (tx, rx) = mpsc::channel();
-        let sender = options.on_progress.is_some().then_some(tx);
-        let stderr_reader = thread::spawn(move || collect_stderr(stderr, sender));
+        let wants_progress = options.on_progress.is_some();
+        let stderr_reader = thread::spawn(move || {
+            // `tx` lives until Git closes its stderr, which it does when it ends:
+            // that wakes the loop below at once.
+            let text = collect_stderr(stderr, wants_progress.then(|| tx.clone()));
+            drop(tx);
+            text
+        });
 
         let mut terminating: Option<Instant> = None;
         let mut killed = false;
+        let mut pause = FIRST_PAUSE;
         let status = loop {
             match rx.recv_timeout(POLL_INTERVAL) {
                 Ok(update) => {
@@ -345,7 +354,10 @@ impl Git {
                         callback(update);
                     }
                 }
-                Err(mpsc::RecvTimeoutError::Disconnected) => thread::sleep(POLL_INTERVAL),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    thread::sleep(pause);
+                    pause = (pause * 2).min(POLL_INTERVAL);
+                }
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
             if let Some(status) = child.try_wait().map_err(GitError::Spawn)? {

@@ -1,6 +1,5 @@
 /** Stands in for `@tauri-apps/api/core` in an Orca tab (see host.ts). */
-import type { OpenedRepository } from "../types/generated/OpenedRepository";
-import { loadFolderTabs, saveFolderTabs } from "./folderTabs";
+import { known, loadFolderTabs, recordOf, saveFolderTabs } from "./folderTabs";
 import { opened, request } from "./host";
 
 /**
@@ -20,10 +19,9 @@ const own: Record<
     const { repository: path, folder } = await opened();
     if (folder) return loadFolderTabs(folder);
     if (!path) return [];
-    const { record } = (await request("repo_open", {
-      path,
-    })) as OpenedRepository;
-    return [{ repository: record, active: true }];
+    // The repository itself is read when its tab shows it.
+    const repository = await recordOf(path, await known());
+    return [{ repository, active: true }];
   },
   tabs_save: async ({ ids, active }) => {
     const { folder } = await opened();

@@ -1,8 +1,9 @@
 /**
  * Runs GitMamoru without its window for each open GitMamoru tab and passes commands,
  * answers and events between them. Orca limits a request to 64 KiB, an answer
- * to 1 MiB and 10,000 objects, and posts to 200 in ten seconds: everything
- * goes as text, long texts in parts and events in groups.
+ * to 1 MiB and 10,000 objects, and a page to 120 requests and the worker to 200
+ * posts in ten seconds; who goes beyond waits for seconds. So everything goes
+ * as text, long texts in parts, and commands, answers and events in groups.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,12 +14,14 @@ import { basename, dirname, join } from "node:path";
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
 import { Program } from "./program.mjs";
 
-/** Characters of one answer; in the worst case six bytes each. */
+/** Characters of the answers sent together; in the worst case six bytes each. */
 const ANSWER_CHARS = 160_000;
 const EVENT_CHARS = 40_000;
 const EVENT_MS = 60;
-/** How long a request waits for its command before it says "not yet". */
+/** How long a request waits for an answer before it returns without one. */
 const WAIT_MS = 20_000;
+/** How long the first answer waits for others to go with it. */
+const GATHER_MS = 5;
 /** A closed tab says nothing: its backend ends after this silence. */
 const SILENCE_MS = 45_000;
 const START_MS = 15_000;
@@ -46,7 +49,10 @@ const program = new Program(
 class Backend {
   constructor(executable, post, log) {
     this.post = post;
-    this.calls = new Map();
+    /** Parts of commands that have not fully arrived. */
+    this.parts = new Map();
+    this.running = 0;
+    this.answers = [];
     this.events = [];
     this.seen = Date.now();
     this.child = spawn(executable, ["--bridge"], {
@@ -76,7 +82,7 @@ class Backend {
     this.ready.catch(() => this.stop());
     this.child.once("exit", () => {
       this.gone = true;
-      for (const call of this.calls.values()) call.done({ state: "gone" });
+      this.release?.();
     });
   }
 
@@ -94,12 +100,23 @@ class Backend {
     }
     const match = /^\{"id":(\d+),"ok":/.exec(line);
     const answer = match ? null : JSON.parse(line);
-    const call = this.calls.get(match ? Number(match[1]) : answer.id);
-    call?.done(
+    this.running -= 1;
+    this.answers.push(
       match
-        ? { state: "ok", text: line.slice(match[0].length, -1) }
-        : { state: "err", text: JSON.stringify(answer.err) },
+        ? {
+            call: Number(match[1]),
+            ok: true,
+            text: line.slice(match[0].length, -1),
+            from: 0,
+          }
+        : {
+            call: answer.id,
+            ok: false,
+            text: JSON.stringify(answer.err),
+            from: 0,
+          },
     );
+    if (this.release) this.gather ??= setTimeout(this.release, GATHER_MS);
   }
 
   /** One post for what has gathered; the rest waits for the next turn. */
@@ -117,32 +134,60 @@ class Backend {
       : undefined;
   }
 
-  begin(id, cmd, args) {
-    const call = {};
-    call.answer = new Promise((done) => (call.done = done));
-    this.calls.set(id, call);
+  /** Starts a command once all parts of its arguments are here. */
+  accept({ call, cmd, part, parts, text }) {
+    const args = this.parts.get(call) ?? [];
+    args[part] = text;
+    // Counted one by one: a later part may come first.
+    if (args.filter((each) => each !== undefined).length < parts) {
+      this.parts.set(call, args);
+      return;
+    }
+    this.parts.delete(call);
+    this.running += 1;
     this.child.stdin.write(
-      `{"id":${id},"cmd":${JSON.stringify(cmd)},"args":${args}}\n`,
+      `{"id":${call},"cmd":${JSON.stringify(cmd)},"args":${args.join("")}}\n`,
     );
   }
 
-  /** The answer from the character `from` on. */
-  async next(id, from) {
-    const call = this.calls.get(id);
-    if (!call || this.gone) return { state: "gone" };
-    let timer;
-    const answer = await Promise.race([
-      call.answer,
-      new Promise((ok) => {
-        timer = setTimeout(ok, WAIT_MS, { state: "pending" });
-      }),
-    ]);
-    clearTimeout(timer);
-    if (answer.text === undefined) return answer;
-    const end = from + ANSWER_CHARS;
-    const more = end < answer.text.length;
-    if (!more) this.calls.delete(id);
-    return { state: answer.state, text: answer.text.slice(from, end), more };
+  /** What is answered, as much as one answer to the page may hold. */
+  take() {
+    if (this.gone) return { gone: true };
+    const answers = [];
+    let room = ANSWER_CHARS;
+    while (room > 0 && this.answers.length) {
+      const answer = this.answers[0];
+      const { call, ok, text, from } = answer;
+      const piece = text.slice(from, from + room);
+      room -= piece.length;
+      answers.push({ call, ok, from, length: text.length, text: piece });
+      answer.from += piece.length;
+      if (answer.from >= text.length) this.answers.shift();
+    }
+    return { answers };
+  }
+
+  /**
+   * Starts `calls` and waits until something is answered. One request of the
+   * page waits at a time: a new one sends the one before home.
+   */
+  async exchange(calls) {
+    this.seen = Date.now();
+    this.release?.();
+    if (this.gone) return { gone: true };
+    for (const call of calls) this.accept(call);
+    if (!this.answers.length && this.running)
+      await new Promise((done) => {
+        const timer = setTimeout(() => this.release(), WAIT_MS);
+        this.release = () => {
+          clearTimeout(timer);
+          clearTimeout(this.gather);
+          this.gather = undefined;
+          this.release = undefined;
+          done();
+        };
+      });
+    return this.take();
   }
 
   stop() {
@@ -296,24 +341,10 @@ export default function activate(orca) {
     return null;
   });
 
-  const inputs = new Map();
-  orca.panels.handle("call", ({ client, call, cmd, text, last }) => {
-    const key = `${client} ${call}`;
-    const whole = (inputs.get(key) ?? "") + text;
-    if (!last) {
-      inputs.set(key, whole);
-      return { state: "pending" };
-    }
-    inputs.delete(key);
-    const backend = backends.get(client);
-    if (!backend || backend.gone) return { state: "gone" };
-    backend.begin(call, cmd, whole);
-    return backend.next(call, 0);
-  });
   orca.panels.handle(
-    "next",
-    ({ client, call, from }) =>
-      backends.get(client)?.next(call, from) ?? { state: "gone" },
+    "exchange",
+    ({ client, calls }) =>
+      backends.get(client)?.exchange(calls) ?? { gone: true },
   );
 
   setInterval(() => {

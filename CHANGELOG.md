@@ -11,6 +11,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   offers to download the program it needs, about 10 MB, and checks it before
   it runs. An installed GitMamoru is used first.
 
+### Fixed
+
+- The Orca plugin's tab could show "Loading" for seconds: Orca lets a page that
+  sends many requests wait, so they now go in groups. A repository is no longer
+  read twice when its tab opens.
+- Short Git commands are noticed as soon as they end, no longer up to 25 ms
+  later, so repositories open and refresh faster, in the window too.
+
 ### Removed
 
 - The Orca plugin no longer closes and opens Orca's sidebars: this could come

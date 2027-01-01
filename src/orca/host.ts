@@ -28,11 +28,14 @@ declare global {
   }
 }
 
-/** One answer of the worker: a part of the JSON text, or "not yet". */
-interface Part {
-  state: "pending" | "ok" | "err" | "gone";
-  text?: string;
-  more?: boolean;
+/** An answer of a command, or a piece of a long one. */
+interface Piece {
+  call: number;
+  ok: boolean;
+  from: number;
+  /** Characters of the whole answer. */
+  length: number;
+  text: string;
 }
 
 /** A request holds 64 KiB of JSON, in which a character may take six bytes. */
@@ -62,9 +65,105 @@ export async function ask(name: string, input: Record<string, unknown>) {
     } catch (error) {
       const { code, retryAfterMs } = error as OrcaError;
       if (code !== "rate_limited") throw error;
-      await sleep(retryAfterMs ?? 250);
+      await sleep(retryAfterMs ?? 1000);
     }
   }
+}
+
+/** A command, or a part of one with long arguments. */
+interface Outgoing {
+  call: number;
+  cmd: string;
+  part: number;
+  parts: number;
+  text: string;
+}
+
+const outbox: Outgoing[] = [];
+const waiting = new Map<
+  number,
+  {
+    pieces: Piece[];
+    resolve: (value: unknown) => void;
+    reject: (error: unknown) => void;
+  }
+>();
+/** When the last requests were sent. */
+let sent: number[] = [];
+/** Requests the worker has not returned yet. */
+let out = 0;
+let planned = false;
+
+/**
+ * Orca takes 120 requests of a page in ten seconds and lets it wait for the
+ * rest of them after that. So what is asked at the same time goes together,
+ * and the more was sent lately, the longer it is gathered.
+ */
+export function gatherMs(sentLately: number): number {
+  if (sentLately < 40) return 2;
+  return sentLately < 70 ? 100 : 300;
+}
+
+function plan() {
+  if (planned) return;
+  planned = true;
+  const now = performance.now();
+  sent = sent.filter((at) => now - at < 10_000);
+  setTimeout(() => {
+    planned = false;
+    void exchange();
+  }, gatherMs(sent.length));
+}
+
+function receive(piece: Piece) {
+  const found = waiting.get(piece.call);
+  if (!found) return;
+  const pieces = [...found.pieces, piece];
+  found.pieces = pieces;
+  if (pieces.reduce((sum, { text }) => sum + text.length, 0) < piece.length)
+    return;
+  waiting.delete(piece.call);
+  const text = pieces
+    .sort((a, b) => a.from - b.from)
+    .map((each) => each.text)
+    .join("");
+  const value: unknown = JSON.parse(text);
+  if (piece.ok) found.resolve(value);
+  else found.reject(value);
+}
+
+/** Sends the commands gathered and waits for answers, also of earlier ones. */
+async function exchange() {
+  if (!outbox.length && (out || !waiting.size)) return;
+  const calls: Outgoing[] = [];
+  let size = 0;
+  for (let next = outbox[0]; next; next = outbox[0]) {
+    size += next.text.length;
+    if (calls.length && size > INPUT_CHARS) break;
+    calls.push(next);
+    outbox.shift();
+  }
+  if (outbox.length) plan();
+  sent.push(performance.now());
+  out += 1;
+  try {
+    const { gone, answers } = (await ask("exchange", { calls })) as {
+      gone?: boolean;
+      answers?: Piece[];
+    };
+    if (gone) {
+      // The worker was restarted: what this page shows has no backend.
+      window.location.reload();
+      return;
+    }
+    for (const piece of answers ?? []) receive(piece);
+  } catch (error) {
+    for (const { reject } of waiting.values()) reject(error);
+    waiting.clear();
+  } finally {
+    out -= 1;
+  }
+  if (waiting.size && !out) plan();
 }
 
 /** Runs one backend command; rejects with what the backend rejects with. */
@@ -73,28 +172,18 @@ export async function request(cmd: string, args: unknown): Promise<unknown> {
   const call = ++calls;
   const text = JSON.stringify(args ?? {});
   const parts = Math.max(1, Math.ceil(text.length / INPUT_CHARS));
-  let part: Part = { state: "pending" };
-  for (let index = 0; index < parts; index += 1)
-    part = (await ask("call", {
+  for (let part = 0; part < parts; part += 1)
+    outbox.push({
       call,
       cmd,
-      last: index === parts - 1,
-      text: text.slice(index * INPUT_CHARS, (index + 1) * INPUT_CHARS),
-    })) as Part;
-  let answer = "";
-  for (;;) {
-    if (part.state === "gone") {
-      // The worker was restarted: what this page shows has no backend.
-      window.location.reload();
-      return new Promise(() => undefined);
-    }
-    answer += part.text ?? "";
-    if (part.state !== "pending" && !part.more) break;
-    part = (await ask("next", { call, from: answer.length })) as Part;
-  }
-  const value: unknown = JSON.parse(answer);
-  if (part.state === "err") throw value;
-  return value;
+      part,
+      parts,
+      text: text.slice(part * INPUT_CHARS, (part + 1) * INPUT_CHARS),
+    });
+  plan();
+  return new Promise((resolve, reject) => {
+    waiting.set(call, { pieces: [], resolve, reject });
+  });
 }
 
 export function subscribe(
