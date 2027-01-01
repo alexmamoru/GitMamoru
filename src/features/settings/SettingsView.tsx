@@ -1,3 +1,4 @@
+import { openLink } from "../../app/openLink";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -762,7 +763,7 @@ function BrowserSettings() {
           <Button
             className="border border-subtle"
             onClick={() => {
-              void ipc.openUrl("https://example.org/");
+              openLink("https://example.org/");
             }}
           >
             {t("settings.browser.test")}
@@ -824,7 +825,7 @@ function About() {
           <Button
             className="border border-subtle"
             onClick={() => {
-              void ipc.openUrl(RELEASES_URL);
+              openLink(RELEASES_URL);
             }}
           >
             {t("settings.about.releases")}

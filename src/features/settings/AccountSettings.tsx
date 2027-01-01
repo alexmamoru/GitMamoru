@@ -4,6 +4,7 @@
  * with its state. A token is typed once, checked against the server and
  * kept in the Secret Service.
  */
+import { openLink } from "../../app/openLink";
 import {
   CheckCircle2,
   CheckSquare,
@@ -17,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { errorText } from "../../i18n/errorText";
-import { ipc, toAppError } from "../../services/ipc";
+import { toAppError } from "../../services/ipc";
 import { useHosting } from "../../stores/hosting";
 import { notifySuccess } from "../../stores/notifications";
 import type { Account } from "../../types/generated/Account";
@@ -207,7 +208,7 @@ function AccountForm({
               className="h-8 border border-accent/60"
               disabled={!host}
               onClick={() =>
-                void ipc.openUrl(tokenPageUrl(entry.provider, instance))
+                openLink(tokenPageUrl(entry.provider, instance))
               }
             >
               <ExternalLink size={13} />
@@ -221,7 +222,7 @@ function AccountForm({
                   disabled={!host}
                   className="text-accent hover:underline disabled:opacity-50"
                   onClick={() =>
-                    void ipc.openUrl(tokenPageUrl("gitlab", instance, true))
+                    openLink(tokenPageUrl("gitlab", instance, true))
                   }
                 >
                   {t("accounts.generateHere")}

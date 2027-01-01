@@ -592,7 +592,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   };
   /**
    * "»" takes this side into the result, "×" leaves it out (with nothing
-   * chosen yet, the other side is taken), as in PhpStorm's merge view.
+   * chosen yet, the other side is taken).
    */
   const sideActions = (index: number, side: Side) => {
     const pick = picks[index] ?? [];

@@ -1,6 +1,6 @@
 /**
  * The strip between panes A and B: each conflict drawn as a band from its
- * place in A to its place in B, as in PhpStorm's merge view, following both
+ * place in A to its place in B, following both
  * panes as they scroll, in the colours of the A and B backgrounds. A side
  * whose part is empty (the code was removed
  * there) narrows the band to a line at that place.

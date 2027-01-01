@@ -5,7 +5,7 @@
 import { ExternalLink, GitPullRequest } from "lucide-react";
 import { useMemo } from "react";
 
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { useMergeRequests } from "../../stores/mergeRequests";
@@ -72,7 +72,7 @@ export function CommitRequests({ path, oid }: { path: string; oid: string }) {
             aria-label={t("mergeRequests.openOnProvider")}
             className="shrink-0 px-1.5 py-1 text-muted hover:text-fg"
             onClick={() => {
-              void ipc.openUrl(mr.webUrl);
+              openLink(mr.webUrl);
             }}
           >
             <ExternalLink size={12} />

@@ -1627,7 +1627,8 @@ export function GraphView({
     return [
       {
         label: t("multi.menu.cherryPick", { count }),
-        onSelect: busy
+        // A merge cannot be picked, as in the menu of one commit.
+        onSelect: busy || rows.some((row) => row.parents.length > 1)
           ? undefined
           : () => {
               useCherryPickPrompt

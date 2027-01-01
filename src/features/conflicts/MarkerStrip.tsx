@@ -1,6 +1,6 @@
 /**
  * A thin strip beside the output with a mark for every conflict, where it is
- * in the file, as in PhpStorm: unresolved ones in the conflict colour,
+ * in the file: unresolved ones in the conflict colour,
  * resolved ones green; the current one framed. A click goes to it.
  */
 export interface StripMark {

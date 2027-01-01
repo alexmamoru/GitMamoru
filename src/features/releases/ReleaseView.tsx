@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { CopyLinkButton } from "../hosting/CopyLinkButton";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { isRelease, releaseKey, useReleases } from "../../stores/releases";
@@ -61,7 +61,7 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
             <CopyLinkButton url={release.links.web} />
             <Button
               onClick={() => {
-                if (release.links.web) void ipc.openUrl(release.links.web);
+                if (release.links.web) openLink(release.links.web);
               }}
             >
               <ExternalLink size={13} />
@@ -149,7 +149,7 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
                     type="button"
                     className="inline-flex items-center gap-1.5 text-accent hover:underline"
                     onClick={() => {
-                      void ipc.openUrl(asset.url);
+                      openLink(asset.url);
                     }}
                   >
                     <Link2 size={12} />
@@ -166,7 +166,7 @@ export function ReleaseView({ path, tag }: { path: string; tag: string }) {
                     type="button"
                     className="inline-flex items-center gap-1.5 text-accent hover:underline"
                     onClick={() => {
-                      void ipc.openUrl(source.url);
+                      openLink(source.url);
                     }}
                   >
                     <Download size={12} />

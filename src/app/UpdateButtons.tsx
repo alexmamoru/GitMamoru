@@ -3,7 +3,7 @@ import { Download, ExternalLink, Loader2, PackageCheck, RotateCw } from "lucide-
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../components/ui/Button";
-import { ipc } from "../services/ipc";
+import { openLink } from "./openLink";
 import type { UpdateMessage } from "../stores/settingsModel";
 import { useUpdates } from "../stores/updates";
 import { systemText } from "../utils/platform";
@@ -74,7 +74,7 @@ export function UpdateButtons({
           className="flex items-center gap-1 text-xs text-accent hover:underline"
           onClick={() => {
             changeMessage(message.version, { read: true });
-            void ipc.openUrl(message.pageUrl);
+            openLink(message.pageUrl);
           }}
         >
           <ExternalLink size={12} />

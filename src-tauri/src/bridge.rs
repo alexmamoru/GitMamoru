@@ -33,16 +33,8 @@ const EVENTS: [&str; 6] = [
 ];
 
 /// Commands that need a window of their own or would replace this program.
-const WINDOW_ONLY: [&str; 8] = [
-    "pick_directory",
-    "pick_ssh_key",
-    "patch_save",
-    "patch_files_save",
-    "update_download",
-    "update_install",
-    "app_restart",
-    "menu_set",
-];
+const WINDOW_ONLY: [&str; 6] =
+    ["pick_directory", "pick_ssh_key", "update_download", "update_install", "app_restart", "menu_set"];
 
 #[derive(Deserialize)]
 struct Request {
@@ -102,6 +94,7 @@ pub fn run() {
             send(&format!(r#"{{"event":"{event}","payload":{}}}"#, event_.payload()));
         });
     }
+    crate::commands::patches::without_dialogs();
     crate::start_backend(app.handle()).expect("failed to start the bridge");
     let window =
         WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("failed to start the bridge");

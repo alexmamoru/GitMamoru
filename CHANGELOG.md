@@ -55,6 +55,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   longer adds a newline to a file that ends without one.
 - A pull that stops on conflicts, or that cannot only fast-forward, says so
   instead of showing an unknown error of Git.
+- A tag that was moved on the remote no longer makes a fetch look failed: the
+  branches have come, and the message says which tags differ.
+- Clear messages when there is nothing to commit and when a branch is checked
+  out in another worktree; after deleting a branch or pushing a tag on a remote
+  the message says that, not "Pushed".
+- Messages no longer cover an open menu.
+- In the Orca plugin, patches are saved in the downloads folder; they could not
+  be saved there before.
+- A terminal is no longer opened in the home folder when the repository's
+  folder is gone.
+- "Create release from tag" is not offered for Bitbucket, which has none, and
+  several commits with a merge among them cannot be cherry-picked, which always
+  failed. A link that cannot be opened in the browser says so.
 
 ### Security
 

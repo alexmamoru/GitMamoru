@@ -120,6 +120,10 @@ pub enum FailureKind {
     NotMerged,
     /// The remote has commits the push would overwrite.
     Rejected,
+    /// The remote has a tag of the same name on another commit.
+    TagDiffers,
+    /// The index has nothing new: an empty commit, or changes already here.
+    NothingToCommit,
     /// Only a fast-forward was wanted, but both branches have moved.
     Diverged,
     /// A merge or rebase stopped on conflicts.
@@ -133,12 +137,25 @@ pub enum FailureKind {
     Other,
 }
 
+/// Whether all that a fetch or push left out are tags that differ.
+fn only_tags_differ(text: &str) -> bool {
+    let mut refused = text.lines().filter(|line| line.contains("[rejected]")).peekable();
+    refused.peek().is_some()
+        && refused.all(|line| line.contains("would clobber existing tag") || line.contains("(already exists)"))
+        && !text.contains("fatal:")
+}
+
 pub fn classify_failure(stderr: &str) -> FailureKind {
     let text = stderr.to_ascii_lowercase();
     let has = |patterns: &[&str]| patterns.iter().any(|p| text.contains(p));
     if has(&["please tell me who you are", "author identity unknown", "empty ident name"]) {
         FailureKind::IdentityMissing
-    } else if has(&["is already used by worktree", "is already checked out at"]) {
+    } else if has(&[
+        "is already used by worktree",
+        "is already checked out at",
+        "used by worktree at '",
+        "' checked out at '",
+    ]) {
         FailureKind::InOtherWorktree
     } else if has(&["contains modified or untracked files"]) {
         FailureKind::WorktreeDirty
@@ -153,6 +170,8 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
         FailureKind::LocalChanges
     } else if has(&["is not fully merged"]) {
         FailureKind::NotMerged
+    } else if only_tags_differ(&text) {
+        FailureKind::TagDiffers
     } else if has(&["[rejected]", "non-fast-forward", "updates were rejected", "stale info"]) {
         FailureKind::Rejected
     } else if has(&["not possible to fast-forward"]) {
@@ -161,6 +180,13 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
         FailureKind::Unmerged
     } else if has(&["conflict (", "automatic merge failed", "could not apply", "resolve all conflicts"]) {
         FailureKind::Conflict
+    } else if has(&[
+        "nothing to commit",
+        "nothing added to commit",
+        "no changes added to commit",
+        "is now empty, possibly due to conflict resolution",
+    ]) {
+        FailureKind::NothingToCommit
     } else if has(&["detected dubious ownership"]) {
         FailureKind::UnsafeRepository
     } else if has(&["not a git repository"]) {
@@ -215,6 +241,12 @@ mod tests {
             ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
             (" ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs", FailureKind::Rejected),
             ("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed", FailureKind::Conflict),
+            (" ! [rejected]        v1 -> v1  (would clobber existing tag)", FailureKind::TagDiffers),
+            (" ! [rejected] v1 -> v1 (already exists)\nerror: failed to push some refs", FailureKind::TagDiffers),
+            (" ! [rejected] v1 -> v1 (already exists)\n ! [rejected] m -> m (fetch first)", FailureKind::Rejected),
+            ("error: cannot delete branch 'f' used by worktree at '/w'", FailureKind::InOtherWorktree),
+            ("error: Cannot delete branch 'f' checked out at '/w'", FailureKind::InOtherWorktree),
+            ("On branch main\nnothing to commit, working tree clean", FailureKind::NothingToCommit),
             ("hint: Diverging branches\nfatal: Not possible to fast-forward, aborting.", FailureKind::Diverged),
             ("f: needs merge\n", FailureKind::Unmerged),
             ("*** Please tell me who you are.\n\nRun\n  git config --global user.email", FailureKind::IdentityMissing),

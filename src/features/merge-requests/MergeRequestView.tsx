@@ -36,7 +36,7 @@ import {
 import { FileIcon } from "../../components/files/FileIcon";
 import { FileList, FileViewToggle } from "../../components/files/FileList";
 import { SplitHandle } from "../../components/ui/SplitHandle";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
 import { detailKey, useMergeRequests } from "../../stores/mergeRequests";
@@ -423,7 +423,7 @@ export function MergeRequestView({ path, iid }: { path: string; iid: number }) {
             <CopyLinkButton url={mr.webUrl} />
             <Button
               onClick={() => {
-                void ipc.openUrl(mr.webUrl);
+                openLink(mr.webUrl);
               }}
             >
               <ExternalLink size={13} />

@@ -126,6 +126,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   rejected: true,
   conflict: true,
   diverged: true,
+  tag_differs: true,
+  nothing_to_commit: true,
   unmerged: true,
   stale: true,
   in_other_worktree: true,

@@ -45,7 +45,7 @@ import { useTerminalUi } from "../../stores/terminalUi";
 import { useHosting } from "../../stores/hosting";
 import { useMergeRequests } from "../../stores/mergeRequests";
 import { HostingAvatar } from "../hosting/HostingAvatar";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { EMPTY_HISTORY, replayable, useUndo } from "../../stores/undo";
 import { undoActions, undoTitle } from "../../app/undoActions";
 import { useLinkedProvider } from "../../stores/hosting";
@@ -335,7 +335,7 @@ function LinkedProject({ path }: { path: string }) {
       type="button"
       className="ml-2 flex min-w-0 shrink items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted hover:bg-raised hover:text-fg"
       aria-label={t("projects.openOnProvider")}
-      onClick={() => void ipc.openUrl(link.project.webUrl)}
+      onClick={() => openLink(link.project.webUrl)}
     >
       <HostingAvatar
         account={link.accountId}

@@ -12,7 +12,7 @@ import { issueActions, useIssueDialogs } from "../../app/issueActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { CopyLinkButton } from "../hosting/CopyLinkButton";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useHosting } from "../../stores/hosting";
 import { issueKey, useIssues } from "../../stores/issues";
 import type { User } from "../../types/generated/User";
@@ -99,7 +99,7 @@ export function IssueView({ path, iid }: { path: string; iid: number }) {
             <CopyLinkButton url={issue.webUrl} />
             <Button
               onClick={() => {
-                void ipc.openUrl(issue.webUrl);
+                openLink(issue.webUrl);
               }}
             >
               <ExternalLink size={13} />

@@ -20,7 +20,7 @@ import { pipelineActions } from "../../app/pipelineActions";
 import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { CopyLinkButton } from "../hosting/CopyLinkButton";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useHosting } from "../../stores/hosting";
 import { ACTIVE, pipelineKey, usePipelines } from "../../stores/pipelines";
 import type { Job } from "../../types/generated/Job";
@@ -149,7 +149,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
             <CopyLinkButton url={pipeline.webUrl} />
             <Button
               onClick={() => {
-                void ipc.openUrl(pipeline.webUrl);
+                openLink(pipeline.webUrl);
               }}
             >
               <ExternalLink size={13} />
@@ -332,7 +332,7 @@ export function PipelineView({ path, id }: { path: string; id: string }) {
                       label={t("pipelines.openJob")}
                       className="size-6"
                       onClick={() => {
-                        void ipc.openUrl(job.webUrl);
+                        openLink(job.webUrl);
                       }}
                     >
                       <ExternalLink size={12} />

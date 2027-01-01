@@ -120,10 +120,16 @@ export async function start(
     notifyWarning(i18n.t("sync.busy"));
     return;
   }
+  // Before it starts: a quick task may end before its id arrives.
+  const before = customMessages.get(path);
+  if (messages) customMessages.set(path, messages);
+  else customMessages.delete(path);
   try {
-    const id = await task();
-    if (messages) customTasks.set(id, messages);
+    await task();
   } catch (error) {
+    // Refused as another one had just begun: that one keeps its messages.
+    if (before) customMessages.set(path, before);
+    else customMessages.delete(path);
     reportError(toAppError(error), messages?.failure);
   }
 }
@@ -224,13 +230,19 @@ export const syncActions = {
   pushRequest,
 
   deleteRemoteBranch: (path: string, remote: string, branch: string) =>
-    start(path, () => ipc.remoteBranchDelete(path, remote, branch)),
+    start(path, () => ipc.remoteBranchDelete(path, remote, branch), {
+      success: i18n.t("sync.deletedRemote", { name: branch, remote }),
+      failure: i18n.t("sync.deleteRemoteFailed", { name: branch, remote }),
+    }),
 };
 
-/** Reports the end of a fetch, pull or push. Returns `false` for other tasks. */
-/** Messages of remote tasks that are not a branch fetch, pull or push, e.g. a tag push. */
-const customTasks = new Map<number, { success: string; failure: string }>();
+/**
+ * Messages of the running remote task of a repository, when it is not a branch
+ * fetch, pull or push, e.g. a tag push.
+ */
+const customMessages = new Map<string, { success: string; failure: string }>();
 
+/** Reports the end of a fetch, pull or push. Returns `false` for other tasks. */
 export function handleSyncTask(task: TaskSnapshot): boolean {
   if (!SYNC_KINDS.has(task.kind)) return false;
   if (task.state === "running") return true;
@@ -254,9 +266,9 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     waiter(task);
     return true;
   }
-  const custom = customTasks.get(task.id);
+  const custom = customMessages.get(path);
   if (custom) {
-    customTasks.delete(task.id);
+    customMessages.delete(path);
     if (task.state === "succeeded") notifySuccess(custom.success);
     else if (task.state === "cancelled") notifyInfo(i18n.t("sync.cancelled"));
     else if (task.error) reportError(task.error, custom.failure);
@@ -275,7 +287,9 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
       );
     });
   } else if (task.kind === "fetch" && backgroundFetches.delete(path)) {
-    if (task.state === "succeeded") backgroundFailed.delete(path);
+    // A tag that differs keeps nothing else from coming: no news each time.
+    if (task.state === "succeeded" || task.error?.code === "tag_differs")
+      backgroundFailed.delete(path);
     else if (task.error && !backgroundFailed.has(path)) {
       backgroundFailed.add(path);
       // A background fetch was not asked for: a warning that goes away, not an error.
@@ -306,6 +320,12 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
   } else if (task.kind === "pull" && task.error?.code === "conflict") {
     // Not an error: they wait to be resolved.
     notifyWarning(i18n.t("operations.stoppedOnConflicts"));
+  } else if (task.kind === "fetch" && task.error?.code === "tag_differs") {
+    // The branches have come all the same.
+    notifyWarning(
+      i18n.t("sync.fetchedButTags", { name }),
+      task.error.detail ?? undefined,
+    );
   } else if (task.error) {
     const request = lastPush.get(path);
     if (

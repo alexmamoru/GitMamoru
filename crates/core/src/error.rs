@@ -41,6 +41,8 @@ pub enum ErrorCode {
     Rejected,
     Conflict,
     Diverged,
+    TagDiffers,
+    NothingToCommit,
     /// Unresolved conflicts must be resolved first.
     Unmerged,
     /// The repository changed since the operation to undo or redo.
@@ -160,6 +162,8 @@ impl From<GitError> for AppError {
                 FailureKind::LocalChanges => (C::LocalChanges, "Uncommitted changes would be overwritten."),
                 FailureKind::NotMerged => (C::NotMerged, "The branch is not fully merged."),
                 FailureKind::Rejected => (C::Rejected, "The remote has changes that are not here yet."),
+                FailureKind::TagDiffers => (C::TagDiffers, "The remote has another tag of this name."),
+                FailureKind::NothingToCommit => (C::NothingToCommit, "There is nothing to commit."),
                 FailureKind::Diverged => (C::Diverged, "Both branches have moved."),
                 FailureKind::Conflict => (C::Conflict, "The operation stopped on conflicts."),
                 FailureKind::Unmerged => (C::Unmerged, "Some files still have unresolved conflicts."),

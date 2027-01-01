@@ -133,7 +133,7 @@ fn commit_amend_and_messages() {
 
     assert!(commit(&git, &root, "  \n", false, false).is_err());
     let nothing = AppError::from(commit(&git, &root, "nothing staged", false, false).unwrap_err());
-    assert_eq!(nothing.code, ErrorCode::GitFailed);
+    assert_eq!(nothing.code, ErrorCode::NothingToCommit);
     assert!(nothing.detail.unwrap().contains("nothing to commit"), "the stdout message is reported");
 }
 

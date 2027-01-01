@@ -640,7 +640,9 @@
     "wrong_checksum": "The downloaded package is not the released one and was deleted. Try again.",
     "not_an_ssh_key": "This file is missing or is not an SSH key.",
     "agent_failed": "The agent gave no answer. Run its command in a terminal to see whether it works and is signed in.",
-    "diverged": "Both branches have new commits, so a fast-forward is not possible. Merge or rebase instead."
+    "diverged": "Both branches have new commits, so a fast-forward is not possible. Merge or rebase instead.",
+    "tag_differs": "The remote has a tag of the same name on another commit. Neither was changed; delete one of them to use the other.",
+    "nothing_to_commit": "There is nothing to commit: these changes are already here, or nothing is staged."
   },
   "graph": {
     "trace": {
@@ -925,6 +927,8 @@
     "switchedDiverged": "Switched to {{name}}. It has commits that {{upstream}} has not: pull or rebase to combine them."
   },
   "sync": {
+    "deletedRemote": "Branch {{name}} deleted on {{remote}}.",
+    "deleteRemoteFailed": "Could not delete branch {{name}} on {{remote}}.",
     "busy": "A fetch, pull or push of this repository is already running.",
     "noUpstream": "The current branch has no upstream. Push it first, or set its upstream.",
     "detached": "HEAD is detached: switch to a branch to push.",
@@ -994,6 +998,7 @@
     "fetched": "Fetched {{remote}}.",
     "fetchedAll": "Fetched all remotes of {{name}}.",
     "pullFailed": "Pull of {{upstream}} into {{branch}} failed.",
+    "fetchedButTags": "Fetched {{name}}. Some tags were left as they are: the remote has other tags of the same names.",
     "autoFetchFailed": "Background fetch of {{name}} failed. It is retried at the next interval; this message is not repeated until a fetch succeeds.",
     "setDefault": "Set as default",
     "runOnce": "Run once, without changing the default"

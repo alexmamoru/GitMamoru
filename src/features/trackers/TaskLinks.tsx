@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useSettings } from "../../stores/settings";
 import { type TaskLink, taskLinks } from "../../utils/trackers";
 
@@ -35,7 +35,7 @@ export function TaskLinks({ texts }: { texts: (string | null | undefined)[] }) {
           })}
           className="inline-flex shrink-0 items-center gap-1 rounded border border-subtle px-1.5 py-0.5 text-xs leading-4 text-accent hover:bg-raised"
           onClick={() => {
-            void ipc.openUrl(link.url);
+            openLink(link.url);
           }}
         >
           <ExternalLink size={11} />

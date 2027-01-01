@@ -193,10 +193,8 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         commands::operations::conflict_versions,
         commands::operations::conflict_take,
         commands::operations::conflict_save,
-        #[cfg(feature = "window")]
-        commands::dialogs::patch_save,
-        #[cfg(feature = "window")]
-        commands::dialogs::patch_files_save,
+        commands::patches::patch_save,
+        commands::patches::patch_files_save,
         commands::operations::op_message,
         commands::operations::op_is_published,
         commands::operations::op_reword,

@@ -4,7 +4,7 @@
  */
 import type { MenuItem } from "../../components/ui/ContextMenu";
 import i18n from "../../i18n";
-import { ipc } from "../../services/ipc";
+import { openLink } from "../../app/openLink";
 import { useSettings } from "../../stores/settings";
 import { type TaskLink, taskLinks } from "../../utils/trackers";
 
@@ -31,6 +31,6 @@ export function taskMenuItems(
   return taskLinksOf(...texts).map((link, index) => ({
     label: i18n.t("trackers.open", { id: link.id, tracker: link.tracker }),
     separatorBefore: index === 0,
-    onSelect: () => void ipc.openUrl(link.url),
+    onSelect: () => openLink(link.url),
   }));
 }

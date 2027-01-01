@@ -3,6 +3,7 @@
  * projects with search, or groups and subgroups to browse; the chosen
  * project's details, branches and members.
  */
+import { openLink } from "../../app/openLink";
 import {
   ChevronRight,
   ExternalLink,
@@ -336,7 +337,7 @@ export function ProjectPicker({
               <button
                 type="button"
                 className="flex items-center gap-1 self-start text-accent hover:underline"
-                onClick={() => void ipc.openUrl(details.project.webUrl)}
+                onClick={() => openLink(details.project.webUrl)}
               >
                 <ExternalLink size={12} />
                 {t("projects.openOnProvider", {

@@ -32,8 +32,8 @@ export interface Marked {
   /** Colour of the line drawn where the mark is empty. */
   edge?: string;
   /**
-   * Buttons at the right edge of the pane, on the mark's first line, as in
-   * PhpStorm's merge view; they stay in view when scrolled sideways.
+   * Buttons at the right edge of the pane, on the mark's first line;
+   * they stay in view when scrolled sideways.
    */
   actions?: ReactNode;
 }
@@ -94,7 +94,7 @@ export const CodePane = forwardRef<
   );
   const markAt = (line: number) =>
     marks.find((m) => m.count > 0 && line >= m.start && line < m.start + m.count);
-  /** Where a side's part is empty (removed there): a line, as in PhpStorm. */
+  /** Where a side's part is empty (removed there): a line. */
   const gapAt = (line: number) =>
     marks.find((m) => m.count === 0 && m.start === line);
   const digits = String(lines.length).length;

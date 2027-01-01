@@ -68,7 +68,11 @@ export function Toasts() {
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof element.showPopover !== "function") return;
-    if (element.matches(":popover-open")) element.hidePopover();
+    if (element.matches(":popover-open")) {
+      // Not over a menu the user is choosing from.
+      if (document.querySelector("[data-menu]")) return;
+      element.hidePopover();
+    }
     element.showPopover();
   }, [items.length]);
   if (items.length === 0) return null;

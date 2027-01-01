@@ -183,6 +183,13 @@ function MenuList({
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
+  // In the top layer, like the notices, which would cover it. Before the
+  // first item takes the focus.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (typeof element?.showPopover === "function") element.showPopover();
+  }, []);
+
   useEffect(() => {
     const close = (event: Event) => {
       if (event.target instanceof Node && ref.current?.contains(event.target))
@@ -215,7 +222,13 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
   );
 
   return (
-    <div ref={ref} className="fixed z-50" style={{ left, top }}>
+    <div
+      ref={ref}
+      data-menu
+      popover="manual"
+      className="fixed inset-auto z-50 m-0 overflow-visible border-0 bg-transparent p-0 text-inherit"
+      style={{ left, top }}
+    >
       <MenuList items={items} onClose={onClose} autoFocus />
     </div>
   );

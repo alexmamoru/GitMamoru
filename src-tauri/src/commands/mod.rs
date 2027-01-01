@@ -11,6 +11,7 @@ pub mod locales;
 #[cfg(feature = "window")]
 pub mod menu;
 pub mod operations;
+pub mod patches;
 pub mod profiles;
 pub mod repositories;
 pub mod settings;

@@ -20,6 +20,7 @@ import type { PullMode } from "../../types/generated/PullMode";
 import type { RefInfo } from "../../types/generated/RefInfo";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
+import { capabilities } from "../hosting/providers";
 import { combineItems } from "./combineMenu";
 import { useReleases } from "../../stores/releases";
 import { mergeRequestItem } from "../merge-requests/mergeRequestMenu";
@@ -43,29 +44,34 @@ export function activateRef(path: string, info: RefInfo) {
 
 /**
  * "Create release from tag…" (GL-REL-2): for a repository linked to a GitLab
- * project; the release of a tag that has one is shown instead.
+ * project; the release of a tag that has one is shown instead. Nothing where the
+ * provider has no releases.
  */
-function releaseItem(path: string, tag: string): MenuItem {
+function releaseItem(path: string, tag: string): MenuItem[] {
   const t = i18n.t.bind(i18n);
-  const linked = Boolean(useHosting.getState().repos[path]?.link);
+  const link = useHosting.getState().repos[path]?.link;
+  if (link && !capabilities(link.provider).releases) return [];
+  const linked = Boolean(link);
   const known = useReleases
     .getState()
     .lists[path]?.items.some((release) => release.tagName === tag);
-  return known
-    ? {
-        label: t("releases.showRelease"),
-        onSelect: () => {
-          useReleases.getState().show(path, tag);
+  return [
+    known
+      ? {
+          label: t("releases.showRelease"),
+          onSelect: () => {
+            useReleases.getState().show(path, tag);
+          },
+        }
+      : {
+          label: t("releases.fromTag"),
+          onSelect: linked
+            ? () => {
+                useReleases.getState().openDialog(path, tag);
+              }
+            : undefined,
         },
-      }
-    : {
-        label: t("releases.fromTag"),
-        onSelect: linked
-          ? () => {
-              useReleases.getState().openDialog(path, tag);
-            }
-          : undefined,
-      };
+  ];
 }
 
 /** The context menu of a branch or tag in the refs panel: its actions, then copying. */
@@ -320,7 +326,7 @@ function refActions(path: string, info: RefInfo): MenuItem[] {
         openTag(path, { kind: "details", name: info.name });
       },
     },
-    releaseItem(path, info.name),
+    ...releaseItem(path, info.name),
     {
       label: t("tags.menu.copyName"),
       onSelect: () => {
@@ -408,7 +414,7 @@ export function refExtraItems(path: string, info: RefInfo): MenuItem[] {
           openTag(path, { kind: "details", name: info.name });
         },
       },
-      releaseItem(path, info.name),
+      ...releaseItem(path, info.name),
       ...remotes.map((remote) => ({
         label: t("tags.menu.push", { remote: remote.name }),
         onSelect: () => void tagActions.push(path, remote.name, info.name),
