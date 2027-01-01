@@ -31,8 +31,9 @@ servers and the services you connect.
 ## Limits
 
 - Workspaces on other machines (SSH) are not supported.
-- Saving patches and choosing folders with the system's dialogs work only in the window of the
-  application.
+- There are no dialogs of the system in a tab: folders are chosen in a list of its own, and
+  patches are saved in the downloads folder.
+- Orca opens every file named `Git` or `GitMamoru`, without an extension, in this tab.
 
 ## Sources
 
