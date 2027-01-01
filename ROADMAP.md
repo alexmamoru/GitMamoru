@@ -74,6 +74,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
   them first (owner approval 2027-01-01)
 - [x] Linux release 1.3.25 with an experimental plugin that shows the application in a tab of
   Orca (owner request, 2027-01-01).
+- [x] Linux release 1.3.26: the plugin works without the application installed, and the
+      fixes of a review, a security audit and long random tests of everything.
 
 ## Phase 12
 
