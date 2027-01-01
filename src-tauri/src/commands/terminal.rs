@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use base64::Engine;
 use gitmamoru_core::error::AppError;
+use gitmamoru_core::git::GitError;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Runtime, State};
@@ -122,6 +123,10 @@ pub async fn terminal_open<R: Runtime>(
     let profile = state.profile_env()?;
     blocking(move || {
         let root = absolute_path(&path)?;
+        // The shell would start in the home folder instead, without a word.
+        if !root.is_dir() {
+            return Err(GitError::PathNotFound(root).into());
+        }
         if let Some(agent) = &agent
             && (agent.command.trim().is_empty() || agent.command.contains(['\n', '\r', '\0']))
         {
