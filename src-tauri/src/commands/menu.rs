@@ -88,7 +88,7 @@ impl<R: Runtime> Builder<'_, R> {
 
 /// Builds the menu in the language of the interface.
 #[tauri::command]
-pub async fn menu_set(app: AppHandle, labels: HashMap<String, String>) -> Result<(), AppError> {
+pub async fn menu_set<R: Runtime>(app: AppHandle<R>, labels: HashMap<String, String>) -> Result<(), AppError> {
     if !cfg!(target_os = "macos") {
         return Ok(());
     }
@@ -100,7 +100,7 @@ pub async fn menu_set(app: AppHandle, labels: HashMap<String, String>) -> Result
 
 /// The title bar of macOS follows the theme of the application, not of the system.
 #[tauri::command]
-pub async fn window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<(), AppError> {
+pub async fn window_theme<R: Runtime>(window: tauri::WebviewWindow<R>, dark: bool) -> Result<(), AppError> {
     if cfg!(target_os = "macos") {
         let theme = if dark { tauri::Theme::Dark } else { tauri::Theme::Light };
         window
@@ -113,7 +113,7 @@ pub async fn window_theme(window: tauri::WebviewWindow, dark: bool) -> Result<()
 /// Scales the whole window (text, panels, menus) as the page zoom of a
 /// browser does; `scale` 1 is 100 %.
 #[tauri::command]
-pub async fn window_zoom(window: tauri::WebviewWindow, scale: f64) -> Result<(), AppError> {
+pub async fn window_zoom<R: Runtime>(window: tauri::WebviewWindow<R>, scale: f64) -> Result<(), AppError> {
     let scale = if scale.is_finite() { scale.clamp(0.5, 2.0) } else { 1.0 };
     window
         .set_zoom(scale)

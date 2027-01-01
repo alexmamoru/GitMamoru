@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.24] — unreleased
+
+### Added
+
+- Experimental: a plugin that shows GitMamoru in a tab of Orca, see
+  `orca-plugin/README.md`. `gitmamoru --bridge` runs the application without a
+  window for it.
+
 ## [1.3.23] — 2027-01-01
 
 ### Fixed

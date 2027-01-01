@@ -1,7 +1,7 @@
 {
   "name": "gitmamoru",
   "private": true,
-  "version": "1.3.23",
+  "version": "1.3.24",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -18,7 +18,8 @@
     "version:minor": "node scripts/version.mjs minor",
     "deb": "tauri build --bundles deb",
     "rpm": "tauri build --bundles rpm",
-    "packages": "tauri build --bundles deb,rpm"
+    "packages": "tauri build --bundles deb,rpm",
+    "orca-plugin": "vite build -c vite.orca.config.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

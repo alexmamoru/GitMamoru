@@ -10,7 +10,7 @@ use base64::Engine;
 use gitmamoru_core::error::AppError;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 use super::{absolute_path, blocking};
 use crate::state::AppState;
@@ -110,8 +110,8 @@ fn size(cols: u16, rows: u16) -> PtySize {
 /// Starts a terminal in the repository root; returns its id. Output arrives as
 /// `terminal-output` events, the end as `terminal-exit`.
 #[tauri::command]
-pub async fn terminal_open(
-    app: AppHandle,
+pub async fn terminal_open<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_, AppState>,
     path: String,
     cols: u16,

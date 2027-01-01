@@ -1,13 +1,13 @@
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::locales::{UserLocales, load_user_locales};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime};
 
 /// Directory, inside the application configuration directory, where users put
 /// translation files.
 const LOCALES_DIR: &str = "locales";
 
 #[tauri::command]
-pub async fn locales_load_user(app: AppHandle) -> Result<UserLocales, AppError> {
+pub async fn locales_load_user<R: Runtime>(app: AppHandle<R>) -> Result<UserLocales, AppError> {
     let config_dir = app
         .path()
         .app_config_dir()

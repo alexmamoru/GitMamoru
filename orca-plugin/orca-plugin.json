@@ -1,0 +1,56 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "gitmamoru",
+  "name": "GitMamoru",
+  "version": "0.1.0",
+  "description": "The Git client GitMamoru in an Orca tab: commit graph, staging by line, rebase, conflicts, merge requests. Needs GitMamoru installed on this computer.",
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/alexmamoru/GitMamoru",
+  "homepage": "https://github.com/alexmamoru/GitMamoru",
+  "icon": "icon.png",
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "engines": { "orca": ">=1.4.300" },
+  "main": "worker.mjs",
+  "contributes": {
+    "commands": [
+      { "id": "open", "title": "Open GitMamoru", "when": "workspace" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "open",
+        "text": "GitMamoru",
+        "icon": "branch",
+        "tooltip": "Open this workspace in GitMamoru",
+        "command": "open"
+      }
+    ],
+    "panels": [{ "id": "home", "title": "GitMamoru", "entry": "panel.html" }],
+    "customEditors": [
+      {
+        "id": "tab",
+        "title": "GitMamoru",
+        "icon": "icon.png",
+        "filenames": ["GitMamoru"],
+        "extensions": [".gitmamoru"],
+        "entry": "orca-plugin/tab.html",
+        "frame": "isolated"
+      }
+    ],
+    "settings": [
+      {
+        "key": "executable",
+        "title": "GitMamoru program",
+        "type": "string",
+        "default": "gitmamoru",
+        "placeholder": "gitmamoru"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "settings:own" }
+  ]
+}

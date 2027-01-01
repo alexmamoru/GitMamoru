@@ -1,7 +1,7 @@
 use gitmamoru_core::browsers::{self, Browser, BrowserChoice};
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::platform::OPEN;
-use tauri::{State, WebviewWindow};
+use tauri::{Runtime, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use super::blocking;
@@ -10,8 +10,8 @@ use crate::state::AppState;
 /// Shows the native folder picker. Returns `None` when the user cancels.
 /// The dialog runs in the backend so the webview needs no file-system permission.
 #[tauri::command]
-pub async fn pick_directory(
-    window: WebviewWindow,
+pub async fn pick_directory<R: Runtime>(
+    window: WebviewWindow<R>,
     title: String,
     directory: Option<String>,
 ) -> Result<Option<String>, AppError> {

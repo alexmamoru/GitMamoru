@@ -9,7 +9,7 @@ use gitmamoru_core::platform::OPEN;
 use gitmamoru_core::updates::{self, Feed, Package, PackageKind, UpdateError, UpdateInfo};
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use super::blocking;
 
@@ -48,7 +48,7 @@ pub async fn update_check() -> Result<Option<UpdateInfo>, AppError> {
 /// Downloads the package of a version into the downloads folder and checks
 /// it; gives its path.
 #[tauri::command]
-pub async fn update_download(app: AppHandle, version: String) -> Result<String, AppError> {
+pub async fn update_download<R: Runtime>(app: AppHandle<R>, version: String) -> Result<String, AppError> {
     let folder: PathBuf =
         app.path().download_dir().or_else(|_| app.path().home_dir()).map_err(|e| {
             AppError::new(ErrorCode::Io, "The downloads folder is not known.").with_detail(e.to_string())
@@ -163,7 +163,7 @@ pub async fn update_installed(version: String) -> Result<bool, AppError> {
 /// Starts the installed program and ends this one. When it cannot be started
 /// this one stays.
 #[tauri::command]
-pub async fn app_restart(app: AppHandle) -> Result<(), AppError> {
+pub async fn app_restart<R: Runtime>(app: AppHandle<R>) -> Result<(), AppError> {
     let path = EXECUTABLE.get().ok_or_else(|| AppError::internal("The program file is not known."))?;
     std::process::Command::new(path)
         .stdin(std::process::Stdio::null())

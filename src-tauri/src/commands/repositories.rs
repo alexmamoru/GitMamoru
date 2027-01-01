@@ -11,7 +11,7 @@ use gitmamoru_core::git::{Git, init, watch};
 use gitmamoru_core::providers::links;
 use gitmamoru_core::store::repositories::{OpenTab, RepoGroup, RepositoryRecord};
 use gitmamoru_core::tasks::{TaskKind, TaskSnapshot};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 use super::{absolute_path, blocking};
 use crate::state::AppState;
@@ -249,7 +249,11 @@ pub async fn tabs_load(state: State<'_, AppState>) -> Result<Vec<OpenTab>, AppEr
 
 /// Starts watching a repository; `repo-changed` events follow its changes.
 #[tauri::command]
-pub async fn watch_start(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<WatchStatus, AppError> {
+pub async fn watch_start<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<WatchStatus, AppError> {
     let state = state.inner().clone();
     blocking(move || {
         let git = state.git()?;

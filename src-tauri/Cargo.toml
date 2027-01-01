@@ -22,7 +22,8 @@ tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
 gitmamoru-core = { path = "../crates/core" }
-tauri = { version = "2.13", features = [] }
+# "test" brings the runtime without windows that `--bridge` runs on.
+tauri = { version = "2.13", features = ["test"] }
 serde.workspace = true
 serde_json.workspace = true
 tauri-plugin-dialog = "2"

@@ -66,5 +66,8 @@ fn main() {
     configure_webkit();
     complete_environment();
     migrate_user_data();
+    if std::env::args().nth(1).as_deref() == Some("--bridge") {
+        return gitmamoru_lib::run_bridge();
+    }
     gitmamoru_lib::run()
 }

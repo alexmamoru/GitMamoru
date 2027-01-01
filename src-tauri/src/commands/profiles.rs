@@ -7,7 +7,7 @@ use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::{config, profile};
 use gitmamoru_core::providers::accounts;
 use gitmamoru_core::store::profiles::{Profile, ProfileFields, ProfileList};
-use tauri::{State, WebviewWindow};
+use tauri::{Runtime, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use super::blocking;
@@ -96,7 +96,7 @@ pub async fn profile_move_repository(state: State<'_, AppState>, repository: i64
 
 /// Lets the user choose an SSH key, starting in `~/.ssh`. `None` when cancelled.
 #[tauri::command]
-pub async fn pick_ssh_key(window: WebviewWindow, title: String) -> Result<Option<String>, AppError> {
+pub async fn pick_ssh_key<R: Runtime>(window: WebviewWindow<R>, title: String) -> Result<Option<String>, AppError> {
     blocking(move || {
         let mut dialog = window.dialog().file().set_title(title).set_parent(&window);
         let directory = std::env::var_os("HOME").map(|home| Path::new(&home).join(".ssh"));

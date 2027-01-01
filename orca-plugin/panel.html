@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>GitMamoru</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font:
+          13px/1.5 system-ui,
+          sans-serif;
+        color: var(--orca-foreground);
+        background: var(--orca-background);
+      }
+      button {
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 6px;
+        font: inherit;
+        color: var(--orca-primary-foreground);
+        background: var(--orca-primary);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The commit graph, changes and merge requests of this workspace open in a
+      tab.
+    </p>
+    <button type="button">Open GitMamoru</button>
+    <p role="alert"></p>
+    <script>
+      const problem = document.querySelector("[role=alert]");
+      document.querySelector("button").onclick = () => {
+        problem.textContent = "";
+        orca.plugin.request("open", {}).catch((error) => {
+          problem.textContent = error.message;
+        });
+      };
+    </script>
+  </body>
+</html>

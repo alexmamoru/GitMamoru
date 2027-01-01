@@ -1,7 +1,7 @@
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::conflicts::{self, ConflictVersions, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
-use tauri::{State, WebviewWindow};
+use tauri::{Runtime, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use super::staging::write;
@@ -101,8 +101,8 @@ pub async fn conflict_save(
 
 /// Asks where to save `patch` (named `file_name`) and writes it. Returns the
 /// file written, or `None` when the user cancels.
-fn save_patch(
-    window: &WebviewWindow,
+fn save_patch<R: Runtime>(
+    window: &WebviewWindow<R>,
     root: &std::path::Path,
     patch: &[u8],
     file_name: &str,
@@ -134,8 +134,8 @@ fn save_patch(
 
 /// Saves the patch of a commit where the user chooses.
 #[tauri::command]
-pub async fn patch_save(
-    window: WebviewWindow,
+pub async fn patch_save<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, AppState>,
     path: String,
     oid: String,
@@ -157,8 +157,8 @@ pub async fn patch_save(
 
 /// Saves a patch of uncommitted changes in some files where the user chooses.
 #[tauri::command]
-pub async fn patch_files_save(
-    window: WebviewWindow,
+pub async fn patch_files_save<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, AppState>,
     path: String,
     files: Vec<String>,
