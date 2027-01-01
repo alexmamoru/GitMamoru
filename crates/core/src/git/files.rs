@@ -217,7 +217,8 @@ mod tests {
         assert!(!dir.path().join("a.txt").exists());
         assert!(delete_file(dir.path(), "sub").is_err());
         // A folder itself can be opened, one that is gone cannot.
-        assert_eq!(open_target(dir.path(), "sub", false).unwrap(), dir.path().join("sub"));
+        let sub = dir.path().join("sub").canonicalize().unwrap();
+        assert_eq!(open_target(dir.path(), "sub", false).unwrap(), sub);
         assert!(open_target(dir.path(), "gone", false).is_err());
         assert!(delete_file(dir.path(), "../a.txt").is_err());
 

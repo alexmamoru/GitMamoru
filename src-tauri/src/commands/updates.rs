@@ -181,10 +181,11 @@ pub async fn app_restart<R: Runtime>(app: AppHandle<R>) -> Result<(), AppError> 
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 
+    /// For Linux only: the script uses tools of the systems with RPM.
     #[test]
     fn root_installs_the_checked_package_only() {
         let folder = tempfile::tempdir().unwrap();
