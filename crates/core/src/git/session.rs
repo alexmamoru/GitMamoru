@@ -2,12 +2,13 @@
 //! out as it is read, and served to the UI in pages (GRAPH-11, PERF-2, PERF-9).
 
 use std::collections::{HashMap, HashSet};
+use std::ops::ControlFlow;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::graph::{Edge, LaneLayout};
+use super::graph::{self, Edge, LaneLayout};
 use super::log::{CommitFilter, LOG_FORMAT, LogCommit, read_commit, validate_ref};
 use super::refs::{self, RefInfo, RefKind};
 use super::repository::read_head;
@@ -21,6 +22,8 @@ pub mod trace;
 pub const MAX_PAGE: usize = 2000;
 /// How far `locate` reads ahead looking for a commit.
 pub const MAX_LOCATE: usize = 2_000_000;
+/// Rows searched at once, a few hundredths of a second.
+const LOCATE_PART: usize = 5_000;
 
 #[derive(Debug, Clone, Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -71,6 +74,9 @@ pub struct GraphRow {
     pub subject: String,
     pub lane: u16,
     pub color: u16,
+    /// Sent as four numbers per edge, see [`graph::compact`]: a row of a busy
+    /// history has hundreds of them.
+    #[serde(serialize_with = "graph::compact")]
     pub edges: Vec<Edge>,
     /// Whether the commit matches the filter; `None` without a filter.
     pub matched: Option<bool>,
@@ -297,9 +303,12 @@ impl GraphSession {
             session.stashes = stash::for_graph(git, root).unwrap_or_default();
             // Other worktrees with uncommitted changes get a row of their own,
             // placed only by their HEAD (never by time).
-            for worktree in super::worktrees::list(git, root).unwrap_or_default() {
+            let mut worktrees = super::worktrees::without_changes(git, root).unwrap_or_default();
+            worktrees.retain(|w| !w.current);
+            let _ = super::worktrees::read_changes(git, &mut worktrees);
+            for worktree in worktrees {
                 let Some(head) = worktree.head else { continue };
-                if worktree.current || worktree.prunable || worktree.changes.unwrap_or(0) == 0 {
+                if worktree.prunable || worktree.changes.unwrap_or(0) == 0 {
                     continue;
                 }
                 session.stashes.push(GraphStash {
@@ -490,17 +499,27 @@ impl GraphSession {
 
     /// Index of the row of commit `oid`, reading further history if needed.
     pub fn locate(&mut self, oid: &str) -> Result<Option<u32>, GitError> {
-        let Some(wanted) = ObjectId::parse(oid) else { return Ok(None) };
-        let mut i = 0;
-        while i < MAX_LOCATE {
-            self.load_until(i + 1)?;
-            match self.rows.get(i) {
-                Some(row) if row.oid == Some(wanted) => return Ok(Some(u32::try_from(i).unwrap_or(u32::MAX))),
-                Some(_) => i += 1,
-                None => return Ok(None),
+        let mut from = 0;
+        loop {
+            if let ControlFlow::Break(found) = self.locate_part(oid, &mut from)? {
+                return Ok(found);
             }
         }
-        Ok(None)
+    }
+
+    /// Looks for a commit in the next rows after `from` and moves it on, so
+    /// that others can use the graph during a search through a long history.
+    pub fn locate_part(&mut self, oid: &str, from: &mut usize) -> Result<ControlFlow<Option<u32>>, GitError> {
+        let Some(wanted) = ObjectId::parse(oid) else { return Ok(ControlFlow::Break(None)) };
+        let end = (*from + LOCATE_PART).min(MAX_LOCATE);
+        self.load_until(end)?;
+        let rows = self.rows.get(*from..end.min(self.rows.len())).unwrap_or_default();
+        if let Some(at) = rows.iter().position(|row| row.oid == Some(wanted)) {
+            return Ok(ControlFlow::Break(Some(u32::try_from(*from + at).unwrap_or(u32::MAX))));
+        }
+        *from = end;
+        let ended = end > self.rows.len() || end == MAX_LOCATE;
+        Ok(if ended { ControlFlow::Break(None) } else { ControlFlow::Continue(()) })
     }
 }
 

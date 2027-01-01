@@ -70,4 +70,17 @@ describe("repoState.refresh", () => {
     await pending;
     expect(useRepoState.getState().repos["/r"]).toBeUndefined();
   });
+
+  it("keeps what did not change, so nothing is drawn or read again", async () => {
+    const shown = snapshot("same");
+    useRepoState.getState().put("/r", shown);
+    repoSnapshot.mockImplementation(() => Promise.resolve(snapshot("same")));
+    await useRepoState.getState().refresh("/r");
+    const first = useRepoState.getState().repos["/r"];
+    expect(first?.snapshot).toBe(shown);
+    await useRepoState.getState().refresh("/r");
+    const second = useRepoState.getState().repos["/r"];
+    expect(second?.remotes).toBe(first?.remotes);
+    expect(second?.reads).toBe(2);
+  });
 });

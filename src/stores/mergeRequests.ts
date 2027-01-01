@@ -44,6 +44,11 @@ export interface MrDetail {
   error: AppError | null;
 }
 
+/** The graph asks each time it is shown again, e.g. after closing a diff. */
+const OPEN_FRESH_MS = 120_000;
+/** When the open merge requests of a repository were read, and for what state. */
+const openRead = new Map<string, { state: string | undefined; time: number }>();
+
 interface MergeRequestStore {
   lists: Record<string, MrList | undefined>;
   /** The merge request shown in the centre of each repository's tab. */
@@ -54,7 +59,8 @@ interface MergeRequestStore {
    * on branches and the links in commit details.
    */
   open: Record<string, MergeRequest[] | undefined>;
-  loadOpen: (path: string) => Promise<void>;
+  /** With `state`, they are not read again soon for the same one. */
+  loadOpen: (path: string, state?: string) => Promise<void>;
   load: (path: string) => Promise<void>;
   more: (path: string) => Promise<void>;
   setFilter: (
@@ -159,7 +165,16 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
     shown: {},
     details: {},
     open: {},
-    loadOpen: async (path) => {
+    loadOpen: async (path, state) => {
+      const last = openRead.get(path);
+      if (
+        state !== undefined &&
+        last?.state === state &&
+        Date.now() - last.time < OPEN_FRESH_MS
+      )
+        return;
+      const reading = { state: state ?? last?.state, time: Date.now() };
+      openRead.set(path, reading);
       const link = linkOf(path);
       if (!link) {
         set((store) => ({ open: { ...store.open, [path]: undefined } }));
@@ -184,6 +199,7 @@ export const useMergeRequests = create<MergeRequestStore>((set, get) => {
         set((store) => ({ open: { ...store.open, [path]: all } }));
       } catch {
         // Marks are extra; local work never waits on GitLab (GL-API-9).
+        if (openRead.get(path) === reading) openRead.delete(path);
       }
     },
     load: (path) => fetchPage(path, 1),

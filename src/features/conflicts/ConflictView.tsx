@@ -8,7 +8,13 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -278,15 +284,18 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
    * with markers) in purple. After a hand edit, unchanged lines keep their
    * highlight and edited lines lose it.
    */
+  const settled = useDeferredValue(edited);
+  // Typing goes first: the marks follow as soon as there is time.
+  const marked = edited === null ? null : (settled ?? edited);
   const origins = useMemo(
-    () => (edited === null ? null : provenance(parts, edited)),
-    [parts, edited],
+    () => (marked === null ? null : provenance(parts, marked)),
+    [parts, marked],
   );
   /** Lines taken from a side and changed: what changed in them. */
   const lineChanges = useMemo(() => {
     const map = new Map<number, LineChange>();
-    if (!origins || edited === null) return map;
-    const lines = edited.split("\n");
+    if (!origins || marked === null) return map;
+    const lines = marked.split("\n");
     origins.forEach((item, line) => {
       if (item?.source === undefined) return;
       map.set(line, {
@@ -295,7 +304,7 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
       });
     });
     return map;
-  }, [origins, edited]);
+  }, [origins, marked]);
   /** The marks beside the output: each conflict, or after an edit each changed stretch. */
   const stripMarks = useMemo((): StripMark[] => {
     if (edited === null)

@@ -6,7 +6,12 @@ export type GraphRow = { kind: RowKind,
 /**
  * Empty for the working-tree row.
  */
-oid: string, parents: Array<string>, authorName: string, authorEmail: string, authorTime: number, committerName: string, committerTime: number, subject: string, lane: number, color: number, edges: Array<Edge>, 
+oid: string, parents: Array<string>, authorName: string, authorEmail: string, authorTime: number, committerName: string, committerTime: number, subject: string, lane: number, color: number, 
+/**
+ * Sent as four numbers per edge, see [`graph::compact`]: a row of a busy
+ * history has hundreds of them.
+ */
+edges: Array<Edge>, 
 /**
  * Whether the commit matches the filter; `None` without a filter.
  */

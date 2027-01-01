@@ -164,7 +164,8 @@ export function FileEditor({ path, file }: { path: string; file: string }) {
   const [info, setInfo] = useState<Pick<TextFile, "lineEnding" | "bom"> | null>(null);
   const setDirty = useEditor((state) => state.setDirty);
   const close = useEditor((state) => state.close);
-  const changes = useRepoState((state) => state.repos[path]?.snapshot?.changes);
+  // Also an ignored file is read again, which is in no list of changes.
+  const reads = useRepoState((state) => state.repos[path]?.reads);
 
   const markDirty = useCallback(
     (value: boolean) => {
@@ -318,7 +319,7 @@ export function FileEditor({ path, file }: { path: string; file: string }) {
     return () => {
       live = false;
     };
-  }, [changes, file, markDirty, path]);
+  }, [reads, file, markDirty, path]);
 
   // Ctrl+F and F3 search the file also when the focus is elsewhere.
   useEffect(

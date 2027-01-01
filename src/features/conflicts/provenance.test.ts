@@ -65,4 +65,17 @@ describe("origin of output lines", () => {
     expect(swap.added.map(([a, b]) => "$a = find($id);".slice(a, b))).toEqual(["find"]);
     expect(swap.removed.map(([a, b]) => "$a = load($id);".slice(a, b))).toEqual(["load"]);
   });
+
+  it("matches a long text after an edit by its last lines", () => {
+    const text = (mark: string) =>
+      Array.from({ length: 7000 }, (_, i) =>
+        i % 10 ? "  same();" : `line ${String(i)}`,
+      )
+        .join("\n")
+        .replace("line 1000\n", `line 1000${mark}\n`)
+        .replace("line 6000\n", `line 6000${mark}\n`) + "\n";
+    const origins = provenance([{ kind: "text", text: text("") }], text(" x"));
+    const edited = origins.flatMap((o, line) => (o ? [line] : []));
+    expect(edited).toEqual([1000, 6000]);
+  });
 });

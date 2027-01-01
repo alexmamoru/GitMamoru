@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   forwardRef,
+  useDeferredValue,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -113,11 +114,27 @@ export const OutputEditor = forwardRef<
       if (area.current) scrollQuietly(area.current, line, LINE_HEIGHT, quiet);
     },
   }));
-  const lineCount = value.split("\n").length;
+  const lines = value.split("\n");
+  const lineCount = lines.length;
+  // Typing goes first: a changed line is plain until its colours are ready.
+  const settled = useDeferredValue(value);
   const coloured = useMemo(
-    () => (language ? highlightWithMarkers(value, language) : null),
-    [value, language],
+    () =>
+      language
+        ? {
+            lines: settled.split("\n"),
+            html: highlightWithMarkers(settled, language),
+          }
+        : null,
+    [settled, language],
   );
+  const colouredLine = (line: number): string => {
+    const text = lines[line] ?? "";
+    // Lines after an edit are as far from the end as before it.
+    for (const at of [line, line + (coloured?.lines.length ?? 0) - lineCount])
+      if (coloured?.lines[at] === text) return coloured.html[at] ?? "";
+    return escapeHtml(text);
+  };
   const digits = String(lineCount).length;
   const first = Math.max(0, Math.floor(scroll.top / LINE_HEIGHT) - OVERSCAN);
   const last = Math.min(
@@ -194,7 +211,7 @@ export const OutputEditor = forwardRef<
             aria-hidden
             className="pointer-events-none absolute inset-0 whitespace-pre pl-1 pr-3 text-fg"
           >
-            {coloured.slice(first, last).map((html, index) => (
+            {lines.slice(first, last).map((_, index) => (
               <div
                 key={first + index}
                 className="absolute"
@@ -203,8 +220,8 @@ export const OutputEditor = forwardRef<
                   left: `calc(0.25rem - ${String(scroll.left)}px)`,
                   height: LINE_HEIGHT,
                 }}
-                // From highlightLines, which escapes all text.
-                dangerouslySetInnerHTML={{ __html: html }}
+                // From highlightLines or escapeHtml, which escape all text.
+                dangerouslySetInnerHTML={{ __html: colouredLine(first + index) }}
               />
             ))}
           </div>

@@ -15,6 +15,8 @@ export interface RepoView {
   stashes: StashEntry[] | null;
   /** Worktrees, the main one first (WT-1). */
   worktrees: Worktree[] | null;
+  /** How often the repository was read; also changes that left no trace count. */
+  reads: number;
   /** Last refresh failed; the previous snapshot, if any, is still shown. */
   error: AppError | null;
   refreshing: boolean;
@@ -27,6 +29,7 @@ const EMPTY: RepoView = {
   remotes: null,
   stashes: null,
   worktrees: null,
+  reads: 0,
   error: null,
   refreshing: false,
   watch: "pending",
@@ -59,6 +62,23 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
     }));
   };
 
+  /**
+   * Stores what was read. What is the same as before keeps its object, so
+   * nothing that shows it is drawn or read again.
+   */
+  const show = (path: string, read: Partial<RepoView>) => {
+    const old = get().repos[path];
+    // The tab may have been closed meanwhile.
+    if (!old) return;
+    const change = Object.fromEntries(
+      Object.entries(read).filter(
+        ([key, value]) =>
+          JSON.stringify(old[key as keyof RepoView]) !== JSON.stringify(value),
+      ),
+    );
+    patch(path, read.snapshot ? { ...change, reads: old.reads + 1 } : change);
+  };
+
   return {
     repos: {},
     put: (path, snapshot) => {
@@ -89,22 +109,31 @@ export const useRepoState = create<RepoStateStore>((set, get) => {
           const known = fresh;
           fresh = undefined;
           try {
-            const [snapshot, remotes, stashes, worktrees] = await Promise.all([
-              known ?? ipc.repoSnapshot(path),
-              ipc.repoRemotes(path),
+            // Each part is shown as soon as it is read: counting the changes
+            // of many worktrees takes longer than reading this one.
+            await Promise.all([
+              (known ? Promise.resolve(known) : ipc.repoSnapshot(path)).then(
+                (snapshot) => {
+                  show(path, { snapshot, error: null });
+                },
+              ),
+              ipc.repoRemotes(path).then((remotes) => {
+                show(path, { remotes });
+              }),
               // A bare repository has no stashes; do not fail the refresh for them.
-              ipc.stashList(path).catch(() => []),
-              ipc.worktreeList(path).catch(() => []),
+              ipc
+                .stashList(path)
+                .catch(() => [])
+                .then((stashes) => {
+                  show(path, { stashes });
+                }),
+              ipc
+                .worktreeList(path)
+                .catch(() => [])
+                .then((worktrees) => {
+                  show(path, { worktrees });
+                }),
             ]);
-            // The tab may have been closed meanwhile.
-            if (get().repos[path])
-              patch(path, {
-                snapshot,
-                remotes,
-                stashes,
-                worktrees,
-                error: null,
-              });
           } catch (error) {
             if (get().repos[path]) patch(path, { error: toAppError(error) });
           }

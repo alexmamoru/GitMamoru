@@ -1,3 +1,4 @@
+use std::ops::ControlFlow;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -6,7 +7,7 @@ use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::commit::{self, CommitDetails};
 use gitmamoru_core::git::session::trace::BranchTrace;
 use gitmamoru_core::git::session::{GraphPage, GraphQuery, GraphSession};
-use parking_lot::Mutex;
+use parking_lot::{Mutex, MutexGuard};
 use tauri::State;
 
 use super::{absolute_path, blocking};
@@ -66,8 +67,16 @@ pub async fn graph_locate(state: State<'_, AppState>, session: u32, oid: String)
     let state = state.inner().clone();
     blocking(move || {
         let graph = self::session(&state, session)?;
-        let mut graph = graph.lock();
-        Ok(graph.locate(&oid)?)
+        let mut from = 0;
+        loop {
+            let mut part = graph.lock();
+            let found = part.locate_part(&oid, &mut from)?;
+            // Rows asked for meanwhile come first.
+            MutexGuard::unlock_fair(part);
+            if let ControlFlow::Break(found) = found {
+                return Ok(found);
+            }
+        }
     })
     .await
 }

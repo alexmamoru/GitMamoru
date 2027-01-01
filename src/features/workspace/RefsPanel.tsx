@@ -22,7 +22,14 @@ import {
   Rocket,
   type LucideIcon,
 } from "lucide-react";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { formatDateTime } from "../../utils/time";
@@ -63,6 +70,7 @@ import type { Worktree } from "../../types/generated/Worktree";
 import { useSettings } from "../../stores/settings";
 import { REFS_SECTION_LIMITS, clamp } from "../../stores/settingsModel";
 import { beginDrag } from "../../utils/drag";
+import { LAZY_ROW } from "../../components/files/FileList";
 
 /** The icon of each section header, as in the reference. */
 const SECTION_ICONS: Record<SectionId, LucideIcon> = {
@@ -104,6 +112,8 @@ interface RefItemProps {
   indent: number;
   /** Chosen in this list and still the selected commit in the graph. */
   selected: boolean;
+  /** Folder of another worktree the branch is checked out in. */
+  worktree: string | null;
   onChoose: (fullName: string) => void;
   /** Double click: switch to the branch. */
   onActivate: (info: RefInfo) => void;
@@ -119,25 +129,19 @@ function CurrentMark() {
   );
 }
 
-function RefItem({
+const RefItem = memo(function RefItem({
   path,
   entry: info,
   label,
   indent,
   selected,
+  worktree,
   onChoose,
   onActivate,
   onMenu,
 }: RefItemProps) {
   const { t } = useTranslation();
   const revealCommit = useGraph((state) => state.revealCommit);
-  const worktree = useRepoState((state) =>
-    info.kind === "local"
-      ? (branchesInOtherWorktrees(state.repos[path]?.worktrees).get(
-          info.name,
-        ) ?? null)
-      : null,
-  );
   const Icon = info.kind === "tag" ? Tag : GitBranch;
   const background = selected
     ? "bg-selection"
@@ -150,7 +154,7 @@ function RefItem({
       ? `${info.ahead ? `↑${String(info.ahead)}` : ""}${info.behind ? `↓${String(info.behind)}` : ""}`
       : null;
   return (
-    <li>
+    <li className={LAZY_ROW}>
       <button
         type="button"
         aria-current={info.isHead ? "true" : undefined}
@@ -196,7 +200,7 @@ function RefItem({
       </button>
     </li>
   );
-}
+});
 
 /**
  * The bottom edge of a left panel section: dragging sets its height, a double
@@ -351,18 +355,27 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
     },
   ];
 
-  const activate = (info: RefInfo) => {
-    activateRef(tab.path, info);
-  };
+  const activate = useCallback(
+    (info: RefInfo) => {
+      activateRef(tab.path, info);
+    },
+    [tab.path],
+  );
+  const openRefMenu = useCallback((x: number, y: number, info: RefInfo) => {
+    setMenu({ x, y, info });
+  }, []);
+  const inWorktrees = useMemo(
+    () => branchesInOtherWorktrees(worktrees),
+    [worktrees],
+  );
   const menuItems = (info: RefInfo): MenuItem[] => refMenuItems(tab.path, info);
 
   const itemProps = (ref: RefInfo) => ({
     selected: chosen === ref.fullName && selectedCommit === ref.oid,
+    worktree: ref.kind === "local" ? (inWorktrees.get(ref.name) ?? null) : null,
     onChoose: setChosen,
     onActivate: activate,
-    onMenu: (x: number, y: number, info: RefInfo) => {
-      setMenu({ x, y, info });
-    },
+    onMenu: openRefMenu,
   });
 
   const visible = useMemo(() => {

@@ -1,6 +1,7 @@
 //! Working tree status from `git status --porcelain=v2 -z` (REPO-6, STAGE-1).
 
 use std::collections::{HashMap, HashSet};
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use serde::Serialize;
@@ -81,6 +82,26 @@ pub struct Changes {
     /// New files, untracked ones included.
     pub added: u32,
     pub deleted: u32,
+    /// Another one when a shown file changed again, though its entry says
+    /// the same: who shows its content reads it again then.
+    pub stamp: String,
+}
+
+/// From what Git said (with the ids of staged contents) and the times and
+/// sizes of the files.
+fn stamp(root: &Path, output: &[u8], entries: &[StatusEntry]) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    output.hash(&mut hasher);
+    for entry in entries {
+        if entry.submodule || entry.path.ends_with('/') {
+            // A repository inside: its changes are not seen from outside.
+            std::time::SystemTime::now().hash(&mut hasher);
+        } else if let Ok(file) = std::fs::symlink_metadata(root.join(&entry.path)) {
+            (file.mtime(), file.mtime_nsec(), file.ctime(), file.ctime_nsec(), file.size()).hash(&mut hasher);
+        }
+    }
+    format!("{:016x}", hasher.finish())
 }
 
 impl Changes {
@@ -126,7 +147,8 @@ const MAX_MOVED: usize = 5000;
 /// `entry_limit` entries (counts always cover all of them). A file moved
 /// without telling Git is one renamed file, not a deleted and a new one.
 pub fn read(git: &Git, root: &Path, entry_limit: usize) -> Result<StatusReport, GitError> {
-    let mut report = read_plain(git, root)?;
+    let output = git.run(root, STATUS)?.stdout;
+    let mut report = parse(&output, usize::MAX)?;
     let gone = report.changes.entries.iter().any(is_gone);
     let new = report.changes.entries.iter().filter(|e| e.untracked).count();
     // Without the answer the files are shown as Git lists them, which is right too.
@@ -137,6 +159,7 @@ pub fn read(git: &Git, root: &Path, entry_limit: usize) -> Result<StatusReport, 
         pair_moved(&mut report.changes.entries, &moves);
     }
     report.changes = Changes::of(report.changes.entries, entry_limit);
+    report.changes.stamp = stamp(root, &output, &report.changes.entries);
     Ok(report)
 }
 

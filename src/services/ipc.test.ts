@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toAppError } from "./ipc";
+import { edgesOf, toAppError } from "./ipc";
 
 describe("toAppError", () => {
   it("passes a backend error through", () => {
@@ -27,5 +27,14 @@ describe("toAppError", () => {
   it("handles strings and nullish values", () => {
     expect(toAppError("boom").detail).toBe("boom");
     expect(toAppError(undefined).detail).toBeNull();
+  });
+});
+
+describe("edgesOf", () => {
+  it("reads the numbers of each edge", () => {
+    expect(edgesOf([0, 0, 3, 0, 1, 0, 2, 6])).toEqual([
+      { from: 0, to: 0, color: 3, kind: "through", dashed: false },
+      { from: 1, to: 0, color: 2, kind: "out", dashed: true },
+    ]);
   });
 });

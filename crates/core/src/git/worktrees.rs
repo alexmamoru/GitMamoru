@@ -58,8 +58,15 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 /// Exit code of Git for an unknown option: `worktree list -z` needs Git 2.36.
 const USAGE: i32 = 129;
 
-/// All worktrees, the main one first.
+/// All worktrees, the main one first, with their changes.
 pub fn list(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
+    let mut worktrees = without_changes(git, root)?;
+    read_changes(git, &mut worktrees)?;
+    Ok(worktrees)
+}
+
+/// All worktrees, the main one first; their changes are not read.
+pub fn without_changes(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
     let mut output =
         git.run_with(root, ["worktree", "list", "--porcelain", "-z"], RunOptions::read().ok_codes(&[0, USAGE]))?;
     let mut separator = '\0';
@@ -110,22 +117,40 @@ pub fn list(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
     if let Some(done) = current.take() {
         worktrees.push(done);
     }
-    for worktree in &mut worktrees {
-        if worktree.bare || worktree.prunable || !Path::new(&worktree.path).is_dir() {
-            continue;
-        }
-        let status = git.run_with(
-            Path::new(&worktree.path),
-            ["status", "--porcelain", "-z", "--untracked-files=normal"],
-            RunOptions::read().ok_codes(&[0, 128]),
-        )?;
-        if status.code == 0 {
-            let (total, added) = count_changes(&status.stdout);
-            worktree.changes = Some(total);
-            worktree.added = Some(added);
-        }
-    }
     Ok(worktrees)
+}
+
+/// Worktrees whose changes are read at the same time.
+const AT_ONCE: usize = 4;
+
+/// Counts the changes of each worktree, several at a time: one status after
+/// another takes long in a large repository with many worktrees.
+pub fn read_changes(git: &Git, worktrees: &mut [Worktree]) -> Result<(), GitError> {
+    let share = worktrees.len().div_ceil(AT_ONCE).max(1);
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = worktrees
+            .chunks_mut(share)
+            .map(|part| scope.spawn(|| part.iter_mut().try_for_each(|worktree| read_changes_of(git, worktree))))
+            .collect();
+        parts.into_iter().try_for_each(|part| part.join().unwrap_or(Ok(())))
+    })
+}
+
+fn read_changes_of(git: &Git, worktree: &mut Worktree) -> Result<(), GitError> {
+    if worktree.bare || worktree.prunable || !Path::new(&worktree.path).is_dir() {
+        return Ok(());
+    }
+    let status = git.run_with(
+        Path::new(&worktree.path),
+        ["status", "--porcelain", "-z", "--untracked-files=normal"],
+        RunOptions::read().ok_codes(&[0, 128]),
+    )?;
+    if status.code == 0 {
+        let (total, added) = count_changes(&status.stdout);
+        worktree.changes = Some(total);
+        worktree.added = Some(added);
+    }
+    Ok(())
 }
 
 /// Files in `git status --porcelain -z` output, and how many of them are new

@@ -14,8 +14,13 @@ pub async fn worktree_list(state: State<'_, AppState>, path: String) -> Result<V
     blocking(move || {
         let git = state.git()?;
         let root = absolute_path(&path)?;
-        let _guard = state.locks.read(&root);
-        Ok(worktrees::list(&git, &root)?)
+        let mut list = {
+            let _guard = state.locks.read(&root);
+            worktrees::without_changes(&git, &root)?
+        };
+        // Many can take long: staging here does not wait for them.
+        worktrees::read_changes(&git, &mut list)?;
+        Ok(list)
     })
     .await
 }

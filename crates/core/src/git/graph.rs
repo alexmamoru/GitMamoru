@@ -43,6 +43,19 @@ pub struct Edge {
     pub dashed: bool,
 }
 
+/// Writes edges as `from, to, color, kind` one after another; a dashed edge
+/// has 4 added to its kind. `edgesOf` in `ipc.ts` reads them.
+pub fn compact<S: serde::Serializer>(edges: &[Edge], serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_seq(edges.iter().flat_map(|e| {
+        let kind = match e.kind {
+            EdgeKind::Through => 0,
+            EdgeKind::In => 1,
+            EdgeKind::Out => 2,
+        };
+        [e.from, e.to, e.color, kind + if e.dashed { 4 } else { 0 }]
+    }))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowLayout {
     pub lane: u16,
@@ -302,5 +315,13 @@ mod tests {
         // The stash lane is free again below.
         let b = layout.push::<&str>("b", &[]);
         assert!(b.edges.iter().all(|e| !e.dashed));
+    }
+
+    #[test]
+    fn edges_are_sent_as_numbers() {
+        #[derive(Serialize)]
+        struct Row(#[serde(serialize_with = "compact")] Vec<Edge>);
+        let dashed = Edge { dashed: true, ..e(1, 0, 2, Out) };
+        assert_eq!(serde_json::to_string(&Row(vec![e(0, 0, 3, Through), dashed])).unwrap(), "[0,0,3,0,1,0,2,6]");
     }
 }

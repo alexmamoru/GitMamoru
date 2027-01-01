@@ -1221,7 +1221,10 @@ export function GraphView({
   // Read again when branches move (a push, a fetch) or the project changes.
   const refsFingerprint = view?.info?.fingerprint;
   useEffect(() => {
-    if (linkedProject) void useMergeRequests.getState().loadOpen(tab.path);
+    if (linkedProject)
+      void useMergeRequests
+        .getState()
+        .loadOpen(tab.path, `${linkedProject} ${refsFingerprint ?? ""}`);
   }, [linkedProject, refsFingerprint, tab.path]);
   const branchRequests = useMemo<BranchRequests>(
     () => ({

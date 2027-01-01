@@ -77,7 +77,9 @@ import type { FileDiff } from "../types/generated/FileDiff";
 import type { FileVersion } from "../types/generated/FileVersion";
 import type { GitInfo } from "../types/generated/GitInfo";
 import type { GraphOpened } from "../types/generated/GraphOpened";
+import type { Edge } from "../types/generated/Edge";
 import type { GraphPage } from "../types/generated/GraphPage";
+import type { GraphRow } from "../types/generated/GraphRow";
 import type { GraphQuery } from "../types/generated/GraphQuery";
 import type { HunkSelection } from "../types/generated/HunkSelection";
 import type { Identity } from "../types/generated/Identity";
@@ -206,6 +208,28 @@ async function run(
   await call<null>(command, args);
 }
 
+/** A page of the graph as it is sent: four numbers for each edge. */
+type PageSent = Omit<GraphPage, "rows"> & {
+  rows: (Omit<GraphRow, "edges"> & { edges: number[] })[];
+};
+const EDGE_KINDS = ["through", "in", "out"] as const;
+
+/** Reads edges written by `compact` in `graph.rs`. */
+export function edgesOf(sent: readonly number[]): Edge[] {
+  const edges: Edge[] = [];
+  for (let i = 0; i + 3 < sent.length; i += 4) {
+    const [from = 0, to = 0, color = 0, kind = 0] = sent.slice(i, i + 4);
+    edges.push({
+      from,
+      to,
+      color,
+      kind: EDGE_KINDS[kind % 4] ?? "through",
+      dashed: kind >= 4,
+    });
+  }
+  return edges;
+}
+
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
   /** The application menu of macOS, with its labels by item. */
@@ -283,7 +307,12 @@ export const ipc = {
   graphOpen: (path: string, query: GraphQuery) =>
     call<GraphOpened>("graph_open", { path, query }),
   graphRows: (session: number, start: number, end: number) =>
-    call<GraphPage>("graph_rows", { session, start, end }),
+    call<PageSent>("graph_rows", { session, start, end }).then(
+      (page): GraphPage => ({
+        ...page,
+        rows: page.rows.map((row) => ({ ...row, edges: edgesOf(row.edges) })),
+      }),
+    ),
   /** Next (or previous) row matching the filter after `from`. */
   graphFind: (session: number, from: number | null, forward: boolean) =>
     call<number | null>("graph_find", { session, from, forward }),

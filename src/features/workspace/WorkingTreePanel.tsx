@@ -1,9 +1,12 @@
 import { ChevronDown, ChevronRight, Trash2, TriangleAlert } from "lucide-react";
 import {
+  memo,
   type MouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -36,7 +39,7 @@ import {
 import { beginDrag } from "../../utils/drag";
 import { splitPath } from "../../utils/paths";
 import { CommitForm } from "../staging/CommitForm";
-import { FileList, FileViewToggle } from "../../components/files/FileList";
+import { FileList, FileViewToggle, LAZY_ROW } from "../../components/files/FileList";
 import { useRepoState } from "../../stores/repoState";
 import { openFileView } from "../../stores/fileView";
 import { useEditor } from "../../stores/editor";
@@ -81,35 +84,87 @@ interface Discard {
 interface RowProps {
   group: Group;
   entry: StatusEntry;
-  actions: ReactNode;
-  onClick: ((event: MouseEvent) => void) | null;
   current: boolean;
   /** Part of a multiple selection (Ctrl or Shift click). */
   selected: boolean;
   indent: number;
   /** Show only the file name; the folder is shown by the tree. */
   nameOnly: boolean;
-  onMenu: (x: number, y: number) => void;
+  /** Always the same object, so that a click does not draw every row again. */
+  on: RowActions;
 }
 
-function EntryRow({
+interface RowActions {
+  click: (group: Group, entry: StatusEntry, event: MouseEvent) => void;
+  menu: (group: Group, entry: StatusEntry, x: number, y: number) => void;
+  /** The button of a hovered row: stage, unstage or resolve. */
+  act: (group: Group, entry: StatusEntry) => void;
+}
+
+/** Entries are read anew with each refresh: the same file is the same row. */
+function sameRow(a: RowProps, b: RowProps): boolean {
+  return (
+    a.group === b.group &&
+    a.current === b.current &&
+    a.selected === b.selected &&
+    a.indent === b.indent &&
+    a.nameOnly === b.nameOnly &&
+    a.on === b.on &&
+    (a.entry === b.entry || JSON.stringify(a.entry) === JSON.stringify(b.entry))
+  );
+}
+
+/**
+ * The button shown on a hovered row: "Stage file" / "Unstage file" (or
+ * folder). Discarding is only in the context menu, away from a quick click.
+ */
+function StageButton({
+  label,
+  remove,
+  onClick,
+}: {
+  label: string;
+  remove: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`h-5 shrink-0 rounded border px-1.5 text-[11px] font-medium leading-none ${
+        remove
+          ? "border-danger bg-danger/15 text-fg hover:bg-danger/30"
+          : "border-success bg-success/15 text-fg hover:bg-success/30"
+      }`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+const EntryRow = memo(function EntryRow({
   group,
   entry,
-  actions,
-  onClick,
   current,
   selected,
   indent,
   nameOnly,
-  onMenu,
+  on,
 }: RowProps) {
+  const { t } = useTranslation();
+  const act = () => {
+    on.act(group, entry);
+  };
   const [directory, file] = splitPath(entry.path);
   const title = entry.origPath
     ? `${entry.origPath} → ${entry.path}`
     : entry.path;
   return (
     <li
-      className={`group flex h-6 cursor-pointer select-none items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current || selected ? "bg-selection" : "hover:bg-raised"}`}
+      className={`${LAZY_ROW} group flex h-6 cursor-pointer select-none items-center gap-2 pr-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent ${current || selected ? "bg-selection" : "hover:bg-raised"}`}
       style={{ paddingLeft: indent }}
       title={title}
       data-row="file"
@@ -118,10 +173,12 @@ function EntryRow({
         // Shift and Ctrl clicks select files, not text.
         if (event.shiftKey || event.ctrlKey) event.preventDefault();
       }}
-      onClick={onClick ?? undefined}
+      onClick={(event) => {
+        on.click(group, entry, event);
+      }}
       onContextMenu={(event) => {
         event.preventDefault();
-        onMenu(event.clientX, event.clientY);
+        on.menu(group, entry, event.clientX, event.clientY);
       }}
     >
       <ChangeIcon mark={markFor(group, entry)} />
@@ -133,11 +190,32 @@ function EntryRow({
         ) : null}
       </span>
       <span className="flex shrink-0 items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-        {actions}
+        {group === "conflicted" ? (
+          <button
+            type="button"
+            className="h-5 shrink-0 rounded border border-caution bg-caution/15 px-1.5 text-[11px] font-medium leading-none text-fg hover:bg-caution/30"
+            onClick={(event) => {
+              event.stopPropagation();
+              act();
+            }}
+          >
+            {t("conflicts.resolveButton")}
+          </button>
+        ) : (
+          <StageButton
+            label={t(
+              group === "staged"
+                ? "staging.unstageFileButton"
+                : "staging.stageFileButton",
+            )}
+            remove={group === "staged"}
+            onClick={act}
+          />
+        )}
       </span>
     </li>
   );
-}
+}, sameRow);
 
 interface WorkingTreePanelProps {
   path: string;
@@ -278,11 +356,21 @@ function Section({
 }
 
 /** Right panel for uncommitted changes: staging, discarding and the commit form (STAGE-1..5). */
-export function WorkingTreePanel({
+export function WorkingTreePanel(props: WorkingTreePanelProps) {
+  const { t } = useTranslation();
+  const { changes } = props;
+  return changes ? (
+    <ChangesPanel {...props} changes={changes} />
+  ) : (
+    <p className="p-4 text-muted">{t("workingTree.bare")}</p>
+  );
+}
+
+function ChangesPanel({
   path,
   changes,
   canAmend,
-}: WorkingTreePanelProps) {
+}: WorkingTreePanelProps & { changes: Changes }) {
   const { t } = useTranslation();
   const [discarding, setDiscarding] = useState<Discard | null>(null);
   const target = useDiff((state) => state.targets[path]);
@@ -333,10 +421,17 @@ export function WorkingTreePanel({
   const closeMenu = useCallback(() => {
     setMenu(null);
   }, []);
+  /** What the rows do, as of the last drawing. */
+  const latest = useRef<RowActions | null>(null);
+  const on = useMemo<RowActions>(
+    () => ({
+      click: (...args) => latest.current?.click(...args),
+      menu: (...args) => latest.current?.menu(...args),
+      act: (...args) => latest.current?.act(...args),
+    }),
+    [],
+  );
 
-  if (!changes) {
-    return <p className="p-4 text-muted">{t("workingTree.bare")}</p>;
-  }
   const truncated = changes.entries.length < changes.total;
   const of = (group: Group) =>
     changes.entries.filter((entry) => inGroup(group, entry));
@@ -369,70 +464,26 @@ export function WorkingTreePanel({
       });
   };
 
-  /**
-   * The button shown on a hovered row: "Stage file" / "Unstage file" (or
-   * folder). Discarding is only in the context menu, away from a quick click.
-   */
-  const stageButton = (label: string, remove: boolean, onClick: () => void) => (
-    <button
-      type="button"
-      className={`h-5 shrink-0 rounded border px-1.5 text-[11px] font-medium leading-none ${
-        remove
-          ? "border-danger bg-danger/15 text-fg hover:bg-danger/30"
-          : "border-success bg-success/15 text-fg hover:bg-success/30"
-      }`}
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-    >
-      {label}
-    </button>
-  );
-
-  const actionsFor = (group: Group, entry: StatusEntry): ReactNode => {
-    if (group === "conflicted")
-      return (
-        <button
-          type="button"
-          className="h-5 shrink-0 rounded border border-caution bg-caution/15 px-1.5 text-[11px] font-medium leading-none text-fg hover:bg-caution/30"
-          onClick={(event) => {
-            event.stopPropagation();
-            openConflict(path, entry.path);
-          }}
-        >
-          {t("conflicts.resolveButton")}
-        </button>
-      );
-    if (group === "staged")
-      return stageButton(
-        t("staging.unstageFileButton"),
-        true,
-        () => void staging.unstage(path, pathsFor([entry], "staged")),
-      );
-    return stageButton(
-      t("staging.stageFileButton"),
-      false,
-      () => void staging.stage(path, pathsFor([entry], "unstaged")),
-    );
-  };
-
   const folderActionsFor = (group: Group) => {
     if (group === "conflicted") return undefined;
     const paths = (files: StatusEntry[]) => pathsFor(files, group);
     if (group === "staged") {
       return (files: StatusEntry[]) =>
-        stageButton(
-          t("staging.unstageFolderButton"),
-          true,
-          () => void staging.unstage(path, paths(files)),
-        );
+        (
+        <StageButton
+          label={t("staging.unstageFolderButton")}
+          remove={true}
+          onClick={() => void staging.unstage(path, paths(files))}
+        />
+      );
     }
     return (files: StatusEntry[]) =>
-      stageButton(
-        t("staging.stageFolderButton"),
-        false,
-        () => void staging.stage(path, paths(files)),
+      (
+        <StageButton
+          label={t("staging.stageFolderButton")}
+          remove={false}
+          onClick={() => void staging.stage(path, paths(files))}
+        />
       );
   };
 
@@ -761,10 +812,55 @@ export function WorkingTreePanel({
     ];
   };
 
+  const click: RowActions["click"] = (group, entry, event) => {
+    if (group === "conflicted") {
+      openConflict(path, entry.path);
+      return;
+    }
+    const siblings = ordered(of(group)).map((e) => e.path);
+    const modifiers = {
+      ctrl: event.ctrlKey || event.metaKey,
+      shift: event.shiftKey,
+    };
+    const base =
+      selection?.group === group ? selection.chosen : EMPTY_SELECTION;
+    setSelection({
+      group,
+      chosen: clickSelection(base, entry.path, siblings, modifiers),
+    });
+    // Ctrl and Shift only change the selection; a plain click also opens the diff.
+    if (!modifiers.ctrl && !modifiers.shift) {
+      openDiff(path, { file: entry.path, source: { kind: group }, siblings });
+    }
+  };
+  const openRowMenu: RowActions["menu"] = (group, entry, x, y) => {
+    // A right click outside the selection acts on that file alone.
+    if (!selected(group).some((e) => e.path === entry.path)) {
+      setSelection({
+        group,
+        chosen: clickSelection(
+          EMPTY_SELECTION,
+          entry.path,
+          ordered(of(group)).map((e) => e.path),
+          { ctrl: false, shift: false },
+        ),
+      });
+    }
+    setMenu({ x, y, items: () => menuItems(group, entry) });
+  };
+  const act: RowActions["act"] = (group, entry) => {
+    if (group === "conflicted") openConflict(path, entry.path);
+    else if (group === "staged")
+      void staging.unstage(path, pathsFor([entry], "staged"));
+    else void staging.stage(path, pathsFor([entry], "unstaged"));
+  };
+  useLayoutEffect(() => {
+    latest.current = { click, menu: openRowMenu, act };
+  });
+
   const list = (group: Group, entries: StatusEntry[]) => {
     const source: DiffSource =
       group === "staged" ? { kind: "staged" } : { kind: "unstaged" };
-    const siblings = ordered(entries).map((e) => e.path);
     return (
       <FileList
         items={entries}
@@ -787,7 +883,6 @@ export function WorkingTreePanel({
             entry={entry}
             indent={indent}
             nameOnly={view === "tree"}
-            actions={actionsFor(group, entry)}
             current={
               target?.file === entry.path && sameSource(target.source, source)
             }
@@ -796,50 +891,7 @@ export function WorkingTreePanel({
               selection.chosen.paths.size > 1 &&
               selection.chosen.paths.has(entry.path)
             }
-            onMenu={(x, y) => {
-              // A right click outside the selection acts on that file alone.
-              if (!selected(group).some((e) => e.path === entry.path)) {
-                setSelection({
-                  group,
-                  chosen: clickSelection(
-                    EMPTY_SELECTION,
-                    entry.path,
-                    siblings,
-                    { ctrl: false, shift: false },
-                  ),
-                });
-              }
-              setMenu({ x, y, items: () => menuItems(group, entry) });
-            }}
-            onClick={
-              group === "conflicted"
-                ? () => {
-                    openConflict(path, entry.path);
-                  }
-                : (event) => {
-                    const modifiers = {
-                      ctrl: event.ctrlKey || event.metaKey,
-                      shift: event.shiftKey,
-                    };
-                    const base =
-                      selection?.group === group
-                        ? selection.chosen
-                        : EMPTY_SELECTION;
-                    setSelection({
-                      group,
-                      chosen: clickSelection(
-                        base,
-                        entry.path,
-                        siblings,
-                        modifiers,
-                      ),
-                    });
-                    // Ctrl and Shift only change the selection; a plain click also opens the diff.
-                    if (!modifiers.ctrl && !modifiers.shift) {
-                      openDiff(path, { file: entry.path, source, siblings });
-                    }
-                  }
-            }
+            on={on}
           />
         )}
       />

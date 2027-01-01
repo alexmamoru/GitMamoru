@@ -149,7 +149,8 @@ export function provenance(
       partOf.push(index);
     }
   });
-  const map = lineMap(common, lines);
+  // Both without the empty line after the last newline.
+  const map = lineMap(common, sideLines(output));
   const matchedPart: (number | null)[] = lines.map(() => null);
   map.forEach((to, from) => {
     if (to !== null) matchedPart[to] = partOf[from] ?? null;

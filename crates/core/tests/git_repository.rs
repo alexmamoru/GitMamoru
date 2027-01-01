@@ -267,3 +267,27 @@ fn a_commit_in_another_encoding_does_not_keep_the_repository_closed() {
     let commit = gitmamoru_core::git::repository::snapshot(&git, &root, 10).unwrap().last_commit.unwrap();
     assert_eq!(commit.subject, "Corrig\u{FFFD}");
 }
+
+#[test]
+fn the_stamp_tells_when_a_changed_file_changes_again() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("repo");
+    std::fs::write(root.join("new.txt"), "one").unwrap();
+    let read = || snapshot(&git, &root, 10).unwrap().changes.unwrap();
+    let first = read();
+    assert_eq!(read(), first);
+    std::fs::write(root.join("new.txt"), "three").unwrap();
+    let second = read();
+    assert_eq!(second.entries, first.entries);
+    assert_ne!(second.stamp, first.stamp);
+    // Another content is staged while the entry and the file stay the same.
+    sandbox.sh(&root, &["add", "new.txt"]);
+    std::fs::write(root.join("new.txt"), "four!").unwrap();
+    let staged = read();
+    let oid = sandbox.sh(&root, &["hash-object", "-w", "--stdin"]);
+    sandbox.sh(&root, &["update-index", "--cacheinfo", &format!("100644,{},new.txt", oid.trim())]);
+    let other = read();
+    assert_eq!(other.entries, staged.entries);
+    assert_ne!(other.stamp, staged.stamp);
+}

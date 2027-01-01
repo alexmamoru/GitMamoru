@@ -340,7 +340,42 @@ export function conflictLines(
   return out;
 }
 
-/** Largest middle part (lines × lines) compared exactly; beyond it lines there are unmatched. */
+/** Lines that both texts have exactly once, in the same order in both. */
+function commonUnique(
+  a: readonly string[],
+  b: readonly string[],
+): (readonly [number, number])[] {
+  const places = (lines: readonly string[]) => {
+    const at = new Map<string, number>();
+    lines.forEach((line, i) => at.set(line, at.has(line) ? -1 : i));
+    return at;
+  };
+  const inA = places(a);
+  const inB = places(b);
+  // The longest run rising in both: each pair knows the one before it.
+  interface Pair {
+    at: readonly [number, number];
+    before: Pair | undefined;
+  }
+  const ends: Pair[] = [];
+  a.forEach((line, i) => {
+    const j = inB.get(line) ?? -1;
+    if (j < 0 || inA.get(line) !== i) return;
+    let low = 0;
+    let high = ends.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((ends[middle]?.at[1] ?? 0) < j) low = middle + 1;
+      else high = middle;
+    }
+    ends[low] = { at: [i, j], before: ends[low - 1] };
+  });
+  const out: (readonly [number, number])[] = [];
+  for (let pair = ends.at(-1); pair; pair = pair.before) out.push(pair.at);
+  return out.reverse();
+}
+
+/** Largest middle part (lines × lines) compared exactly at once. */
 const MAX_DIFF_CELLS = 4_000_000;
 
 /**
@@ -370,8 +405,21 @@ export function lineMap(
   }
   const a = from.slice(head, from.length - tail);
   const b = to.slice(head, to.length - tail);
-  if (a.length === 0 || b.length === 0 || a.length * b.length > MAX_DIFF_CELLS)
+  if (a.length === 0 || b.length === 0) return map;
+  if (a.length * b.length > MAX_DIFF_CELLS) {
+    // Too much to compare at once: between lines that are there only once.
+    let [fromA, fromB] = [0, 0];
+    const anchors = commonUnique(a, b);
+    if (anchors.length === 0) return map;
+    for (const [atA, atB] of [...anchors, [a.length, b.length] as const]) {
+      lineMap(a.slice(fromA, atA), b.slice(fromB, atB)).forEach((to, i) => {
+        if (to !== null) map[head + fromA + i] = head + fromB + to;
+      });
+      if (atA < a.length) map[head + atA] = head + atB;
+      [fromA, fromB] = [atA + 1, atB + 1];
+    }
     return map;
+  }
   // Longest common subsequence table, filled from the end.
   const width = b.length + 1;
   const table = new Uint32Array((a.length + 1) * width);

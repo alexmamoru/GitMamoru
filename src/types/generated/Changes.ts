@@ -18,4 +18,9 @@ modified: number,
 /**
  * New files, untracked ones included.
  */
-added: number, deleted: number, };
+added: number, deleted: number, 
+/**
+ * Another one when a shown file changed again, though its entry says
+ * the same: who shows its content reads it again then.
+ */
+stamp: string, };

@@ -12,6 +12,13 @@ import { useSettings } from "../../stores/settings";
 import type { FileListView } from "../../stores/settingsModel";
 import { type TreeNode, buildFileTree } from "../../utils/fileTree";
 
+/**
+ * For rows 24 px high in lists that can have thousands: those out of sight
+ * are not laid out or painted, but stay there for the keyboard.
+ */
+export const LAZY_ROW =
+  "[content-visibility:auto] [contain-intrinsic-size:auto_24px]";
+
 /** Left padding of a row at `depth` in the tree. */
 function indentOf(depth: number): number {
   return 12 + depth * 14;
