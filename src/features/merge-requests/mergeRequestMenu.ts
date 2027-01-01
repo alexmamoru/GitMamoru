@@ -3,10 +3,14 @@
  * from the checked-out branch into the branch clicked ("Start a merge
  * request to prod from feature"), or from the branch itself into the default
  * one when it is the checked-out branch; "Push … and start" when the source
- * is not on the remote yet; "Open merge request !n" when it already has an
+ * or its newest commits are not on the remote yet; "Open merge request !n" when it already has an
  * open one into that branch (GL-MR-2).
  */
-import { pushForRequest, useMrDialogs } from "../../app/mergeRequestActions";
+import {
+  missingOnRemote,
+  pushForRequest,
+  useMrDialogs,
+} from "../../app/mergeRequestActions";
 import type { MenuItem } from "../../components/ui/ContextMenu";
 import { useHosting } from "../../stores/hosting";
 import { useGraph } from "../../stores/graph";
@@ -50,9 +54,7 @@ export function mergeRequestItem(
       },
     };
   const refs = useGraph.getState().graphs[path]?.info?.refs ?? [];
-  const pushed = refs.some(
-    (ref) => ref.kind === "remote" && ref.name === `${link.remote}/${source}`,
-  );
+  const pushed = missingOnRemote(refs, link.remote, source) === null;
   const label = target
     ? pushed
       ? t("mergeRequests.startInto", { source, target })

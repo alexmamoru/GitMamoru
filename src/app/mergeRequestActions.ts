@@ -14,6 +14,7 @@ import { notifySuccess, reportError } from "../stores/notifications";
 import type { MergeOptions } from "../types/generated/MergeOptions";
 import type { MergeRequest } from "../types/generated/MergeRequest";
 import type { MrFields } from "../types/generated/MrFields";
+import type { RefInfo } from "../types/generated/RefInfo";
 
 /** The dialog open for a repository: a new merge request, an edit or a merge. */
 export type MrDialog =
@@ -122,6 +123,26 @@ export const mergeRequestActions = {
     return merged;
   },
 };
+
+/**
+ * What a merge request from `branch` would lack on `remote`: the whole branch
+ * (`"branch"`), its newest commits (`"commits"`), or nothing (`null`).
+ */
+export function missingOnRemote(
+  refs: readonly RefInfo[],
+  remote: string,
+  branch: string,
+): "branch" | "commits" | null {
+  const name = `${remote}/${branch}`;
+  const there = refs.find((ref) => ref.kind === "remote" && ref.name === name);
+  if (!there) return "branch";
+  const local = refs.find((ref) => ref.kind === "local" && ref.name === branch);
+  if (!local || local.oid === there.oid) return null;
+  // Ahead and behind are counted against the upstream. With another upstream,
+  // or none, they say nothing about this remote branch: a push tells.
+  if (local.upstream === name && local.ahead === 0) return null;
+  return "commits";
+}
 
 /**
  * Pushes a branch for a merge request: to the linked project's remote, under

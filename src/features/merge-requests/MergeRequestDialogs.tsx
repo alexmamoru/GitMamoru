@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import {
   isDraftTitle,
   mergeRequestActions,
+  missingOnRemote,
   pushForRequest,
   useMrDialogs,
   withDraft,
@@ -356,8 +357,12 @@ function MergeRequestForm({
   }, [link]);
 
   if (!link) return null;
-  // GitLab only knows branches that were pushed.
-  const pushed = existing !== null || remoteBranches.includes(source);
+  // The server only knows what was pushed. Without the branch there is nothing
+  // to create from; without its newest commits they would be left out.
+  const missing = existing
+    ? null
+    : missingOnRemote(info?.refs ?? [], remote, source);
+  const ready = missing === null || (missing === "commits" && !pushing);
   const problem = !title.trim()
     ? t("mergeRequests.needTitle")
     : source === target
@@ -365,7 +370,7 @@ function MergeRequestForm({
       : null;
 
   const submit = async () => {
-    if (problem || !pushed || busy) return;
+    if (problem || !ready || busy) return;
     setBusy(true);
     const fields = {
       sourceBranch: existing ? null : source,
@@ -405,7 +410,7 @@ function MergeRequestForm({
           <Button
             type="submit"
             variant="primary"
-            disabled={problem !== null || !pushed || busy}
+            disabled={problem !== null || !ready || busy}
             title={problem ?? undefined}
           >
             {existing ? t("mergeRequests.save") : t("mergeRequests.create")}
@@ -455,10 +460,15 @@ function MergeRequestForm({
           </select>
         </label>
       </div>
-      {!pushed ? (
+      {missing ? (
         <div className="flex items-center gap-3 rounded border border-warning/60 px-3 py-2 text-xs">
           <span className="flex-1">
-            {t("mergeRequests.notPushed", { branch: source, remote })}
+            {t(
+              missing === "branch"
+                ? "mergeRequests.notPushed"
+                : "mergeRequests.commitsNotPushed",
+              { branch: source, remote },
+            )}
           </span>
           <Button
             variant="primary"

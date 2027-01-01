@@ -1805,6 +1805,7 @@
     "target": "Into branch",
     "defaultBranch": "default",
     "notPushed": "{{branch}} is not on {{remote}} yet: push it first.",
+    "commitsNotPushed": "{{branch}} has commits that are not on {{remote}} yet: push them first, or they will be left out.",
     "pushBranch": "Push",
     "titleField": "Title",
     "markDraft": "Mark as draft",

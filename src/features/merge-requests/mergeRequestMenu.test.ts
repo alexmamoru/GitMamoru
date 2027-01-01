@@ -44,6 +44,35 @@ describe("the merge request item of branch menus", () => {
     );
   });
 
+  it("pushes first a branch with commits that are not on the remote", () => {
+    const withLocal = (local: Partial<RefInfo>) => {
+      useGraph.setState({
+        graphs: {
+          [path]: {
+            info: {
+              refs: [
+                { kind: "remote", name: "origin/feature", oid: "a" },
+                { kind: "local", name: "feature", oid: "b", ...local },
+              ],
+            },
+          },
+        },
+      } as unknown as Parameters<typeof useGraph.setState>[0]);
+      return mergeRequestItem(path, "prod", "feature").label;
+    };
+    const push = "Push feature and start a merge request to prod";
+    const start = "Start a merge request to prod from feature";
+    const upstream = "origin/feature";
+    expect(withLocal({ upstream, ahead: 1, behind: 0 })).toBe(push);
+    expect(withLocal({ upstream, ahead: 1, behind: 2 })).toBe(push);
+    // Only behind, or the same commit: nothing to push.
+    expect(withLocal({ upstream, ahead: 0, behind: 2 })).toBe(start);
+    expect(withLocal({ oid: "a", upstream: null })).toBe(start);
+    // The counts of another upstream say nothing about origin/feature.
+    expect(withLocal({ upstream: "origin/prod", ahead: 0 })).toBe(push);
+    expect(withLocal({ upstream: null, ahead: null })).toBe(push);
+  });
+
   it("is in the menu of a remote branch in the refs panel", () => {
     useRepoState.setState({
       repos: {

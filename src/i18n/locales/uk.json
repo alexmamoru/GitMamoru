@@ -1925,6 +1925,7 @@
     "target": "У гілку",
     "defaultBranch": "за замовчуванням",
     "notPushed": "{{branch}} ще немає на {{remote}}: спершу зробіть push.",
+    "commitsNotPushed": "У {{branch}} є коміти, яких ще немає на {{remote}}: спершу зробіть push, інакше вони не ввійдуть.",
     "pushBranch": "Push",
     "titleField": "Заголовок",
     "markDraft": "Позначити як чернетку",

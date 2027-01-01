@@ -1925,6 +1925,7 @@
     "target": "В ветку",
     "defaultBranch": "по умолчанию",
     "notPushed": "{{branch}} ещё нет на {{remote}}: сначала сделайте push.",
+    "commitsNotPushed": "В {{branch}} есть коммиты, которых ещё нет на {{remote}}: сначала сделайте push, иначе они не войдут.",
     "pushBranch": "Push",
     "titleField": "Заголовок",
     "markDraft": "Пометить как черновик",

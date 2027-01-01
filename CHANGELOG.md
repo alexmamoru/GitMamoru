@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.22] — unreleased
+## [1.3.23] — unreleased
 
 ### Fixed
 
@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   headers of the graph, opened the web view's menu with Back, Forward and
   Reload. That menu now appears only where it helps to copy and paste: in text
   fields, on selected text and in the terminal.
+- A merge request from a branch with commits that were not pushed was offered
+  without a push, from the older state on the remote. The menus now offer to
+  push the branch first, and the form of a new merge request warns about such
+  commits and has a button to push them.
 
 ## [1.3.21] — 2026-12-31
 
