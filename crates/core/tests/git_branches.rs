@@ -164,3 +164,20 @@ fn a_branch_not_checked_out_is_fast_forwarded_to_the_current_one() {
     assert_eq!(sandbox.sh(&root, &["rev-parse", "prod"]).trim(), prod);
     assert!(fast_forward_branch(&git, &root, "main", "main").is_err());
 }
+
+#[test]
+fn a_refused_checkout_of_a_remote_branch_moves_nothing() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["branch", "topic"]);
+    sandbox.sh(&root, &["switch", "-qc", "ahead"]);
+    write(&root.join("README.md"), "theirs\n");
+    sandbox.sh(&root, &["commit", "-qam", "theirs"]);
+    sandbox.sh(&root, &["update-ref", "refs/remotes/origin/topic", "HEAD"]);
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("README.md"), "mine\n");
+    let before = sandbox.sh(&root, &["rev-parse", "topic"]);
+    assert!(checkout_remote(&git, &root, "origin/topic", "topic").is_err());
+    assert_eq!(sandbox.sh(&root, &["rev-parse", "topic"]), before);
+}

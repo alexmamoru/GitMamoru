@@ -26,6 +26,7 @@ pub mod progress;
 pub mod refs;
 pub mod remotes;
 pub mod repository;
+pub mod reword;
 pub mod runner;
 pub mod session;
 pub mod staging;
@@ -98,10 +99,23 @@ pub enum GitError {
     /// The repository is not in the state an undo or redo expects.
     #[error("the repository changed: {0}")]
     Stale(&'static str),
+    /// A cherry-pick without a commit ran into conflicts and was taken back.
+    #[error("the commits conflict with the files here")]
+    PickConflicts,
     #[error("unexpected output from git: {0}")]
     Unexpected(&'static str),
     #[error(transparent)]
     Io(#[from] io::Error),
+}
+
+impl GitError {
+    /// Why Git failed, when it ran and did.
+    pub(crate) fn failure_kind(&self) -> Option<FailureKind> {
+        match self {
+            GitError::Failed { stderr, .. } => Some(classify_failure(stderr)),
+            _ => None,
+        }
+    }
 }
 
 /// Why a Git command failed, derived from its English stderr (the runner

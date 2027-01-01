@@ -128,6 +128,7 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   diverged: true,
   tag_differs: true,
   nothing_to_commit: true,
+  pick_conflicts: true,
   unmerged: true,
   stale: true,
   in_other_worktree: true,

@@ -5,14 +5,10 @@
  */
 export type RewordImpact = { 
 /**
- * Commits after it on the current branch that a rebase would rewrite;
+ * Commits after it on the current branch that are written again;
  * `None` when it is not on the current branch (cannot be reworded here).
  */
 rebased: number | null, 
-/**
- * Merge commits follow it: the reword is refused.
- */
-mergesAfter: boolean, 
 /**
  * It is already on a remote: pushing afterwards needs force.
  */

@@ -91,8 +91,14 @@ pub fn checkout_remote(git: &Git, root: &Path, remote_branch: &str, local: &str)
             RemoteCheckout::FastForwarded
         }
     };
-    if !current {
-        git.run_with(root, ["switch", "--no-guess", "--end-of-options", local], RunOptions::write())?;
+    if !current
+        && let Err(error) = git.run_with(root, ["switch", "--no-guess", "--end-of-options", local], RunOptions::write())
+    {
+        if matches!(outcome, RemoteCheckout::FastForwarded) {
+            // Nothing happens, or everything: the branch goes back.
+            git.run_with(root, ["update-ref", &local_ref, &mine, &theirs], RunOptions::write())?;
+        }
+        return Err(error);
     }
     Ok(outcome)
 }

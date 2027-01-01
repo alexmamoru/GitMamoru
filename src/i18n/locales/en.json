@@ -642,7 +642,8 @@
     "agent_failed": "The agent gave no answer. Run its command in a terminal to see whether it works and is signed in.",
     "diverged": "Both branches have new commits, so a fast-forward is not possible. Merge or rebase instead.",
     "tag_differs": "The remote has a tag of the same name on another commit. Neither was changed; delete one of them to use the other.",
-    "nothing_to_commit": "There is nothing to commit: these changes are already here, or nothing is staged."
+    "nothing_to_commit": "There is nothing to commit: these changes are already here, or nothing is staged.",
+    "pick_conflicts": "The commits conflict with the files here, so nothing was changed. Cherry-pick them with a commit to resolve the conflicts."
   },
   "graph": {
     "trace": {
@@ -763,7 +764,6 @@
       "rebase_one": "Rewording this commit message will cause {{count}} commit to be rebased.",
       "rebase_other": "Rewording this commit message will cause {{count}} commits to be rebased.",
       "notOnBranch": "This commit is not on the current branch; check that branch out to edit its message.",
-      "mergesAfter": "Merge commits follow this commit; use an interactive rebase to change its message.",
       "failed": "The message could not be changed."
     }
   },

@@ -61,6 +61,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   out in another worktree; after deleting a branch or pushing a tag on a remote
   the message says that, not "Pushed".
 - Messages no longer cover an open menu.
+- Changing the message of an older commit could fail or stop half-way when it
+  was a merge or the first commit. It no longer touches the files, what is
+  staged stays staged, and it works when merges follow the commit too.
+- When Git refuses a stash, a cherry-pick of several commits or the checkout of
+  a remote branch, nothing is left half done. A cherry-pick without a commit
+  that meets conflicts is taken back when it could not be continued.
 - In the Orca plugin, patches are saved in the downloads folder; they could not
   be saved there before.
 - A terminal is no longer opened in the home folder when the repository's

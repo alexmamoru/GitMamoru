@@ -43,6 +43,8 @@ pub enum ErrorCode {
     Diverged,
     TagDiffers,
     NothingToCommit,
+    /// A cherry-pick without a commit met conflicts and was taken back.
+    PickConflicts,
     /// Unresolved conflicts must be resolved first.
     Unmerged,
     /// The repository changed since the operation to undo or redo.
@@ -149,6 +151,7 @@ impl From<GitError> for AppError {
             GitError::InvalidInput(_) => (C::InvalidInput, "The request was not valid."),
             GitError::NotAnSshKey => (C::NotAnSshKey, "The file is not an SSH key."),
             GitError::Stale(_) => (C::Stale, "The repository changed since the operation."),
+            GitError::PickConflicts => (C::PickConflicts, "The commits conflict with the files here."),
             GitError::Unexpected(_) => (C::Internal, "Git returned output that could not be read."),
             GitError::Io(_) => (C::Io, "A file operation failed."),
             GitError::Failed { stderr, .. } => match classify_failure(stderr) {

@@ -1,6 +1,7 @@
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::conflicts::{self, ConflictVersions, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
+use gitmamoru_core::git::reword;
 use tauri::State;
 
 use super::{read, write};
@@ -105,7 +106,7 @@ pub async fn op_is_published(state: State<'_, AppState>, path: String, oid: Stri
 /// Changes the message of a commit.
 #[tauri::command]
 pub async fn op_reword(state: State<'_, AppState>, path: String, oid: String, message: String) -> Result<(), AppError> {
-    write(&state, path, move |git, root| Ok(operations::reword(git, root, &oid, &message)?)).await
+    write(&state, path, move |git, root| Ok(reword::reword(git, root, &oid, &message)?)).await
 }
 
 /// Deletes untracked `*.orig` files left by merge tools; returns them.
@@ -163,6 +164,6 @@ pub async fn op_reword_impact(
     state: State<'_, AppState>,
     path: String,
     oid: String,
-) -> Result<operations::RewordImpact, AppError> {
-    read(&state, path, move |git, root| Ok(operations::reword_impact(git, root, &oid)?)).await
+) -> Result<reword::RewordImpact, AppError> {
+    read(&state, path, move |git, root| Ok(reword::reword_impact(git, root, &oid)?)).await
 }

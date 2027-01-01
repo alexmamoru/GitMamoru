@@ -11,7 +11,7 @@ use serde::Deserialize;
 use ts_rs::TS;
 
 use super::repository::{Operation, current_operation, git_dir};
-use super::{Git, GitError, RunOptions, commit_of, is_object_id, is_revision, rev_parse};
+use super::{FailureKind, Git, GitError, RunOptions, is_object_id, is_revision, rev_parse};
 
 /// A branch, tag or commit to merge or rebase onto.
 fn validate_target(target: &str) -> Result<(), GitError> {
@@ -22,7 +22,7 @@ fn validate_target(target: &str) -> Result<(), GitError> {
     }
 }
 
-fn validate_commit(oid: &str) -> Result<(), GitError> {
+pub(super) fn validate_commit(oid: &str) -> Result<(), GitError> {
     if is_object_id(oid) { Ok(()) } else { Err(GitError::InvalidInput("invalid commit id")) }
 }
 
@@ -167,16 +167,17 @@ fn restore_autostash(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError
 /// and put back afterwards, as `--autostash` does for merge and rebase (which
 /// cherry-pick and revert lack). Untracked files are left alone. When the
 /// operation stops on conflicts the stash waits for Continue or Abort.
-/// Returns whether the changes could not be put back cleanly.
+/// `operation` is told whether there were changes. Returns whether they could
+/// not be put back cleanly.
 fn with_autostash(
     git: &Git,
     root: &Path,
     message: &str,
-    operation: impl FnOnce() -> Result<(), GitError>,
+    operation: impl FnOnce(bool) -> Result<(), GitError>,
 ) -> Result<bool, GitError> {
     let status = git.run(root, ["status", "--porcelain", "--untracked-files=no"])?;
     if status.stdout_str()?.trim().is_empty() {
-        operation()?;
+        operation(false)?;
         return Ok(false);
     }
     let before = rev_parse(git, root, "refs/stash")?;
@@ -185,10 +186,10 @@ fn with_autostash(
     let Some(oid) = latest.filter(|latest| before.as_ref() != Some(latest)) else {
         // Git had nothing to stash, e.g. only a submodule at another commit:
         // the latest stash, if any, is the user's own.
-        operation()?;
+        operation(false)?;
         return Ok(false);
     };
-    match operation() {
+    match operation(true) {
         Ok(()) => restore_autostash(git, root, &oid),
         Err(error) => {
             if current_operation(git, root)?.is_some() {
@@ -234,15 +235,33 @@ pub fn cherry_pick(git: &Git, root: &Path, oid: &str, merge_commit: bool, commit
     }
     args.extend(["--end-of-options", oid]);
     let message = format!("Auto stash before cherry-pick of {}", short(oid));
-    with_autostash(git, root, &message, || pick(git, root, &args, commit))
+    with_autostash(git, root, &message, |stashed| pick(git, root, &args, commit, stashed))
 }
 
 /// Runs `git cherry-pick`; without a commit, the picked changes are then
 /// taken out of the index, so they show as unstaged changes (as in the
 /// reference's "No" to "commit the cherry picked changes?"). Local changes
 /// are stashed around it, so the index holds the picked changes only.
-fn pick(git: &Git, root: &Path, args: &[&str], commit: bool) -> Result<(), GitError> {
-    git.run_with(root, args, RunOptions::write().config(MESSAGE_CONFIG))?;
+///
+/// Git can stop in a state with nothing to continue: on a conflict without a
+/// commit, or when a file is in the way of a later commit. Everything goes
+/// back to the start then, except that the conflicts of a single commit stay
+/// in the files when there were no local changes to put back (`stashed`).
+fn pick(git: &Git, root: &Path, args: &[&str], commit: bool, stashed: bool) -> Result<(), GitError> {
+    if let Err(error) = git.run_with(root, args, RunOptions::write().config(MESSAGE_CONFIG)) {
+        if current_operation(git, root)?.is_some() {
+            return Err(error);
+        }
+        let conflict = error.failure_kind() == Some(FailureKind::Conflict);
+        if git_dir(git, root)?.join("sequencer").exists() {
+            git.run_with(root, ["cherry-pick", "--abort"], RunOptions::write())?;
+        } else if conflict && stashed {
+            git.run_with(root, ["reset", "--quiet", "--merge"], RunOptions::write())?;
+        } else {
+            return Err(error);
+        }
+        return Err(if conflict { GitError::PickConflicts } else { error });
+    }
     if !commit {
         git.run_with(root, ["reset", "-q"], RunOptions::write())?;
     }
@@ -267,7 +286,7 @@ pub fn cherry_pick_many(git: &Git, root: &Path, oids: &[String], commit: bool) -
     args.push("--end-of-options");
     args.extend(oids.iter().map(String::as_str));
     let message = format!("Auto stash before cherry-pick of {} commits", oids.len());
-    with_autostash(git, root, &message, || pick(git, root, &args, commit))
+    with_autostash(git, root, &message, |stashed| pick(git, root, &args, commit, stashed))
 }
 
 /// Adds a commit that undoes `oid` (COMMIT-6), with Git's default message.
@@ -280,7 +299,7 @@ pub fn revert(git: &Git, root: &Path, oid: &str, merge_commit: bool) -> Result<b
     }
     args.extend(["--end-of-options", oid]);
     let message = format!("Auto stash before revert of {}", short(oid));
-    with_autostash(git, root, &message, || {
+    with_autostash(git, root, &message, |_| {
         git.run_with(root, args, RunOptions::write().config(MESSAGE_CONFIG)).map(|_| ())
     })
 }
@@ -395,105 +414,6 @@ pub fn is_published(git: &Git, root: &Path, oid: &str) -> Result<bool, GitError>
     let output =
         git.run_with(root, ["branch", "--remotes", "--contains", oid, "--format=%(refname)"], RunOptions::read())?;
     Ok(!output.stdout_str()?.trim().is_empty())
-}
-
-/// What rewording a commit would do, shown before the user confirms.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct RewordImpact {
-    /// Commits after it on the current branch that a rebase would rewrite;
-    /// `None` when it is not on the current branch (cannot be reworded here).
-    pub rebased: Option<u32>,
-    /// Merge commits follow it: the reword is refused.
-    pub merges_after: bool,
-    /// It is already on a remote: pushing afterwards needs force.
-    pub published: bool,
-}
-
-pub fn reword_impact(git: &Git, root: &Path, oid: &str) -> Result<RewordImpact, GitError> {
-    validate_commit(oid)?;
-    let published = is_published(git, root, oid)?;
-    let ancestor =
-        git.run_with(root, ["merge-base", "--is-ancestor", oid, "HEAD"], RunOptions::read().ok_codes(&[0, 1, 128]))?;
-    if ancestor.code != 0 {
-        return Ok(RewordImpact { rebased: None, merges_after: false, published });
-    }
-    let range = format!("{oid}..HEAD");
-    let count = git.run(root, ["rev-list", "--count", &range])?;
-    let rebased = count.stdout_str()?.trim().parse().map_err(|_| GitError::Unexpected("rev-list count"))?;
-    let merges = git.run(root, ["rev-list", "--merges", &format!("{oid}^!"), &range])?;
-    Ok(RewordImpact { rebased: Some(rebased), merges_after: !merges.stdout_str()?.trim().is_empty(), published })
-}
-
-/// Changes the message of a commit (COMMIT-3, COMMIT-11). The last commit is
-/// amended with its message only (staged changes are not added); an older one
-/// is reworded by a rebase that stops at it. That rebase is refused when the
-/// commit is not on the current branch or merges follow it, as replaying
-/// merges could change history in ways the user did not ask for.
-pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), GitError> {
-    validate_commit(oid)?;
-    let message = message.trim();
-    if message.is_empty() || message.contains('\0') {
-        return Err(GitError::InvalidInput("the commit message is empty"));
-    }
-    if current_operation(git, root)?.is_some() {
-        return Err(GitError::InvalidInput("finish the operation in progress first"));
-    }
-    let amend = |git: &Git| {
-        git.run_with(
-            root,
-            ["commit", "--amend", "--only", "--allow-empty", "--file=-"],
-            RunOptions::write().input(message.as_bytes()),
-        )
-        .map(|_| ())
-    };
-    let head = git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim().to_owned();
-    let full = commit_of(git, root, oid)?;
-    if full == head {
-        return amend(git);
-    }
-    // An ancestor of HEAD on the current branch, with no merge after it.
-    let ancestor =
-        git.run_with(root, ["merge-base", "--is-ancestor", &full, "HEAD"], RunOptions::read().ok_codes(&[0, 1]))?;
-    if ancestor.code != 0 {
-        return Err(GitError::InvalidInput("the commit is not on the current branch"));
-    }
-    let merges = git.run(root, ["rev-list", "--merges", &format!("{full}^!"), &format!("{full}..HEAD")])?;
-    if !merges.stdout_str()?.trim().is_empty() {
-        return Err(GitError::InvalidInput("merge commits follow this commit; reword it with an interactive rebase"));
-    }
-    let parent = rev_parse(git, root, &format!("{full}^"))?;
-    let mut args = vec!["rebase", "--interactive", "--autostash"];
-    match &parent {
-        Some(base) => args.extend(["--end-of-options", base]),
-        None => args.push("--root"),
-    }
-    // The first picked commit is the one to reword: stop there. Git runs this
-    // with the shell and the file's name; `sed -i` differs between systems.
-    let edit_first = r#"f() { sed -e '1s/^pick /edit /' "$1" > "$1.new" && mv -f "$1.new" "$1"; }; f"#;
-    let env = [("GIT_SEQUENCE_EDITOR", edit_first.to_owned()), ("GIT_EDITOR", "true".to_owned())];
-    // The list of commits must look as the command above expects.
-    let config: Vec<(&str, &str)> = MESSAGE_CONFIG
-        .iter()
-        .copied()
-        .chain([
-            ("rebase.abbreviateCommands", "false"),
-            ("rebase.rebaseMerges", "false"),
-            ("rebase.autoSquash", "false"),
-        ])
-        .collect();
-    git.run_with(root, args, RunOptions::write().env(&env).config(&config))?;
-    // Never give the message to another commit.
-    if git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim() != full {
-        if current_operation(git, root)?.is_some() {
-            git.run_with(root, ["rebase", "--abort"], RunOptions::write())?;
-        }
-        return Err(GitError::Unexpected("the rebase did not stop at the commit"));
-    }
-    amend(git)?;
-    git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env).config(MESSAGE_CONFIG))?;
-    Ok(())
 }
 
 /// Deletes the untracked `*.orig` backups merge tools leave behind (SET-5f).

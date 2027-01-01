@@ -5,10 +5,12 @@ use std::path::Path;
 
 use common::{Sandbox, write};
 use gitmamoru_core::error::{AppError, ErrorCode};
+use gitmamoru_core::git::GitError;
 use gitmamoru_core::git::RunOptions;
 use gitmamoru_core::git::conflicts::{self, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
 use gitmamoru_core::git::repository::{Operation, inspect};
+use gitmamoru_core::git::reword;
 
 fn rev(sandbox: &Sandbox, root: &Path, what: &str) -> String {
     sandbox.sh(root, &["rev-parse", what]).trim().to_owned()
@@ -175,21 +177,21 @@ fn reword_the_last_and_an_older_commit() {
     sandbox.sh(&root, &["add", "staged.txt"]);
 
     let head = rev(&sandbox, &root, "HEAD");
-    operations::reword(&git, &root, &head, "third, reworded\n\nwith a body").unwrap();
+    reword::reword(&git, &root, &head, "third, reworded\n\nwith a body").unwrap();
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s"]).trim(), "third, reworded");
     assert!(!sandbox.sh(&root, &["show", "--stat", "HEAD"]).contains("staged.txt"));
 
     let second = rev(&sandbox, &root, "HEAD~1");
-    operations::reword(&git, &root, &second, "second, reworded").unwrap();
+    reword::reword(&git, &root, &second, "second, reworded").unwrap();
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s", "HEAD~1"]).trim(), "second, reworded");
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s"]).trim(), "third, reworded");
     assert!(sandbox.sh(&root, &["status", "--porcelain"]).contains("A  staged.txt"), "the staged change is kept");
     assert_eq!(inspect(&git, &root).unwrap().operation, None);
 
     let initial = rev(&sandbox, &root, "HEAD~2");
-    operations::reword(&git, &root, &initial, "root, reworded").unwrap();
+    reword::reword(&git, &root, &initial, "root, reworded").unwrap();
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%s", "HEAD~2"]).trim(), "root, reworded");
-    assert!(operations::reword(&git, &root, &initial, "  ").is_err());
+    assert!(reword::reword(&git, &root, &initial, "  ").is_err());
 }
 
 #[test]
@@ -297,16 +299,16 @@ fn reword_impact_counts_the_commits_to_rewrite() {
         sandbox.sh(&root, &["add", "."]);
         sandbox.sh(&root, &["commit", "-qm", n]);
     }
-    let impact = operations::reword_impact(&git, &root, &first).unwrap();
+    let impact = reword::reword_impact(&git, &root, &first).unwrap();
     assert_eq!(impact.rebased, Some(3));
-    assert!(!impact.merges_after && !impact.published);
+    assert!(!impact.published);
     let head = rev(&sandbox, &root, "HEAD");
-    assert_eq!(operations::reword_impact(&git, &root, &head).unwrap().rebased, Some(0));
+    assert_eq!(reword::reword_impact(&git, &root, &head).unwrap().rebased, Some(0));
     sandbox.sh(&root, &["switch", "-q", "-c", "other", &first]);
     write(&root.join("o.txt"), "o");
     sandbox.sh(&root, &["add", "."]);
     sandbox.sh(&root, &["commit", "-qm", "o"]);
-    assert_eq!(operations::reword_impact(&git, &root, &head).unwrap().rebased, None, "not on this branch");
+    assert_eq!(reword::reword_impact(&git, &root, &head).unwrap().rebased, None, "not on this branch");
 }
 
 #[test]
@@ -432,7 +434,7 @@ fn reword_an_older_commit_whatever_the_rebase_settings() {
         }
         sandbox.sh(&root, &["config", key, value]);
         let second = rev(&sandbox, &root, "HEAD~2");
-        operations::reword(&git, &root, &second, "reworded").unwrap();
+        reword::reword(&git, &root, &second, "reworded").unwrap();
         let subjects = sandbox.sh(&root, &["log", "-3", "--format=%s"]);
         assert_eq!(subjects.lines().collect::<Vec<_>>(), ["fourth", "fixup! initial", "reworded"], "{key}");
     }
@@ -463,4 +465,103 @@ fn a_cherry_pick_beside_a_moved_submodule_leaves_the_stashes_of_the_user() {
     assert!(!operations::cherry_pick(&git, &root, &topic, false, true).unwrap());
     assert_eq!(sandbox.sh(&root, &["stash", "list"]).lines().count(), 1);
     assert!(!root.join("mine.txt").exists());
+}
+
+#[test]
+fn rewording_keeps_merges_files_and_the_index() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let commit = |name: &str| {
+        write(&root.join(name), name);
+        sandbox.sh(&root, &["add", name]);
+        sandbox.sh(&root, &["commit", "-qm", name]);
+    };
+    commit("second");
+    sandbox.sh(&root, &["switch", "-qc", "side"]);
+    commit("side");
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    commit("main");
+    sandbox.sh(&root, &["merge", "-q", "--no-edit", "side"]);
+    commit("last");
+    sandbox.sh(&root, &["branch", "between", "HEAD~1"]);
+    sandbox.sh(&root, &["config", "rebase.updateRefs", "true"]);
+    write(&root.join("second"), "staged");
+    sandbox.sh(&root, &["add", "second"]);
+    write(&root.join("second"), "and more");
+    write(&root.join("new"), "new");
+    sandbox.sh(&root, &["add", "-N", "new"]);
+
+    let state = || {
+        let trees = sandbox.sh(&root, &["log", "--topo-order", "--format=%T %ad %an", "--date=raw"]);
+        (trees, sandbox.sh(&root, &["status", "--porcelain"]), sandbox.sh(&root, &["diff", "--cached"]))
+    };
+    let before = state();
+    for (commit, message) in [("HEAD~1", "the merge"), ("HEAD~3", "# the second"), ("HEAD~4", "the first")] {
+        let oid = rev(&sandbox, &root, commit);
+        reword::reword(&git, &root, &oid, message).unwrap();
+        assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B", commit]).trim(), message);
+    }
+    assert_eq!(state(), before);
+    assert_eq!(rev(&sandbox, &root, "between"), rev(&sandbox, &root, "HEAD~1"));
+    assert_eq!(rev(&sandbox, &root, "side"), rev(&sandbox, &root, "HEAD~1^2"));
+    sandbox.sh(&root, &["fsck", "--strict"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn rewording_an_older_commit_runs_the_message_hook() {
+    use std::os::unix::fs::PermissionsExt;
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let first = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["commit", "-q", "--allow-empty", "-m", "second"]);
+    let head = rev(&sandbox, &root, "HEAD");
+    let hook = root.join(".git/hooks/commit-msg");
+    write(&hook, "#!/bin/sh\ngrep -q bad \"$1\" && { echo 'not this one' >&2; exit 1; }\necho 'Change: 1' >> \"$1\"\n");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let refused = reword::reword(&git, &root, &first, "bad").unwrap_err();
+    assert!(format!("{refused:?}").contains("not this one"), "{refused:?}");
+    assert_eq!(rev(&sandbox, &root, "HEAD"), head);
+    reword::reword(&git, &root, &first, "good").unwrap();
+    assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B", "HEAD~1"]).trim(), "good\nChange: 1");
+}
+
+#[test]
+fn a_cherry_pick_that_cannot_go_on_changes_nothing() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["switch", "-qc", "other"]);
+    let mut picked = Vec::new();
+    for (file, text) in [("one.txt", "1"), ("README.md", "theirs\n"), ("free.txt", "theirs\n")] {
+        write(&root.join(file), text);
+        sandbox.sh(&root, &["add", "."]);
+        sandbox.sh(&root, &["commit", "-qm", file]);
+        picked.push(rev(&sandbox, &root, "HEAD"));
+    }
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("README.md"), "ours\n");
+    sandbox.sh(&root, &["commit", "-qam", "ours"]);
+    write(&root.join("staged.txt"), "staged");
+    sandbox.sh(&root, &["add", "staged.txt"]);
+    write(&root.join("free.txt"), "mine, not tracked");
+    let state = || {
+        let status = sandbox.sh(&root, &["status", "--porcelain"]);
+        (rev(&sandbox, &root, "HEAD"), status, sandbox.sh(&root, &["stash", "list"]))
+    };
+    let before = state();
+
+    // An untracked file is in the way of the second commit.
+    let refused = operations::cherry_pick_many(&git, &root, &[picked[0].clone(), picked[2].clone()], true);
+    assert!(refused.is_err());
+    assert_eq!(state(), before);
+    // Conflicts without a commit: nothing could be continued or aborted.
+    for oids in [&picked[..2], &picked[1..2]] {
+        let refused = operations::cherry_pick_many(&git, &root, oids, false).unwrap_err();
+        assert!(matches!(refused, GitError::PickConflicts), "{refused:?}");
+        assert_eq!(state(), before);
+        assert!(!root.join(".git/sequencer").exists());
+    }
 }

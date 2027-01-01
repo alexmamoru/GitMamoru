@@ -4,13 +4,17 @@
 //! when another stash is created or dropped, the commit id does not. The id is
 //! turned into the current `stash@{n}` right before each command.
 
-use std::path::Path;
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::files::write_whole;
+use super::repository::git_dir;
 use super::staging::pathspec_input;
-use super::{Git, GitError, RunOptions, is_object_id};
+use super::{FailureKind, Git, GitError, RunOptions, is_object_id, rev_parse};
 
 /// One entry of `git stash list`, newest first.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -169,6 +173,52 @@ pub fn push(git: &Git, root: &Path, request: &StashRequest) -> Result<(), GitErr
     Ok(())
 }
 
+/// Runs `git stash apply` or `pop` so that a refusal changes nothing, which
+/// Git alone does not promise: with `--index` it first unstages what is staged,
+/// and it creates the untracked files of the stash even when it refuses the
+/// others, or the other way round.
+fn restore(git: &Git, root: &Path, oid: &str, args: &[&str], index: bool) -> Result<(), GitError> {
+    let untracked = untracked_files(git, root, oid)?;
+    let in_the_way: Vec<String> = untracked
+        .iter()
+        .filter(|path| path.symlink_metadata().is_ok())
+        .map(|path| format!("\t{}", path.strip_prefix(root).unwrap_or(path).display()))
+        .collect();
+    if !in_the_way.is_empty() {
+        return Err(GitError::Failed {
+            command: "stash".into(),
+            code: None,
+            stderr: format!(
+                "error: The following untracked working tree files would be overwritten by merge:\n{}",
+                in_the_way.join("\n")
+            ),
+        });
+    }
+    let file = git_dir(git, root)?.join("index");
+    let before = if index { std::fs::read(&file).ok() } else { None };
+    let result = git.run_with(root, args, RunOptions::write());
+    if let Err(error) = &result
+        && error.failure_kind() != Some(FailureKind::Conflict)
+    {
+        if let Some(before) = before {
+            write_whole(&file, &before)?;
+        }
+        // None of them was there before, and the stash still has them.
+        for path in &untracked {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+    result.map(|_| ())
+}
+
+/// The untracked files a stash holds: those of its third parent.
+fn untracked_files(git: &Git, root: &Path, oid: &str) -> Result<Vec<PathBuf>, GitError> {
+    let Some(parent) = rev_parse(git, root, &format!("{oid}^3"))? else { return Ok(Vec::new()) };
+    let files = git.run(root, ["ls-tree", "-r", "-z", "--name-only", "--full-tree", &parent])?;
+    let names = files.stdout.split(|byte| *byte == 0).filter(|name| !name.is_empty());
+    Ok(names.map(|name| root.join(OsStr::from_bytes(name))).collect())
+}
+
 /// Applies a stash and keeps it. `index` also restores what was staged.
 pub fn apply(git: &Git, root: &Path, oid: &str, index: bool) -> Result<(), GitError> {
     let selector = selector(git, root, oid)?;
@@ -177,8 +227,7 @@ pub fn apply(git: &Git, root: &Path, oid: &str, index: bool) -> Result<(), GitEr
         args.push("--index");
     }
     args.push(&selector);
-    git.run_with(root, args, RunOptions::write())?;
-    Ok(())
+    restore(git, root, oid, &args, index)
 }
 
 /// Applies a stash and drops it. On conflicts Git keeps the stash (STASH-5).
@@ -189,8 +238,7 @@ pub fn pop(git: &Git, root: &Path, oid: &str, index: bool) -> Result<(), GitErro
         args.push("--index");
     }
     args.push(&selector);
-    git.run_with(root, args, RunOptions::write())?;
-    Ok(())
+    restore(git, root, oid, &args, index)
 }
 
 /// Deletes a stash. The UI asks first (STASH-5).

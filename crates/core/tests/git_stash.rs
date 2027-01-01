@@ -75,3 +75,52 @@ fn a_conflicting_pop_keeps_the_stash() {
     assert_eq!(error.code, ErrorCode::Conflict);
     assert_eq!(stash::list(&git, &root).unwrap().len(), 1);
 }
+
+#[test]
+fn a_refused_apply_keeps_what_is_staged() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "stashed\n");
+    sandbox.sh(&root, &["add", "README.md"]);
+    stash::push(&git, &root, &StashRequest::default()).unwrap();
+    write(&root.join("README.md"), "changed since\n");
+    write(&root.join("staged.txt"), "staged\n");
+    sandbox.sh(&root, &["add", "staged.txt"]);
+    let before = sandbox.sh(&root, &["status", "--porcelain"]);
+    let oid = stash::list(&git, &root).unwrap()[0].oid.clone();
+    assert!(stash::apply(&git, &root, &oid, true).is_err());
+    assert!(stash::pop(&git, &root, &oid, true).is_err());
+    assert_eq!(sandbox.sh(&root, &["status", "--porcelain"]), before);
+    assert_eq!(stash::list(&git, &root).unwrap().len(), 1);
+}
+
+#[test]
+fn a_stash_with_new_files_is_applied_completely_or_not_at_all() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("README.md"), "stashed\n");
+    write(&root.join("dir/one.txt"), "one\n");
+    write(&root.join("two.txt"), "two\n");
+    stash::push(&git, &root, &StashRequest { include_untracked: true, ..Default::default() }).unwrap();
+    let oid = stash::list(&git, &root).unwrap()[0].oid.clone();
+    let status = || sandbox.sh(&root, &["status", "--porcelain", "--untracked-files=all"]);
+
+    // One of the new files is here again.
+    write(&root.join("two.txt"), "mine\n");
+    let refused = AppError::from(stash::pop(&git, &root, &oid, false).unwrap_err());
+    assert_eq!(refused.code, ErrorCode::LocalChanges);
+    assert!(refused.detail.unwrap().contains("two.txt"));
+    assert_eq!(status(), "?? two.txt\n");
+    fs::remove_file(root.join("two.txt")).unwrap();
+
+    // Or the tracked file has changes.
+    write(&root.join("README.md"), "mine\n");
+    assert!(stash::pop(&git, &root, &oid, false).is_err());
+    assert_eq!(status(), " M README.md\n");
+    sandbox.sh(&root, &["restore", "README.md"]);
+
+    stash::pop(&git, &root, &oid, false).unwrap();
+    assert_eq!(status(), " M README.md\n?? dir/one.txt\n?? two.txt\n");
+}

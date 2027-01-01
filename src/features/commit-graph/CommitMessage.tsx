@@ -50,7 +50,7 @@ export function CommitMessage({
     setImpact(null);
     setEditing(true);
     ipc.opRewordImpact(path, oid).then(setImpact, () => {
-      setImpact({ rebased: null, mergesAfter: false, published: false });
+      setImpact({ rebased: null, published: false });
     });
     requestAnimationFrame(() => summaryRef.current?.focus());
   };
@@ -59,8 +59,7 @@ export function CommitMessage({
     ? `${summary.trim()}\n\n${description.trim()}`
     : summary.trim();
   const unchanged = newMessage === message.trim();
-  const allowed =
-    impact !== null && impact.rebased !== null && !impact.mergesAfter;
+  const allowed = impact !== null && impact.rebased !== null;
 
   const save = () => {
     if (!allowed || unchanged || !summary.trim() || busy) return;
@@ -109,7 +108,6 @@ export function CommitMessage({
   const notice = () => {
     if (!impact) return t("common.loading");
     if (impact.rebased === null) return t("details.reword.notOnBranch");
-    if (impact.mergesAfter) return t("details.reword.mergesAfter");
     return impact.rebased === 0
       ? t("details.reword.amend")
       : t("details.reword.rebase", { count: impact.rebased });
