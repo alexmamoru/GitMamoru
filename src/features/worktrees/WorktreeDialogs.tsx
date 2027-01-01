@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Dialog } from "../../components/ui/Dialog";
 import { TextField } from "../../components/ui/TextField";
 import { ipc, toAppError } from "../../services/ipc";
+import { useBrowse } from "../repositories/useBrowse";
 import { useGraph } from "../../stores/graph";
 import { notifySuccess } from "../../stores/notifications";
 import { useRepoState } from "../../stores/repoState";
@@ -56,6 +57,7 @@ function CreateWorktree({
   const [name, setName] = useState("");
   const branch = mode === "existing" ? existing : name.trim();
   const [folder, setFolder] = useState<string | null>(null);
+  const browse = useBrowse(setFolder);
   const target = folder ?? suggestedFolder(path, branch);
   const [openAfter, setOpenAfter] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -180,11 +182,7 @@ function CreateWorktree({
         addon={
           <Button
             onClick={() => {
-              void ipc
-                .pickDirectory(t("worktrees.pickFolder"), null)
-                .then((picked) => {
-                  if (picked) setFolder(picked);
-                });
+              browse(t("worktrees.pickFolder"), null);
             }}
           >
             {t("dialogs.browse")}

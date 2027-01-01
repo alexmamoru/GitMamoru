@@ -11,7 +11,8 @@ import {
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { TextField } from "../../components/ui/TextField";
-import { ipc, toAppError } from "../../services/ipc";
+import { pickSshKey } from "../../app/pickPath";
+import { toAppError } from "../../services/ipc";
 import { reportError } from "../../stores/notifications";
 import {
   PROFILE_COLORS,
@@ -67,7 +68,7 @@ function ProfileForm({
   };
   const browse = () => {
     setError(null);
-    ipc.pickSshKey(t("profiles.sshPick")).then(
+    pickSshKey(t("profiles.sshPick")).then(
       (picked) => {
         if (picked) setSshKey(picked);
       },

@@ -7,6 +7,7 @@ import { operationLabel } from "../utils/git";
  * User-level repository actions shared by the dashboard, dialogs, tabs and
  * commands. They combine backend calls with the stores they affect.
  */
+import { pickFolder } from "./pickPath";
 import i18n from "../i18n";
 import { ipc, toAppError } from "../services/ipc";
 import {
@@ -131,7 +132,7 @@ export async function openRepository(path: string): Promise<boolean> {
 /** Lets the user pick a folder and opens the repository in it. */
 export async function pickAndOpenRepository() {
   try {
-    const path = await ipc.pickDirectory(
+    const path = await pickFolder(
       i18n.t("dialogs.open.title"),
       useSettings.getState().defaultDirectory,
     );

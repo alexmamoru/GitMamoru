@@ -42,6 +42,7 @@ This release is for Linux. For macOS there is a separate
 
 - It works without GitMamoru installed: its tab offers to download the program it needs, about
   10 MB, and checks it before it runs.
+- "Open repository" and "Browse…" work: the tab has a folder picker of its own.
 - Its tab opens faster and always shows the repository of its own workspace. Patches are saved
   in the downloads folder. It no longer closes and opens Orca's sidebars.
 

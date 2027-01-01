@@ -67,6 +67,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - When Git refuses a stash, a cherry-pick of several commits or the checkout of
   a remote branch, nothing is left half done. A cherry-pick without a commit
   that meets conflicts is taken back when it could not be continued.
+- "Open repository", "Browse…" and the choice of an SSH key did nothing in the
+  Orca plugin but say that the server does not have this feature. It has a
+  folder picker of its own now.
 - In the Orca plugin, patches are saved in the downloads folder; they could not
   be saved there before.
 - A terminal is no longer opened in the home folder when the repository's

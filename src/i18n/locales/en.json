@@ -257,6 +257,15 @@
     "open": {
       "title": "Open repository"
     },
+    "picker": {
+      "choose": "Choose",
+      "folder": "Folder",
+      "file": "File",
+      "content": "Content of the folder",
+      "up": "Up one level",
+      "repository": "repository",
+      "failed": "This folder cannot be shown. Enter the full path."
+    },
     "browse": "Browse…",
     "browseFailed": "The folder picker could not be opened.",
     "directoryRequired": "Enter an absolute path, starting with /.",

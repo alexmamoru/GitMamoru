@@ -7,6 +7,7 @@
 pub mod app;
 pub mod browsers;
 pub mod error;
+pub mod folders;
 pub mod git;
 pub mod identity;
 pub mod locales;

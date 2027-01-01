@@ -142,6 +142,7 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         #[cfg(feature = "window")]
         commands::dialogs::pick_directory,
         commands::system::open_url,
+        commands::system::folder_list,
         commands::system::browsers_list,
         commands::locales::system_date_locale,
         commands::writer::agent_write,

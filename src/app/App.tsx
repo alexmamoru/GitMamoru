@@ -1,3 +1,4 @@
+import { FolderPicker } from "./FolderPicker";
 import { useEffect, useState } from "react";
 
 import { CloneDialog } from "../features/repositories/CloneDialog";
@@ -44,6 +45,7 @@ function Shell() {
       <CommandPalette />
       <CloneDialog />
       <InitDialog />
+      <FolderPicker />
       <AskpassDialog />
       <CloseTabDialog />
       <SwitchProfileDialog />

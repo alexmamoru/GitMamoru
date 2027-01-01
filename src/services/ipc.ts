@@ -72,6 +72,7 @@ import type { CommitDetails } from "../types/generated/CommitDetails";
 import type { CommitResult } from "../types/generated/CommitResult";
 import type { ConfigEntry } from "../types/generated/ConfigEntry";
 import type { DiffRequest } from "../types/generated/DiffRequest";
+import type { FolderList } from "../types/generated/FolderList";
 import type { ErrorCode } from "../types/generated/ErrorCode";
 import type { FileDiff } from "../types/generated/FileDiff";
 import type { FileVersion } from "../types/generated/FileVersion";
@@ -780,6 +781,9 @@ export const ipc = {
     call<Written>("agent_write", { path, request }),
 
   /** Native folder picker; `null` when cancelled. */
+  /** What is in a folder; the home folder when `path` is empty. */
+  folderList: (path: string, files: boolean) =>
+    call<FolderList>("folder_list", { path, files }),
   pickDirectory: (title: string, directory: string | null) =>
     call<string | null>("pick_directory", { title, directory }),
 };
