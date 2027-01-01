@@ -77,6 +77,7 @@ import type { FileDiff } from "../types/generated/FileDiff";
 import type { FileVersion } from "../types/generated/FileVersion";
 import type { GitInfo } from "../types/generated/GitInfo";
 import type { GraphOpened } from "../types/generated/GraphOpened";
+import type { Changes } from "../types/generated/Changes";
 import type { Edge } from "../types/generated/Edge";
 import type { GraphPage } from "../types/generated/GraphPage";
 import type { GraphRow } from "../types/generated/GraphRow";
@@ -210,12 +211,19 @@ async function run(
 
 /** A page of the graph as it is sent: four numbers for each edge. */
 type PageSent = Omit<GraphPage, "rows"> & {
-  rows: (Omit<GraphRow, "edges"> & { edges: number[] })[];
+  rows: (Omit<GraphRow, "edges"> & { edges: number[] | Edge[] })[];
 };
 const EDGE_KINDS = ["through", "in", "out"] as const;
 
-/** Reads edges written by `compact` in `graph.rs`. */
-export function edgesOf(sent: readonly number[]): Edge[] {
+const areEdges = (sent: number[] | Edge[]): sent is Edge[] =>
+  typeof sent[0] === "object";
+
+/**
+ * Reads edges written by `compact` in `graph.rs`. The Orca plugin may run with
+ * an installed application up to 1.3.25, which sends them as objects.
+ */
+export function edgesOf(sent: number[] | Edge[]): Edge[] {
+  if (areEdges(sent)) return sent;
   const edges: Edge[] = [];
   for (let i = 0; i + 3 < sent.length; i += 4) {
     const [from = 0, to = 0, color = 0, kind = 0] = sent.slice(i, i + 4);
@@ -228,6 +236,18 @@ export function edgesOf(sent: readonly number[]): Edge[] {
     });
   }
   return edges;
+}
+
+let unstamped = 0;
+
+/** Applications up to 1.3.25 send no stamp: each of their answers is new. */
+export function stamped(snapshot: RepositorySnapshot): RepositorySnapshot {
+  const changes = snapshot.changes as
+    | (Omit<Changes, "stamp"> & { stamp?: string })
+    | null;
+  if (!changes || changes.stamp !== undefined) return snapshot;
+  const stamp = `#${String(++unstamped)}`;
+  return { ...snapshot, changes: { ...changes, stamp } };
 }
 
 export const ipc = {
@@ -282,7 +302,9 @@ export const ipc = {
   repoOpen: (path: string) => call<OpenedRepository>("repo_open", { path }),
   /** `entryLimit` 0 returns status counts only. */
   repoSnapshot: (path: string, entryLimit: number | null = null) =>
-    call<RepositorySnapshot>("repo_snapshot", { path, entryLimit }),
+    call<RepositorySnapshot>("repo_snapshot", { path, entryLimit }).then(
+      stamped,
+    ),
   /** A repository's line on the dashboard; `wip` reads its changes too. */
   repoSummary: (path: string, wip: boolean) =>
     call<RepositorySummary>("repo_summary", { path, wip }),
