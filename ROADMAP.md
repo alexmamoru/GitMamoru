@@ -70,6 +70,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
       decision, 2026-12-30).
 - [x] Linux release 1.3.21 with a merge request from the menu of a remote branch (owner
       decision, 2026-12-31).
+- [x] Linux release 1.3.23: a merge request from a branch with unpushed commits offers to push
+  them first (owner approval 2027-01-01)
 
 ## Phase 12
 
