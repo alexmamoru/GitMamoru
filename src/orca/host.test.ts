@@ -23,6 +23,11 @@ beforeEach(() => {
       text,
     })),
   });
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  });
   vi.stubGlobal("window", {
     orca: {
       plugin: {
@@ -88,5 +93,59 @@ describe("commands of the page", () => {
       times.push(now);
     }
     expect(most).toBeLessThan(110);
+  });
+});
+
+describe("the workspace of an empty tab", () => {
+  /** What the page asks the worker for; `written` is what its file then says. */
+  const asked = async (
+    state: unknown,
+    written: string,
+    visibilityState = "visible",
+  ) => {
+    vi.stubGlobal("document", {
+      visibilityState,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    });
+    let change: (document: { content: { text: string } }) => void = () =>
+      undefined;
+    const requests: [string, unknown][] = [];
+    window.orca.document = {
+      get: () => Promise.resolve({ content: { text: "" } }),
+      onDidChange: (handler) => {
+        change = handler;
+        return { dispose: () => undefined };
+      },
+      getViewState: () => state,
+      setViewState: () => undefined,
+    };
+    window.orca.plugin.request = (name, input) => {
+      requests.push([name, input]);
+      if (name === "locate") change({ content: { text: written } });
+      return Promise.resolve({});
+    };
+    await import("./host");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return requests;
+  };
+
+  it("is the remembered one", async () => {
+    expect(await asked({ workspace: "/own" }, "")).toMatchObject([
+      ["start", { document: "", workspace: "/own" }],
+    ]);
+  });
+
+  it("is read from the file once the worker has written it there", async () => {
+    expect(await asked(null, '{"folder":"/own"}')).toMatchObject([
+      ["locate", {}],
+      ["located", {}],
+      ["start", { document: '{"folder":"/own"}' }],
+    ]);
+  });
+
+  it("is not asked for while the tab is hidden", async () => {
+    const requests = await asked(null, "{}", "hidden");
+    expect(requests).toEqual([]);
   });
 });

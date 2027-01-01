@@ -16,6 +16,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The Orca plugin's tab could show "Loading" for seconds: Orca lets a page that
   sends many requests wait, so they now go in groups. A repository is no longer
   read twice when its tab opens.
+- A tab of the Orca plugin made with "+" could show the repository of another
+  workspace, for example after an update of the plugin. It now finds out where
+  it is from its own file and remembers it.
 - Short Git commands are noticed as soon as they end, no longer up to 25 ms
   later, so repositories open and refresh faster, in the window too.
 

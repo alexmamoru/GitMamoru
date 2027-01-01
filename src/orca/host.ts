@@ -9,6 +9,10 @@ interface OrcaError {
   retryAfterMs?: number;
 }
 
+interface OrcaDocument {
+  content: { text?: string };
+}
+
 interface OrcaFrame {
   plugin: {
     request: (
@@ -19,7 +23,15 @@ interface OrcaFrame {
     on: (name: string, handler: (payload: unknown) => void) => unknown;
   };
   shell?: { openExternal: (url: string) => Promise<unknown> };
-  document?: { get: () => Promise<{ content: { text?: string } }> };
+  document?: {
+    get: () => Promise<OrcaDocument>;
+    onDidChange: (handler: (document: OrcaDocument) => void) => {
+      dispose: () => void;
+    };
+    /** Kept by Orca for the tab, also when its page is made anew. */
+    getViewState: () => unknown;
+    setViewState: (state: unknown) => void;
+  };
 }
 
 declare global {
@@ -44,6 +56,8 @@ const INPUT_CHARS = 10_000;
 const client = crypto.randomUUID();
 /** The worker ends a backend whose page has been silent for a while. */
 const PING_MS = 10_000;
+/** How long a tab waits for its file to say where it is. */
+const LOCATE_MS = 3_000;
 
 const handlers = new Map<string, Set<(payload: unknown) => void>>();
 let calls = 0;
@@ -214,6 +228,8 @@ export interface FolderRepository {
 
 /** What this tab was opened for. */
 interface Opened {
+  /** The workspace found for a tab whose file does not name one. */
+  workspace?: string;
   repository?: string;
   folder?: Folder;
 }
@@ -229,6 +245,58 @@ let offer: (download: Download) => Promise<void> = () =>
 /** `show` asks the user, and ends once the program is there (DownloadScreen.tsx). */
 export function onDownload(show: typeof offer) {
   offer = show;
+}
+
+const shown = () =>
+  new Promise<void>((resolve) => {
+    const look = () => {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", look);
+      resolve();
+    };
+    document.addEventListener("visibilitychange", look);
+    look();
+  });
+
+/** What the worker writes into the file of this tab; empty when it does not come. */
+async function readPlace(file: NonNullable<OrcaFrame["document"]>) {
+  let found: (text: string) => void = () => undefined;
+  const text = new Promise<string>((resolve) => {
+    found = resolve;
+  });
+  const listening = file.onDidChange(({ content }) => {
+    if (content.text?.trim()) found(content.text);
+  });
+  const timer = setTimeout(() => found(""), LOCATE_MS);
+  try {
+    await ask("locate", {});
+    return await text;
+  } finally {
+    clearTimeout(timer);
+    listening.dispose();
+    void ask("located", {}).catch(() => undefined);
+  }
+}
+
+/**
+ * What `start` needs to know for a tab made with "+". Its file is empty, and
+ * Orca tells neither its path nor its workspace; the one in front may be
+ * another, as Orca answers late while the user changes workspaces. So the
+ * worker writes into each such file where it is, until this page has read its
+ * own, which Orca passes on only to a tab that is shown. Orca then remembers
+ * it for the tab.
+ */
+async function place(): Promise<{ workspace?: string; document?: string }> {
+  const file = window.orca.document;
+  const state = file?.getViewState() as
+    { workspace?: string } | null | undefined;
+  if (state?.workspace) return { workspace: state.workspace };
+  for (let attempt = 0; file && attempt < 3; attempt += 1) {
+    await shown();
+    const document = await readPlace(file);
+    if (document) return { document };
+  }
+  return {};
 }
 
 async function start() {
@@ -248,8 +316,10 @@ async function start() {
     ?.get()
     .then((document) => document.content.text ?? "")
     .catch(() => "");
+  const empty = !text?.trim();
+  const own = empty ? await place() : {};
   const run = () =>
-    ask("start", { document: text ?? "" }) as Promise<
+    ask("start", { document: text ?? "", ...own }) as Promise<
       Opened & { download?: Download }
     >;
   let opened = await run();
@@ -257,6 +327,8 @@ async function start() {
     await offer(opened.download);
     opened = await run();
   }
+  if (empty && opened.workspace)
+    window.orca.document?.setViewState({ workspace: opened.workspace });
   setInterval(() => void ask("ping", {}).catch(() => undefined), PING_MS);
   return opened;
 }

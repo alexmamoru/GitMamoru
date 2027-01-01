@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
@@ -308,7 +308,38 @@ export default function activate(orca) {
     return true;
   }
 
-  orca.panels.handle("start", async ({ client, document }) => {
+  /** The empty files of tabs that say where they are, and for how many pages. */
+  const marked = new Map();
+  let locating = 0;
+  orca.panels.handle("locate", async () => {
+    locating += 1;
+    for (const { path, hostId } of await workspaces()) {
+      if (hostId && hostId !== "local") continue;
+      const text = `${JSON.stringify({ folder: path })}\n`;
+      for (const name of await readdir(path).catch(() => [])) {
+        const file = join(path, name);
+        if (!name.endsWith(".gitmamoru") || marked.has(file)) continue;
+        if ((await stat(file).catch(() => null))?.size !== 0) continue;
+        marked.set(file, text);
+        await writeFile(file, text).catch(() => marked.delete(file));
+      }
+    }
+    return null;
+  });
+  orca.panels.handle("located", async () => {
+    locating -= 1;
+    if (locating > 0) return null;
+    locating = 0;
+    // Empty again: Orca deletes such a file with its tab.
+    const files = [...marked];
+    marked.clear();
+    for (const [file, text] of files)
+      if ((await readFile(file, "utf8").catch(() => null)) === text)
+        await writeFile(file, "");
+    return null;
+  });
+
+  orca.panels.handle("start", async ({ client, document, workspace }) => {
     let root;
     if (document.trim()) {
       // A file of a repository could name any folder: only workspaces count.
@@ -322,14 +353,16 @@ export default function activate(orca) {
       }
     } else {
       // Made with "+": an empty file, which Orca deletes with its tab.
-      root = (await current()).path;
+      // The page knows its workspace, unless it could not find out.
+      root = (await workspaces()).find(({ path }) => path === workspace)?.path;
+      root ??= (await current()).path;
       if (await gitFolder(root)) await hideFiles(root);
     }
     const [shown, running] = await Promise.all([
       root ? shownIn(root) : {},
       launch(client),
     ]);
-    if (running) return shown;
+    if (running) return root ? { workspace: root, ...shown } : shown;
     const { version, file } = program;
     return { download: { version, bytes: file.bytes } };
   });

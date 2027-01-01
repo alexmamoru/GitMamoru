@@ -1,4 +1,11 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +18,7 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
   const path = process.env.PATH;
   let bin;
   let settings;
+  let workspaces;
   let handlers;
   const start = () => handlers.get("start")({ client: "a", document: "{}" });
   const script = (name, text) => {
@@ -22,11 +30,16 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
     // An application installed on this computer must not count.
     process.env.PATH = bin;
     settings = {};
+    workspaces = [];
     handlers = new Map();
     activate({
       host: {
         call: async (name) =>
-          name === "settings.get" ? { settings } : { workspaces: [] },
+          ({
+            "settings.get": { settings },
+            "workspace.list": { workspaces },
+            "workspace.readContext": { workspaceId: "front" },
+          })[name],
       },
       commands: { register: () => undefined },
       panels: {
@@ -45,6 +58,39 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
   it("is the installed application", async () => {
     script("gitmamoru", READY);
     expect(await start()).toEqual({});
+  });
+
+  it("opens an empty tab in its own workspace, else in the one in front", async () => {
+    script("gitmamoru", READY);
+    workspaces = ["front", "own"].map((id) => ({ id, path: join(bin, id) }));
+    const opened = async (workspace) =>
+      (await handlers.get("start")({ client: "a", document: "", workspace }))
+        .workspace;
+    expect(await opened(undefined)).toBe(join(bin, "front"));
+    expect(await opened(join(bin, "own"))).toBe(join(bin, "own"));
+    expect(await opened("/removed")).toBe(join(bin, "front"));
+  });
+
+  it("is told where its tab is by the tab's own empty file", async () => {
+    workspaces = ["one", "two"].map((id) => ({ id, path: join(bin, id) }));
+    const file = (id) => join(bin, id, "untitled.gitmamoru");
+    for (const { id, path } of workspaces) {
+      mkdirSync(path);
+      writeFileSync(file(id), "");
+    }
+    writeFileSync(join(bin, "one", "named.gitmamoru"), "{}");
+    const read = (id) => readFileSync(file(id), "utf8");
+    // Two pages look at the same time; the files wait for both.
+    await handlers.get("locate")({});
+    await handlers.get("locate")({});
+    await handlers.get("located")({});
+    for (const { id, path } of workspaces)
+      expect(JSON.parse(read(id))).toEqual({ folder: path });
+    await handlers.get("located")({});
+    expect([read("one"), read("two")]).toEqual(["", ""]);
+    expect(readFileSync(join(bin, "one", "named.gitmamoru"), "utf8")).toBe(
+      "{}",
+    );
   });
 
   it("is offered for download when there is none", async () => {
