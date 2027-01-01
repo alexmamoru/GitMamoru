@@ -8,11 +8,9 @@ repository in GitMamoru, in an editor tab. Experimental.
 - A workspace that is a folder of repositories first shows a list of them. Those with
   uncommitted changes or work in the last week are ticked; the chosen ones open as tabs, and
   again the next time. The button beside the "+" of GitMamoru's own tabs shows the list again.
-- Orca's sidebars close while the tab is in front and return as they were when it is left.
-  They can be opened meanwhile; a setting of the plugin turns this off.
 
-It needs Orca 1.4.300 or newer and GitMamoru 1.3.25 or newer installed on the same
-computer. The tab uses the accounts, settings and profiles of the installed application.
+It needs Orca 1.4.300 or newer. An installed GitMamoru has to be 1.3.25 or newer; the tab
+uses its accounts, settings and profiles.
 
 ## How it works
 
@@ -36,9 +34,6 @@ computer. The tab uses the accounts, settings and profiles of the installed appl
   empty `untitled.gitmamoru` in the workspace, which Orca deletes with its tab.
 - Repositories are looked for three levels deep, not in hidden folders, `node_modules`,
   `vendor` and build output (`folder.mjs`). The choice is kept in the application's settings.
-- Orca can only toggle its sidebars and does not say whether they are open. The tab finds
-  out by how its width changes (`src/orca/panels.ts`), and the worker puts them back about a
-  second after the tab has gone silent (`side-panels.mjs`).
 
 ## Build and load
 

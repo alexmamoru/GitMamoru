@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import * as folder from "./folderTabs";
-import * as panels from "./panels";
 
 vi.mock("./host", () => ({ ask: vi.fn(), request: vi.fn() }));
 
@@ -43,28 +42,5 @@ describe("the saved choice", () => {
     });
     for (const text of [undefined, "{}", "nonsense", '{"open":1}'])
       expect(folder.parseSaved(text)).toEqual({ open: [], active: null });
-  });
-});
-
-describe("which panel was moved", () => {
-  const widths = { left: 281, right: 344 };
-
-  it("follows from the width the tab lost or won", () => {
-    const closed = { left: false, right: false };
-    expect(panels.movedPanel(-281, closed, widths)).toBe("left");
-    expect(panels.movedPanel(-343, closed, widths)).toBe("right");
-    expect(panels.movedPanel(281, { left: true, right: false }, widths)).toBe(
-      "left",
-    );
-  });
-
-  it("is left open when it does not fit or both do", () => {
-    const closed = { left: false, right: false };
-    expect(panels.movedPanel(-500, closed, widths)).toBeNull();
-    expect(panels.movedPanel(281, closed, widths)).toBeNull();
-    expect(
-      panels.movedPanel(-300, closed, { left: 300, right: 301 }),
-    ).toBeNull();
-    expect(panels.movedPanel(-300, closed, {})).toBeNull();
   });
 });

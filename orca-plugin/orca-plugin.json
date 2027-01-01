@@ -82,13 +82,6 @@
         "type": "string",
         "default": "",
         "placeholder": "/usr/bin/gitmamoru"
-      },
-      {
-        "key": "hidePanels",
-        "title": "Hide Orca's side panels while GitMamoru is in front",
-        "description": "Both sidebars close when its tab is shown and return as they were when it is left. You can open them meanwhile.",
-        "type": "boolean",
-        "default": true
       }
     ]
   },

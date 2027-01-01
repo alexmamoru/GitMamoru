@@ -10,10 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
-import { SidePanels } from "./side-panels.mjs";
 
 describe("repositories of a folder", () => {
   let root;
@@ -71,68 +70,5 @@ describe("repositories of a folder", () => {
     expect(lines.endsWith("last line\n/*.gitmamoru\n")).toBe(true);
     writeFileSync(join(linked, "untitled.gitmamoru"), "");
     expect(String(git("-C", linked, "status", "--porcelain"))).toBe("");
-  });
-});
-
-describe("Orca's side panels", () => {
-  let panels;
-  let orca;
-  beforeEach(() => {
-    vi.useFakeTimers();
-    orca = { left: true, right: false };
-    panels = new SidePanels(
-      async (action) => {
-        const side = action.split(".")[1];
-        orca[side] = !orca[side];
-      },
-      () => undefined,
-      () => undefined,
-    );
-  });
-  afterEach(() => {
-    panels.stop();
-    vi.useRealTimers();
-  });
-  /** What the page does when it comes: closes what is open. */
-  const enter = async (client) => {
-    const { open } = await panels.enter(client, null);
-    for (const side of ["left", "right"]) {
-      if (open[side] ?? orca[side]) await panels.toggle(side);
-      panels.found(side, false, false);
-    }
-  };
-
-  it("return as they were when the tab is left", async () => {
-    await enter("a");
-    expect(orca).toEqual({ left: false, right: false });
-    await vi.advanceTimersByTimeAsync(800);
-    expect(panels.beat("a", false)).toBe(true);
-    await vi.advanceTimersByTimeAsync(800);
-    expect(orca.left).toBe(false);
-    await vi.advanceTimersByTimeAsync(600);
-    expect(orca).toEqual({ left: true, right: false });
-    expect(panels.beat("a", false)).toBe(false);
-  });
-
-  it("are not toggled for what the user did meanwhile", async () => {
-    await enter("a");
-    // Opens both by hand; two pages may tell of it.
-    orca = { left: true, right: true };
-    for (const side of ["left", "right", "right"])
-      panels.found(side, true, true);
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(orca).toEqual({ left: true, right: false });
-  });
-
-  it("stay closed from one GitMamoru tab to another, and while minimized", async () => {
-    await enter("a");
-    await vi.advanceTimersByTimeAsync(500);
-    await enter("b");
-    panels.beat("b", true);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(orca.left).toBe(false);
-    panels.beat("b", false);
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(orca.left).toBe(true);
   });
 });

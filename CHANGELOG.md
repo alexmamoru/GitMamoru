@@ -11,6 +11,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   offers to download the program it needs, about 10 MB, and checks it before
   it runs. An installed GitMamoru is used first.
 
+### Removed
+
+- The Orca plugin no longer closes and opens Orca's sidebars: this could come
+  seconds after changing tabs.
+
 ## [1.3.25] — 2027-01-01
 
 ### Added

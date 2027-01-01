@@ -27,7 +27,6 @@ export default defineConfig({
           "folder.mjs",
           "program.mjs",
           "program.json",
-          "side-panels.mjs",
           "panel.html",
           "images/graph.png",
           "images/changes.png",

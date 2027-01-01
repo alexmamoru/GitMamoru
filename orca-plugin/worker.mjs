@@ -12,7 +12,6 @@ import { basename, dirname, join } from "node:path";
 
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
 import { Program } from "./program.mjs";
-import { SidePanels } from "./side-panels.mjs";
 
 /** Characters of one answer; in the worst case six bytes each. */
 const ANSWER_CHARS = 160_000;
@@ -208,17 +207,6 @@ export default function activate(orca) {
 
   const settings = async () =>
     (await orca.host.call("settings.get", {})).settings;
-  const panels = new SidePanels(
-    (action) => orca.host.call("commands.run", { action }),
-    (moved) => {
-      // The backend of a page that has just closed still runs for a while.
-      const backend = [...backends.values()].find(({ gone }) => !gone);
-      const value = JSON.stringify(moved);
-      const args = JSON.stringify({ key: "orca.panels", value });
-      backend?.begin(0, "settings_set", args);
-    },
-    (line) => orca.log(line),
-  );
 
   async function current() {
     const context = await orca.host.call("workspace.readContext", {});
@@ -302,19 +290,6 @@ export default function activate(orca) {
   });
   orca.panels.handle("download", () => program.download());
 
-  orca.panels.handle("panels.enter", async ({ client, moved }) =>
-    (await settings()).hidePanels === false
-      ? null
-      : panels.enter(client, moved),
-  );
-  orca.panels.handle("panels.toggle", ({ side }) => panels.toggle(side));
-  orca.panels.handle("panels.found", ({ side, open, byUser }) =>
-    panels.found(side, open, byUser),
-  );
-  orca.panels.handle("panels.beat", ({ client, hidden }) =>
-    panels.beat(client, hidden),
-  );
-
   orca.panels.handle("ping", ({ client }) => {
     const backend = backends.get(client);
     if (backend) backend.seen = Date.now();
@@ -350,7 +325,6 @@ export default function activate(orca) {
   }, 10_000).unref();
 
   stopAll = () => {
-    panels.stop();
     for (const backend of backends.values()) backend.stop();
     backends.clear();
   };

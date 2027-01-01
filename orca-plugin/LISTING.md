@@ -14,8 +14,6 @@ requests of GitLab, GitHub and Bitbucket.
 
 - Click **GitMamoru** in the status bar, or choose it in the "+" menu of the tabs.
 - In a folder with several repositories, tick those to open; the choice is remembered.
-- Orca's sidebars close while the tab is in front and return when you leave it. This can be
-  turned off in the plugin's settings.
 
 ## The first start
 
