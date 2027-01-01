@@ -215,3 +215,30 @@ describe("files with Windows line endings", () => {
       expect(fromWindows(text)).toBeNull();
   });
 });
+
+describe("lines of the file that look like markers", () => {
+  const text = (ours: string, theirs: string, after = "end\n") =>
+    `start\n<<<<<<< HEAD\n${ours}=======\n${theirs}>>>>>>> x\n${after}`;
+
+  it("keeps a heading underlined with seven signs whole", () => {
+    const ours = "Install\n=======\nrun a\n";
+    const theirs = "Install\nrun b\n";
+    const versions = { ours: `start\n${ours}end\n`, theirs: `start\n${theirs}end\n` };
+    const parts = segments(text(ours, theirs), versions);
+    expect(sideText(parts, "ours")).toBe(versions.ours);
+    expect(sideText(parts, "theirs")).toBe(versions.theirs);
+    expect(composeResult(parts, [[]])).toBe(text(ours, theirs));
+    // The other way round, where the first line of signs is Git's.
+    const back = { ours: versions.theirs, theirs: versions.ours };
+    const swapped = segments(text(theirs, ours), back);
+    expect(sideText(swapped, "theirs")).toBe(versions.ours);
+  });
+
+  it("adds no newline to a version that ends without one", () => {
+    const merged = text("a\n", "b\n", "");
+    const parts = segments(merged, { ours: "start\na", theirs: "start\nb\n" });
+    expect(composeResult(parts, [["ours"]])).toBe("start\na");
+    expect(composeResult(parts, [["ours", "theirs"]])).toBe("start\na\nb\n");
+    expect(composeResult(parts, [[]])).toBe(merged);
+  });
+});

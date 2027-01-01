@@ -234,8 +234,13 @@ impl Git {
             }
             code => {
                 // Some failures are reported on stdout, e.g. "nothing to commit".
+                // So are conflicts, also when stderr tells of a fetch before.
+                let stdout = String::from_utf8_lossy(&finished.stdout[..finished.stdout.len().min(16 * 1024)]);
+                let conflicts: Vec<&str> = stdout.lines().filter(|l| l.starts_with("CONFLICT (")).collect();
                 let stderr = if finished.stderr.trim().is_empty() {
-                    String::from_utf8_lossy(&finished.stdout[..finished.stdout.len().min(16 * 1024)]).into_owned()
+                    stdout.into_owned()
+                } else if !conflicts.is_empty() {
+                    format!("{}\n{}", conflicts.join("\n"), finished.stderr)
                 } else {
                     finished.stderr
                 };

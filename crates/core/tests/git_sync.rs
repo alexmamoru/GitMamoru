@@ -205,3 +205,19 @@ fn a_force_push_never_overwrites_commits_the_user_was_not_shown() {
     with_run(|run| push(&git, &a, &request, run)).unwrap();
     assert_eq!(rev(&sandbox, &server, "main"), rev(&sandbox, &a, "HEAD"));
 }
+
+#[test]
+fn a_pull_says_why_it_stopped() {
+    use gitmamoru_core::error::{AppError, ErrorCode};
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let (_, a, b) = setup(&sandbox);
+    commit(&sandbox, &a, "same.txt", "a");
+    with_run(|run| push(&git, &a, &push_main(false), run)).unwrap();
+    commit(&sandbox, &b, "same.txt", "b");
+    let code = |mode| AppError::from(with_run(|run| pull(&git, &b, mode, run)).unwrap_err()).code;
+    assert_eq!(code(PullMode::FastForwardOnly), ErrorCode::Diverged);
+    assert_eq!(code(PullMode::Merge), ErrorCode::Conflict);
+    sandbox.sh(&b, &["merge", "--abort"]);
+    assert_eq!(code(PullMode::Rebase), ErrorCode::Conflict);
+}

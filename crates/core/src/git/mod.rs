@@ -120,6 +120,8 @@ pub enum FailureKind {
     NotMerged,
     /// The remote has commits the push would overwrite.
     Rejected,
+    /// Only a fast-forward was wanted, but both branches have moved.
+    Diverged,
     /// A merge or rebase stopped on conflicts.
     Conflict,
     /// Files still have unresolved conflicts, so Git refuses (e.g. stash).
@@ -153,6 +155,8 @@ pub fn classify_failure(stderr: &str) -> FailureKind {
         FailureKind::NotMerged
     } else if has(&["[rejected]", "non-fast-forward", "updates were rejected", "stale info"]) {
         FailureKind::Rejected
+    } else if has(&["not possible to fast-forward"]) {
+        FailureKind::Diverged
     } else if has(&["needs merge", "you need to resolve your current index first", "unmerged files"]) {
         FailureKind::Unmerged
     } else if has(&["conflict (", "automatic merge failed", "could not apply", "resolve all conflicts"]) {
@@ -211,6 +215,7 @@ mod tests {
             ("fatal: Remote branch nope not found in upstream origin", FailureKind::Other),
             (" ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs", FailureKind::Rejected),
             ("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed", FailureKind::Conflict),
+            ("hint: Diverging branches\nfatal: Not possible to fast-forward, aborting.", FailureKind::Diverged),
             ("f: needs merge\n", FailureKind::Unmerged),
             ("*** Please tell me who you are.\n\nRun\n  git config --global user.email", FailureKind::IdentityMissing),
         ];

@@ -64,8 +64,69 @@ export function fromWindows(text: string): string | null {
 
 const label = (line: string) => line.slice(8);
 
-/** The conflict blocks of a text, in order. Unclosed blocks are ignored. */
-export function parseConflicts(text: string): ConflictBlock[] {
+/** Both versions of the file that were merged; `null` for a deleted one. */
+export interface Versions {
+  ours: string | null;
+  theirs: string | null;
+}
+
+/** Whether `part` is some whole lines of `file`. */
+function hasLines(file: string, part: string): boolean {
+  if (part === "") return true;
+  const whole = `\n${file}${file.endsWith("\n") ? "" : "\n"}`;
+  return whole.includes(`\n${part}`);
+}
+
+/**
+ * The parts of a conflict whose text has lines that look like markers
+ * themselves, such as a heading underlined with seven "=": the division
+ * where each part is in its version of the file, or `null` when none is.
+ */
+function divide(
+  inner: readonly { line: string; body: string }[],
+  around: readonly [before: string, after: string],
+  { ours, theirs }: Versions,
+): { ours: string; base: string | null; theirs: string } | null {
+  const join = (from: number, to: number) =>
+    inner
+      .slice(from, to)
+      .map((item) => item.body)
+      .join("");
+  const bar = inner.findIndex((item) => item.line.startsWith("|||||||"));
+  const starts = bar === -1 ? [-1] : [bar, -1];
+  // First with the lines around the conflict, which are usually common.
+  for (const [before, after] of [around, ["", ""]] as const) {
+    for (const from of starts) {
+      for (let at = from + 1; at < inner.length; at++) {
+        if (inner[at]?.line !== "=======") continue;
+        const first = join(0, from === -1 ? at : from);
+        const second = join(at + 1, inner.length);
+        if (
+          hasLines(ours ?? "", before + first + after) &&
+          hasLines(theirs ?? "", before + second + after)
+        )
+          return {
+            ours: first,
+            base: from === -1 ? null : join(from + 1, at),
+            theirs: second,
+          };
+      }
+    }
+  }
+  return null;
+}
+
+/** Without the newline that Git adds when a version ends without one. */
+function asInFile(part: string, file: string | null, last: boolean): string {
+  return last && file && !file.endsWith("\n") ? part.replace(/\n$/, "") : part;
+}
+
+/**
+ * The conflict blocks of a text, in order. Unclosed blocks are ignored. With
+ * the merged `versions`, lines of the file that look like markers are told
+ * from Git's.
+ */
+export function parseConflicts(text: string, versions?: Versions): ConflictBlock[] {
   const blocks: ConflictBlock[] = [];
   const all = lines(text);
   let i = 0;
@@ -82,10 +143,12 @@ export function parseConflicts(text: string): ConflictBlock[] {
     let part: "ours" | "base" | "theirs" = "ours";
     let hasBase = false;
     let close: Line | undefined;
+    let separators = 0;
     for (; j < all.length; j++) {
       const line = all[j];
       if (!line) break;
       const body = text.slice(line.start, line.end);
+      if (line.text === "=======") separators++;
       if (part === "ours" && line.text.startsWith("|||||||")) {
         part = "base";
         hasBase = true;
@@ -101,12 +164,22 @@ export function parseConflicts(text: string): ConflictBlock[] {
       }
     }
     if (close) {
-      blocks.push({
-        start: open.start,
-        end: close.end,
+      const body = (line?: Line) => (line ? text.slice(line.start, line.end) : "");
+      const inner = () =>
+        all.slice(i + 1, j).map((line) => ({ line: line.text, body: body(line) }));
+      const around = [body(all[i - 1]), body(all[j + 1])] as const;
+      const found = (separators > 1 && versions && divide(inner(), around, versions)) || {
         ours: ours.join(""),
         base: hasBase ? base.join("") : null,
         theirs: theirs.join(""),
+      };
+      const last = close.end === text.length;
+      blocks.push({
+        start: open.start,
+        end: close.end,
+        ours: asInFile(found.ours, versions?.ours ?? null, last),
+        base: found.base,
+        theirs: asInFile(found.theirs, versions?.theirs ?? null, last),
         oursLabel: label(open.text),
         theirsLabel: label(close.text),
       });
@@ -155,10 +228,10 @@ export function lineOf(text: string, offset: number): number {
 export type Segment =
   { kind: "text"; text: string } | { kind: "conflict"; block: ConflictBlock };
 
-export function segments(text: string): Segment[] {
+export function segments(text: string, versions?: Versions): Segment[] {
   const out: Segment[] = [];
   let at = 0;
-  for (const block of parseConflicts(text)) {
+  for (const block of parseConflicts(text, versions)) {
     if (block.start > at)
       out.push({ kind: "text", text: text.slice(at, block.start) });
     out.push({ kind: "conflict", block });
@@ -234,8 +307,9 @@ export function togglePick(pick: Pick, side: Side): Pick {
 }
 
 function markers(block: ConflictBlock): string {
-  const base = block.base !== null ? `||||||| base\n${block.base}` : "";
-  return `<<<<<<< ${block.oursLabel}\n${block.ours}${base}=======\n${block.theirs}>>>>>>> ${block.theirsLabel}\n`;
+  const line = (part: string) => (part === "" || part.endsWith("\n") ? part : `${part}\n`);
+  const base = block.base !== null ? `||||||| base\n${line(block.base)}` : "";
+  return `<<<<<<< ${block.oursLabel}\n${line(block.ours)}${base}=======\n${line(block.theirs)}>>>>>>> ${block.theirsLabel}\n`;
 }
 
 /**
@@ -288,9 +362,13 @@ export function composeResult(
  * file merged again with them (`git merge-file --diff3`), when both have the
  * same conflicts in the same order.
  */
-export function withBase(parts: Segment[], mergedBase: string | null): Segment[] {
+export function withBase(
+  parts: Segment[],
+  mergedBase: string | null,
+  versions?: Versions,
+): Segment[] {
   if (!mergedBase) return parts;
-  const bases = parseConflicts(mergedBase);
+  const bases = parseConflicts(mergedBase, versions);
   const count = parts.filter((p) => p.kind === "conflict").length;
   if (bases.length !== count) return parts;
   let i = 0;

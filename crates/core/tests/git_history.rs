@@ -188,3 +188,18 @@ fn blame_of_a_merge_result_without_a_commit() {
     assert_eq!(sandbox.sh(&root, &["rev-parse", "HEAD"]).trim(), target, "no ref moved");
     assert!(history::blame_version(&git, &root, "a.txt", &version, None, &["-x".into()]).is_err());
 }
+
+#[test]
+fn annotating_runs_no_converter_of_the_repository() {
+    use gitmamoru_core::git::history::blame;
+    let sandbox = Sandbox::new();
+    let root = sandbox.repo("r");
+    write(&root.join(".gitattributes"), "*.txt diff=own\n");
+    write(&root.join("a.txt"), "one\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "a"]);
+    let ran = sandbox.path("ran");
+    sandbox.sh(&root, &["config", "diff.own.textconv", &format!("touch {}; cat", ran.display())]);
+    blame(&sandbox.git(), &root, "a.txt", None).unwrap();
+    assert!(!ran.exists());
+}

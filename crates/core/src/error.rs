@@ -40,6 +40,7 @@ pub enum ErrorCode {
     NotMerged,
     Rejected,
     Conflict,
+    Diverged,
     /// Unresolved conflicts must be resolved first.
     Unmerged,
     /// The repository changed since the operation to undo or redo.
@@ -159,6 +160,7 @@ impl From<GitError> for AppError {
                 FailureKind::LocalChanges => (C::LocalChanges, "Uncommitted changes would be overwritten."),
                 FailureKind::NotMerged => (C::NotMerged, "The branch is not fully merged."),
                 FailureKind::Rejected => (C::Rejected, "The remote has changes that are not here yet."),
+                FailureKind::Diverged => (C::Diverged, "Both branches have moved."),
                 FailureKind::Conflict => (C::Conflict, "The operation stopped on conflicts."),
                 FailureKind::Unmerged => (C::Unmerged, "Some files still have unresolved conflicts."),
                 FailureKind::InOtherWorktree => (C::InOtherWorktree, "The branch is checked out in another worktree."),

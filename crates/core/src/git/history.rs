@@ -243,10 +243,12 @@ fn check_blame_size(size: u64) -> Result<(), GitError> {
     Ok(())
 }
 
+/// Without the converters a repository may set (`textconv`): only text has
+/// lines to show, and looking at a file must not run programs.
 fn run_blame(git: &Git, root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Blame, GitError> {
     let mut options = RunOptions::read();
     options.input = input;
-    let output = git.run_with(root, ["blame", "--porcelain"].iter().chain(args), options)?;
+    let output = git.run_with(root, ["blame", "--porcelain", "--no-textconv"].iter().chain(args), options)?;
     let text = String::from_utf8_lossy(&output.stdout);
     if text.contains('\0') {
         return Err(GitError::InvalidInput("binary files cannot be blamed"));

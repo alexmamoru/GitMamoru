@@ -140,11 +140,16 @@ pub fn add_ignore(root: &Path, rule: &IgnoreRule) -> Result<String, GitError> {
 /// outside the working tree through symbolic links.
 pub(super) fn inside(root: &Path, relative: &str) -> Result<PathBuf, GitError> {
     validate_path(relative)?;
-    let full = root.join(relative);
-    let parent = full.parent().ok_or(GitError::InvalidInput("invalid file path"))?;
     let root = root.canonicalize()?;
-    if !parent.canonicalize()?.starts_with(&root) {
+    let full = root.join(relative);
+    let name = full.file_name().ok_or(GitError::InvalidInput("invalid file path"))?;
+    let parent = full.parent().ok_or(GitError::InvalidInput("invalid file path"))?.canonicalize()?;
+    let Ok(folder) = parent.strip_prefix(&root) else {
         return Err(GitError::InvalidInput("the file is outside the repository"));
+    };
+    // Also through a link, and in a repository inside this one.
+    if folder.iter().chain([name]).any(|part| part == ".git") {
+        return Err(GitError::InvalidInput("files inside .git are Git's own"));
     }
     Ok(full)
 }
@@ -220,6 +225,15 @@ mod tests {
         std::fs::write(outside.path().join("keep.txt"), "x").unwrap();
         std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
         assert!(delete_file(dir.path(), "link/keep.txt").is_err());
+
+        // Git's own files stay, also through a link and in a repository inside.
+        std::fs::create_dir_all(dir.path().join("lib/.git")).unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        std::os::unix::fs::symlink(".git", dir.path().join("own")).unwrap();
+        for path in [".git/config", "own/config", "lib/.git/config"] {
+            std::fs::write(dir.path().join(path), "x").unwrap();
+            assert!(delete_file(dir.path(), path).is_err(), "{path}");
+        }
         assert!(outside.path().join("keep.txt").exists());
     }
 

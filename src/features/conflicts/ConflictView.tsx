@@ -200,6 +200,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
                 ...loaded,
                 merged: plain,
                 mergedBase: mergedBase?.replaceAll("\r\n", "\n") ?? null,
+                ours: loaded.ours?.replaceAll("\r\n", "\n") ?? null,
+                theirs: loaded.theirs?.replaceAll("\r\n", "\n") ?? null,
               },
         );
         setPicks(parseConflicts(merged ?? "").map(() => []));
@@ -215,7 +217,13 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
 
   const parts = useMemo(
     () =>
-      withBase(segments(versions?.merged ?? ""), versions?.mergedBase ?? null),
+      versions
+        ? withBase(
+            segments(versions.merged ?? "", versions),
+            versions.mergedBase,
+            versions,
+          )
+        : [],
     [versions],
   );
   const blocks = useMemo(

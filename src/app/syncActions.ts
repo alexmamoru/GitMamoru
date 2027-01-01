@@ -303,6 +303,9 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
     );
   } else if (task.state === "cancelled") {
     notifyInfo(i18n.t("sync.cancelled"));
+  } else if (task.kind === "pull" && task.error?.code === "conflict") {
+    // Not an error: they wait to be resolved.
+    notifyWarning(i18n.t("operations.stoppedOnConflicts"));
   } else if (task.error) {
     const request = lastPush.get(path);
     if (

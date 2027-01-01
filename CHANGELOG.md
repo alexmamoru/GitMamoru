@@ -42,7 +42,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   Orca; lists of thousands of files or branches react faster to clicks.
 - Refreshing a repository in which nothing changed no longer reads an open
   diff or annotated file again.
-
 - With a full disk, saving in the editor could leave only a part of a file. A
   file now keeps its old content until the new one is written completely.
 - Undoing a step that changes the branch could do half of it when Git refused
@@ -51,6 +50,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   `diff.suppressBlankEmpty` no longer break diffs and staging parts of a file.
 - A damaged file with the settings no longer makes GitMamoru unusable: it is
   kept under another name and a new one is started.
+- In a conflict, a heading underlined with exactly seven "=" was taken for the
+  line between the two sides, and lines could get lost. Choosing a side no
+  longer adds a newline to a file that ends without one.
+- A pull that stops on conflicts, or that cannot only fast-forward, says so
+  instead of showing an unknown error of Git.
 
 ### Security
 
@@ -65,6 +69,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - On Fedora, the update that was checked is the one that gets installed, even
   if the file is replaced while the password is asked.
 - Files of agent sessions are in a folder that other users cannot prepare.
+- Annotate no longer runs the text converters that a repository sets up.
+- Files inside `.git` cannot be changed or deleted as files of the repository,
+  also not through a link.
 
 ### Removed
 
