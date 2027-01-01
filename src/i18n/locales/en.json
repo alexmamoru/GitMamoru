@@ -258,6 +258,7 @@
       "title": "Open repository"
     },
     "picker": {
+      "outdated": "The installed GitMamoru is too old to show folders here. Update it, or enter the full path.",
       "choose": "Choose",
       "folder": "Folder",
       "file": "File",

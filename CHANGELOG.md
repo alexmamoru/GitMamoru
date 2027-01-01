@@ -70,6 +70,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - "Open repository", "Browse…" and the choice of an SSH key did nothing in the
   Orca plugin but say that the server does not have this feature. It has a
   folder picker of its own now.
+- The tab of the Orca plugin is called "Git" when it is opened from the status
+  bar or the command palette. Orca itself names those made with "+".
 - In the Orca plugin, patches are saved in the downloads folder; they could not
   be saved there before.
 - A terminal is no longer opened in the home folder when the repository's

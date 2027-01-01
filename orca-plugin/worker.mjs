@@ -201,16 +201,17 @@ class Backend {
 }
 
 /**
- * The file whose tab shows GitMamoru, relative to the workspace. It lies in
+ * The file whose tab shows GitMamoru, relative to the workspace. Its name is
+ * the title of the tab, which Orca does not let a plugin set. It lies in
  * `.git`, unseen by Git: for a folder of repositories, in that of its first
  * one. In a linked worktree `.git` is a file, so there it lies in the worktree
  * and is listed in the repository's `info/exclude`.
  */
 async function anchor(root) {
   const git = await gitFolder(root);
-  let name = `${basename(root)}.gitmamoru`;
+  let name = "Git.gitmamoru";
   let content = { repository: root };
-  if (git?.own) name = join(".git", "gitmamoru", "GitMamoru");
+  if (git?.own) name = join(".git", "gitmamoru", "Git");
   else if (git) await hideFiles(root);
   else {
     const found = await repositoriesIn(root);
@@ -219,7 +220,8 @@ async function anchor(root) {
     content = { folder: root };
     for (const { rel } of found)
       if ((await gitFolder(join(root, rel)))?.own) {
-        name = join(rel, ".git", "gitmamoru", name);
+        // Not the file of that repository itself.
+        name = join(rel, ".git", "gitmamoru", "folder", "Git");
         break;
       }
   }

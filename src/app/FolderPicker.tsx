@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { TextField } from "../components/ui/TextField";
-import { ipc } from "../services/ipc";
+import { ipc, toAppError } from "../services/ipc";
 import {
   type FolderPickerRequest,
   useFolderPicker,
@@ -25,7 +25,7 @@ function Picker({ request }: { request: FolderPickerRequest }) {
   const answer = useFolderPicker((s) => s.answer);
   const [path, setPath] = useState(request.start ?? "");
   const [list, setList] = useState<FolderList | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<"failed" | "outdated" | null>(null);
   const scroller = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -34,13 +34,15 @@ function Picker({ request }: { request: FolderPickerRequest }) {
       (found) => {
         if (stale) return;
         setList(found);
-        setFailed(false);
+        setProblem(null);
         scroller.current?.scrollTo(0, 0);
         // The home folder gets its full name.
         if (path === "" || path.startsWith("~")) setPath(found.path);
       },
-      () => {
-        if (!stale) setFailed(true);
+      (error: unknown) => {
+        // An installed application from before this picker does not know the command.
+        const outdated = toAppError(error).detail?.includes("folder_list");
+        if (!stale) setProblem(outdated ? "outdated" : "failed");
       },
     );
     return () => {
@@ -94,54 +96,56 @@ function Picker({ request }: { request: FolderPickerRequest }) {
         onChange={setPath}
         monospace
         autoFocus
-        problem={failed ? t("dialogs.picker.failed") : null}
+        problem={problem ? t(`dialogs.picker.${problem}`) : null}
       />
-      <ul
-        ref={scroller}
-        aria-label={t("dialogs.picker.content")}
-        className="h-80 overflow-y-auto overscroll-contain rounded border border-subtle p-1"
-      >
-        {list?.parent ? (
-          <li>
-            <button
-              type="button"
-              className={`${row} text-muted`}
-              onClick={() => {
-                setPath(list.parent ?? "/");
-              }}
-            >
-              <CornerLeftUp size={14} aria-hidden />
-              {t("dialogs.picker.up")}
-            </button>
-          </li>
-        ) : null}
-        {entries.map((entry) => {
-          const Icon = entry.file ? File : entry.repository ? FolderGit2 : Folder;
-          return (
-            <li key={entry.path}>
+      {list ? (
+        <ul
+          ref={scroller}
+          aria-label={t("dialogs.picker.content")}
+          className="h-80 overflow-y-auto overscroll-contain rounded border border-subtle p-1"
+        >
+          {list.parent ? (
+            <li>
               <button
                 type="button"
-                className={`${row} ${entry.name.startsWith(".") ? "text-muted" : ""} ${entry.path === chosen ? "bg-selection/50" : ""}`}
+                className={`${row} text-muted`}
                 onClick={() => {
-                  setPath(entry.path);
+                  setPath(list.parent ?? "/");
                 }}
               >
-                <Icon
-                  size={14}
-                  aria-hidden
-                  className={`shrink-0 ${entry.repository ? "text-accent" : "text-muted"}`}
-                />
-                <span className="truncate">{entry.name}</span>
-                {entry.repository ? (
-                  <span className="ml-auto shrink-0 text-xs text-muted">
-                    {t("dialogs.picker.repository")}
-                  </span>
-                ) : null}
+                <CornerLeftUp size={14} aria-hidden />
+                {t("dialogs.picker.up")}
               </button>
             </li>
-          );
-        })}
-      </ul>
+          ) : null}
+          {entries.map((entry) => {
+            const Icon = entry.file ? File : entry.repository ? FolderGit2 : Folder;
+            return (
+              <li key={entry.path}>
+                <button
+                  type="button"
+                  className={`${row} ${entry.name.startsWith(".") ? "text-muted" : ""} ${entry.path === chosen ? "bg-selection/50" : ""}`}
+                  onClick={() => {
+                    setPath(entry.path);
+                  }}
+                >
+                  <Icon
+                    size={14}
+                    aria-hidden
+                    className={`shrink-0 ${entry.repository ? "text-accent" : "text-muted"}`}
+                  />
+                  <span className="truncate">{entry.name}</span>
+                  {entry.repository ? (
+                    <span className="ml-auto shrink-0 text-xs text-muted">
+                      {t("dialogs.picker.repository")}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </Dialog>
   );
 }

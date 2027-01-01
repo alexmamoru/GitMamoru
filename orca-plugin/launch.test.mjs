@@ -108,13 +108,13 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
       `gitdir: ${join(bin, "main", ".git", "worktrees", "linked")}\n`,
     );
     writeFileSync(outside, "");
-    symlinkSync(outside, join(path, "linked.gitmamoru"));
+    symlinkSync(outside, join(path, "Git.gitmamoru"));
     await handlers.get("locate")({});
     expect(readFileSync(outside, "utf8")).toBe("");
     await handlers.get("located")({});
     writeFileSync(outside, "mine");
     await expect(handlers.get("open")({})).rejects.toThrow(
-      "linked.gitmamoru is not a file",
+      "Git.gitmamoru is not a file",
     );
     expect(readFileSync(outside, "utf8")).toBe("mine");
   });

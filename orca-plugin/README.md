@@ -28,8 +28,8 @@ uses its accounts, settings and profiles.
   `program.mjs` downloads it after a click into `~/.local/share/gitmamoru-bridge`. There is
   one for Linux on x86-64 so far; elsewhere the application has to be installed.
 - Orca opens custom views only for files, so the plugin writes a small one:
-  `.git/gitmamoru/GitMamoru`. In a linked worktree, where `.git` is not a folder, it is
-  `<worktree>.gitmamoru`, and `/*.gitmamoru` is added to the repository's `info/exclude`.
+  `.git/gitmamoru/Git`, whose name is the title of the tab. In a linked worktree, where `.git` is not a folder, it is
+  `Git.gitmamoru`, and `/*.gitmamoru` is added to the repository's `info/exclude`.
   For a folder of repositories it lies in the `.git` of the first one. The "+" menu makes an
   empty `untitled.gitmamoru` in the workspace, which Orca deletes with its tab.
 - Repositories are looked for three levels deep, not in hidden folders, `node_modules`,

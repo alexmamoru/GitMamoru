@@ -60,7 +60,7 @@
         "id": "tab",
         "title": "GitMamoru",
         "icon": "icon.png",
-        "filenames": ["GitMamoru"],
+        "filenames": ["Git", "GitMamoru"],
         "extensions": [".gitmamoru"],
         "entry": "orca-plugin/tab.html",
         "frame": "isolated"
