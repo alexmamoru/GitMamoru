@@ -158,6 +158,7 @@ export function pushForRequest(path: string, branch: string) {
     remoteBranch: null,
     setUpstream: true,
     force: false,
+    lease: null,
   });
 }
 

@@ -48,6 +48,7 @@ import {
   conflictResult,
   lineMap,
   replaceRegion,
+  fromWindows,
   parseConflicts,
   segments,
   sideText,
@@ -147,6 +148,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
   const [picks, setPicks] = useState<Pick[]>([]);
   /** Text typed by the user; while set, the check boxes no longer rebuild the result. */
   const [edited, setEdited] = useState<string | null>(null);
+  /** The file has Windows line endings. */
+  const [windows, setWindows] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmMarkers, setConfirmMarkers] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -179,8 +182,20 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     ipc.conflictVersions(path, file).then(
       (loaded) => {
         if (!live) return;
-        setVersions(loaded);
-        setPicks(parseConflicts(loaded.merged ?? "").map(() => []));
+        const { merged, mergedBase } = loaded;
+        const plain = fromWindows(merged ?? "");
+        // Worked on with "\n", as the text field gives it; saved as it was.
+        setWindows(plain !== null);
+        setVersions(
+          plain === null
+            ? loaded
+            : {
+                ...loaded,
+                merged: plain,
+                mergedBase: mergedBase?.replaceAll("\r\n", "\n") ?? null,
+              },
+        );
+        setPicks(parseConflicts(merged ?? "").map(() => []));
       },
       (thrown: unknown) => {
         if (live) setError(toAppError(thrown));
@@ -235,8 +250,8 @@ export function ConflictView({ path, file }: { path: string; file: string }) {
     [parts, picks],
   );
   const result = edited ?? composed;
-  const toSave =
-    edited ?? composeResult(parts, picks, "markers");
+  const plainResult = edited ?? composeResult(parts, picks, "markers");
+  const toSave = windows ? plainResult.replaceAll("\n", "\r\n") : plainResult;
   const left =
     edited === null
       ? picks.filter((pick) => pick.length === 0).length

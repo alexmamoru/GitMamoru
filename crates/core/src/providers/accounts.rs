@@ -176,22 +176,27 @@ pub fn git_username(account: &Account) -> &str {
 /// one whose server the URL belongs to, and, for a password, whose user
 /// name is the one in the URL (or none, or a name the provider uses for
 /// tokens). Git over HTTPS then uses the account's token.
+///
+/// Older Git writes the user name of the URL as it is, so a crafted one can
+/// look like the address of another server: what is not plain gets no answer.
 pub fn account_for_prompt<'a>(prompt: &str, accounts: &'a [Account]) -> Option<(&'a Account, GitPrompt)> {
-    let kind = if prompt.starts_with("Username for '") {
-        GitPrompt::Username
-    } else if prompt.starts_with("Password for '") {
-        GitPrompt::Password
+    let (kind, rest) = if let Some(rest) = prompt.strip_prefix("Username for '") {
+        (GitPrompt::Username, rest)
     } else {
-        return None;
+        (GitPrompt::Password, prompt.strip_prefix("Password for '")?)
     };
-    let url = prompt.split('\'').nth(1)?;
+    let url = rest.trim_end_matches(' ').strip_suffix("':")?;
+    if url.contains(|c: char| c == '\'' || c.is_control() || c.is_whitespace()) {
+        return None;
+    }
     let (scheme, rest) = url.split_once("://")?;
     if !scheme.eq_ignore_ascii_case("https") && !scheme.eq_ignore_ascii_case("http") {
         return None;
     }
     let (user, host_path) = match rest.split_once('@') {
-        Some((user, host)) if !user.contains('/') => (Some(user), host),
-        _ => (None, rest),
+        Some((user, host)) if !user.contains('/') && !host.contains('@') => (Some(user), host),
+        Some(_) => return None,
+        None => (None, rest),
     };
     let target = format!("{}://{}", scheme.to_ascii_lowercase(), host_path.to_ascii_lowercase());
     accounts.iter().find_map(|account| {
@@ -228,6 +233,17 @@ mod tests {
         assert_eq!(found("Username for 'https://gitlab.example.com': "), Some(GitPrompt::Username));
         assert_eq!(found("Password for 'https://jdoe@gitlab.example.com': "), Some(GitPrompt::Password));
         assert_eq!(found("Password for 'https://oauth2@gitlab.example.com': "), Some(GitPrompt::Password));
+        // User names that look like the address of the server.
+        for crafted in [
+            "https://oauth2@gitlab.example.com'@evil.com",
+            "https://oauth2@gitlab.example.com': @evil.com",
+            "https://oauth2@gitlab.example.com@evil.com",
+            "https://gitlab.example.com/x@evil.com",
+            "https://oauth2@gitlab.example.com/x@evil.com",
+            "https://oauth2@gitlab.example.com/\n@evil.com",
+        ] {
+            assert_eq!(found(&format!("Password for '{crafted}': ")), None, "{crafted}");
+        }
         // Another user name, another server, SSH: the user answers.
         assert_eq!(found("Password for 'https://someone@gitlab.example.com': "), None);
         assert_eq!(found("Username for 'https://gitlab.example.com.evil.com': "), None);

@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -91,6 +92,31 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
     expect(readFileSync(join(bin, "one", "named.gitmamoru"), "utf8")).toBe(
       "{}",
     );
+  });
+
+  it("does not write through a link of the repository", async () => {
+    const outside = join(bin, "outside");
+    const path = join(bin, "linked");
+    workspaces = [{ id: "front", path }];
+    // A linked worktree, where the tab's file lies among those of the repository.
+    mkdirSync(path);
+    mkdirSync(join(bin, "main", ".git", "worktrees", "linked"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(path, ".git"),
+      `gitdir: ${join(bin, "main", ".git", "worktrees", "linked")}\n`,
+    );
+    writeFileSync(outside, "");
+    symlinkSync(outside, join(path, "linked.gitmamoru"));
+    await handlers.get("locate")({});
+    expect(readFileSync(outside, "utf8")).toBe("");
+    await handlers.get("located")({});
+    writeFileSync(outside, "mine");
+    await expect(handlers.get("open")({})).rejects.toThrow(
+      "linked.gitmamoru is not a file",
+    );
+    expect(readFileSync(outside, "utf8")).toBe("mine");
   });
 
   it("is offered for download when there is none", async () => {

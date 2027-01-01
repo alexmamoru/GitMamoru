@@ -57,7 +57,7 @@ fn resolve(git: &Git, root: &Path, name: &str) -> Result<String, GitError> {
 fn commits(git: &Git, root: &Path, range: &str) -> Result<(Vec<CompareCommit>, u32), GitError> {
     let limit = format!("--max-count={MAX_COMMITS}");
     let output = git.run(root, ["log", "-z", "--format=%H%x00%s%x00%an%x00%at", &limit, range, "--"])?;
-    let text = output.stdout_str()?;
+    let text = output.stdout_lossy();
     let fields: Vec<&str> = text.split('\0').collect();
     let mut list = Vec::new();
     for chunk in fields.chunks(4) {

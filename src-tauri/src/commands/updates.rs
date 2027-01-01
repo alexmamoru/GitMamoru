@@ -72,18 +72,33 @@ pub async fn update_download<R: Runtime>(app: AppHandle<R>, version: String) -> 
     .await
 }
 
+/// Run as root with the package, its SHA-256 and the installer's command:
+/// installs a copy nobody else can change, so that it is the checked file.
+const INSTALL_AS_ROOT: &str = r#"
+set -e
+umask 077
+folder=$(mktemp -d /var/tmp/gitmamoru-update.XXXXXXXX)
+trap 'rm -rf "$folder"' EXIT
+cp -- "$1" "$folder/gitmamoru.rpm"
+echo "$2  $folder/gitmamoru.rpm" | sha256sum --check --status || { echo "The package was changed." >&2; exit 1; }
+shift 2
+"$@" "$folder/gitmamoru.rpm"
+"#;
+
 /// Installs an RPM with dnf, after the system asked for the administrator's
 /// password; `None` when the system has no dnf to do it with. The graphical
 /// installers of these systems do not replace an installed package reliably.
-fn install_with_dnf(package: &Path) -> Option<Result<(), AppError>> {
+fn install_with_dnf(package: &Package) -> Option<Result<(), AppError>> {
     let has = |program: &str| Path::new("/usr/bin").join(program).exists();
     // An image-based system does not install packages with dnf.
     if !has("pkexec") || !has("dnf") || Path::new("/run/ostree-booted").exists() {
         return None;
     }
     let output = std::process::Command::new("/usr/bin/pkexec")
+        .args(["/bin/sh", "-c", INSTALL_AS_ROOT, "gitmamoru-update"])
+        .arg(&package.path)
+        .arg(&package.checksum)
         .args(["/usr/bin/dnf", "install", "-y"])
-        .arg(package)
         .stdin(std::process::Stdio::null())
         .output();
     Some(match output {
@@ -112,7 +127,7 @@ pub async fn update_install() -> Result<(), AppError> {
             return Err(UpdateError::Checksum.into());
         }
         if PackageKind::of_this_system() == PackageKind::Rpm
-            && let Some(done) = install_with_dnf(&package.path)
+            && let Some(done) = install_with_dnf(&package)
         {
             return done;
         }
@@ -172,4 +187,33 @@ pub async fn app_restart<R: Runtime>(app: AppHandle<R>) -> Result<(), AppError> 
         .map_err(|e| AppError::internal("GitMamoru could not be started again.").with_detail(e.to_string()))?;
     app.exit(0);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_installs_the_checked_package_only() {
+        let folder = tempfile::tempdir().unwrap();
+        let package = folder.path().join("a package.rpm");
+        std::fs::write(&package, "package").unwrap();
+        let checksum = updates::checksum(&package).unwrap();
+        let install = || {
+            std::process::Command::new("/bin/sh")
+                .args(["-c", INSTALL_AS_ROOT, "gitmamoru-update"])
+                .arg(&package)
+                .args([checksum.as_str(), "/bin/sh", "-c", r#"cat "$0"; echo " $0""#])
+                .output()
+                .unwrap()
+        };
+        let done = install();
+        let text = String::from_utf8_lossy(&done.stdout).into_owned();
+        let copy = text.trim().strip_prefix("package ").expect(&text);
+        assert!(done.status.success() && Path::new(copy) != package);
+        assert!(!Path::new(copy).exists(), "the copy is removed");
+        std::fs::write(&package, "another").unwrap();
+        let refused = install();
+        assert!(!refused.status.success() && refused.stdout.is_empty());
+    }
 }

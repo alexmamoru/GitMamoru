@@ -7,8 +7,8 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
@@ -226,10 +226,26 @@ async function anchor(root) {
   const file = join(root, name);
   const text = `${JSON.stringify(content)}\n`;
   await mkdir(dirname(file), { recursive: true });
-  if (!existsSync(file) || (await readFile(file, "utf8")) !== text)
-    await writeFile(file, text);
+  const there = await lstat(file).catch(() => null);
+  if (there && !there.isFile())
+    throw fail("action_failed", `${name} is not a file of GitMamoru.`);
+  if (!there || (await readFile(file, "utf8")) !== text)
+    await writeTab(file, text);
   return name;
 }
+
+/**
+ * Writes a tab's file. A repository can bring a link of that name, which
+ * would lead to another file: it is never followed.
+ */
+const writeTab = (file, text) =>
+  writeFile(file, text, {
+    flag:
+      constants.O_WRONLY |
+      constants.O_CREAT |
+      constants.O_TRUNC |
+      constants.O_NOFOLLOW,
+  });
 
 /** What the tab shows: one repository, or a choice of those in a folder. */
 async function shownIn(root) {
@@ -319,9 +335,10 @@ export default function activate(orca) {
       for (const name of await readdir(path).catch(() => [])) {
         const file = join(path, name);
         if (!name.endsWith(".gitmamoru") || marked.has(file)) continue;
-        if ((await stat(file).catch(() => null))?.size !== 0) continue;
+        const found = await lstat(file).catch(() => null);
+        if (!found?.isFile() || found.size !== 0) continue;
         marked.set(file, text);
-        await writeFile(file, text).catch(() => marked.delete(file));
+        await writeTab(file, text).catch(() => marked.delete(file));
       }
     }
     return null;
@@ -335,7 +352,7 @@ export default function activate(orca) {
     marked.clear();
     for (const [file, text] of files)
       if ((await readFile(file, "utf8").catch(() => null)) === text)
-        await writeFile(file, "");
+        await writeTab(file, "").catch(() => {});
     return null;
   });
 

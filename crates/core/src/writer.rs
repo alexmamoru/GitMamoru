@@ -448,13 +448,21 @@ fn failed(message: impl Into<String>) -> AppError {
     AppError::new(ErrorCode::AgentFailed, message)
 }
 
-/// Runs the agent's command line in `root` through the login shell (so its
-/// PATH is the user's), with `input` on its standard input.
-pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&ProfileEnv>) -> Result<String, AppError> {
+/// Runs the agent's command line through the login shell (so its PATH is the
+/// user's), with `input` on its standard input. It runs in an empty folder:
+/// agents run what a project's own settings say (hooks, tools), here without
+/// asking, and the repository may be anybody's. `input` has all they need.
+pub fn run_agent(command: &str, input: &str, profile: Option<&ProfileEnv>) -> Result<String, AppError> {
     let command = command.trim();
     if command.is_empty() || command.contains(['\n', '\r', '\0']) {
         return Err(AppError::new(ErrorCode::InvalidInput, "Set the agent command in Settings > Agent writing."));
     }
+    let folder = tempfile::Builder::new()
+        .prefix("gitmamoru-agent-")
+        .tempdir()
+        .map_err(|e| failed("The agent could not be started.").with_detail(e.to_string()))?;
+    // Some agents refuse to work outside a repository.
+    let _ = Command::new("git").args(["init", "-q"]).current_dir(folder.path()).output();
     let mut shell = Command::new(login_shell());
     if let Some(profile) = profile {
         for var in profile.cleared() {
@@ -464,7 +472,7 @@ pub fn run_agent(command: &str, root: &Path, input: &str, profile: Option<&Profi
     }
     let mut child = shell
         .args(["-l", "-c", command])
-        .current_dir(root)
+        .current_dir(folder.path())
         .env_remove("GIT_ASKPASS")
         .env_remove("SSH_ASKPASS")
         .env_remove("GITMAMORU_ASKPASS_SOCKET")
@@ -625,11 +633,14 @@ mod tests {
 
     #[test]
     fn the_agent_gets_the_request_on_stdin() {
-        let dir = std::env::temp_dir();
-        assert_eq!(run_agent("tr a-z A-Z", &dir, "hello", None).unwrap(), "HELLO");
-        let failed = run_agent("echo oops >&2; exit 3", &dir, "x", None).unwrap_err();
+        let seen = run_agent("pwd; ls; git rev-parse --is-inside-work-tree", "x", None).unwrap();
+        let lines: Vec<_> = seen.lines().collect();
+        assert!(lines[0].contains("gitmamoru-agent-") && lines[1..] == ["true"], "an empty repository: {seen}");
+        assert!(!Path::new(lines[0]).exists());
+        assert_eq!(run_agent("tr a-z A-Z", "hello", None).unwrap(), "HELLO");
+        let failed = run_agent("echo oops >&2; exit 3", "x", None).unwrap_err();
         assert!(failed.detail.as_deref().unwrap_or("").contains("oops"));
-        assert!(run_agent("  ", &dir, "x", None).is_err());
-        assert!(run_agent("cat >/dev/null", &dir, "x", None).is_err(), "no answer");
+        assert!(run_agent("  ", "x", None).is_err());
+        assert!(run_agent("cat >/dev/null", "x", None).is_err(), "no answer");
     }
 }

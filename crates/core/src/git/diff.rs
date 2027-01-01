@@ -394,10 +394,13 @@ fn build_patch(path: &str, raw: &RawDiff, selection: &[HunkSelection], reverse: 
         let mut body: Vec<Vec<u8>> = Vec::new();
         let mut last_kept = false;
         let (mut old_count, mut new_count, mut changes) = (0_u32, 0_u32, 0_u32);
+        // Where a "\ No newline" marker of the old side went.
+        let mut open_end: Option<usize> = None;
         for line in &hunk.lines {
             let prefix = line[0];
             if prefix == b'\\' {
                 if last_kept {
+                    open_end = Some(body.len());
                     body.push(line.clone());
                 }
                 continue;
@@ -413,6 +416,18 @@ fn build_patch(path: &str, raw: &RawDiff, selection: &[HunkSelection], reverse: 
             last_kept = keep;
             if !keep {
                 continue;
+            }
+            // A line follows the one without a newline, on the side the patch
+            // makes: that one needs its newline, or both would become one line.
+            if let Some(marker) = open_end.take_if(|_| !reverse || as_context) {
+                if reverse {
+                    body.remove(marker);
+                } else if body[marker - 1][0] == b' ' {
+                    let mut ended = body[marker - 1].clone();
+                    body[marker - 1][0] = b'-';
+                    ended[0] = b'+';
+                    body.insert(marker + 1, ended);
+                }
             }
             if as_context {
                 let mut context = line.clone();

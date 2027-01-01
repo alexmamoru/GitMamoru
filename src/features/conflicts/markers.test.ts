@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  fromWindows,
   lineMap,
   replaceRegion,
   togglePick,
@@ -197,5 +198,20 @@ describe("hand edits", () => {
       "mid",
       "end",
     ]);
+  });
+});
+
+describe("files with Windows line endings", () => {
+  const windows = merged.replaceAll("\n", "\r\n");
+
+  it("have the same conflicts", () => {
+    expect(parseConflicts(windows)).toHaveLength(parseConflicts(merged).length);
+    expect(parseConflicts(windows)[0]?.theirsLabel).toBe("topic");
+  });
+
+  it("are told from those with other or mixed endings", () => {
+    expect(fromWindows(windows)).toBe(merged);
+    for (const text of [merged, "", "one line", "a\r\nb\n", "\na\r\n"])
+      expect(fromWindows(text)).toBeNull();
   });
 });

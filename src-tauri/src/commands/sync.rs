@@ -30,15 +30,16 @@ pub(super) fn start(
     let git = state.git()?;
     let root = absolute_path(&path)?;
     let target = root.to_string_lossy().into_owned();
-    let locks = state.locks.clone();
+    let (locks, remote_locks) = (state.locks.clone(), state.remote_locks.clone());
     // A background fetch may use a connected account but never asks the user:
     // what only they know makes Git and SSH fail instead.
     let askpass = state.askpass.get().map(|env| if interactive { env.clone() } else { env.quiet() });
     Ok(state.tasks.start(kind, target, move |ctx: &TaskContext| {
         let (_shared, _exclusive) = match lock {
-            Lock::Shared => (Some(locks.read(&root)), None),
-            Lock::Exclusive => (None, Some(locks.write(&root))),
+            Lock::Shared => (Some(remote_locks.read(&root)), None),
+            Lock::Exclusive => (None, Some(remote_locks.write(&root))),
         };
+        let _repository = matches!(lock, Lock::Exclusive).then(|| locks.write(&root));
         let mut report = |progress| ctx.progress(progress);
         let run = RemoteRun { askpass: askpass.as_ref(), cancel: &ctx.cancel, on_progress: &mut report };
         Ok(work(&git, &root, run)?)
@@ -97,6 +98,7 @@ async fn edit(
     blocking(move || {
         let git = state.git()?;
         let root = absolute_path(&path)?;
+        let _remote = state.remote_locks.write(&root);
         let _guard = state.locks.write(&root);
         Ok(work(&git, &root)?)
     })

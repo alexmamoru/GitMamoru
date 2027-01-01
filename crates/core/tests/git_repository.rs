@@ -251,3 +251,19 @@ fn summary_counts_each_file_once_and_can_skip_the_working_tree() {
     assert_eq!(quick.changes, None);
     assert_eq!(quick.head, summary.head);
 }
+
+#[test]
+fn a_commit_in_another_encoding_does_not_keep_the_repository_closed() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    // Git converts new messages; old and imported commits are as they are.
+    let object = root.join("object");
+    let raw = sandbox.sh(&root, &["cat-file", "commit", "HEAD"]);
+    let header = raw.split("\n\n").next().unwrap();
+    std::fs::write(&object, [header.as_bytes(), b"\n\nCorrig\xE9\n"].concat()).unwrap();
+    let oid = sandbox.sh(&root, &["hash-object", "-t", "commit", "-w", object.to_str().unwrap()]);
+    sandbox.sh(&root, &["reset", "-q", "--soft", oid.trim()]);
+    let commit = gitmamoru_core::git::repository::snapshot(&git, &root, 10).unwrap().last_commit.unwrap();
+    assert_eq!(commit.subject, "Corrig\u{FFFD}");
+}

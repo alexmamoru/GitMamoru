@@ -483,7 +483,7 @@
     "writing": {
       "intro": "Commit messages, merge requests and explanations of changes can be written by your own agent program (Claude Code, Codex, Gemini CLI…). GitMamoru gives it the changes and your instructions and shows its answer; it sends nothing to any AI service itself.",
       "command": "Agent command",
-      "commandHint": "Your agent in non-interactive mode, run in the repository folder by your login shell; the request is sent on its standard input and the answer read from its output. Examples: claude -p, claude -p --model haiku, codex exec -, gemini.",
+      "commandHint": "Your agent in non-interactive mode, run by your login shell in an empty folder, so that settings inside a repository cannot make it run programs; the request with the changes is sent on its standard input and the answer read from its output. Examples: claude -p, claude -p --model haiku, codex exec -, gemini.",
       "global": "Global instructions",
       "globalHint": "These instructions apply to every kind of writing, before the ones below.",
       "instructions": "Custom instructions",
@@ -965,7 +965,7 @@
     "rejected": {
       "title": "The push to {{target}} was rejected",
       "text": "The remote branch has commits that are not in your branch. Pull them first, then push again.",
-      "forceText": "Force push overwrites the remote branch, discarding those commits. It is refused if the remote changed again since your last fetch (--force-with-lease).",
+      "forceText": "Force push overwrites the remote branch, discarding those commits. It is refused if the remote branch has commits that were not shown to you when this window opened.",
       "force": "Force push",
       "pull": "Pull"
     },

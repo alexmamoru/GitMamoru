@@ -177,6 +177,9 @@ pub struct PushRequest {
     /// Overwrite the remote branch, but only if it is still where it was last
     /// fetched (`--force-with-lease`). Needs the user's explicit confirmation.
     pub force: bool,
+    /// With `force`: the commit of the remote branch the user was shown. The
+    /// remote-tracking branch itself may have been moved by a background fetch.
+    pub lease: Option<String>,
 }
 
 pub fn push(git: &Git, root: &Path, request: &PushRequest, run: RemoteRun<'_>) -> Result<(), GitError> {
@@ -189,7 +192,12 @@ pub fn push(git: &Git, root: &Path, request: &PushRequest, run: RemoteRun<'_>) -
         args.push("--set-upstream".into());
     }
     if request.force {
-        args.push("--force-with-lease".into());
+        match &request.lease {
+            Some(oid) if super::is_object_id(oid) => args.push(format!("--force-with-lease=refs/heads/{target}:{oid}")),
+            Some(_) => return Err(GitError::InvalidInput("invalid commit")),
+            // Without it, only what the local branch was made from is overwritten.
+            None => args.extend(["--force-with-lease".into(), "--force-if-includes".into()]),
+        }
     }
     args.extend(["--".into(), request.remote.clone(), format!("refs/heads/{}:refs/heads/{target}", request.branch)]);
     run_remote(git, root, args, run)

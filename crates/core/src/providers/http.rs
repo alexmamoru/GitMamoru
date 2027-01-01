@@ -15,8 +15,6 @@ use crate::security::secrets::Token;
 
 /// How a request carries the token. It is never put in a URL (GL-SEC-5).
 pub enum Auth {
-    /// GitLab's `PRIVATE-TOKEN` header.
-    PrivateToken(Token),
     /// `Authorization: Bearer` (GitHub).
     Bearer(Token),
     /// `Authorization: Basic` with a login (Bitbucket: the Atlassian e-mail).
@@ -64,6 +62,8 @@ fn agent_with(timeout: Duration, https_only: bool) -> ureq::Agent {
         .timeout_global(Some(timeout))
         .https_only(https_only)
         .http_status_as_error(false)
+        // The `Authorization` header stays with the server it is for.
+        .redirect_auth_headers(ureq::config::RedirectAuthHeaders::SameHost)
         .user_agent(concat!("GitMamoru/", env!("CARGO_PKG_VERSION")))
         // The system's certificate store, so self-hosted servers with a
         // company certificate authority work.
@@ -186,7 +186,6 @@ impl Api {
             return request;
         }
         match &self.auth {
-            Auth::PrivateToken(token) => request.header("PRIVATE-TOKEN", token.expose()),
             Auth::Bearer(token) => request.header("Authorization", format!("Bearer {}", token.expose())),
             Auth::Basic { login, token } => {
                 let pair = base64::engine::general_purpose::STANDARD.encode(format!("{login}:{}", token.expose()));

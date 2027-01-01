@@ -249,8 +249,8 @@ pub fn read_head(git: &Git, dir: &Path) -> Result<Head, GitError> {
 fn last_commit(git: &Git, root: &Path) -> Result<CommitSummary, GitError> {
     let output =
         git.run(root, ["log", "-1", "--no-show-signature", "--format=%H%x00%h%x00%an%x00%ct%x00%s", "HEAD", "--"])?;
-    let text = output.stdout_str()?.trim_end_matches('\n');
-    let mut fields = text.splitn(5, '\0');
+    let text = output.stdout_lossy();
+    let mut fields = text.trim_end_matches('\n').splitn(5, '\0');
     let mut next = || fields.next().ok_or(GitError::Unexpected("log format"));
     Ok(CommitSummary {
         oid: next()?.to_owned(),

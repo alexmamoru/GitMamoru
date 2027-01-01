@@ -41,7 +41,14 @@ fn with_run<T>(f: impl FnOnce(RemoteRun<'_>) -> T) -> T {
 }
 
 fn push_main(force: bool) -> PushRequest {
-    PushRequest { remote: "origin".into(), branch: "main".into(), remote_branch: None, set_upstream: false, force }
+    PushRequest {
+        remote: "origin".into(),
+        branch: "main".into(),
+        remote_branch: None,
+        set_upstream: false,
+        force,
+        lease: None,
+    }
 }
 
 #[test]
@@ -120,7 +127,8 @@ fn force_with_lease_refuses_unseen_remote_work() {
     assert_eq!(err.code, ErrorCode::Rejected);
     // After fetching, a explicitly overwrites it.
     with_run(|run| fetch(&git, &a, Some("origin"), false, run)).unwrap();
-    with_run(|run| push(&git, &a, &push_main(true), run)).unwrap();
+    let lease = Some(rev(&sandbox, &a, "origin/main"));
+    with_run(|run| push(&git, &a, &PushRequest { lease, ..push_main(true) }, run)).unwrap();
     assert_eq!(rev(&sandbox, &server, "main"), rev(&sandbox, &a, "HEAD"));
 }
 
@@ -137,6 +145,7 @@ fn new_branch_upstream_and_remote_delete() {
         remote_branch: None,
         set_upstream: true,
         force: false,
+        lease: None,
     };
     with_run(|run| push(&git, &a, &request, run)).unwrap();
     assert_eq!(sandbox.sh(&a, &["rev-parse", "--abbrev-ref", "topic@{upstream}"]).trim(), "origin/topic");
@@ -172,4 +181,27 @@ fn remote_editing() {
     assert!(add_remote(&git, &a, "-x", &url).is_err());
     assert!(add_remote(&git, &a, "ok", "--upload-pack=evil").is_err());
     assert!(add_remote(&git, &a, "bad name", &url).is_err());
+}
+
+/// A background fetch moves `origin/main`; what the user was shown counts.
+#[test]
+fn a_force_push_never_overwrites_commits_the_user_was_not_shown() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let (server, a, b) = setup(&sandbox);
+    let shown = rev(&sandbox, &a, "origin/main");
+    sandbox.sh(&a, &["commit", "-q", "--amend", "-m", "amended"]);
+    commit(&sandbox, &b, "b.txt", "b");
+    with_run(|run| push(&git, &b, &push_main(false), run)).unwrap();
+    with_run(|run| fetch(&git, &a, None, false, run)).unwrap();
+
+    let theirs = rev(&sandbox, &b, "HEAD");
+    for lease in [Some(shown), None] {
+        let request = PushRequest { lease, ..push_main(true) };
+        assert!(with_run(|run| push(&git, &a, &request, run)).is_err());
+        assert_eq!(rev(&sandbox, &server, "main"), theirs);
+    }
+    let request = PushRequest { lease: Some(theirs), ..push_main(true) };
+    with_run(|run| push(&git, &a, &request, run)).unwrap();
+    assert_eq!(rev(&sandbox, &server, "main"), rev(&sandbox, &a, "HEAD"));
 }

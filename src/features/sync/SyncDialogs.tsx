@@ -55,6 +55,7 @@ function PushTarget({
           remoteBranch: target.trim(),
           setUpstream: track,
           force: false,
+          lease: null,
         });
       }}
       footer={

@@ -70,7 +70,7 @@ fn parse_list(text: &str) -> Vec<StashEntry> {
 
 pub fn list(git: &Git, root: &Path) -> Result<Vec<StashEntry>, GitError> {
     let output = git.run_with(root, ["stash", "list", "--format=%gd%x00%H%x00%gs%x00%ct"], RunOptions::read())?;
-    Ok(parse_list(output.stdout_str()?))
+    Ok(parse_list(&output.stdout_lossy()))
 }
 
 /// A stash as the graph shows it: the commit it was made on, and when.

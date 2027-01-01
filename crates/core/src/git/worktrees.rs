@@ -55,14 +55,23 @@ fn same_dir(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// Exit code of Git for an unknown option: `worktree list -z` needs Git 2.36.
+const USAGE: i32 = 129;
+
 /// All worktrees, the main one first.
 pub fn list(git: &Git, root: &Path) -> Result<Vec<Worktree>, GitError> {
-    let output = git.run(root, ["worktree", "list", "--porcelain", "-z"])?;
+    let mut output =
+        git.run_with(root, ["worktree", "list", "--porcelain", "-z"], RunOptions::read().ok_codes(&[0, USAGE]))?;
+    let mut separator = '\0';
+    if output.code == USAGE {
+        output = git.run(root, ["worktree", "list", "--porcelain"])?;
+        separator = '\n';
+    }
     let text = output.stdout_str()?;
     let mut worktrees = Vec::new();
     // Records are separated by an empty field; each field is "key value".
     let mut current: Option<Worktree> = None;
-    for field in text.split('\0') {
+    for field in text.split(separator) {
         if field.is_empty() {
             if let Some(done) = current.take() {
                 worktrees.push(done);

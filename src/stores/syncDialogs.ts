@@ -6,7 +6,10 @@ import type { PushRequest } from "../types/generated/PushRequest";
 export type SyncDialog =
   /** The branch has no upstream: choose where to push it. */
   | { kind: "push"; branch: string }
-  /** The remote refused a push: pull first or overwrite. */
+  /**
+   * The remote refused a push: pull first or overwrite. `request.lease` is the
+   * commit of the remote branch shown when the dialog opened.
+   */
   | { kind: "rejected"; request: PushRequest }
   /** `name: null` adds a remote. */
   | { kind: "remote"; name: string | null }

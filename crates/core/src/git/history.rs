@@ -52,7 +52,7 @@ pub fn file_history(git: &Git, root: &Path, path: &str) -> Result<Vec<FileCommit
             path,
         ],
     )?;
-    let text = output.stdout_str()?;
+    let text = output.stdout_lossy();
     let mut commits = Vec::new();
     // The file's name at the newer side of the commit being read.
     let mut current = path.to_owned();

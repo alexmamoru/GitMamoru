@@ -215,3 +215,33 @@ fn commit_diffs_full_context_and_size_limit() {
     forced.force = true;
     assert_eq!(file_diff(&git, &root, &forced).unwrap().hunks[0].lines.len(), 70_000);
 }
+
+/// Lines after a last line without a newline must not be joined to it, on
+/// whichever side the patch makes.
+#[test]
+fn selected_lines_after_a_line_without_a_newline() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let pick = |lines: &[u32]| vec![HunkSelection { hunk: 0, lines: Some(lines.to_vec()) }];
+    write(&root.join("f.txt"), "a");
+    sandbox.sh(&root, &["add", "."]);
+    sandbox.sh(&root, &["commit", "-qm", "f"]);
+    // Shown as -a, +a, +b.
+    write(&root.join("f.txt"), "a\nb\n");
+
+    stage_lines(&git, &root, "f.txt", DiffSource::Unstaged, pick(&[2]));
+    assert_eq!(staged(&sandbox, &root, "f.txt"), b"a\nb\n");
+
+    sandbox.sh(&root, &["reset", "-q"]);
+    stage_lines(&git, &root, "f.txt", DiffSource::Unstaged, pick(&[1, 2]));
+    assert_eq!(staged(&sandbox, &root, "f.txt"), b"a\na\nb\n");
+
+    sandbox.sh(&root, &["add", "."]);
+    stage_lines(&git, &root, "f.txt", DiffSource::Staged, pick(&[0]));
+    assert_eq!(staged(&sandbox, &root, "f.txt"), b"a\na\nb\n", "only the removal is taken back");
+
+    sandbox.sh(&root, &["add", "."]);
+    stage_lines(&git, &root, "f.txt", DiffSource::Staged, pick(&[0, 1, 2]));
+    assert_eq!(staged(&sandbox, &root, "f.txt"), b"a", "all of it ends without a newline again");
+}

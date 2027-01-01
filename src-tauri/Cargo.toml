@@ -35,6 +35,8 @@ window = [
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
+# The private folder of a file version opened in another program.
+tempfile = "3"
 gitmamoru-core = { path = "../crates/core" }
 # "test" brings the runtime without windows that `--bridge` runs on.
 tauri = { version = "2.13", default-features = false, features = ["test"] }

@@ -4,6 +4,7 @@
 //! controlled environment, separate stdout and stderr, exit-code checking,
 //! optional progress reporting and optional cancellation.
 
+use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, BufReader, Read};
 use std::os::unix::fs::PermissionsExt;
@@ -140,6 +141,12 @@ pub struct GitOutput {
 }
 
 impl GitOutput {
+    /// Output with texts of commits, which may be in any encoding: what is not
+    /// UTF-8 is replaced, so that one old commit does not fail the whole command.
+    pub fn stdout_lossy(&self) -> Cow<'_, str> {
+        String::from_utf8_lossy(&self.stdout)
+    }
+
     pub fn stdout_str(&self) -> Result<&str, GitError> {
         std::str::from_utf8(&self.stdout).map_err(|_| GitError::Unexpected("output is not valid UTF-8"))
     }

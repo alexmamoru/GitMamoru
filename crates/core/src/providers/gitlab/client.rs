@@ -1,5 +1,5 @@
 //! The GitLab REST API v4 client (GL-API-1..8). The token is sent in the
-//! `PRIVATE-TOKEN` header only and never appears in errors (GL-SEC-5).
+//! `Authorization` header only and never appears in errors (GL-SEC-5).
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -32,7 +32,7 @@ pub fn project_path(project: &str) -> Result<String, ProviderError> {
 impl GitlabClient {
     pub fn new(instance_url: &str, token: Token) -> Result<Self, ProviderError> {
         let instance = instance_address(instance_url)?;
-        let api = Api::new(&format!("{instance}/api/v4"), Auth::PrivateToken(token));
+        let api = Api::new(&format!("{instance}/api/v4"), Auth::Bearer(token));
         Ok(Self { instance, api })
     }
 

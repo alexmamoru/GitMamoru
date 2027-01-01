@@ -97,7 +97,7 @@ pub fn details(git: &Git, root: &Path, oid: &str) -> Result<CommitDetails, GitEr
             oid,
         ],
     )?;
-    let text = output.stdout_str()?;
+    let text = output.stdout_lossy();
     let mut fields = text.splitn(9, '\0');
     let mut next = || fields.next().ok_or(GitError::Unexpected("show format"));
     let time = |s: &str| s.parse::<i64>().map_err(|_| GitError::Unexpected("commit time"));

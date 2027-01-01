@@ -85,7 +85,7 @@ pub fn plan(git: &Git, root: &Path, base: &str) -> Result<Vec<PlanCommit>, GitEr
     let output =
         git.run(root, ["log", "--reverse", "--topo-order", "-z", "--format=%H%x00%an%x00%at%x00%B", &range, "--"])?;
     // Records "oid\0author\0time\0message" separated by NUL: four fields each.
-    let text = output.stdout_str()?;
+    let text = output.stdout_lossy();
     let fields: Vec<&str> = text.split('\0').collect();
     let mut commits = Vec::new();
     for chunk in fields.chunks(4) {

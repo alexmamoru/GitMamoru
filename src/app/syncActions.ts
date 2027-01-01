@@ -209,6 +209,7 @@ export const syncActions = {
       remoteBranch: target.branch,
       setUpstream: false,
       force: false,
+      lease: null,
     });
   },
 
@@ -314,7 +315,18 @@ export function handleSyncTask(task: TaskSnapshot): boolean {
       request &&
       !request.force
     ) {
-      useSyncDialogs.getState().open(path, { kind: "rejected", request });
+      // A fetch in the background may bring commits while the dialog is open:
+      // only what the user sees now may be overwritten.
+      const target = `${request.remote}/${request.remoteBranch ?? request.branch}`;
+      const shown = useGraph
+        .getState()
+        .graphs[path]?.info?.refs.find(
+          (r) => r.kind === "remote" && r.name === target,
+        );
+      useSyncDialogs.getState().open(path, {
+        kind: "rejected",
+        request: { ...request, lease: shown?.oid ?? null },
+      });
     } else {
       const pull = task.kind === "pull" ? lastPull.get(path) : undefined;
       reportError(

@@ -305,6 +305,9 @@ fn issues_without_pull_requests() {
     assert_eq!(notes[0].author.username, "bob");
 }
 
+/// The same stand-in under another host name: not the server of the token.
+static STORAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 fn actions_api(path: &str, token: &str) -> Answer {
     let run = r#"{"id":40,"name":"CI","status":"completed","conclusion":"success","head_branch":"main","head_sha":"abc",
         "event":"push","html_url":"https://ghe/octo/shop/actions/runs/40"}"#;
@@ -323,7 +326,16 @@ fn actions_api(path: &str, token: &str) -> Answer {
         return (200, run.into(), vec![]);
     }
     if path == "/api/v3/repos/octo/shop/actions/jobs/2/logs" {
-        return (302, String::new(), vec![("location", "/blob/log.txt".into())]);
+        let storage = STORAGE.get().unwrap();
+        return (302, String::new(), vec![("location", format!("{storage}/blob/log.txt"))]);
+    }
+    if path == "/api/v3/repos/octo/shop/actions/jobs/3/logs" {
+        return (302, String::new(), vec![("location", "/api/v3/moved".into())]);
+    }
+    if path == "/api/v3/moved" {
+        // The same server under another path: the token is needed.
+        assert_eq!(token, "ghp_good");
+        return (200, "moved".into(), vec![]);
     }
     if path == "/blob/log.txt" {
         // Storage gets no token.
@@ -339,6 +351,8 @@ fn actions_api(path: &str, token: &str) -> Answer {
 #[test]
 fn workflow_runs_jobs_logs_and_actions() {
     let (address, _, requests) = server_with_bodies(actions_api);
+    STORAGE.set(address.replace("127.0.0.1", "localhost")).unwrap();
+    assert_ne!(STORAGE.get(), Some(&address));
     let github = hosting(&address);
     let runs = github.pipelines("octo/shop", Some("main"), 1).unwrap();
     assert_eq!((runs.items[0].id.as_str(), runs.items[0].status.as_str()), ("40", "success"));
@@ -346,6 +360,7 @@ fn workflow_runs_jobs_logs_and_actions() {
     let view = github.pipeline("octo/shop", "40").unwrap();
     assert_eq!((view.jobs[0].stage.as_str(), view.jobs[0].status.as_str()), ("CI", "failed"));
     assert_eq!(github.job_log("octo/shop", "40", "2").unwrap(), "FAIL tests");
+    assert_eq!(github.job_log("octo/shop", "40", "3").unwrap(), "moved");
     github.pipeline_action("octo/shop", "40", CiAction::Retry).unwrap();
     assert!(matches!(github.job_action("octo/shop", "2", CiAction::Cancel), Err(ProviderError::Unsupported)));
     assert!(matches!(github.pipeline("octo/shop", "not-a-number"), Err(ProviderError::InvalidInput(_))));

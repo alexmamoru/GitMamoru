@@ -43,13 +43,23 @@ function lines(text: string): Line[] {
     const newline = text.indexOf("\n", start);
     const end = newline === -1 ? text.length : newline + 1;
     out.push({
-      text: text.slice(start, newline === -1 ? end : newline),
+      // Files with Windows line endings have them after the markers too.
+      text: text
+        .slice(start, newline === -1 ? end : newline)
+        .replace(/\r$/, ""),
       start,
       end,
     });
     start = end;
   }
   return out;
+}
+
+/** The text with `\n` only, when all its lines end with `\r\n`; else `null`. */
+export function fromWindows(text: string): string | null {
+  return /\r\n/.test(text) && !/(^|[^\r])\n/.test(text)
+    ? text.replaceAll("\r\n", "\n")
+    : null;
 }
 
 const label = (line: string) => line.slice(8);

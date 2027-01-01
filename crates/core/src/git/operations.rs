@@ -185,8 +185,23 @@ fn with_autostash(
         operation()?;
         return Ok(false);
     }
+    let latest = || {
+        let found = git.run_with(
+            root,
+            ["rev-parse", "--verify", "--quiet", "refs/stash"],
+            RunOptions::read().ok_codes(&[0, 1]),
+        )?;
+        Ok::<_, GitError>(found.stdout_str()?.trim().to_owned())
+    };
+    let before = latest()?;
     git.run_with(root, ["stash", "push", "--quiet", "--message", message], RunOptions::write())?;
-    let oid = git.run(root, ["rev-parse", "--verify", "refs/stash"])?.stdout_str()?.trim().to_owned();
+    let oid = latest()?;
+    if oid == before {
+        // Git had nothing to stash, e.g. only a submodule at another commit:
+        // the latest stash, if any, is the user's own.
+        operation()?;
+        return Ok(false);
+    }
     match operation() {
         Ok(()) => restore_autostash(git, root, &oid),
         Err(error) => {
@@ -478,7 +493,24 @@ pub fn reword(git: &Git, root: &Path, oid: &str, message: &str) -> Result<(), Gi
     // with the shell and the file's name; `sed -i` differs between systems.
     let edit_first = r#"f() { sed -e '1s/^pick /edit /' "$1" > "$1.new" && mv -f "$1.new" "$1"; }; f"#;
     let env = [("GIT_SEQUENCE_EDITOR", edit_first.to_owned()), ("GIT_EDITOR", "true".to_owned())];
-    git.run_with(root, args, RunOptions::write().env(&env).config(MESSAGE_CONFIG))?;
+    // The list of commits must look as the command above expects.
+    let config: Vec<(&str, &str)> = MESSAGE_CONFIG
+        .iter()
+        .copied()
+        .chain([
+            ("rebase.abbreviateCommands", "false"),
+            ("rebase.rebaseMerges", "false"),
+            ("rebase.autoSquash", "false"),
+        ])
+        .collect();
+    git.run_with(root, args, RunOptions::write().env(&env).config(&config))?;
+    // Never give the message to another commit.
+    if git.run(root, ["rev-parse", "HEAD"])?.stdout_str()?.trim() != full {
+        if inspect(git, root)?.operation.is_some() {
+            git.run_with(root, ["rebase", "--abort"], RunOptions::write())?;
+        }
+        return Err(GitError::Unexpected("the rebase did not stop at the commit"));
+    }
     amend(git)?;
     git.run_with(root, ["rebase", "--continue"], RunOptions::write().env(&env).config(MESSAGE_CONFIG))?;
     Ok(())

@@ -80,16 +80,12 @@ pub async fn file_version_open(
         let name = std::path::Path::new(&file)
             .file_name()
             .map_or_else(|| "file".to_owned(), |n| n.to_string_lossy().into_owned());
-        let dir = std::env::temp_dir().join("gitmamoru-versions").join(rev.get(..10).unwrap_or(&rev));
-        std::fs::create_dir_all(&dir).map_err(|err| AppError::from(gitmamoru_core::git::GitError::Io(err)))?;
-        let target = dir.join(&name);
         let io = |err: std::io::Error| AppError::from(gitmamoru_core::git::GitError::Io(err));
-        if target.exists() {
-            let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
-            #[allow(clippy::permissions_set_readonly_false)]
-            permissions.set_readonly(false);
-            std::fs::set_permissions(&target, permissions).map_err(io)?;
-        }
+        // A new folder that only the user can enter, so no one else can read
+        // the copy or put a link in its place.
+        let short: String = rev.chars().filter(char::is_ascii_alphanumeric).take(10).collect();
+        let dir = tempfile::Builder::new().prefix(&format!("gitmamoru-{short}-")).tempdir().map_err(io)?.keep();
+        let target = dir.join(&name);
         std::fs::write(&target, content).map_err(io)?;
         let mut permissions = std::fs::metadata(&target).map_err(io)?.permissions();
         permissions.set_readonly(true);

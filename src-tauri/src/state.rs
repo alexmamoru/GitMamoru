@@ -39,6 +39,9 @@ pub struct AppState {
     pub profiles_dir: Arc<PathBuf>,
     pub tasks: Arc<TaskManager>,
     pub locks: Arc<RepoLocks>,
+    /// Held by what talks to a remote, for as long as the network takes:
+    /// apart from `locks`, so the repository can be read and changed meanwhile.
+    pub remote_locks: Arc<RepoLocks>,
     pub watches: Arc<Mutex<HashMap<String, RepoWatch>>>,
     pub graphs: Arc<Mutex<GraphSessions>>,
     /// Environment of remote commands; unset when the askpass socket could not be created.
@@ -102,6 +105,7 @@ impl AppState {
             profiles_dir: Arc::new(profiles_dir),
             tasks,
             locks: Arc::default(),
+            remote_locks: Arc::default(),
             watches: Arc::default(),
             graphs: Arc::default(),
             askpass: Arc::default(),

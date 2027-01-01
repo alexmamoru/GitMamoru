@@ -171,7 +171,7 @@ pub fn last_message(git: &Git, root: &Path) -> Result<Option<String>, GitError> 
         return Ok(None);
     }
     let output = git.run(root, ["log", "-1", "--no-show-signature", "--format=%B", "HEAD", "--"])?;
-    Ok(Some(output.stdout_str()?.trim_end().to_owned()))
+    Ok(Some(output.stdout_lossy().trim_end().to_owned()))
 }
 
 /// Whether HEAD points at a branch with commits (amend needs a commit).

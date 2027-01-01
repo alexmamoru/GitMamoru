@@ -106,7 +106,7 @@ pub fn details(git: &Git, root: &Path, name: &str) -> Result<TagDetails, GitErro
         ["for-each-ref", &format!("--format={format}"), "--count=1", &format!("refs/tags/{name}")],
         RunOptions::read(),
     )?;
-    let text = output.stdout_str()?;
+    let text = output.stdout_lossy();
     let mut parts = text.splitn(7, '\0');
     let mut next = || parts.next().unwrap_or_default().to_owned();
     let kind = next();

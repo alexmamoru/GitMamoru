@@ -63,14 +63,14 @@ fn hooks_settings() -> serde_json::Value {
     } })
 }
 
-/// A private folder for session state files.
-fn agents_dir() -> Result<std::path::PathBuf, AppError> {
-    let base = gitmamoru_core::platform::runtime_dir();
-    let dir = base.join(format!("gitmamoru-agents-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| failed("The agent folder could not be created.", e))?;
-    use std::os::unix::fs::PermissionsExt;
-    let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
-    Ok(dir)
+/// A private folder for the state file of one session.
+fn agent_dir() -> Result<std::path::PathBuf, AppError> {
+    // A new one with a name nobody can know: it may lie in a shared `/tmp`.
+    tempfile::Builder::new()
+        .prefix("gitmamoru-agent-")
+        .tempdir_in(gitmamoru_core::platform::runtime_dir())
+        .map(tempfile::TempDir::keep)
+        .map_err(|e| failed("The agent folder could not be created.", e))
 }
 
 fn shell_quote(text: &str) -> String {
@@ -159,7 +159,7 @@ pub async fn terminal_open<R: Runtime>(
         if let Some(agent) = &agent {
             let mut text = agent.command.trim().to_owned();
             if agent.hooks {
-                let dir = agents_dir()?;
+                let dir = agent_dir()?;
                 let settings = dir.join("claude-hooks.json");
                 std::fs::write(&settings, hooks_settings().to_string())
                     .map_err(|e| failed("The agent settings could not be written.", e))?;
@@ -247,7 +247,7 @@ pub async fn terminal_close(state: State<'_, AppState>, id: u32) -> Result<(), A
     if let Some(mut terminal) = state.terminals.lock().open.remove(&id) {
         let _ = terminal.killer.kill();
         if let Some(status) = terminal.status {
-            let _ = std::fs::remove_file(status);
+            let _ = status.parent().map(std::fs::remove_dir_all);
         }
     }
     Ok(())

@@ -17,4 +17,9 @@ setUpstream: boolean,
  * Overwrite the remote branch, but only if it is still where it was last
  * fetched (`--force-with-lease`). Needs the user's explicit confirmation.
  */
-force: boolean, };
+force: boolean, 
+/**
+ * With `force`: the commit of the remote branch the user was shown. The
+ * remote-tracking branch itself may have been moved by a background fetch.
+ */
+lease: string | null, };

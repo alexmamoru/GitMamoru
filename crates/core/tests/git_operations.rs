@@ -416,3 +416,51 @@ fn a_rebase_started_elsewhere_continues_with_a_hash_message() {
     assert_eq!(inspect(&git, &root).unwrap().operation, None);
     assert_eq!(sandbox.sh(&root, &["log", "-1", "--format=%B"]).trim(), "#1234 - topic");
 }
+
+#[test]
+fn reword_an_older_commit_whatever_the_rebase_settings() {
+    for (key, value) in
+        [("rebase.abbreviateCommands", "true"), ("rebase.rebaseMerges", "true"), ("rebase.autoSquash", "true")]
+    {
+        let sandbox = Sandbox::new();
+        let git = sandbox.git();
+        let root = sandbox.repo("r");
+        for name in ["second", "fixup! initial", "fourth"] {
+            write(&root.join(name), name);
+            sandbox.sh(&root, &["add", "."]);
+            sandbox.sh(&root, &["commit", "-qm", name]);
+        }
+        sandbox.sh(&root, &["config", key, value]);
+        let second = rev(&sandbox, &root, "HEAD~2");
+        operations::reword(&git, &root, &second, "reworded").unwrap();
+        let subjects = sandbox.sh(&root, &["log", "-3", "--format=%s"]);
+        assert_eq!(subjects.lines().collect::<Vec<_>>(), ["fourth", "fixup! initial", "reworded"], "{key}");
+    }
+}
+
+#[test]
+fn a_cherry_pick_beside_a_moved_submodule_leaves_the_stashes_of_the_user() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let library = sandbox.repo("library");
+    let allow = "protocol.file.allow=always";
+    sandbox.sh(&root, &["-c", allow, "submodule", "--quiet", "add", library.to_str().unwrap(), "sub"]);
+    sandbox.sh(&root, &["commit", "-qm", "submodule"]);
+    sandbox.sh(&root, &["switch", "-qc", "topic"]);
+    write(&root.join("t.txt"), "t");
+    sandbox.sh(&root, &["add", "t.txt"]);
+    sandbox.sh(&root, &["commit", "-qm", "topic"]);
+    let topic = rev(&sandbox, &root, "HEAD");
+    sandbox.sh(&root, &["switch", "-q", "main"]);
+    write(&root.join("mine.txt"), "mine");
+    sandbox.sh(&root, &["add", "mine.txt"]);
+    sandbox.sh(&root, &["stash", "push", "-qm", "mine"]);
+    let sub = root.join("sub");
+    sandbox.sh(&sub, &["commit", "-q", "--allow-empty", "-m", "moved"]);
+    assert!(sandbox.sh(&root, &["status", "--porcelain"]).contains(" M sub"));
+
+    assert!(!operations::cherry_pick(&git, &root, &topic, false, true).unwrap());
+    assert_eq!(sandbox.sh(&root, &["stash", "list"]).lines().count(), 1);
+    assert!(!root.join("mine.txt").exists());
+}
