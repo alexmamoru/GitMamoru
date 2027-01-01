@@ -96,8 +96,11 @@ fn start_askpass<R: Runtime>(handle: &AppHandle<R>, state: &AppState) {
 fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::app::app_info,
+        #[cfg(feature = "window")]
         commands::menu::menu_set,
+        #[cfg(feature = "window")]
         commands::menu::window_theme,
+        #[cfg(feature = "window")]
         commands::menu::window_zoom,
         commands::settings::settings_load,
         commands::settings::settings_set,
@@ -112,7 +115,8 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         commands::profiles::profile_activate,
         commands::profiles::profile_delete,
         commands::profiles::profile_move_repository,
-        commands::profiles::pick_ssh_key,
+        #[cfg(feature = "window")]
+        commands::dialogs::pick_ssh_key,
         commands::repositories::repos_list,
         commands::repositories::repos_forget,
         commands::repositories::repos_set_favorite,
@@ -135,7 +139,8 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         commands::repositories::tabs_load,
         commands::repositories::watch_start,
         commands::repositories::watch_stop,
-        commands::system::pick_directory,
+        #[cfg(feature = "window")]
+        commands::dialogs::pick_directory,
         commands::system::open_url,
         commands::system::browsers_list,
         commands::locales::system_date_locale,
@@ -188,8 +193,10 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         commands::operations::conflict_versions,
         commands::operations::conflict_take,
         commands::operations::conflict_save,
-        commands::operations::patch_save,
-        commands::operations::patch_files_save,
+        #[cfg(feature = "window")]
+        commands::dialogs::patch_save,
+        #[cfg(feature = "window")]
+        commands::dialogs::patch_files_save,
         commands::operations::op_message,
         commands::operations::op_is_published,
         commands::operations::op_reword,
@@ -297,6 +304,29 @@ fn start_backend<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Started by Git or SSH as the askpass program: answers the prompt and ends
+/// the process. Returns otherwise. Called first in `main`.
+pub fn answer_git_prompt() {
+    if std::env::var_os(askpass::SOCKET_VAR).is_some() {
+        let prompt = std::env::args().nth(1).unwrap_or_default();
+        std::process::exit(askpass::client(&prompt));
+    }
+}
+
+/// Moves settings and data saved under an earlier application identifier,
+/// before Tauri or WebKit open anything in those directories.
+pub fn migrate_user_data() {
+    use gitmamoru_core::identity::{Migration, migrate_dir, xdg_base_dirs};
+    for base in xdg_base_dirs() {
+        match migrate_dir(&base) {
+            Ok(Migration::Moved { from, to }) => eprintln!("moved {} to {}", from.display(), to.display()),
+            Ok(Migration::None) => {}
+            Err(err) => eprintln!("could not move old data in {}: {err}", base.display()),
+        }
+    }
+}
+
+#[cfg(feature = "window")]
 pub fn run() {
     commands::updates::remember_executable();
     tauri::Builder::default()

@@ -3,12 +3,28 @@
   "manifestVersion": 2,
   "id": "gitmamoru",
   "name": "GitMamoru",
-  "version": "0.2.0",
-  "description": "The Git client GitMamoru in an Orca tab: commit graph, staging by line, rebase, conflicts, merge requests. Needs GitMamoru installed on this computer.",
+  "version": "0.3.0",
+  "description": "The Git client GitMamoru in an Orca tab: commit graph, staging by line, rebase, conflicts, merge requests.",
   "license": "GPL-3.0-or-later",
   "repository": "https://github.com/alexmamoru/GitMamoru",
   "homepage": "https://github.com/alexmamoru/GitMamoru",
   "icon": "icon.png",
+  "cover": {
+    "path": "images/graph.png",
+    "alt": "The commit graph of a repository in an Orca tab"
+  },
+  "screenshots": [
+    {
+      "path": "images/graph.png",
+      "alt": "Commit graph, branches and uncommitted changes in an Orca tab",
+      "caption": "Branches, the commit graph and your changes"
+    },
+    {
+      "path": "images/changes.png",
+      "alt": "A changed file with checkboxes beside its lines",
+      "caption": "Stage whole files, hunks or single lines"
+    }
+  ],
   "execution": "trusted-worker",
   "pluginApi": 1,
   "engines": {
@@ -62,9 +78,10 @@
       {
         "key": "executable",
         "title": "GitMamoru program",
+        "description": "Path of the program to run. Empty: the installed application, else the one the plugin downloads.",
         "type": "string",
-        "default": "gitmamoru",
-        "placeholder": "gitmamoru"
+        "default": "",
+        "placeholder": "/usr/bin/gitmamoru"
       },
       {
         "key": "hidePanels",

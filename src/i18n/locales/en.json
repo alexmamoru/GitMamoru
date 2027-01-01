@@ -2192,6 +2192,16 @@
     "filter": "Filter by name",
     "all": "Select all",
     "empty": "Nothing matches.",
-    "open": "Open ({{count}})"
+    "open": "Open ({{count}})",
+    "setup": {
+      "title": "One program left to download",
+      "intro": "GitMamoru is not installed on this computer. The plugin needs one small program from it, downloaded from the GitMamoru releases on GitHub and checked before it runs. Nothing is installed in the system.",
+      "button": "Download, {{size}}",
+      "again": "Try again",
+      "progress": "Downloading: {{received}} of {{size}}",
+      "starting": "Starting…",
+      "failed": "The download failed: {{message}}",
+      "manual": "Releases of GitMamoru on GitHub"
+    }
   }
 }

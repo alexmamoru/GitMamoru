@@ -97,6 +97,7 @@ on macOS; then `pnpm typecheck`,
 | `pnpm test` | Frontend unit tests (Vitest) |
 | `cargo test -p gitmamoru-core` | Core tests; also regenerates `src/types/generated/` |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Lints |
+| `cargo clippy -p gitmamoru-bridge -- -D warnings` | Lints of the program without a window (`crates/bridge`) |
 | `cargo fmt --all --check` | Formatting |
 
 The core crate has no Tauri dependency, so its tests and lints run without the system

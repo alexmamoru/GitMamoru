@@ -1,8 +1,7 @@
 use gitmamoru_core::error::AppError;
 use gitmamoru_core::git::conflicts::{self, ConflictVersions, Side};
 use gitmamoru_core::git::operations::{self, MergeMode, ResetMode, Step};
-use tauri::{Runtime, State, WebviewWindow};
-use tauri_plugin_dialog::DialogExt;
+use tauri::State;
 
 use super::staging::write;
 use super::{absolute_path, blocking};
@@ -97,86 +96,6 @@ pub async fn conflict_save(
     content: String,
 ) -> Result<(), AppError> {
     write(&state, path, move |git, root| Ok(conflicts::save(git, root, &file, &content)?)).await
-}
-
-/// Asks where to save `patch` (named `file_name`) and writes it. Returns the
-/// file written, or `None` when the user cancels.
-fn save_patch<R: Runtime>(
-    window: &WebviewWindow<R>,
-    root: &std::path::Path,
-    patch: &[u8],
-    file_name: &str,
-    title: String,
-) -> Result<Option<String>, AppError> {
-    let name = std::path::Path::new(file_name)
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "changes.patch".into());
-    let Some(target) = window
-        .dialog()
-        .file()
-        .set_title(title)
-        .set_parent(window)
-        .set_directory(root)
-        .set_file_name(name)
-        .add_filter("Patch", &["patch", "diff"])
-        .blocking_save_file()
-    else {
-        return Ok(None);
-    };
-    let target = target
-        .into_path()
-        .map_err(|e| AppError::internal("The chosen file is not usable.").with_detail(e.to_string()))?;
-    std::fs::write(&target, patch)
-        .map_err(|e| AppError::internal("Could not write the patch.").with_detail(e.to_string()))?;
-    Ok(Some(target.to_string_lossy().into_owned()))
-}
-
-/// Saves the patch of a commit where the user chooses.
-#[tauri::command]
-pub async fn patch_save<R: Runtime>(
-    window: WebviewWindow<R>,
-    state: State<'_, AppState>,
-    path: String,
-    oid: String,
-    file_name: String,
-    title: String,
-) -> Result<Option<String>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let patch = {
-            let _guard = state.locks.read(&root);
-            operations::format_patch(&git, &root, &oid)?
-        };
-        save_patch(&window, &root, &patch, &file_name, title)
-    })
-    .await
-}
-
-/// Saves a patch of uncommitted changes in some files where the user chooses.
-#[tauri::command]
-pub async fn patch_files_save<R: Runtime>(
-    window: WebviewWindow<R>,
-    state: State<'_, AppState>,
-    path: String,
-    files: Vec<String>,
-    staged: bool,
-    file_name: String,
-    title: String,
-) -> Result<Option<String>, AppError> {
-    let state = state.inner().clone();
-    blocking(move || {
-        let git = state.git()?;
-        let root = absolute_path(&path)?;
-        let patch = {
-            let _guard = state.locks.read(&root);
-            operations::files_patch(&git, &root, &files, staged)?
-        };
-        save_patch(&window, &root, &patch, &file_name, title)
-    })
-    .await
 }
 
 /// The message Git prepared for the operation in progress, if any.

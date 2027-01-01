@@ -133,6 +133,7 @@ pub async fn update_install() -> Result<(), AppError> {
 /// package replaced the file, the system names the deleted one.
 static EXECUTABLE: OnceLock<PathBuf> = OnceLock::new();
 
+#[cfg(feature = "window")]
 pub fn remember_executable() {
     if let Ok(path) = std::env::current_exe() {
         let _ = EXECUTABLE.set(path);

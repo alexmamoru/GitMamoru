@@ -17,16 +17,30 @@ path = "src/lib.rs"
 name = "gitmamoru"
 path = "src/main.rs"
 
+[features]
+default = ["window"]
+# The window and its dialogs. Without it only `run_bridge` is left, which needs
+# no WebKit (crates/bridge).
+window = [
+    "dep:tauri-plugin-dialog",
+    "tauri/common-controls-v6",
+    "tauri/compression",
+    "tauri/dbus",
+    "tauri/dynamic-acl",
+    "tauri/wry",
+    "tauri/x11",
+]
+
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
 gitmamoru-core = { path = "../crates/core" }
 # "test" brings the runtime without windows that `--bridge` runs on.
-tauri = { version = "2.13", features = ["test"] }
+tauri = { version = "2.13", default-features = false, features = ["test"] }
 serde.workspace = true
 serde_json.workspace = true
-tauri-plugin-dialog = "2"
+tauri-plugin-dialog = { version = "2", optional = true }
 parking_lot = "0.12"
 portable-pty = "0.9"
 base64 = "0.22"

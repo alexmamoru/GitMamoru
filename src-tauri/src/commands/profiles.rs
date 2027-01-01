@@ -1,14 +1,11 @@
 //! Profiles (PROF-1..7): separate tabs, dashboards and accounts, each with an
 //! optional commit identity and SSH key.
 
-use std::path::Path;
-
 use gitmamoru_core::error::{AppError, ErrorCode};
 use gitmamoru_core::git::{config, profile};
 use gitmamoru_core::providers::accounts;
 use gitmamoru_core::store::profiles::{Profile, ProfileFields, ProfileList};
-use tauri::{Runtime, State, WebviewWindow};
-use tauri_plugin_dialog::DialogExt;
+use tauri::State;
 
 use super::blocking;
 use crate::state::AppState;
@@ -92,22 +89,4 @@ pub async fn profile_delete(state: State<'_, AppState>, id: i64) -> Result<(), A
 pub async fn profile_move_repository(state: State<'_, AppState>, repository: i64, to: i64) -> Result<(), AppError> {
     let state = state.inner().clone();
     blocking(move || Ok(state.store()?.move_repository(repository, state.profile_id(), to)?)).await
-}
-
-/// Lets the user choose an SSH key, starting in `~/.ssh`. `None` when cancelled.
-#[tauri::command]
-pub async fn pick_ssh_key<R: Runtime>(window: WebviewWindow<R>, title: String) -> Result<Option<String>, AppError> {
-    blocking(move || {
-        let mut dialog = window.dialog().file().set_title(title).set_parent(&window);
-        let directory = std::env::var_os("HOME").map(|home| Path::new(&home).join(".ssh"));
-        if let Some(directory) = directory.filter(|d| d.is_dir()) {
-            dialog = dialog.set_directory(directory);
-        }
-        let Some(picked) = dialog.blocking_pick_file() else { return Ok(None) };
-        let path = picked
-            .into_path()
-            .map_err(|e| AppError::internal("The selected file is not usable.").with_detail(e.to_string()))?;
-        Ok(Some(profile::check_ssh_key(&path.to_string_lossy())?))
-    })
-    .await
 }

@@ -18,9 +18,17 @@ computer. The tab uses the accounts, settings and profiles of the installed appl
 
 - `tab.html` is the interface of the application, built with `src/orca` in place of the
   Tauri API (`vite.orca.config.mjs`).
-- `worker.mjs` starts `gitmamoru --bridge` for each open tab: the application without a
-  window, which takes commands and sends answers and events as lines of JSON
-  (`src-tauri/src/bridge.rs`). It ends with its tab.
+- `worker.mjs` starts a program for each open tab: the application without a window, which
+  takes commands and sends answers and events as lines of JSON (`src-tauri/src/bridge.rs`).
+  It ends with its tab.
+- That program is, in this order: the one set in the plugin's settings; the installed
+  application (`gitmamoru --bridge`); the one downloaded by the plugin. An installed
+  application comes first, and one too old is not replaced by a download, because both use
+  the same database and an older program cannot read that of a newer one.
+- The downloaded one is `crates/bridge`: the same commands without the window, WebKit and a
+  dependency on the system's OpenSSL. `program.json` names its address, size and checksum;
+  `program.mjs` downloads it after a click into `~/.local/share/gitmamoru-bridge`. There is
+  one for Linux on x86-64 so far; elsewhere the application has to be installed.
 - Orca opens custom views only for files, so the plugin writes a small one:
   `.git/gitmamoru/GitMamoru`. In a linked worktree, where `.git` is not a folder, it is
   `<worktree>.gitmamoru`, and `/*.gitmamoru` is added to the repository's `info/exclude`.
@@ -39,6 +47,8 @@ pnpm orca-plugin
 orca plugin dev load dist-orca
 ```
 
+`scripts/build-bridge.sh` builds the program to download and updates `program.json`.
+
 Orca shows what the plugin asks for and the command that approves it. When the program is
 not on `PATH`, set it in the plugin's settings.
 
@@ -51,3 +61,11 @@ not on `PATH`, set it in the plugin's settings.
 - Pasting with the mouse into the built-in terminal and opening files in other programs
   are not available.
 - Workspaces on other machines (SSH) are not supported.
+
+## Release
+
+1. Release the application with `gitmamoru-bridge_<version>_linux-x64.gz` from
+   `scripts/build-bridge.sh` among its files, and commit `program.json`.
+2. Raise the version in `orca-plugin.json`: a published one cannot be changed.
+3. `scripts/orca-repository.sh <folder>` puts the built plugin and its sources into a clone of
+   the repository Orca's catalog reads; commit there and tag `v<version>`.

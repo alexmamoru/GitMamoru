@@ -1,11 +1,14 @@
 pub mod app;
 pub mod branches;
+#[cfg(feature = "window")]
+pub mod dialogs;
 pub mod diff;
 pub mod git;
 pub mod graph;
 pub mod history;
 pub mod hosting;
 pub mod locales;
+#[cfg(feature = "window")]
 pub mod menu;
 pub mod operations;
 pub mod profiles;

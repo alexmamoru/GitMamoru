@@ -3,6 +3,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The Orca plugin works without GitMamoru installed (Linux, x86-64): its tab
+  offers to download the program it needs, about 10 MB, and checks it before
+  it runs. An installed GitMamoru is used first.
+
 ## [1.3.25] — 2027-01-01
 
 ### Added

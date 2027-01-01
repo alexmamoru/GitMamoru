@@ -1,5 +1,5 @@
 /**
- * Runs `gitmamoru --bridge` for each open GitMamoru tab and passes commands,
+ * Runs GitMamoru without its window for each open GitMamoru tab and passes commands,
  * answers and events between them. Orca limits a request to 64 KiB, an answer
  * to 1 MiB and 10,000 objects, and posts to 200 in ten seconds: everything
  * goes as text, long texts in parts and events in groups.
@@ -11,6 +11,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { gitFolder, hideFiles, repositoriesIn } from "./folder.mjs";
+import { Program } from "./program.mjs";
 import { SidePanels } from "./side-panels.mjs";
 
 /** Characters of one answer; in the worst case six bytes each. */
@@ -23,12 +24,25 @@ const WAIT_MS = 20_000;
 const SILENCE_MS = 45_000;
 const START_MS = 15_000;
 
+/** The name or path of the installed application, unless the user set one. */
+const INSTALLED =
+  process.platform === "darwin"
+    ? "/Applications/GitMamoru.app/Contents/MacOS/gitmamoru"
+    : "gitmamoru";
+
 const NOT_FOUND =
-  "GitMamoru was not found. Install it from https://github.com/alexmamoru/GitMamoru/releases, or set its path in the plugin's settings.";
+  process.platform === "win32"
+    ? "GitMamoru does not run on Windows yet."
+    : "GitMamoru was not found. Install it from https://github.com/alexmamoru/GitMamoru/releases, or set its path in the plugin's settings.";
 const TOO_OLD =
   "This GitMamoru cannot run inside Orca. Update it to 1.3.25 or newer.";
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
+
+const program = new Program(
+  JSON.parse(await readFile(new URL("program.json", import.meta.url), "utf8")),
+  `${process.platform}-${process.arch}`,
+);
 
 class Backend {
   constructor(executable, post, log) {
@@ -53,7 +67,10 @@ class Backend {
         () => no(fail("unavailable", TOO_OLD)),
         START_MS,
       );
-      this.child.once("error", () => no(fail("unavailable", NOT_FOUND)));
+      this.child.once("error", ({ code }) => {
+        this.missing = code === "ENOENT";
+        no(fail("unavailable", NOT_FOUND));
+      });
       this.child.once("exit", () => no(fail("unavailable", TOO_OLD)));
       this.clear = () => clearTimeout(timer);
     });
@@ -229,14 +246,36 @@ export default function activate(orca) {
     return null;
   });
 
-  orca.panels.handle("start", async ({ client, document }) => {
+  /**
+   * The program the user set; else the installed application, whose database
+   * an older program could not read; else the downloaded one. `false`: there
+   * is none yet, but it can be downloaded.
+   */
+  async function launch(client) {
+    const run = (executable) => {
+      const backend = new Backend(
+        executable,
+        (events) => orca.panels.post("events", { client, events }),
+        (line) => orca.log(line),
+      );
+      backends.set(client, backend);
+      return backend;
+    };
     const { executable } = await settings();
-    const backend = new Backend(
-      executable || "gitmamoru",
-      (events) => orca.panels.post("events", { client, events }),
-      (line) => orca.log(line),
-    );
-    backends.set(client, backend);
+    // "gitmamoru" was the default of the first versions.
+    const own = executable && executable !== "gitmamoru" ? executable : null;
+    const backend = run(own ?? INSTALLED);
+    try {
+      await backend.ready;
+    } catch (error) {
+      if (own || !backend.missing || !program.exists) throw error;
+      if (!program.downloaded) return false;
+      await run(program.path).ready;
+    }
+    return true;
+  }
+
+  orca.panels.handle("start", async ({ client, document }) => {
     let root;
     if (document.trim()) {
       // A file of a repository could name any folder: only workspaces count.
@@ -253,12 +292,15 @@ export default function activate(orca) {
       root = (await current()).path;
       if (await gitFolder(root)) await hideFiles(root);
     }
-    const [shown] = await Promise.all([
+    const [shown, running] = await Promise.all([
       root ? shownIn(root) : {},
-      backend.ready,
+      launch(client),
     ]);
-    return shown;
+    if (running) return shown;
+    const { version, file } = program;
+    return { download: { version, bytes: file.bytes } };
   });
+  orca.panels.handle("download", () => program.download());
 
   orca.panels.handle("panels.enter", async ({ client, moved }) =>
     (await settings()).hidePanels === false

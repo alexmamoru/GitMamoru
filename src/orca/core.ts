@@ -32,6 +32,8 @@ const own: Record<
     return null;
   },
   update_check: () => null,
+  menu_set: () => null,
+  window_theme: () => null,
   window_zoom: ({ scale }) => {
     document.documentElement.style.zoom = String(scale);
     return null;

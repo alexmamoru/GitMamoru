@@ -129,6 +129,19 @@ interface Opened {
   folder?: Folder;
 }
 
+/** The program to download first, on a computer without GitMamoru. */
+export interface Download {
+  version: string;
+  bytes: number;
+}
+
+let offer: (download: Download) => Promise<void> = () =>
+  Promise.reject(new Error("GitMamoru was not found."));
+/** `show` asks the user, and ends once the program is there (DownloadScreen.tsx). */
+export function onDownload(show: typeof offer) {
+  offer = show;
+}
+
 async function start() {
   window.orca.plugin.on("events", (message) => {
     const { client: to, events } = message as {
@@ -146,7 +159,15 @@ async function start() {
     ?.get()
     .then((document) => document.content.text ?? "")
     .catch(() => "");
-  const opened = (await ask("start", { document: text ?? "" })) as Opened;
+  const run = () =>
+    ask("start", { document: text ?? "" }) as Promise<
+      Opened & { download?: Download }
+    >;
+  let opened = await run();
+  if (opened.download) {
+    await offer(opened.download);
+    opened = await run();
+  }
   setInterval(() => void ask("ping", {}).catch(() => undefined), PING_MS);
   return opened;
 }
