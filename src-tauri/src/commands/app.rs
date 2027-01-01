@@ -6,7 +6,10 @@ use crate::state::AppState;
 
 #[tauri::command]
 pub async fn app_info(state: State<'_, AppState>) -> Result<AppInfo, AppError> {
-    let schema_version = state.store()?.schema_version()?;
+    let store = state.store()?;
+    let schema_version = store.schema_version()?;
+    let damaged_database = store.damaged().map(|p| p.display().to_string());
     let commit = Some(env!("GITMAMORU_COMMIT")).filter(|c| !c.is_empty()).map(str::to_owned);
-    Ok(AppInfo { name: APP_NAME.to_owned(), version: env!("CARGO_PKG_VERSION").to_owned(), commit, schema_version })
+    let version = env!("CARGO_PKG_VERSION").to_owned();
+    Ok(AppInfo { name: APP_NAME.to_owned(), version, commit, schema_version, damaged_database })
 }

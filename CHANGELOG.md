@@ -43,6 +43,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Refreshing a repository in which nothing changed no longer reads an open
   diff or annotated file again.
 
+- With a full disk, saving in the editor could leave only a part of a file. A
+  file now keeps its old content until the new one is written completely.
+- Undoing a step that changes the branch could do half of it when Git refused
+  to switch.
+- Files that became a link, file names with tabs or quotes, and the Git setting
+  `diff.suppressBlankEmpty` no longer break diffs and staging parts of a file.
+- A damaged file with the settings no longer makes GitMamoru unusable: it is
+  kept under another name and a new one is started.
+
 ### Security
 
 - The agent that writes commit messages and other texts now runs in an empty

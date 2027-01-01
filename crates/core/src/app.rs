@@ -16,6 +16,9 @@ pub const DATABASE_FILE: &str = "gitmamoru.db";
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct AppInfo {
+    /// The damaged database that was replaced by a new one at this start.
+    #[ts(optional)]
+    pub damaged_database: Option<String>,
     pub name: String,
     pub version: String,
     /// Short id of the commit the build comes from; `None` when unknown.

@@ -245,3 +245,54 @@ fn selected_lines_after_a_line_without_a_newline() {
     stage_lines(&git, &root, "f.txt", DiffSource::Staged, pick(&[0, 1, 2]));
     assert_eq!(staged(&sandbox, &root, "f.txt"), b"a", "all of it ends without a newline again");
 }
+
+#[test]
+fn names_that_need_quotes_in_a_patch() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    for name in ["a\tb.txt", "quote\".txt", "back\\slash", "trailing ", "new\nline", "1:stage", "ж ж"] {
+        write(&root.join(name), "one\n");
+        sandbox.sh(&root, &["add", "-A"]);
+        sandbox.sh(&root, &["commit", "-qm", "f"]);
+        write(&root.join(name), "one\ntwo\nthree\n");
+        let first = vec![HunkSelection { hunk: 0, lines: Some(vec![1]) }];
+        stage_lines(&git, &root, name, DiffSource::Unstaged, first);
+        assert_eq!(sandbox.sh(&root, &["show", &format!(":0:{name}")]), "one\ntwo\n", "{name:?}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_replaced_by_a_link() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    write(&root.join("f"), "one\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "f"]);
+    fs::remove_file(root.join("f")).unwrap();
+    std::os::unix::fs::symlink("README.md", root.join("f")).unwrap();
+
+    let req = request("f", DiffSource::Unstaged);
+    let diff = file_diff(&git, &root, &req).unwrap();
+    assert_eq!(diff.hunks.len(), 2, "the old content and the address of the link");
+    assert!(!diff.partial && !diff.new_file && !diff.deleted_file);
+    assert_eq!((diff.old_mode.as_deref(), diff.new_mode.as_deref()), (Some("100644"), Some("120000")));
+    let all = [HunkSelection { hunk: 0, lines: None }];
+    assert!(apply_selection(&git, &root, &req, &diff.fingerprint, &all).is_err());
+}
+
+#[test]
+fn empty_lines_without_a_prefix() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    sandbox.sh(&root, &["config", "diff.suppressBlankEmpty", "true"]);
+    write(&root.join("f"), "a\n\nb\n\n");
+    sandbox.sh(&root, &["add", "-A"]);
+    sandbox.sh(&root, &["commit", "-qm", "f"]);
+    write(&root.join("f"), "a\n\nB\n\n");
+    stage_lines(&git, &root, "f", DiffSource::Unstaged, vec![HunkSelection { hunk: 0, lines: None }]);
+    assert_eq!(staged(&sandbox, &root, "f"), b"a\n\nB\n\n");
+}

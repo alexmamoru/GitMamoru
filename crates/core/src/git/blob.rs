@@ -77,7 +77,7 @@ pub fn image(git: &Git, root: &Path, path: &str, version: &FileVersion) -> Resul
         }
         other => {
             let spec = match other {
-                FileVersion::Index => format!(":{path}"),
+                FileVersion::Index => format!(":0:{path}"),
                 FileVersion::Head => format!("HEAD:{path}"),
                 FileVersion::Commit { oid } | FileVersion::Parent { oid } if !is_object_id(oid) => {
                     return Err(GitError::InvalidInput("invalid commit id"));

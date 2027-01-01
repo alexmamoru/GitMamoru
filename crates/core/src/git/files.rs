@@ -14,6 +14,50 @@ use ts_rs::TS;
 use super::GitError;
 use super::staging::validate_path;
 
+/// Replaces a file as a whole: with a full disk, or when the computer stops
+/// half-way, it still has its old content. Permissions stay.
+pub(crate) fn write_whole(file: &Path, content: &[u8]) -> std::io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    // A link is followed, not replaced.
+    let file = file.canonicalize().unwrap_or_else(|_| file.to_owned());
+    let old = match file.metadata() {
+        Ok(meta) => Some(meta),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+        Err(err) => return Err(err),
+    };
+    let folder = file.parent().unwrap_or(Path::new("."));
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(".gitmamoru-");
+    let mut new = match builder.tempfile_in(folder) {
+        Ok(new) => new,
+        // The file can be written though its folder cannot.
+        Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied && old.is_some() => {
+            return std::fs::write(&file, content);
+        }
+        Err(err) => return Err(err),
+    };
+    new.write_all(content)?;
+    match &old {
+        // Not ours, or with other names: a new file would not be the same one.
+        Some(meta) if meta.nlink() > 1 || new.as_file().metadata()?.uid() != meta.uid() => {
+            return std::fs::write(&file, content);
+        }
+        Some(meta) => {
+            // A file without the right to write is refused, as when written directly.
+            OpenOptions::new().write(true).open(&file)?;
+            new.as_file().set_permissions(meta.permissions())?;
+        }
+        // Permissions of a new file are the system's default ones.
+        None => {
+            drop(new);
+            return std::fs::write(&file, content);
+        }
+    }
+    new.as_file().sync_all()?;
+    new.persist(&file).map_err(|err| err.error)?;
+    Ok(())
+}
+
 /// A rule added to the repository's `.gitignore`.
 #[derive(Debug, Clone, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -177,5 +221,30 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), dir.path().join("link")).unwrap();
         assert!(delete_file(dir.path(), "link/keep.txt").is_err());
         assert!(outside.path().join("keep.txt").exists());
+    }
+
+    #[test]
+    fn a_file_is_written_as_a_whole() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.sh");
+        write_whole(&file, b"one").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o750)).unwrap();
+        write_whole(&file, b"two").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"two");
+        assert_eq!(file.metadata().unwrap().mode() & 0o777, 0o750);
+
+        // Another name and a link of the file show the new content too.
+        std::fs::hard_link(&file, dir.path().join("b")).unwrap();
+        symlink("a.sh", dir.path().join("c")).unwrap();
+        write_whole(&dir.path().join("c"), b"three").unwrap();
+        for name in ["a.sh", "b", "c"] {
+            assert_eq!(std::fs::read(dir.path().join(name)).unwrap(), b"three");
+        }
+        assert!(dir.path().join("c").symlink_metadata().unwrap().is_symlink());
+
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o400)).unwrap();
+        assert!(write_whole(&file, b"four").is_err(), "read-only");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 3, "no temporary file stays");
     }
 }

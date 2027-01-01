@@ -12,6 +12,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::files::write_whole;
 use super::repository::current_operation;
 use super::{Git, GitError, RunOptions, is_object_id, rev_parse};
 
@@ -209,17 +210,26 @@ pub fn restore(git: &Git, root: &Path, expect: &RefState, target: &RefState, mod
     // that was checked out until now.
     let (rest, previous): (Vec<_>, Vec<_>) =
         target.branches.iter().partition(|b| Some(&b.name) != current.head.as_ref());
-    for branch in rest {
-        update_branch(git, root, &branch.name, branch.oid.as_deref(), now(&branch.name))?;
-    }
-    match (&target.head, &target.head_oid) {
-        (Some(branch), _) => {
-            git.run_with(root, ["switch", "--no-guess", branch], RunOptions::write())?;
+    let mut moved = Vec::new();
+    let go = || {
+        for branch in rest {
+            let old = now(&branch.name);
+            update_branch(git, root, &branch.name, branch.oid.as_deref(), old)?;
+            moved.push((&branch.name, branch.oid.as_deref(), old));
         }
-        (None, Some(oid)) => {
-            git.run_with(root, ["switch", "--detach", oid], RunOptions::write())?;
+        let args = match (&target.head, &target.head_oid) {
+            (Some(branch), _) => ["switch", "--no-guess", branch],
+            (None, Some(oid)) => ["switch", "--detach", oid],
+            (None, None) => return Err(GitError::InvalidInput("this step cannot be undone")),
+        };
+        git.run_with(root, args, RunOptions::write())
+    };
+    if let Err(err) = go() {
+        // Refused: nothing may have changed, so the branches go back.
+        for (name, new, old) in moved.into_iter().rev() {
+            update_branch(git, root, name, old, new)?;
         }
-        (None, None) => return Err(GitError::InvalidInput("this step cannot be undone")),
+        return Err(err);
     }
     for branch in previous {
         update_branch(git, root, &branch.name, branch.oid.as_deref(), now(&branch.name))?;
@@ -320,7 +330,7 @@ pub fn files_restore(git: &Git, root: &Path, expect: &[FileContent], target: &[F
                 }
                 // The folders were created above; check again that none is a link.
                 inside(root, &file.path)?;
-                std::fs::write(&full, content)?;
+                write_whole(&full, &content)?;
                 let mut permissions = std::fs::metadata(&full)?.permissions();
                 let mode = permissions.mode();
                 permissions.set_mode(if file.executable { mode | 0o111 } else { mode & !0o111 });

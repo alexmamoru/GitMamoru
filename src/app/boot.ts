@@ -55,6 +55,16 @@ async function start(): Promise<void> {
       }),
     );
 
+  void ipc.appInfo().then(
+    ({ damagedDatabase }) => {
+      if (damagedDatabase)
+        notifyWarning(
+          i18n.t("notifications.databaseDamaged", { file: damagedDatabase }),
+        );
+    },
+    () => undefined,
+  );
+
   await useProfiles.getState().load();
   setTerminalScope(String(useProfiles.getState().active));
   await Promise.all([

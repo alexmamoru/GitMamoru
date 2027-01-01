@@ -163,3 +163,29 @@ fn a_discard_is_undone_from_stored_contents() {
     let outside = vec!["../x".to_owned()];
     assert!(undo::files_snapshot(&git, &root, &outside).is_err());
 }
+
+#[test]
+fn a_refused_step_to_another_branch_changes_nothing() {
+    let sandbox = Sandbox::new();
+    let git = sandbox.git();
+    let root = sandbox.repo("r");
+    let step = record(&git, &root, || {
+        sandbox.sh(&root, &["branch", "-m", "main", "renamed"]);
+    });
+    // Git switches no branch while a file has a conflict.
+    let oid = sandbox.sh(&root, &["rev-parse", "HEAD:README.md"]);
+    let entry = format!("100644 {} 2\tREADME.md\n", oid.trim());
+    let mut update = std::process::Command::new("git")
+        .args(["update-index", "--index-info"])
+        .current_dir(&root)
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let zero = format!("0 {} 0\tREADME.md\n", "0".repeat(40));
+    std::io::Write::write_all(&mut update.stdin.take().unwrap(), (zero + &entry).as_bytes()).unwrap();
+    assert!(update.wait().unwrap().success());
+
+    let before = undo::snapshot(&git, &root).unwrap();
+    assert!(undo_step(&git, &root, &step, UndoMode::Keep).is_err());
+    assert_eq!(undo::snapshot(&git, &root).unwrap(), before);
+}

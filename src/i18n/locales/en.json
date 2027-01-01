@@ -599,7 +599,8 @@
   "notifications": {
     "saveFailed": "The setting could not be saved.",
     "localesFailed": "Additional translations could not be loaded.",
-    "localesSkipped": "Translation files ignored: {{files}}"
+    "localesSkipped": "Translation files ignored: {{files}}",
+    "databaseDamaged": "The file with the settings and the list of repositories was damaged, so GitMamoru started a new one. The repositories themselves are not affected. The old file is kept: {{file}}"
   },
   "errors": {
     "internal": "An internal error occurred.",

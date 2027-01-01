@@ -6,9 +6,9 @@ pub mod profiles;
 pub mod repositories;
 mod settings;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, ErrorCode};
 
 /// Schema migrations in order. A migration is never edited after release;
 /// changes go into a new file. `PRAGMA user_version` records how many ran.
@@ -33,12 +33,33 @@ pub enum StoreError {
 
 pub struct Store {
     conn: Connection,
+    /// Where the previous database was put because it was damaged.
+    set_aside: Option<PathBuf>,
 }
 
 impl Store {
     /// Opens the database at `path`, creating it if needed, and applies
     /// pending migrations.
+    /// A damaged file is renamed and a new one started: without a database
+    /// the application cannot be used at all.
     pub fn open(path: &Path) -> Result<Self, StoreError> {
+        match Self::open_file(path) {
+            Err(StoreError::Sqlite(error)) if is_damaged(&error) => {
+                let aside = set_aside(path).ok_or(error)?;
+                let mut store = Self::open_file(path)?;
+                store.set_aside = Some(aside);
+                Ok(store)
+            }
+            opened => opened,
+        }
+    }
+
+    /// The damaged database replaced by a new one when this one was opened.
+    pub fn damaged(&self) -> Option<&Path> {
+        self.set_aside.as_deref()
+    }
+
+    fn open_file(path: &Path) -> Result<Self, StoreError> {
         let conn = Connection::open(path)?;
         // WAL keeps the database consistent if the process is killed mid-write.
         conn.pragma_update(None, "journal_mode", "WAL")?;
@@ -52,12 +73,37 @@ impl Store {
     fn init(mut conn: Connection) -> Result<Self, StoreError> {
         conn.pragma_update(None, "foreign_keys", true)?;
         migrate(&mut conn, MIGRATIONS)?;
-        Ok(Self { conn })
+        // Damage further inside the file; takes a few milliseconds.
+        let check: String = conn.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+        if check != "ok" {
+            let damaged = rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT);
+            return Err(rusqlite::Error::SqliteFailure(damaged, Some(check)).into());
+        }
+        Ok(Self { conn, set_aside: None })
     }
 
     pub fn schema_version(&self) -> Result<u32, StoreError> {
         Ok(user_version(&self.conn)?)
     }
+}
+
+fn is_damaged(error: &rusqlite::Error) -> bool {
+    matches!(error.sqlite_error_code(), Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase))
+}
+
+/// Renames the database with its journal, which belongs to it alone.
+fn set_aside(path: &Path) -> Option<PathBuf> {
+    let with = |base: &Path, end: &str| {
+        let mut name = base.as_os_str().to_owned();
+        name.push(end);
+        PathBuf::from(name)
+    };
+    let target = (1..1000).map(|n| with(path, &format!(".damaged-{n}"))).find(|p| !p.exists())?;
+    std::fs::rename(path, &target).ok()?;
+    for end in ["-wal", "-shm"] {
+        let _ = std::fs::rename(with(path, end), with(&target, end));
+    }
+    Some(target)
 }
 
 fn user_version(conn: &Connection) -> rusqlite::Result<u32> {
@@ -135,6 +181,24 @@ mod tests {
         assert!(matches!(Store::open(&path), Err(StoreError::NewerSchema { found: 99, .. })));
         let conn = Connection::open(&path).unwrap();
         assert_eq!(user_version(&conn).unwrap(), 99);
+    }
+
+    #[test]
+    fn a_damaged_database_is_set_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        std::fs::write(&path, "no database at all, but something somebody may want to look at").unwrap();
+        let store = Store::open(&path).unwrap();
+        let aside = store.damaged().unwrap().to_owned();
+        assert!(std::fs::read_to_string(&aside).unwrap().starts_with("no database"));
+        drop(store);
+        assert_eq!(Store::open(&path).unwrap().damaged(), None);
+
+        // Half a file: its header is fine.
+        drop(Store::open(&path).unwrap());
+        let whole = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &whole[..whole.len() / 2]).unwrap();
+        assert_ne!(Store::open(&path).unwrap().damaged(), None);
     }
 
     #[test]

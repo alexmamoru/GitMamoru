@@ -132,8 +132,7 @@ pub fn write(
     if bytes.len() as u64 > MAX_EDIT_BYTES {
         return Err(GitError::InvalidInput("the text is too large"));
     }
-    // Keep the file's permissions: write in place rather than replacing it.
-    std::fs::write(&full, &bytes)?;
+    super::files::write_whole(&full, &bytes)?;
     Ok(version(&bytes))
 }
 

@@ -11,6 +11,7 @@ use std::path::Path;
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::files::write_whole;
 use super::staging::{stage, validate_path};
 use super::{Git, GitError, RunOptions};
 
@@ -205,6 +206,6 @@ pub fn save(git: &Git, root: &Path, path: &str, content: &str) -> Result<(), Git
     if stages(git, root, path)?.is_empty() {
         return Err(GitError::InvalidInput("the file has no conflict"));
     }
-    fs::write(&file, content)?;
+    write_whole(&file, content.as_bytes())?;
     stage_paths(git, root, path)
 }

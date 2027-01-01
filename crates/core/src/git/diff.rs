@@ -159,16 +159,25 @@ fn parse_hunk_header(line: &[u8]) -> Option<RawHunk> {
 fn parse_raw(output: &[u8]) -> Result<RawDiff, GitError> {
     let mut diff = RawDiff::default();
     let mut lines = output.split(|b| *b == b'\n').peekable();
+    let mut in_header = true;
     while let Some(line) = lines.next() {
         if line.is_empty() && lines.peek().is_none() {
             break;
         }
+        // Only a header can start so: lines of a hunk have a prefix. A file
+        // that became a link, or the other way round, comes as two parts: the
+        // old one deleted, the new one added.
+        if line.starts_with(b"diff --git ") {
+            in_header = true;
+        }
         if line.starts_with(b"@@ ") {
+            in_header = false;
             diff.hunks.push(parse_hunk_header(line).ok_or(GitError::Unexpected("hunk header"))?);
-        } else if let Some(hunk) = diff.hunks.last_mut() {
+        } else if let Some(hunk) = diff.hunks.last_mut().filter(|_| !in_header) {
             match line.first() {
                 Some(b' ' | b'+' | b'-' | b'\\') => hunk.lines.push(line.to_vec()),
-                // `git diff` never leaves a hunk for another header within one file.
+                // An empty line that did not change, with `diff.suppressBlankEmpty`.
+                None => hunk.lines.push(b" ".to_vec()),
                 _ => return Err(GitError::Unexpected("diff line")),
             }
         } else {
@@ -176,6 +185,11 @@ fn parse_raw(output: &[u8]) -> Result<RawDiff, GitError> {
         }
     }
     Ok(diff)
+}
+
+/// Whether the file changed between a file and a link (or a submodule).
+fn changes_type(header: &[Vec<u8>]) -> bool {
+    header.iter().filter(|l| l.starts_with(b"diff --git ")).count() > 1
 }
 
 fn header_value<'a>(header: &'a [Vec<u8>], prefix: &str) -> Option<&'a [u8]> {
@@ -231,15 +245,22 @@ fn to_file_diff(request: &DiffRequest, raw: &RawDiff, size: usize, fingerprint: 
             }
         })
         .collect();
-    let partial = !binary && old_path.is_none() && matches!(request.source, DiffSource::Unstaged | DiffSource::Staged);
+    let retyped = changes_type(header);
+    let mode = |prefixes: [&str; 2]| {
+        prefixes.iter().take(if retyped { 2 } else { 1 }).find_map(|p| header_value(header, p)).map(text)
+    };
+    let partial = !binary
+        && !retyped
+        && old_path.is_none()
+        && matches!(request.source, DiffSource::Unstaged | DiffSource::Staged);
     FileDiff {
         path: request.path.clone(),
         old_path,
         binary,
-        new_file: header.iter().any(|l| l.starts_with(b"new file mode")),
-        deleted_file: header.iter().any(|l| l.starts_with(b"deleted file mode")),
-        old_mode: header_value(header, "old mode ").map(text),
-        new_mode: header_value(header, "new mode ").map(text),
+        new_file: !retyped && header.iter().any(|l| l.starts_with(b"new file mode")),
+        deleted_file: !retyped && header.iter().any(|l| l.starts_with(b"deleted file mode")),
+        old_mode: mode(["old mode ", "deleted file mode "]),
+        new_mode: mode(["new mode ", "new file mode "]),
         hunks,
         too_large: false,
         size: size as u64,
@@ -269,7 +290,7 @@ fn raw_output(git: &Git, root: &Path, request: &DiffRequest) -> Result<Vec<u8>, 
         // name; the new one may be unknown to the index.
         DiffSource::Unstaged if request.old_path.is_some() => {
             let old = request.old_path.as_deref().unwrap_or_default();
-            args.extend(["diff".into(), format!(":{old}")]);
+            args.extend(["diff".into(), format!(":0:{old}")]);
         }
         DiffSource::Unstaged if is_untracked(git, root, &request.path)? => {
             args.extend(["diff".into(), "--no-index".into()]);
@@ -376,6 +397,24 @@ pub struct HunkSelection {
     pub lines: Option<Vec<u32>>,
 }
 
+/// A name in the header of a patch, quoted as Git does when it has to be: a
+/// plain name ends at the first tab.
+fn patch_name(side: &str, path: &str) -> String {
+    if !path.contains(|c: char| c.is_ascii_control() || matches!(c, '"' | '\\' | ' ')) {
+        return format!("{side}{path}");
+    }
+    let mut quoted = format!("\"{side}");
+    for c in path.chars() {
+        match c {
+            '"' | '\\' => quoted.extend(['\\', c]),
+            c if c.is_ascii_control() => quoted.push_str(&format!("\\{:03o}", u32::from(c))),
+            c => quoted.push(c),
+        }
+    }
+    quoted.push('"');
+    quoted
+}
+
 /// Builds a patch with only the selected changes of `raw`.
 ///
 /// `reverse = false` (staging): the patch applies to the index, whose content
@@ -384,7 +423,8 @@ pub struct HunkSelection {
 /// in reverse to the index, whose content is the new side, so unselected
 /// additions stay as context and unselected removals are left out.
 fn build_patch(path: &str, raw: &RawDiff, selection: &[HunkSelection], reverse: bool) -> Option<Vec<u8>> {
-    let mut patch = format!("diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n").into_bytes();
+    let (a, b) = (patch_name("a/", path), patch_name("b/", path));
+    let mut patch = format!("diff --git {a} {b}\n--- {a}\n+++ {b}\n").into_bytes();
     let mut delta: i64 = 0;
     let mut any = false;
     for (index, hunk) in raw.hunks.iter().enumerate() {
@@ -496,9 +536,10 @@ pub fn apply_selection(
     }
     let raw = parse_raw(&raw_bytes)?;
     if request.old_path.is_some()
+        || changes_type(&raw.header)
         || raw.header.iter().any(|l| l.starts_with(b"Binary files ") || l.starts_with(b"rename from "))
     {
-        return Err(GitError::InvalidInput("binary or renamed files can only be staged as a whole"));
+        return Err(GitError::InvalidInput("binary, renamed and replaced files can only be staged as a whole"));
     }
     if untracked {
         git.run_with(root, ["add", "-N", "--", request.path.as_str()], RunOptions::write())?;

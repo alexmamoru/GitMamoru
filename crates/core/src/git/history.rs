@@ -179,7 +179,7 @@ pub fn blame_version(
             run_blame(git, root, &["--contents", file, "--", old], None)
         }
         FileVersion::Index => {
-            let spec = format!(":{path}");
+            let spec = format!(":0:{path}");
             check_blame_size(blob_size(git, root, &spec)?)?;
             let content = git.run(root, ["cat-file", "blob", &spec])?.stdout;
             // Compared with HEAD; a staged rename is found through the index.
