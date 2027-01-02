@@ -16,6 +16,10 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 npx vite build -c vite.orca.config.mjs --outDir "$build" --emptyOutDir --logLevel error
 mkdir "$build/source"
-git archive HEAD | tar x -C "$build/source" --exclude=docs --exclude=orca-plugin/images --exclude=.github
+git archive HEAD | tar x -C "$build/source" --exclude=docs --exclude=orca-plugin/images --exclude=.github \
+  --exclude=src-tauri/icons/icon.icns
+# The catalog refuses a version with any other binary file.
+binary=$(find "$build" -type f -size +0 ! -name '*.png' ! -name '*.woff2' -exec grep -LI '' {} +) || true
+[ -z "$binary" ] || { echo "binary files: $binary" >&2; exit 1; }
 rsync -a --delete --exclude=.git "$build/" "$target/"
 echo "$(find "$target" -path "$target/.git" -prune -o -type f -print | wc -l) files, $(du -sh --exclude=.git "$target" | cut -f1)"
