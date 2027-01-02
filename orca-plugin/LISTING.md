@@ -37,6 +37,7 @@ servers and the services you connect.
 
 ## Sources
 
-The files here are built from [GitMamoru](https://github.com/alexmamoru/GitMamoru); `source`
-holds the sources of this version, without the icon for macOS, which Orca's catalog does not take. Report problems
+The files here are built from `source`, the sources of this version without their tests. The
+program the plugin downloads is built from the sources of the same release of
+[GitMamoru](https://github.com/alexmamoru/GitMamoru). Report problems
 [there](https://github.com/alexmamoru/GitMamoru/issues). GPL-3.0-or-later.

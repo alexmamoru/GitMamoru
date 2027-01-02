@@ -16,8 +16,11 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 npx vite build -c vite.orca.config.mjs --outDir "$build" --emptyOutDir --logLevel error
 mkdir "$build/source"
-git archive HEAD | tar x -C "$build/source" --exclude=docs --exclude=orca-plugin/images --exclude=.github \
-  --exclude=src-tauri/icons/icon.icns
+# What the files of the plugin are built from. The catalog holds large versions
+# back for a review by hand, so the program's sources stay in the main repository.
+git archive HEAD index.html LICENSE README.md package.json pnpm-lock.yaml tsconfig.json vite.orca.config.mjs \
+  orca-plugin src src-tauri/icons/256x256.png |
+  tar x -C "$build/source" --exclude='*.test.ts' --exclude='*.test.tsx' --exclude='*.test.mjs'
 # The catalog refuses a version with any other binary file.
 binary=$(find "$build" -type f -size +0 ! -name '*.png' ! -name '*.woff2' -exec grep -LI '' {} +) || true
 [ -z "$binary" ] || { echo "binary files: $binary" >&2; exit 1; }
