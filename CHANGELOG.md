@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.3.27] — 2027-01-02
+
 ### Removed
 
 - The Agents view of the left panel, with its sessions and Settings > Agents:

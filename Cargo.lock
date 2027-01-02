@@ -1475,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru"
-version = "1.3.26"
+version = "1.3.27"
 dependencies = [
  "base64 0.22.1",
  "gitmamoru-core",
@@ -1491,7 +1491,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru-bridge"
-version = "1.3.26"
+version = "1.3.27"
 dependencies = [
  "gitmamoru",
  "native-tls",
@@ -1499,7 +1499,7 @@ dependencies = [
 
 [[package]]
 name = "gitmamoru-core"
-version = "1.3.26"
+version = "1.3.27"
 dependencies = [
  "base64 0.22.1",
  "ignore",

@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "gitmamoru",
   "name": "GitMamoru",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "The Git client GitMamoru in an Orca tab: commit graph, staging by line, rebase, conflicts, merge requests.",
   "license": "GPL-3.0-or-later",
   "repository": "https://github.com/alexmamoru/orca-gitmamoru",

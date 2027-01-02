@@ -76,6 +76,8 @@ hand on a rented or borrowed Mac before the beta; signing is decided after the b
   Orca (owner request, 2027-01-01).
 - [x] Linux release 1.3.26: the plugin works without the application installed, and the
       fixes of a review, a security audit and long random tests of everything.
+- [x] Linux release 1.3.27: without the Agents view; the plugin in its own repository for
+      the catalog of Orca, with thin scrollbars and a tab called "Git".
 
 ## Phase 12
 

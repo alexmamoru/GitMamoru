@@ -35,7 +35,7 @@ as a pre-release; it was not tried by hand yet.
 
 ## Screenshots
 
-The project shown is made up; the application is GitMamoru 1.3.21.
+The project shown is made up.
 
 **Stage single lines and commit them**
 
