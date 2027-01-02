@@ -1,0 +1,38 @@
+/* The window of the application has the thin overlay scrollbars of WebKitGTK.
+   Chromium, which shows the tab, would draw wide ones with arrows. */
+:root {
+  --gm-scrollbar: color-mix(in srgb, var(--gm-muted) 75%, transparent);
+  --gm-scrollbar-hover: var(--gm-muted);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --gm-scrollbar: var(--gm-text);
+    --gm-scrollbar-hover: var(--gm-text);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* The transparent border leaves a thin line, yet the whole width is grabbed. */
+::-webkit-scrollbar-thumb {
+  min-width: 32px;
+  min-height: 32px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--gm-scrollbar) content-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  border-width: 1px;
+  background-color: var(--gm-scrollbar-hover);
+}

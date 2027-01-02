@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 - The tab of the Orca plugin is called "Git" when it is opened from the status
   bar or the command palette. Orca itself names those made with "+".
+- The Orca plugin has thin scrollbars without arrows, as in the window.
 
 ### Fixed
 
