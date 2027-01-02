@@ -3,11 +3,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  deleteProfile,
-  parkedAgents,
-  requestProfile,
-} from "../../app/profileActions";
+import { deleteProfile, requestProfile } from "../../app/profileActions";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { TextField } from "../../components/ui/TextField";
@@ -258,7 +254,6 @@ export function ProfileSettings() {
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [deleting, setDeleting] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
-  const agents = deleting ? parkedAgents(deleting.id) : [];
   const done = () => {
     setEditing(null);
   };
@@ -318,11 +313,6 @@ export function ProfileSettings() {
           }}
         >
           <p>{t("profiles.deleteText")}</p>
-          {agents.length > 0 ? (
-            <p className="mt-2 text-caution">
-              {t("profiles.deleteAgents", { names: agents.join(", ") })}
-            </p>
-          ) : null}
         </ConfirmDialog>
       ) : null}
     </div>

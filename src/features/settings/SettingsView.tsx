@@ -24,13 +24,10 @@ import { checkForUpdate } from "../../app/updateActions";
 import { useUpdates } from "../../stores/updates";
 import { useSettings } from "../../stores/settings";
 import {
-  type AgentCommand,
   type TaskTracker,
-  DEFAULT_AGENTS,
   NOTIFY_SECONDS,
   type DarkPalette,
   type Theme,
-  agentHasHooks,
   clamp,
   nextUiScale,
 } from "../../stores/settingsModel";
@@ -56,7 +53,6 @@ const SECTIONS = [
   "notifications",
   "browser",
   "integrations",
-  "agents",
   "writing",
   "trackers",
   "about",
@@ -83,15 +79,8 @@ function Field({
 
 function Appearance() {
   const { t } = useTranslation();
-  const {
-    theme,
-    darkPalette,
-    language,
-    wrapTabs,
-    fileIcons,
-    uiScale,
-    update,
-  } = useSettings();
+  const { theme, darkPalette, language, wrapTabs, fileIcons, uiScale, update } =
+    useSettings();
   const localesDirectory = useUi((state) => state.localesDirectory);
   const themes: Theme[] = ["dark", "light"];
   const palettes: DarkPalette[] = ["contrast", "soft"];
@@ -324,9 +313,9 @@ function Shortcuts() {
                   >
                     {active
                       ? t("settings.shortcuts.press")
-                      : (current
-                          ? shortcutLabel(current)
-                          : t("settings.shortcuts.none"))}
+                      : current
+                        ? shortcutLabel(current)
+                        : t("settings.shortcuts.none")}
                   </button>
                   {changed ? (
                     <span className="ml-2 text-xs text-muted">
@@ -419,111 +408,6 @@ function Notifications() {
   );
 }
 
-/** The agent programs that can be started in worktrees (AGENT-3). */
-function Agents() {
-  const { t } = useTranslation();
-  const agents = useSettings((state) => state.agents);
-  const update = useSettings((state) => state.update);
-  const [draft, setDraft] = useState(agents);
-  const valid = (list: AgentCommand[]) =>
-    list.length > 0 &&
-    list.every(
-      (a) => a.name.trim() && a.command.trim() && !/[\n\r]/.test(a.command),
-    );
-  const save = (list: AgentCommand[]) => {
-    setDraft(list);
-    if (valid(list))
-      update({
-        agents: list.map((a) => ({
-          name: a.name.trim(),
-          command: a.command.trim(),
-        })),
-      });
-  };
-  const change = (index: number, patch: Partial<AgentCommand>) => {
-    save(draft.map((a, i) => (i === index ? { ...a, ...patch } : a)));
-  };
-  return (
-    <>
-      <p className="py-3 text-muted">{t("settings.agents.intro")}</p>
-      <ul className="flex flex-col gap-2">
-        {draft.map((agent, index) => (
-          <li key={index} className="flex items-center gap-2">
-            <input
-              aria-label={t("settings.agents.name")}
-              placeholder={t("settings.agents.name")}
-              className="h-8 w-40 rounded border border-subtle bg-raised px-2 text-fg outline-none focus:border-accent"
-              value={agent.name}
-              onChange={(event) => {
-                change(index, { name: event.target.value });
-              }}
-            />
-            <input
-              aria-label={t("settings.agents.command")}
-              placeholder="claude"
-              className="h-8 min-w-0 flex-1 rounded border border-subtle bg-raised px-2 font-mono text-xs text-fg outline-none focus:border-accent"
-              value={agent.command}
-              onChange={(event) => {
-                change(index, { command: event.target.value });
-              }}
-            />
-            <span className="w-28 shrink-0 text-xs text-muted">
-              {index === 0
-                ? t("settings.agents.default")
-                : agentHasHooks(agent.command)
-                  ? t("settings.agents.withState")
-                  : ""}
-            </span>
-            {index > 0 ? (
-              <Button
-                className="h-7"
-                onClick={() => {
-                  save([agent, ...draft.filter((_, i) => i !== index)]);
-                }}
-              >
-                {t("settings.agents.makeDefault")}
-              </Button>
-            ) : null}
-            <Button
-              className="h-7"
-              disabled={draft.length === 1}
-              onClick={() => {
-                save(draft.filter((_, i) => i !== index));
-              }}
-            >
-              {t("settings.agents.remove")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {!valid(draft) ? (
-        <p className="mt-2 text-xs text-danger">
-          {t("settings.agents.invalid")}
-        </p>
-      ) : null}
-      <div className="mt-3 flex gap-2">
-        <Button
-          className="border border-subtle"
-          onClick={() => {
-            setDraft([...draft, { name: "", command: "" }]);
-          }}
-        >
-          {t("settings.agents.add")}
-        </Button>
-        <Button
-          className="border border-subtle"
-          onClick={() => {
-            save(DEFAULT_AGENTS);
-          }}
-        >
-          {t("settings.agents.reset")}
-        </Button>
-      </div>
-      <p className="mt-4 text-xs text-muted">{t("settings.agents.privacy")}</p>
-    </>
-  );
-}
-
 /**
  * Task trackers: each has a name, a regular expression that finds a task id
  * in commit titles and branch names, and a link template with `{id}`. A test
@@ -534,9 +418,7 @@ function Trackers() {
   const trackers = useSettings((state) => state.taskTrackers);
   const update = useSettings((state) => state.update);
   const [draft, setDraft] = useState(trackers);
-  const [sample, setSample] = useState(
-    "#123456 - #98765 - Fix the menu",
-  );
+  const [sample, setSample] = useState("#123456 - #98765 - Fix the menu");
   const problem = (tracker: TaskTracker): string | null => {
     if (!tracker.name.trim()) return t("settings.trackers.needName");
     if (!trackerPattern(tracker.pattern))
@@ -577,11 +459,7 @@ function Trackers() {
           const blank =
             !tracker.name.trim() && !tracker.pattern && !tracker.url.trim();
           const wrong = blank ? null : problem(tracker);
-          const field = (
-            label: string,
-            hint: string,
-            control: ReactNode,
-          ) => (
+          const field = (label: string, hint: string, control: ReactNode) => (
             <label className="flex flex-col gap-1">
               <span className="text-xs font-medium">{label}</span>
               {control}
@@ -850,7 +728,6 @@ const CONTENT: Record<SettingsSection, () => ReactNode> = {
   notifications: Notifications,
   browser: BrowserSettings,
   integrations: IntegrationsSettings,
-  agents: Agents,
   writing: WritingSettingsView,
   trackers: Trackers,
   about: About,

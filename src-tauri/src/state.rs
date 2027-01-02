@@ -137,7 +137,7 @@ impl AppState {
         self.profile.read().id
     }
 
-    /// What the profile in use gives to Git commands, terminals and agents.
+    /// What the profile in use gives to Git commands and terminals.
     pub fn profile_env(&self) -> Result<Option<ProfileEnv>, AppError> {
         self.profile.read().env.clone()
     }

@@ -1,4 +1,4 @@
-/** Shows a terminal session and starts its shell when needed (TERM, AGENT). */
+/** Shows a terminal session and starts its shell when needed (TERM). */
 import { useEffect, useReducer, useRef } from "react";
 import { useTranslation } from "react-i18next";
 

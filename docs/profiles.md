@@ -21,7 +21,7 @@ What you had before profiles came is in the first profile, *Main*. Rename it if 
 
 ## Commit author and SSH key
 
-GitMamoru gives them to Git for the commands it runs, its terminals and its agents.
+GitMamoru gives them to Git for the commands it runs and its terminals.
 Your `~/.gitconfig` and the repositories are not changed. The order is:
 
 1. the repository's own `user.name`, `user.email` or `core.sshCommand`;
@@ -41,8 +41,8 @@ before you gave the profile its first author or key must be opened again.
 
 ## Switching and deleting
 
-Terminals and agents of the profile you leave keep running and are there when you come
+Terminals of the profile you leave keep running and are there when you come
 back. They end when GitMamoru closes. Background fetches run for the profile in use only.
 
 Deleting a profile removes its tabs, its list of repositories and the tokens no other
-profile uses, and stops its terminals and agents. The repositories stay on disk.
+profile uses, and stops its terminals. The repositories stay on disk.

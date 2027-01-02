@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 
 import { closeTab, openRepository } from "../../app/repositoryActions";
 import { useTabs } from "../../stores/tabs";
-import { useAgents } from "../../stores/agents";
-import type { AgentCommand } from "../../stores/settingsModel";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Dialog } from "../../components/ui/Dialog";
@@ -23,19 +21,20 @@ import { errorText } from "../../i18n/errorText";
 /** A folder next to the repository: `/work/repo` + `feature/x` -> `/work/repo-feature-x`. */
 export function suggestedFolder(repoPath: string, branch: string): string {
   const base = repoPath.replace(/\/+$/, "");
-  const slug = branch.trim().replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "");
+  const slug = branch
+    .trim()
+    .replace(/[^\w.-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   return slug ? `${base}-${slug}` : "";
 }
 
 function CreateWorktree({
   path,
   initialBranch,
-  agent,
   onDone,
 }: {
   path: string;
   initialBranch: string | null;
-  agent: AgentCommand | undefined;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -89,8 +88,7 @@ function CreateWorktree({
         async () => {
           notifySuccess(t("worktrees.created", { folder: target }));
           onDone();
-          if (agent) useAgents.getState().start(path, target, agent);
-          else if (openAfter) await openRepository(target);
+          if (openAfter) await openRepository(target);
         },
         (thrown: unknown) => {
           setError(toAppError(thrown));
@@ -105,11 +103,7 @@ function CreateWorktree({
   return (
     <Dialog
       open
-      title={
-        agent
-          ? t("agents.startSession", { name: agent.name })
-          : t("worktrees.createTitle")
-      }
+      title={t("worktrees.createTitle")}
       onClose={onDone}
       onSubmit={submit}
       error={error && errorText(error)}
@@ -189,22 +183,16 @@ function CreateWorktree({
           </Button>
         }
       />
-      {agent ? (
-        <p className="text-xs text-muted">
-          {t("agents.createHint", { name: agent.name, command: agent.command })}
-        </p>
-      ) : (
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={openAfter}
-            onChange={(event) => {
-              setOpenAfter(event.target.checked);
-            }}
-          />
-          {t("worktrees.openAfter")}
-        </label>
-      )}
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={openAfter}
+          onChange={(event) => {
+            setOpenAfter(event.target.checked);
+          }}
+        />
+        {t("worktrees.openAfter")}
+      </label>
     </Dialog>
   );
 }
@@ -273,12 +261,7 @@ export function WorktreeDialogs({ path }: { path: string }) {
     close(path);
   };
   return dialog.kind === "create" ? (
-    <CreateWorktree
-      path={path}
-      initialBranch={dialog.branch}
-      agent={dialog.agent}
-      onDone={done}
-    />
+    <CreateWorktree path={path} initialBranch={dialog.branch} onDone={done} />
   ) : (
     <RemoveWorktree path={path} worktree={dialog.worktree} onDone={done} />
   );

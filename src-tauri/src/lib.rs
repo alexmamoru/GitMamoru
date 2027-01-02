@@ -226,7 +226,6 @@ fn commands<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static 
         commands::terminal::terminal_write,
         commands::terminal::terminal_resize,
         commands::terminal::terminal_close,
-        commands::terminal::terminal_agent_status,
         commands::updates::update_check,
         commands::updates::update_download,
         commands::updates::update_install,

@@ -33,7 +33,6 @@ export interface TabUi {
     | "file"
     | "compare"
     | "editor"
-    | "agent"
     | "mergeRequest"
     | "issue"
     | "pipeline"

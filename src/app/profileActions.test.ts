@@ -30,9 +30,7 @@ vi.mock("../features/terminal/terminals", () => ({
   setTerminalScope: (scope: string) => backend.log.push(`scope ${scope}`),
   disposeTerminals: vi.fn(),
   disposeTerminal: vi.fn(),
-  existingTerminal: () => ({ id: 1, exited: undefined }),
   terminalFor: vi.fn(),
-  stopShell: vi.fn(),
 }));
 vi.mock(import("../services/ipc"), async (original) => {
   const real = await original();
@@ -56,7 +54,9 @@ vi.mock(import("../services/ipc"), async (original) => {
     repoOpen: async (path: string) => {
       backend.log.push(`read ${path}`);
       await backend.gate;
-      const id = Number(Object.keys(PATHS).find((k) => PATHS[Number(k)] === path));
+      const id = Number(
+        Object.keys(PATHS).find((k) => PATHS[Number(k)] === path),
+      );
       return { record: record(id), snapshot: { info: {}, changes: null } };
     },
     watchStart: (path: string) => {
@@ -82,7 +82,6 @@ vi.mock(import("../services/ipc"), async (original) => {
   };
 });
 
-import { useAgents } from "../stores/agents";
 import { useEditor } from "../stores/editor";
 import { useGit } from "../stores/git";
 import { useMergeRequests } from "../stores/mergeRequests";
@@ -90,7 +89,7 @@ import { useProfiles } from "../stores/profiles";
 import { useRepoState } from "../stores/repoState";
 import { useTabs } from "../stores/tabs";
 import { useUi } from "../stores/ui";
-import { parkedAgents, requestProfile, switchProfile } from "./profileActions";
+import { requestProfile, switchProfile } from "./profileActions";
 import {
   followActiveTab,
   repositoryChanged,
@@ -171,26 +170,11 @@ describe("switchProfile", () => {
     expect(backend.tabs).toMatchObject({ 1: [1, 2], 2: [1] });
   });
 
-  it("keeps agents running out of sight and forgets what accounts showed", async () => {
-    useAgents.setState({
-      sessions: {
-        "/shared": {
-          worktree: "/shared",
-          name: "Claude",
-          hooks: false,
-          state: "running",
-        },
-      },
-    });
+  it("forgets what accounts showed", async () => {
     useMergeRequests.setState({ shown: { "/shared": 5 } });
     await switchProfile(2);
     await settled();
-    expect(useAgents.getState().sessions).toEqual({});
     expect(useMergeRequests.getState().shown).toEqual({});
-    expect(parkedAgents(1)).toEqual(["Claude"]);
-    await switchProfile(1);
-    expect(useAgents.getState().sessions["/shared"]?.name).toBe("Claude");
-    useAgents.setState({ sessions: {}, shown: {} });
   });
 
   it("never mixes or loses tabs when switched again while they open", async () => {

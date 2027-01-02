@@ -23,9 +23,9 @@ gives.
   logs, releases; tokens kept in the system keyring. See [docs/hosting.md](docs/hosting.md).
 - **Profiles:** [separate tabs, accounts, commit author and SSH key](docs/profiles.md) for
   work and personal projects.
-- **Your agents:** coding agents you installed (Claude Code and others) run in
-  worktrees, and can write commit messages, merge requests, explanations and conflict
-  resolutions. GitMamoru itself has no AI and no telemetry.
+- **Your agent:** a coding agent you installed (Claude Code and others) can write commit
+  messages, merge requests, explanations and conflict resolutions. GitMamoru itself has no
+  AI and no telemetry.
 - Interface in English, Russian and Ukrainian; [more languages can be added](docs/translations.md).
 
 **Installing:** Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Fedora 44+ (64-bit),

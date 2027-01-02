@@ -8,13 +8,10 @@ import {
   Search,
   Tag,
   Archive,
-  Bot,
   House,
   Lock,
   MoreVertical,
   TreeDeciduous,
-  List,
-  Loader2,
   GitPullRequest,
   Laptop,
   ListTodo,
@@ -53,8 +50,6 @@ import type { RefInfo } from "../../types/generated/RefInfo";
 import type { StashEntry } from "../../types/generated/StashEntry";
 import { stashActions, stashName } from "../../app/stashActions";
 import { useWorktreeDialogs } from "../../stores/worktreeDialogs";
-import { useAgents } from "../../stores/agents";
-import { AgentsPanel } from "../agents/AgentsPanel";
 import { useHosting } from "../../stores/hosting";
 import { HostingAvatar } from "../hosting/HostingAvatar";
 import { ProviderIcon } from "../hosting/ProviderIcon";
@@ -277,13 +272,6 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
   const { t } = useTranslation();
   const linkedProvider = useLinkedProvider(tab.path);
   const refsCollapsed = useSettings((state) => state.refsCollapsed);
-  const refsMode = useSettings((state) => state.refsMode);
-  const activeAgents = useAgents(
-    (state) =>
-      Object.values(state.sessions).filter(
-        (s) => s && (s.state === "thinking" || s.state === "starting"),
-      ).length,
-  );
   const refsHeights = useSettings((state) => state.refsHeights);
   const updateSettings = useSettings((state) => state.update);
   const previewSettings = useSettings((state) => state.preview);
@@ -632,180 +620,141 @@ export function RefsPanel({ tab }: { tab: RepoTab }) {
 
   return (
     <nav aria-label={t("workspace.refs")} className="flex h-full flex-col">
-      {/* As in the reference: the branch list, or worktrees with their agents. */}
-      <div
-        role="tablist"
-        className="mx-2 mt-2 flex shrink-0 overflow-hidden rounded border border-subtle text-xs"
-      >
-        {(["list", "agents"] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            role="tab"
-            aria-selected={refsMode === mode}
-            className={`flex h-7 flex-1 items-center justify-center gap-1.5 ${refsMode === mode ? "bg-accent/20 text-fg" : "text-muted hover:bg-raised hover:text-fg"}`}
-            onClick={() => {
-              updateSettings({ refsMode: mode });
-            }}
-          >
-            {mode === "list" ? <List size={13} /> : <Bot size={13} />}
-            {t(`agents.mode.${mode}`)}
-            {mode === "agents" && activeAgents > 0 ? (
-              <Loader2 size={11} className="animate-spin text-accent" />
-            ) : null}
-          </button>
-        ))}
-      </div>
-      {refsMode === "agents" ? (
-        <div className="mt-2 flex min-h-0 flex-1 flex-col">
-          <AgentsPanel path={tab.path} />
-        </div>
-      ) : (
-        <>
-          <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
-            <Search size={12} className="text-muted" />
-            <input
-              type="search"
-              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted"
-              placeholder={t("refs.filter")}
-              aria-label={t("refs.filter")}
-              value={filter}
-              onChange={(event) => {
-                setFilter(event.target.value);
-              }}
-            />
-          </label>
-          {/* As in the reference, open sections share the height and scroll
+      <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-subtle bg-raised px-2 focus-within:border-accent">
+        <Search size={12} className="text-muted" />
+        <input
+          type="search"
+          className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted"
+          placeholder={t("refs.filter")}
+          aria-label={t("refs.filter")}
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value);
+          }}
+        />
+      </label>
+      {/* As in the reference, open sections share the height and scroll
           inside. A short list keeps its size, long ones give up space first
           (flex-shrink by content). A section the user sized keeps that size;
           when everything does not fit, the panel itself scrolls. */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {SECTIONS.filter(
-              (section) =>
-                section !== "releases" ||
-                capabilities(linkedProvider).releases,
-            ).map((section) => {
-              const collapsed = refsCollapsed[section] ?? false;
-              const n = count(section);
-              const long = !collapsed && (n ?? 0) > 4;
-              const height = long ? refsHeights[section] : undefined;
-              return (
-                <section
-                  key={section}
-                  ref={(element) => {
-                    sectionRefs.current[section] = element;
-                  }}
-                  className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
-                  // A chosen height is kept, so dragging the edge always moves it:
-                  // other sections cannot always give room (their headers and
-                  // short lists do not shrink).
-                  style={
-                    height !== undefined
-                      ? { flexBasis: height, flexGrow: 0, flexShrink: 0 }
-                      : undefined
-                  }
-                >
-                  <button
-                    type="button"
-                    aria-expanded={!collapsed}
-                    className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
-                    onClick={() => {
-                      updateSettings({
-                        refsCollapsed: {
-                          ...refsCollapsed,
-                          [section]: !collapsed,
-                        },
-                      });
-                    }}
-                  >
-                    {collapsed ? (
-                      <ChevronRight size={14} />
-                    ) : (
-                      <ChevronDown size={14} />
-                    )}
-                    {(() => {
-                      const Icon = SECTION_ICONS[section];
-                      return (
-                        <Icon size={14} className="shrink-0" aria-hidden />
-                      );
-                    })()}
-                    <span className="flex-1 truncate">
-                      {t(
-                        `workspace.sections.${section}`,
-                        providerOptions(linkedProvider),
-                      )}
-                    </span>
-                    {n !== null ? <span className="text-fg">{n}</span> : null}
-                  </button>
-                  {collapsed ? null : (
-                    <div className="min-h-0 flex-1 overflow-y-auto">
-                      {content(section)}
-                    </div>
-                  )}
-                  {long ? (
-                    <SectionResizer
-                      label={t("workspace.resizeSection")}
-                      section={() => sectionRefs.current[section] ?? null}
-                      onPreview={(value) => {
-                        previewSettings({
-                          refsHeights: { ...refsHeights, [section]: value },
-                        });
-                      }}
-                      onCommit={(value) => {
-                        const next = Object.fromEntries(
-                          Object.entries(refsHeights).filter(
-                            ([key]) => key !== section,
-                          ),
-                        );
-                        updateSettings({
-                          refsHeights:
-                            value === null
-                              ? next
-                              : { ...next, [section]: value },
-                        });
-                      }}
-                    />
-                  ) : null}
-                </section>
-              );
-            })}
-          </div>
-          {worktreeMenu ? (
-            <ContextMenu
-              x={worktreeMenu.x}
-              y={worktreeMenu.y}
-              items={worktreeMenuItems(worktreeMenu.worktree)}
-              onClose={() => {
-                setWorktreeMenu(null);
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {SECTIONS.filter(
+          (section) =>
+            section !== "releases" || capabilities(linkedProvider).releases,
+        ).map((section) => {
+          const collapsed = refsCollapsed[section] ?? false;
+          const n = count(section);
+          const long = !collapsed && (n ?? 0) > 4;
+          const height = long ? refsHeights[section] : undefined;
+          return (
+            <section
+              key={section}
+              ref={(element) => {
+                sectionRefs.current[section] = element;
               }}
-            />
-          ) : null}
-          {stashMenu ? (
-            <ContextMenu
-              x={stashMenu.x}
-              y={stashMenu.y}
-              items={stashMenuItems(tab.path, stashMenu.entry)}
-              onClose={() => {
-                setStashMenu(null);
-              }}
-            />
-          ) : null}
-          {menu ? (
-            <ContextMenu
-              x={menu.x}
-              y={menu.y}
-              items={
-                "remote" in menu
-                  ? remoteMenu(menu.remote)
-                  : menuItems(menu.info)
+              className={`relative flex min-h-0 flex-col border-t border-subtle ${long ? "min-h-24 shrink" : "shrink-0"}`}
+              // A chosen height is kept, so dragging the edge always moves it:
+              // other sections cannot always give room (their headers and
+              // short lists do not shrink).
+              style={
+                height !== undefined
+                  ? { flexBasis: height, flexGrow: 0, flexShrink: 0 }
+                  : undefined
               }
-              onClose={() => {
-                setMenu(null);
-              }}
-            />
-          ) : null}
-        </>
-      )}
+            >
+              <button
+                type="button"
+                aria-expanded={!collapsed}
+                className="flex h-8 w-full shrink-0 items-center gap-1.5 px-2 text-left text-xs font-semibold uppercase tracking-wide text-muted hover:text-fg"
+                onClick={() => {
+                  updateSettings({
+                    refsCollapsed: {
+                      ...refsCollapsed,
+                      [section]: !collapsed,
+                    },
+                  });
+                }}
+              >
+                {collapsed ? (
+                  <ChevronRight size={14} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
+                {(() => {
+                  const Icon = SECTION_ICONS[section];
+                  return <Icon size={14} className="shrink-0" aria-hidden />;
+                })()}
+                <span className="flex-1 truncate">
+                  {t(
+                    `workspace.sections.${section}`,
+                    providerOptions(linkedProvider),
+                  )}
+                </span>
+                {n !== null ? <span className="text-fg">{n}</span> : null}
+              </button>
+              {collapsed ? null : (
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  {content(section)}
+                </div>
+              )}
+              {long ? (
+                <SectionResizer
+                  label={t("workspace.resizeSection")}
+                  section={() => sectionRefs.current[section] ?? null}
+                  onPreview={(value) => {
+                    previewSettings({
+                      refsHeights: { ...refsHeights, [section]: value },
+                    });
+                  }}
+                  onCommit={(value) => {
+                    const next = Object.fromEntries(
+                      Object.entries(refsHeights).filter(
+                        ([key]) => key !== section,
+                      ),
+                    );
+                    updateSettings({
+                      refsHeights:
+                        value === null ? next : { ...next, [section]: value },
+                    });
+                  }}
+                />
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
+      {worktreeMenu ? (
+        <ContextMenu
+          x={worktreeMenu.x}
+          y={worktreeMenu.y}
+          items={worktreeMenuItems(worktreeMenu.worktree)}
+          onClose={() => {
+            setWorktreeMenu(null);
+          }}
+        />
+      ) : null}
+      {stashMenu ? (
+        <ContextMenu
+          x={stashMenu.x}
+          y={stashMenu.y}
+          items={stashMenuItems(tab.path, stashMenu.entry)}
+          onClose={() => {
+            setStashMenu(null);
+          }}
+        />
+      ) : null}
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={
+            "remote" in menu ? remoteMenu(menu.remote) : menuItems(menu.info)
+          }
+          onClose={() => {
+            setMenu(null);
+          }}
+        />
+      ) : null}
     </nav>
   );
 }
@@ -886,7 +835,7 @@ function WorktreeItem({
       ) : null}
       <button
         type="button"
-        aria-label={t("agents.more")}
+        aria-label={t("worktrees.more")}
         className="invisible flex size-5 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-fg group-hover:visible"
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();

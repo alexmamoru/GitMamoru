@@ -110,10 +110,6 @@ export interface Settings {
   checkUpdates: boolean;
   /** Messages about new versions, newest first. */
   updateMessages: UpdateMessage[];
-  /** Coding agents that can be started in a worktree; the first is the default (AGENT-3). */
-  agents: AgentCommand[];
-  /** What the left panel shows: branches, or worktrees with their agents (AGENT-1). */
-  refsMode: "list" | "agents";
   /** Task trackers whose task numbers are found in commit titles and branch names. */
   taskTrackers: TaskTracker[];
   /** What opens web links: the system default, an installed browser or a command. */
@@ -216,22 +212,6 @@ export interface TaskTracker {
   name: string;
   pattern: string;
   url: string;
-}
-
-export interface AgentCommand {
-  name: string;
-  /** The command line, e.g. `claude` or `codex`. */
-  command: string;
-}
-
-export const DEFAULT_AGENTS: AgentCommand[] = [
-  { name: "Claude Code", command: "claude" },
-];
-
-/** Claude Code reports its state through hooks (AGENT-4); other programs do not. */
-export function agentHasHooks(command: string): boolean {
-  const program = command.trim().split(/\s+/)[0] ?? "";
-  return (program.split("/").pop() ?? "") === "claude";
 }
 
 /** Shortest and longest time a notice stays, in seconds. */
@@ -354,11 +334,9 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySeconds: 6,
   checkUpdates: true,
   updateMessages: [],
-  agents: DEFAULT_AGENTS,
   taskTrackers: [],
   browser: { kind: "default" },
   writing: DEFAULT_WRITING,
-  refsMode: "list",
   refsHeights: {},
   deleteOrigFiles: false,
   conflictDetection: true,
@@ -454,7 +432,10 @@ const SCHEMA: {
     key: "ui.scale",
     decode: (v) =>
       typeof v === "number" && Number.isFinite(v)
-        ? Math.min(UI_SCALE.max, Math.max(UI_SCALE.min, Math.round(v * 10) / 10))
+        ? Math.min(
+            UI_SCALE.max,
+            Math.max(UI_SCALE.min, Math.round(v * 10) / 10),
+          )
         : undefined,
   },
   diffLayout: {
@@ -527,22 +508,6 @@ const SCHEMA: {
     },
   },
   notifySuccess: { key: "notify.success", decode: bool },
-  agents: {
-    key: "agents.commands",
-    decode: (v) => {
-      if (!Array.isArray(v)) return undefined;
-      const list = v.filter(
-        (item): item is AgentCommand =>
-          typeof item === "object" &&
-          item !== null &&
-          typeof (item as AgentCommand).name === "string" &&
-          typeof (item as AgentCommand).command === "string" &&
-          (item as AgentCommand).command.trim() !== "" &&
-          !/[\n\r\0]/.test((item as AgentCommand).command),
-      );
-      return list.length > 0 ? list : undefined;
-    },
-  },
   browser: {
     // Read by the backend too, when it opens a link.
     key: "system.browser",
@@ -601,10 +566,6 @@ const SCHEMA: {
           typeof (item as TaskTracker).url === "string",
       );
     },
-  },
-  refsMode: {
-    key: "layout.refs_mode",
-    decode: (v) => (v === "list" || v === "agents" ? v : undefined),
   },
   wrapTabs: { key: "tabs.wrap", decode: bool },
   checkUpdates: { key: "updates.check", decode: bool },

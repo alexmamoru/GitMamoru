@@ -1,6 +1,6 @@
 /**
  * Switching profiles (PROF-2, PROF-6). The tabs of the profile left behind are
- * closed in the window only: their terminals and agents keep running, out of
+ * closed in the window only: their terminals keep running, out of
  * sight, and are found again when the user comes back.
  */
 import {
@@ -9,7 +9,6 @@ import {
 } from "../features/terminal/terminals";
 import i18n from "../i18n";
 import { dropProviderAnswers, ipc, toAppError } from "../services/ipc";
-import { type AgentSession, resumeAgents, useAgents } from "../stores/agents";
 import { useEditor } from "../stores/editor";
 import { gitReady, useGit } from "../stores/git";
 import { useGraph } from "../stores/graph";
@@ -30,7 +29,6 @@ import {
   attentionReasons,
   closeTab,
   leaveTabs,
-  loadTab,
   restoreTabs,
   saveTabs,
 } from "./repositoryActions";
@@ -38,11 +36,7 @@ import {
 /** What a profile's tabs looked like when it was left, for this run. */
 interface Parked {
   ui: Record<string, TabUi>;
-  agents: Record<string, AgentSession | undefined>;
-  shownAgents: Record<string, string | undefined>;
   terminals: Record<string, boolean | undefined>;
-  /** Repositories with an agent: closing their tab must know its worktrees. */
-  withAgents: string[];
 }
 const parked = new Map<number, Parked>();
 
@@ -67,7 +61,6 @@ export function requestProfile(id: number) {
 
 function park(profile: number) {
   const { tabs } = useTabs.getState();
-  const { sessions, shown } = useAgents.getState();
   parked.set(profile, {
     ui: Object.fromEntries(
       tabs.map(({ path, ui }) => [
@@ -75,16 +68,7 @@ function park(profile: number) {
         PROVIDER_CENTRES.has(ui.centre) ? { ...ui, centre: "graph" } : ui,
       ]),
     ),
-    agents: sessions,
-    shownAgents: shown,
     terminals: useTerminalUi.getState().open,
-    withAgents: tabs
-      .map((tab) => tab.path)
-      .filter((path) =>
-        (useRepoState.getState().repos[path]?.worktrees ?? []).some(
-          (w) => sessions[w.path],
-        ),
-      ),
   });
 }
 
@@ -122,11 +106,6 @@ export async function switchProfile(id: number): Promise<boolean> {
     const back = parked.get(id);
     parked.delete(id);
     setTerminalScope(String(id));
-    useAgents.setState({
-      sessions: back?.agents ?? {},
-      shown: back?.shownAgents ?? {},
-    });
-    resumeAgents();
     useTerminalUi.setState({ open: back?.terminals ?? {} });
 
     // Finished before the new tabs: the same repository may be in both.
@@ -145,15 +124,9 @@ export async function switchProfile(id: number): Promise<boolean> {
     });
     if (gitReady(useGit.getState()))
       // Not waited for: another switch may come while the tabs open.
-      void restoreTabs(back?.ui ?? null).then(
-        () => {
-          for (const tab of useTabs.getState().tabs)
-            if (back?.withAgents.includes(tab.path)) void loadTab(tab);
-        },
-        (error: unknown) => {
-          reportError(toAppError(error), i18n.t("repositories.restoreError"));
-        },
-      );
+      void restoreTabs(back?.ui ?? null).catch((error: unknown) => {
+        reportError(toAppError(error), i18n.t("repositories.restoreError"));
+      });
     return true;
   } catch (error) {
     reportError(toAppError(error), i18n.t("profiles.switchFailed"));
@@ -163,14 +136,7 @@ export async function switchProfile(id: number): Promise<boolean> {
   }
 }
 
-/** Agents still running in a profile that is not in use. */
-export function parkedAgents(profile: number): string[] {
-  return Object.values(parked.get(profile)?.agents ?? {})
-    .filter((s): s is AgentSession => s !== undefined && s.state !== "ended")
-    .map((s) => s.name);
-}
-
-/** Deletes a profile that is not in use, with its terminals and agents. */
+/** Deletes a profile that is not in use, with its terminals. */
 export async function deleteProfile(id: number) {
   await ipc.profileDelete(id);
   parked.delete(id);

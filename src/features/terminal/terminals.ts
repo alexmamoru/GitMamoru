@@ -9,18 +9,9 @@ import "@xterm/xterm/css/xterm.css";
 
 import { events, ipc } from "../../services/ipc";
 
-/** An agent started in a terminal (AGENT-3). */
-export interface AgentLaunch {
-  command: string;
-  /** Claude Code: report its state through hooks (AGENT-4). */
-  hooks: boolean;
-}
-
 export interface TerminalSession {
-  /** The folder the shell starts in. */
-  cwd: string;
-  /** The agent the shell starts with, if any. */
-  agent: AgentLaunch | null;
+  /** The repository the shell starts in, which also names the terminal. */
+  path: string;
   term: Terminal;
   fit: FitAddon;
   element: HTMLDivElement;
@@ -31,7 +22,7 @@ export interface TerminalSession {
   listeners: Set<() => void>;
 }
 
-/** By profile and key: the same repository has its own terminal in each profile. */
+/** By profile and path: the same repository has its own terminal in each profile. */
 const sessions = new Map<string, TerminalSession>();
 
 let scope = "";
@@ -83,17 +74,10 @@ function listenOnce() {
   });
 }
 
-/**
- * The terminal named `key`, created on first use: a repository tab's own
- * terminal uses the repository path, an agent session `agent:<worktree>`.
- */
-export function terminalFor(
-  key: string,
-  cwd: string = key,
-  agent: AgentLaunch | null = null,
-): TerminalSession {
+/** The terminal of the repository `path`, created on first use. */
+export function terminalFor(path: string): TerminalSession {
   listenOnce();
-  const existing = sessions.get(scoped(key));
+  const existing = sessions.get(scoped(path));
   if (existing) return existing;
   const element = document.createElement("div");
   element.className = "h-full w-full";
@@ -109,8 +93,7 @@ export function terminalFor(
   const fit = new FitAddon();
   term.loadAddon(fit);
   const session: TerminalSession = {
-    cwd,
-    agent,
+    path,
     term,
     fit,
     element,
@@ -141,47 +124,33 @@ export function terminalFor(
     }
     return true;
   });
-  sessions.set(scoped(key), session);
+  sessions.set(scoped(path), session);
   return session;
 }
 
-/** The terminal named `key`, if it exists. */
-export function existingTerminal(key: string): TerminalSession | undefined {
-  return sessions.get(scoped(key));
-}
-
-/** Starts the shell (and its agent) once the terminal has a size. */
+/** Starts the shell once the terminal has a size. */
 export async function startShell(session: TerminalSession) {
   if (session.id !== null) return;
   session.exited = undefined;
   session.term.reset();
   const id = await ipc.terminalOpen(
-    session.cwd,
+    session.path,
     Math.max(session.term.cols, 2),
     Math.max(session.term.rows, 2),
-    session.agent,
   );
   session.id = id;
   byId.set(id, session);
   for (const listener of session.listeners) listener();
 }
 
-/** Ends the running shell but keeps the terminal and its scrollback. */
-export function stopShell(session: TerminalSession) {
-  if (session.id === null) return;
-  void ipc.terminalClose(session.id);
+/** Ends the shell and forgets the terminal, with its tab. */
+export function disposeTerminal(path: string) {
+  dispose(scoped(path));
 }
 
-/** Ends the shell and forgets the terminal, with its tab or agent session. */
-export function disposeTerminal(key: string) {
-  dispose(scoped(key));
-}
-
-/** Shells running in repository terminals of any profile, agents left out. */
+/** Shells running in the terminals of any profile. */
 export function runningShells(): number {
-  return [...sessions].filter(
-    ([key, session]) => session.id !== null && !key.includes("\nagent:"),
-  ).length;
+  return [...sessions.values()].filter(({ id }) => id !== null).length;
 }
 
 /** Ends every terminal of a profile, when it is deleted. */

@@ -443,7 +443,8 @@ Legend as in Phase 3.
       the commit form, "Write with agent" in the new merge request dialog, "Explain
       changes" in the commit details; Settings > Agent writing with the command, global
       and per-kind instructions and ready-made phrases.
-- [~] Agents in worktrees (AGENT-1..6), added by the owner on 2026-12-15: a List /
+- [~] Agents in worktrees (AGENT-1..6), added by the owner on 2026-12-15 and removed on
+      2027-01-02 as of little use in a Git client: a List /
       Agents switch at the top of the left panel; Agents shows a card per worktree
       (main marked, branch, folder, +added / ✎modified, session state); "Start Claude
       Code Session" creates a worktree with a new branch and starts the agent in it, ⚡

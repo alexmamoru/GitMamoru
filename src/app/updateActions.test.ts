@@ -9,12 +9,10 @@ const backend = vi.hoisted(() => ({
 }));
 vi.mock("../features/terminal/terminals", () => ({
   runningShells: () => backend.shells,
-  existingTerminal: vi.fn(),
   disposeTerminal: vi.fn(),
   disposeTerminals: vi.fn(),
   setTerminalScope: vi.fn(),
   terminalFor: vi.fn(),
-  stopShell: vi.fn(),
 }));
 vi.mock(import("../services/ipc"), async (original) => {
   const real = await original();
@@ -44,7 +42,11 @@ vi.mock(import("../services/ipc"), async (original) => {
 import { useNotifications } from "../stores/notifications";
 import { useUi } from "../stores/ui";
 import { useUpdates } from "../stores/updates";
-import { installUpdate, requestRestart, startUpdateChecks } from "./updateActions";
+import {
+  installUpdate,
+  requestRestart,
+  startUpdateChecks,
+} from "./updateActions";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -74,7 +76,11 @@ describe("installing a new version", () => {
   });
 
   it("can be tried again after the password window was closed", async () => {
-    const download = { state: "ready", version: "1.3.0", path: "/d.rpm" } as const;
+    const download = {
+      state: "ready",
+      version: "1.3.0",
+      path: "/d.rpm",
+    } as const;
     useUpdates.setState({ download });
     let close: (reason: unknown) => void = () => undefined;
     backend.install = () =>

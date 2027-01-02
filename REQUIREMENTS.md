@@ -43,11 +43,9 @@ repositories, performing Git operations, reviewing changes, visualising commit h
 interacting with GitLab. It is a real product for daily professional work.
 
 - OV-1. No built-in AI: no assistant of its own, no AI service called by the application
-  itself, no AI keys or accounts in it. Exceptions decided by the owner: external
-  coding agents the user installed (Claude Code, other CLI agents) can be started in
-  worktrees and followed from the application (AGENT-1..6, 2026-12-15), and the user's
-  agent can write commit messages, merge requests and explanations of changes
-  (AIW-1..6, 2026-12-16). GitMamoru sends nothing to any AI service; the agent runs as
+  itself, no AI keys or accounts in it. Exception decided by the owner: the
+  coding agent the user installed (Claude Code, another CLI agent) can write commit
+  messages, merge requests and explanations of changes (AIW-1..6, 2026-12-16). GitMamoru sends nothing to any AI service; the agent runs as
   the user's own program.
 - OV-2. Powerful and intuitive graphical Git interface.
 - OV-3. All essential and advanced Git operations.
@@ -306,8 +304,8 @@ styling: GitMamoru gets its own visual design (OV-13).
   create tag here; create annotated tag here.
 - REF-9. Excluded on purpose, although present in the reference: every built-in AI
   action (OV-1), Cloud Patches, Teams. Profiles were excluded until the owner added
-  them on 2026-12-17 (PROF-1..7). Agents were excluded until the owner
-  added them on 2026-12-15 (AGENT-1..6); writing commit messages, merge requests and
+  them on 2026-12-17 (PROF-1..7). Agents in worktrees were added by the
+  owner on 2026-12-15 and removed on 2027-01-02 (AGENT-1..6); writing commit messages, merge requests and
   explanations was added on 2026-12-16, with the user's own agent (AIW-1..6).
 - REF-10. Present in the reference but absent from the brief. Added to the scope by the
   owner on 2026-12-14 (Q10): Undo/Redo of Git operations (UNDO-1..4), create patch from
@@ -801,23 +799,8 @@ Mandatory.
 
 ### 20.00 Agents in Worktrees
 
-Decision 2026-12-15 (owner): as the "Agents" view of the reference.
-
-- AGENT-1. The left panel switches between the branch list and an "Agents" view: one
-  card per worktree with its branch, folder, the numbers of added and modified files,
-  the main and current worktree marked, and the state of its agent session.
-- AGENT-2. "Start Claude Code Session" creates a worktree (new branch, folder next to the
-  repository) and starts the agent in it; a quick button starts the default agent in the
-  current worktree; a card's menu starts an agent in that worktree.
-- AGENT-3. Agents are the user's own command-line programs, started in a terminal in the
-  worktree folder: Claude Code (`claude`) by default; more commands can be added in the
-  settings (for example `codex`, `aider`). The application sends nothing anywhere itself.
-- AGENT-4. For Claude Code the card shows "Thinking", "Waiting for input" or "Done",
-  from Claude Code hooks passed with `--settings` for that session only; the user's
-  Claude Code configuration is not changed. Other commands show "Running" or "Ended".
-- AGENT-5. Clicking a card shows the session's terminal in the centre; it can be stopped;
-  sessions run on while other views are shown.
-- AGENT-6. Closing the repository tab with running sessions asks first and ends them.
+Removed. The owner added it on 2026-12-15 (AGENT-1..6) and removed it on 2027-01-02 as of
+little use in a Git client. Worktrees stay (WT-1..6).
 
 ### 20.01 Writing with the User's Agent
 
@@ -1079,7 +1062,7 @@ improvements.
 
 Deliverable: a complete local Git management experience.
 
-Covers: AGENT-1..6, WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
+Covers: WT-1..6, HIST-1..5, BLAME-1..4, CMP-1..5, BR-5, GRAPH-12 (rest), GRAPH-14,
 DASH-2, DASH-3, TABS-3, TABS-4, TABS-6, SET-8, SET-10, TERM-1..3, EDIT-1..3.
 
 ### Phase 7: GitLab Integration
@@ -1404,3 +1387,5 @@ Open:
   was not tried by hand.
 - 2026-12-29: Owner decision: an RPM package for Fedora, also downloaded and installed by the
   application itself (PKG-2, SET-11, DEC-1, DEC-8).
+- 2027-01-02: Owner decision: the "Agents" view, its sessions and its settings are removed
+  (AGENT-1..6); OV-1 and REF-9 changed accordingly. Writing with the user's agent stays.

@@ -248,8 +248,7 @@ let unstamped = 0;
 /** Applications up to 1.3.25 send no stamp: each of their answers is new. */
 export function stamped(snapshot: RepositorySnapshot): RepositorySnapshot {
   const changes = snapshot.changes as
-    | (Omit<Changes, "stamp"> & { stamp?: string })
-    | null;
+    (Omit<Changes, "stamp"> & { stamp?: string }) | null;
   if (!changes || changes.stamp !== undefined) return snapshot;
   const stamp = `#${String(++unstamped)}`;
   return { ...snapshot, changes: { ...changes, stamp } };
@@ -289,8 +288,7 @@ export const ipc = {
   profileDelete: (id: number) => run("profile_delete", { id }),
   profileMoveRepository: (repository: number, to: number) =>
     run("profile_move_repository", { repository, to }),
-  pickSshKey: (title: string) =>
-    call<string | null>("pick_ssh_key", { title }),
+  pickSshKey: (title: string) => call<string | null>("pick_ssh_key", { title }),
 
   reposList: () => call<RepositoryRecord[]>("repos_list"),
   reposSetFavorite: (id: number, favorite: boolean) =>
@@ -579,14 +577,8 @@ export const ipc = {
   askpassAnswer: (id: number, answer: string | null) =>
     run("askpass_answer", { id, answer }),
 
-  terminalOpen: (
-    path: string,
-    cols: number,
-    rows: number,
-    agent: { command: string; hooks: boolean } | null,
-  ) => call<number>("terminal_open", { path, cols, rows, agent }),
-  terminalAgentStatus: (id: number) =>
-    call<string | null>("terminal_agent_status", { id }),
+  terminalOpen: (path: string, cols: number, rows: number) =>
+    call<number>("terminal_open", { path, cols, rows }),
   terminalWrite: (id: number, data: string) =>
     run("terminal_write", { id, data }),
   terminalResize: (id: number, cols: number, rows: number) =>

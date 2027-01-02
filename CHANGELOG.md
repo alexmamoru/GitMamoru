@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Removed
+
+- The Agents view of the left panel, with its sessions and Settings > Agents:
+  worktrees are in the list of branches, and an agent can be started in the
+  terminal of a tab. Agent writing (commit messages, merge requests,
+  explanations, conflicts) stays.
+
 ### Changed
 
 - The tab of the Orca plugin is called "Git" when it is opened from the status

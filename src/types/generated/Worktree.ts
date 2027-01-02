@@ -32,6 +32,6 @@ prunable: boolean,
 changes: number | null, 
 /**
  * Of those, new files (untracked or added); the rest are modified,
- * deleted or renamed (AGENT-1).
+ * deleted or renamed.
  */
 added: number | null, };

@@ -7,7 +7,6 @@ import {
   reportError,
   useNotifications,
 } from "../stores/notifications";
-import { profileName, useProfiles } from "../stores/profiles";
 import { useSettings } from "../stores/settings";
 import type { UpdateMessage } from "../stores/settingsModel";
 import { useTabs } from "../stores/tabs";
@@ -16,7 +15,6 @@ import { useUi } from "../stores/ui";
 import { useUpdates, withUpdate } from "../stores/updates";
 import { runningShells } from "../features/terminal/terminals";
 import { gitReady, useGit } from "../stores/git";
-import { parkedAgents } from "./profileActions";
 import { attentionReasons, saveTabs } from "./repositoryActions";
 
 /**
@@ -142,7 +140,6 @@ export async function installUpdate(): Promise<void> {
 /** What a restart would end, for the question before it. */
 function unfinishedWork(): string[] {
   const { tabs } = useTabs.getState();
-  const { active, profiles } = useProfiles.getState();
   const open = new Set(tabs.map((tab) => tab.path));
   const tasks = Object.values(useTasks.getState().running).flatMap((task) =>
     task && !open.has(task.target)
@@ -154,14 +151,6 @@ function unfinishedWork(): string[] {
     ...tabs.flatMap((tab) =>
       attentionReasons(tab.path).map((reason) => `${tab.name}: ${reason}`),
     ),
-    ...profiles
-      .filter((profile) => profile.id !== active)
-      .flatMap((profile) =>
-        parkedAgents(profile.id).map(
-          (name) =>
-            `${profileName(profile)}: ${i18n.t("tabs.attention.agent", { name })}`,
-        ),
-      ),
     ...tasks,
     ...(shells > 0 ? [i18n.t("updates.shells", { count: shells })] : []),
   ];

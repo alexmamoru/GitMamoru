@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   PANEL_LIMITS,
-  agentHasHooks,
   clamp,
   decodeSettings,
   nextZoom,
@@ -63,12 +62,10 @@ describe("decodeSettings", () => {
         "sync.fetch_prune": "false",
         "commit.push_after": "true",
         "commit.options_open": "true",
-        "keys.shortcuts": '{"repo.undo":"Alt+Z","tab.close":null,"bad":"Ctrl+ +"}',
+        "keys.shortcuts":
+          '{"repo.undo":"Alt+Z","tab.close":null,"bad":"Ctrl+ +"}',
         "notify.success": "false",
         "notify.seconds": "99",
-        "agents.commands":
-          '[{"name":"Codex","command":"codex"},{"name":"bad","command":""}]',
-        "layout.refs_mode": '"agents"',
         "trackers.list":
           '[{"name":"Tracker","pattern":"#(\\\\d+)","url":"https://g/{id}"},{"name":3}]',
         "repo.default_branch": '" trunk "',
@@ -125,8 +122,6 @@ describe("decodeSettings", () => {
       notifySeconds: 30,
       checkUpdates: true,
       updateMessages: [],
-      agents: [{ name: "Codex", command: "codex" }],
-      refsMode: "agents",
       taskTrackers: [
         { name: "Tracker", pattern: "#(\\d+)", url: "https://g/{id}" },
       ],
@@ -196,14 +191,5 @@ describe("interface scale", () => {
     expect(nextUiScale(1.3, 0)).toBe(1);
     expect(decodeSettings({ "ui.scale": "5" }).uiScale).toBe(1.6);
     expect(decodeSettings({ "ui.scale": "x" }).uiScale).toBe(1);
-  });
-});
-
-describe("agents", () => {
-  it("recognises Claude Code for its hooks", () => {
-    expect(agentHasHooks("claude")).toBe(true);
-    expect(agentHasHooks(" /usr/local/bin/claude --model x")).toBe(true);
-    expect(agentHasHooks("codex")).toBe(false);
-    expect(agentHasHooks("claude-like")).toBe(false);
   });
 });

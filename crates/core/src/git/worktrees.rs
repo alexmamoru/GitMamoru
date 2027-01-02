@@ -35,7 +35,7 @@ pub struct Worktree {
     /// unknown (missing or bare).
     pub changes: Option<u32>,
     /// Of those, new files (untracked or added); the rest are modified,
-    /// deleted or renamed (AGENT-1).
+    /// deleted or renamed.
     pub added: Option<u32>,
 }
 
