@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- The Orca plugin 0.3.5 keeps the icons of files in one script instead of 674
+  pictures.
+
 ## [1.3.27] — 2027-01-02
 
 ### Removed

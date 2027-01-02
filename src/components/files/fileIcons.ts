@@ -1,20 +1,11 @@
-/**
- * Icons of files by their name or extension: Material Icon Theme (MIT). Every
- * icon is a file of its own in the build and is read when it is first shown.
- */
+/** Icons of files by their name or extension: Material Icon Theme (MIT). */
 import {
   fileExtensions,
   fileNames,
   light,
 } from "material-icon-theme/dist/material-icons.json";
 
-const FILES = import.meta.glob<string>(
-  [
-    "/node_modules/material-icon-theme/icons/*.svg",
-    "!/node_modules/material-icon-theme/icons/folder*.svg",
-  ],
-  { eager: true, query: "?url&no-inline", import: "default" },
-);
+import { iconPicture } from "./iconPictures";
 
 /** Extensions the set does not know, or takes for something rarer (`inc`). */
 const MORE_EXTENSIONS: Record<string, string> = {
@@ -79,6 +70,5 @@ export function fileIconName(path: string, onLight = false): string {
 
 /** Address of an icon's picture. */
 export function fileIconUrl(icon: string): string | undefined {
-  const folder = "/node_modules/material-icon-theme/icons/";
-  return FILES[`${folder}${icon}.svg`] ?? FILES[`${folder}${icon}.clone.svg`];
+  return iconPicture(icon) ?? iconPicture(`${icon}.clone`);
 }

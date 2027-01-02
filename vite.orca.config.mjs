@@ -41,14 +41,25 @@ export default defineConfig({
   ],
   base: "./",
   resolve: {
-    alias: {
-      "@tauri-apps/api/core": at("src/orca/core.ts"),
-      "@tauri-apps/api/event": at("src/orca/event.ts"),
-    },
+    alias: [
+      { find: "@tauri-apps/api/core", replacement: at("src/orca/core.ts") },
+      { find: "@tauri-apps/api/event", replacement: at("src/orca/event.ts") },
+      {
+        find: /^\.\/iconPictures$/,
+        replacement: at("src/orca/iconPictures.ts"),
+      },
+    ],
   },
   build: {
     target: "es2022",
     outDir: "dist-orca",
-    rolldownOptions: { input: at("orca-plugin/tab.html") },
+    rolldownOptions: {
+      input: at("orca-plugin/tab.html"),
+      output: {
+        codeSplitting: {
+          groups: [{ name: "icons", test: /material-icon-theme/ }],
+        },
+      },
+    },
   },
 });
