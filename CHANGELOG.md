@@ -10,6 +10,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The tab of the Orca plugin is called "Git" when it is opened from the status
   bar or the command palette. Orca itself names those made with "+".
 
+### Fixed
+
+- The empty file of an Orca tab made with "+" was often listed by Git as a new
+  file, so its tab was green and marked "U".
+
 ## [1.3.26] — 2027-01-02
 
 ### Added

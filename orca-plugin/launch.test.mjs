@@ -94,6 +94,18 @@ describe.runIf(process.platform === "linux")("the program of a tab", () => {
     );
   });
 
+  it("keeps the empty file of a tab out of what Git lists as new", async () => {
+    const path = join(bin, "one");
+    workspaces = [{ id: "front", path }];
+    mkdirSync(join(path, ".git"), { recursive: true });
+    writeFileSync(join(path, "untitled.gitmamoru"), "");
+    await handlers.get("locate")({});
+    await handlers.get("located")({});
+    expect(readFileSync(join(path, ".git", "info", "exclude"), "utf8")).toBe(
+      "/*.gitmamoru\n",
+    );
+  });
+
   it("does not write through a link of the repository", async () => {
     const outside = join(bin, "outside");
     const path = join(bin, "linked");

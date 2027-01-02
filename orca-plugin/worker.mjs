@@ -340,6 +340,8 @@ export default function activate(orca) {
         const found = await lstat(file).catch(() => null);
         if (!found?.isFile() || found.size !== 0) continue;
         marked.set(file, text);
+        // First: Orca asks Git about the file again once it is written.
+        if (await gitFolder(path)) await hideFiles(path).catch(() => {});
         await writeTab(file, text).catch(() => marked.delete(file));
       }
     }
