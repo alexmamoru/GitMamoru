@@ -1,8 +1,8 @@
 {
-  "version": "1.3.26",
+  "version": "1.3.27",
   "linux-x64": {
-    "url": "https://github.com/alexmamoru/GitMamoru/releases/download/v1.3.26/gitmamoru-bridge_1.3.26_linux-x64.gz",
-    "bytes": 10076607,
-    "sha256": "919c8046ad1049138eb68fc691abc9347bcc16fbf0433489431771b3ee677037"
+    "url": "https://github.com/alexmamoru/GitMamoru/releases/download/v1.3.27/gitmamoru-bridge_1.3.27_linux-x64.gz",
+    "bytes": 10060158,
+    "sha256": "ab5385665b2df0c197d4c1899c3355f5d482777517630a00d3f24073001607ab"
   }
 }

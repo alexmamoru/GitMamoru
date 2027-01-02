@@ -11,12 +11,12 @@
   "icon": "icon.png",
   "cover": {
     "path": "images/graph.png",
-    "alt": "The commit graph of a repository in an Orca tab"
+    "alt": "The commit graph of a repository in the GitMamoru tab"
   },
   "screenshots": [
     {
       "path": "images/graph.png",
-      "alt": "Commit graph, branches and uncommitted changes in an Orca tab",
+      "alt": "Commit graph, branches and uncommitted changes in the GitMamoru tab",
       "caption": "Branches, the commit graph and your changes"
     },
     {
